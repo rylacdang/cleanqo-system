@@ -1,0 +1,16 @@
+{
+    "agents": [
+        "codex",
+        "antigravity",
+        "opencode"
+    ],
+    "cloud": false,
+    "guidelines": true,
+    "skills": [
+        "fortify-development",
+        "testing-best-practices",
+        "wayfinder-development",
+        "inertia-react-development",
+        "tailwindcss-development"
+    ]
+}
