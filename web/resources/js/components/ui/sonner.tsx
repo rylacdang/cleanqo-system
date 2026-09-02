@@ -1,24 +1,21 @@
-import { useFlashToast } from '@/hooks/use-flash-toast';
+import 'goey-toast/styles.css';
+import { GooeyToaster, type GooeyToasterProps } from 'goey-toast';
 import { useAppearance } from '@/hooks/use-appearance';
-import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { useFlashToast } from '@/hooks/use-flash-toast';
 
-function Toaster({ ...props }: ToasterProps) {
+function Toaster({ ...props }: GooeyToasterProps) {
     const { appearance } = useAppearance();
 
     useFlashToast();
 
     return (
-        <Sonner
-            theme={appearance}
-            className="toaster group"
-            position="bottom-right"
-            style={
-                {
-                    '--normal-bg': 'var(--popover)',
-                    '--normal-text': 'var(--popover-foreground)',
-                    '--normal-border': 'var(--border)',
-                } as React.CSSProperties
-            }
+        <GooeyToaster
+            theme={appearance === 'dark' ? 'dark' : 'light'}
+            position="top-center"
+            preset="bouncy"
+            bounce={0.5}
+            spring
+            duration={3500}
             {...props}
         />
     );

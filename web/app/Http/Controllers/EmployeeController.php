@@ -38,7 +38,11 @@ class EmployeeController extends Controller
     {
         $this->employeeService->createEmployee($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Employee account created successfully.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'title' => __('Employee Created'),
+            'description' => __('Employee account has been created successfully.'),
+        ]);
 
         return to_route('employees.index');
     }
@@ -47,7 +51,11 @@ class EmployeeController extends Controller
     {
         $this->employeeService->updateEmployee($id, $request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Employee account updated successfully.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'title' => __('Employee Updated'),
+            'description' => __('Employee account details have been updated.'),
+        ]);
 
         return to_route('employees.index');
     }
@@ -59,7 +67,11 @@ class EmployeeController extends Controller
 
         $this->employeeService->deleteEmployee($id, $currentUserId);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Employee account deleted successfully.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'title' => __('Employee Deleted'),
+            'description' => __('Employee account has been removed.'),
+        ]);
 
         return to_route('employees.index');
     }
