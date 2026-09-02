@@ -1,5 +1,4 @@
-import { Link } from '@inertiajs/react';
-import type { InertiaLinkProps } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Activity,
     BarChart3,
@@ -13,6 +12,9 @@ import {
     UserCheck,
     UserPlus,
 } from 'lucide-react';
+import { dashboard, logout } from '@/routes';
+import { index as employeesIndex } from '@/routes/employees';
+import { edit as editProfile } from '@/routes/profile';
 import AppLogo from '@/components/app-logo';
 import {
     Sidebar,
@@ -20,102 +22,40 @@ import {
     SidebarFooter,
     SidebarHeader,
 } from '@/components/ui/sidebar';
-import { dashboard, logout } from '@/routes';
 
-interface NavModule {
-    title: string;
-    href: NonNullable<InertiaLinkProps['href']>;
-    icon: React.ComponentType<{ className?: string }>;
-    active?: boolean;
-}
-
-interface StaffMember {
-    name: string;
-    role: string;
-    initials: string;
-    badgeColor: string;
-}
-
-const PRIMARY_MODULES: NavModule[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-        active: true,
-    },
-    {
-        title: 'Transactions',
-        href: '#transactions',
-        icon: Receipt,
-    },
-    {
-        title: 'Machine Monitor',
-        href: '#machines',
-        icon: Activity,
-    },
-    {
-        title: 'Supplies Inventory',
-        href: '#inventory',
-        icon: Boxes,
-    },
-    {
-        title: 'Services & Pricing',
-        href: '#services-pricing',
-        icon: Tags,
-    },
-];
-
-const MANAGEMENT_MODULES: NavModule[] = [
-    {
-        title: 'Staff Management',
-        href: '#staff',
-        icon: UserCheck,
-    },
-    {
-        title: 'Customer Management',
-        href: '#customers',
-        icon: UserPlus,
-    },
-    {
-        title: 'Reports & Analytics',
-        href: '#reports',
-        icon: BarChart3,
-    },
-    {
-        title: 'Feedback & Reviews',
-        href: '#feedback',
-        icon: MessageSquareQuote,
-    },
-];
-
-const ON_DUTY_STAFF: StaffMember[] = [
+const ON_DUTY_STAFF = [
     {
         name: 'Maria Santos',
         role: 'Master Washer',
         initials: 'MS',
-        badgeColor: 'bg-[#01B5E5] text-white',
+        badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
     },
     {
         name: 'Aris Cruz',
         role: 'Dryer Lead',
         initials: 'AC',
-        badgeColor: 'bg-sky-500 text-white',
+        badgeColor: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
     },
     {
         name: 'John Doe',
         role: 'Logistics Finisher',
         initials: 'JD',
-        badgeColor: 'bg-slate-700 text-white',
+        badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
     },
 ];
 
 export function AppSidebar() {
+    const { url } = usePage();
+
+    const isDashboardActive = url === '/dashboard' || url === '/';
+    const isEmployeesActive = url.startsWith('/employees');
+    const isSettingsActive = url.startsWith('/settings');
+
     return (
         <Sidebar
             collapsible="offcanvas"
             className="border-r border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-            {/* BRAND LOGO */}
             <SidebarHeader className="p-0">
                 <Link
                     href={dashboard()}
@@ -126,59 +66,107 @@ export function AppSidebar() {
                 </Link>
             </SidebarHeader>
 
-            <SidebarContent className="mt-6 flex flex-1 scrollbar-none flex-col justify-between overflow-y-auto p-0">
+            <SidebarContent className="mt-6 flex flex-1 scrollbar-none flex-col justify-between overflow-y-auto px-0.5">
                 <div className="space-y-6">
-                    {/* OPERATIONS MODULES */}
                     <div>
                         <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
                             Operations
                         </span>
                         <div className="mt-2 space-y-1">
-                            {PRIMARY_MODULES.map((module) => {
-                                const Icon = module.icon;
-                                return (
-                                    <Link
-                                        key={module.title}
-                                        href={module.href}
-                                        className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition-all ${
-                                            module.active
-                                                ? 'bg-[#01B5E5]/10 text-[#01B5E5]'
-                                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        <Icon
-                                            className={`size-4 ${module.active ? 'text-[#01B5E5]' : 'text-slate-400'}`}
-                                        />
-                                        <span>{module.title}</span>
-                                    </Link>
-                                );
-                            })}
+                            <Link
+                                href={dashboard()}
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isDashboardActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
+                            >
+                                <LayoutGrid
+                                    className={`size-4 ${isDashboardActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
+                                <span>Dashboard</span>
+                            </Link>
+
+                            <a
+                                href="#transactions"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <Receipt className="size-4 text-slate-400" />
+                                <span>Transactions</span>
+                            </a>
+
+                            <a
+                                href="#machines"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <Activity className="size-4 text-slate-400" />
+                                <span>Machine Monitor</span>
+                            </a>
+
+                            <a
+                                href="#inventory"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <Boxes className="size-4 text-slate-400" />
+                                <span>Supplies Inventory</span>
+                            </a>
+
+                            <a
+                                href="#services-pricing"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <Tags className="size-4 text-slate-400" />
+                                <span>Services & Pricing</span>
+                            </a>
                         </div>
                     </div>
 
-                    {/* MANAGEMENT MODULES */}
                     <div>
                         <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
                             Management
                         </span>
                         <div className="mt-2 space-y-1">
-                            {MANAGEMENT_MODULES.map((module) => {
-                                const Icon = module.icon;
-                                return (
-                                    <a
-                                        key={module.title}
-                                        href={module.href as string}
-                                        className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                                    >
-                                        <Icon className="size-4 text-slate-400" />
-                                        <span>{module.title}</span>
-                                    </a>
-                                );
-                            })}
+                            <Link
+                                href={employeesIndex()}
+                                prefetch
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isEmployeesActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
+                            >
+                                <UserCheck
+                                    className={`size-4 ${isEmployeesActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
+                                <span>Employee</span>
+                            </Link>
+
+                            <a
+                                href="#customers"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <UserPlus className="size-4 text-slate-400" />
+                                <span>Customer</span>
+                            </a>
+
+                            <a
+                                href="#reports"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <BarChart3 className="size-4 text-slate-400" />
+                                <span>Reports & Analytics</span>
+                            </a>
+
+                            <a
+                                href="#feedback"
+                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                <MessageSquareQuote className="size-4 text-slate-400" />
+                                <span>Feedback & Reviews</span>
+                            </a>
                         </div>
                     </div>
 
-                    {/* ON-DUTY STAFF (ACTIVE EMPLOYEES) */}
                     <div>
                         <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
                             On-Duty Staff
@@ -208,25 +196,31 @@ export function AppSidebar() {
                     </div>
                 </div>
 
-                {/* SETTINGS & LOGOUT */}
                 <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
                     <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
                         System
                     </span>
                     <div className="mt-2 space-y-1">
-                        <a
-                            href="/settings/profile"
-                            className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                        <Link
+                            href={editProfile()}
+                            prefetch
+                            className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                isSettingsActive
+                                    ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                    : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                            }`}
                         >
-                            <Settings className="size-4 text-slate-400" />
-                            <span>Setting</span>
-                        </a>
+                            <Settings
+                                className={`size-4 ${isSettingsActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                            />
+                            <span>Settings</span>
+                        </Link>
 
                         <Link
                             href={logout()}
                             method="post"
                             as="button"
-                            className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-rose-600 outline-hidden transition-colors hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-500/50 focus-visible:ring-inset dark:hover:bg-rose-950/40"
                         >
                             <LogOut className="size-4" />
                             <span>Logout</span>

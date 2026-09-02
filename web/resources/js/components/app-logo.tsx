@@ -20,3 +20,5 @@ export default function AppLogo() {
         </div>
     );
 }
+
+export { AppLogo };
