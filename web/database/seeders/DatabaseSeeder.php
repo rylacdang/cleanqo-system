@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database with default role users.
+     * Seed the application's database with default role users and catalogs.
      */
     public function run(): void
     {
@@ -49,5 +49,10 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
+
+        // Seed domain module seeders
+        $this->call([
+            SupplySeeder::class,
+        ]);
     }
 }
