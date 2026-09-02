@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Repositories\Customer\CustomerRepository;
+use App\Repositories\Customer\CustomerRepositoryInterface;
 use App\Repositories\Employee\EmployeeRepository;
 use App\Repositories\Employee\EmployeeRepositoryInterface;
 use Illuminate\Support\ServiceProvider;
@@ -15,6 +17,7 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         EmployeeRepositoryInterface::class => EmployeeRepository::class,
+        CustomerRepositoryInterface::class => CustomerRepository::class,
     ];
 
     /**
