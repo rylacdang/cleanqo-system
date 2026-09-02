@@ -1,20 +1,22 @@
 import { usePage } from '@inertiajs/react';
 
-import AppLogoIcon from '@/components/app-logo-icon';
-
 export default function AppLogo() {
     const { name } = usePage().props;
 
     return (
-        <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
+        <div className="flex items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sky-500/10 p-1">
+                <img
+                    src="/img/cleanqo.png"
+                    alt="Cleanqo Logo"
+                    className="size-7 object-contain"
+                />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    {name}
+            <div className="flex flex-col text-left">
+                <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {name || 'Cleanqo'}
                 </span>
             </div>
-        </>
+        </div>
     );
 }
