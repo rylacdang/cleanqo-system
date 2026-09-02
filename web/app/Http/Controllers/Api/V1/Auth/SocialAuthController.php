@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Auth\SocialAuthRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -62,6 +63,7 @@ class SocialAuthController extends Controller
             $user = User::query()->create([
                 'name' => $socialUser->getName() ?? 'Cleanqo User',
                 'email' => $email,
+                'role' => Role::CUSTOMER,
                 'email_verified_at' => Carbon::now(),
                 'provider_name' => $targetProvider,
                 'provider_id' => $providerId,

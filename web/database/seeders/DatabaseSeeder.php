@@ -2,24 +2,52 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the application's database with default role users.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Admin User (Web Dashboard access)
+        User::query()->updateOrCreate(
+            ['email' => 'admin@cleanqo.com'],
+            [
+                'name' => 'Cleanqo Admin',
+                'password' => Hash::make('password123'),
+                'role' => Role::ADMIN,
+                'email_verified_at' => now(),
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Employee User (Mobile App)
+        User::query()->updateOrCreate(
+            ['email' => 'employee@cleanqo.com'],
+            [
+                'name' => 'Cleanqo Staff',
+                'password' => Hash::make('password123'),
+                'role' => Role::EMPLOYEE,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        // Customer User (Mobile App)
+        User::query()->updateOrCreate(
+            ['email' => 'customer@cleanqo.com'],
+            [
+                'name' => 'Cleanqo Customer',
+                'password' => Hash::make('password123'),
+                'role' => Role::CUSTOMER,
+                'email_verified_at' => now(),
+            ]
+        );
     }
 }

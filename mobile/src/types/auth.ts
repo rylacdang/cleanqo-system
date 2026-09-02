@@ -1,7 +1,10 @@
+export type UserRole = 'admin' | 'employee' | 'customer';
+
 export interface User {
   id: number;
   name: string;
   email: string;
+  role?: UserRole;
   provider_name?: string | null;
   email_verified_at?: string | null;
   created_at?: string | null;
