@@ -1,12 +1,23 @@
-import { Text, View } from 'react-native';
+import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useAuthStore } from '@/store/use-auth-store';
 
-export default function HomeScreen() {
-  return (
-    <View className="flex-1 items-center justify-center bg-white p-6">
-      <Text className="text-3xl font-bold text-primary">Cleanqo</Text>
-      <Text className="mt-2 text-base text-gray-500">
-        Edit src/app/index.tsx to build your screen.
-      </Text>
-    </View>
-  );
+export default function Index() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isLoading = useAuthStore((state) => state.isLoading);
+
+  if (isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-white">
+        <ActivityIndicator size="large" color="#01B5E5" />
+      </View>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Redirect href="/home" />;
+  }
+
+  return <Redirect href="/login" />;
 }
