@@ -17,7 +17,6 @@ import { Input } from '@/components/ui/input';
 import AnimatedMachineUnit from './components/animated-machine-unit';
 import CompactMachineCard from './components/compact-machine-card';
 import EditMachineModal from './partials/edit';
-import UpdateStatusModal from './partials/update-status';
 
 export interface MachineItem {
     id: number;
@@ -94,7 +93,7 @@ interface Props {
         search?: string | null;
         view?: 'animated' | 'compact' | null;
     };
-    statuses: StatusOption[];
+    statuses?: StatusOption[];
     cycle_modes?: CycleModeOption[];
 }
 
@@ -102,7 +101,6 @@ export default function MachineMonitorIndex({
     machines,
     metrics,
     filters,
-    statuses,
 }: Props) {
     const [selectedTab, setSelectedTab] = useState<string>(
         filters?.status || 'all',
@@ -122,7 +120,6 @@ export default function MachineMonitorIndex({
         null,
     );
     const [isEditOpen, setIsEditOpen] = useState(false);
-    const [isStatusOpen, setIsStatusOpen] = useState(false);
 
     // Synchronize URL parameters in browser address bar
     const syncUrl = useCallback(
@@ -237,11 +234,6 @@ export default function MachineMonitorIndex({
     const handleOpenEdit = useCallback((machine: MachineItem) => {
         setSelectedMachine(machine);
         setIsEditOpen(true);
-    }, []);
-
-    const handleOpenStatus = useCallback((machine: MachineItem) => {
-        setSelectedMachine(machine);
-        setIsStatusOpen(true);
     }, []);
 
     // Filter machines based on selected tab and search
@@ -544,7 +536,6 @@ export default function MachineMonitorIndex({
                                 key={machine.id}
                                 machine={machine}
                                 onEdit={handleOpenEdit}
-                                onUpdateStatus={handleOpenStatus}
                                 onCycleFinished={handleCycleFinished}
                             />
                         ))}
@@ -557,7 +548,6 @@ export default function MachineMonitorIndex({
                                 key={machine.id}
                                 machine={machine}
                                 onEdit={handleOpenEdit}
-                                onUpdateStatus={handleOpenStatus}
                                 onCycleFinished={handleCycleFinished}
                             />
                         ))}
@@ -583,13 +573,6 @@ export default function MachineMonitorIndex({
                 machine={selectedMachine}
                 open={isEditOpen}
                 onOpenChange={setIsEditOpen}
-            />
-
-            <UpdateStatusModal
-                machine={selectedMachine}
-                statuses={statuses}
-                open={isStatusOpen}
-                onOpenChange={setIsStatusOpen}
             />
         </>
     );

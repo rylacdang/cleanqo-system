@@ -1,37 +1,18 @@
 import { memo } from 'react';
-import {
-    Clock,
-    MoreVertical,
-    Pencil,
-    User,
-    Waves,
-    Wind,
-    Wrench,
-    Zap,
-} from 'lucide-react';
+import { Clock, Pencil, User, Waves, Wind, Zap } from 'lucide-react';
 import { useMachineTimer } from '@/hooks/use-machine-timer';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import type { MachineItem } from '../index';
 
 interface CompactMachineCardProps {
     machine: MachineItem;
     onEdit: (machine: MachineItem) => void;
-    onUpdateStatus: (machine: MachineItem) => void;
     onCycleFinished?: (machineId: number) => void;
 }
 
 function CompactMachineCard({
     machine,
     onEdit,
-    onUpdateStatus,
     onCycleFinished,
 }: CompactMachineCardProps) {
     const isActivelyRunning = machine.status === 'running';
@@ -97,40 +78,15 @@ function CompactMachineCard({
                         </div>
                     </div>
 
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 shrink-0 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                            >
-                                <MoreVertical className="size-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="rounded-2xl"
-                        >
-                            <DropdownMenuLabel className="text-xs">
-                                Machine Controls
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onClick={() => onEdit(machine)}
-                                className="rounded-xl text-xs"
-                            >
-                                <Pencil className="mr-2 size-3.5 text-slate-500" />
-                                Edit Specifications
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => onUpdateStatus(machine)}
-                                className="rounded-xl text-xs"
-                            >
-                                <Wrench className="mr-2 size-3.5 text-slate-500" />
-                                Change Operational Status
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onEdit(machine)}
+                        title="Edit Specifications"
+                        className="size-8 shrink-0 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                        <Pencil className="size-4" />
+                    </Button>
                 </div>
 
                 {/* Status Badge */}

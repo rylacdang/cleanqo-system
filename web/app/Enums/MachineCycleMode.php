@@ -17,7 +17,7 @@ enum MachineCycleMode: string
         return match ($this) {
             self::WASH => 'Wash Only',
             self::DRY => 'Dry Only',
-            self::WASH_AND_DRY => 'Wash & Dry Combo',
+            self::WASH_AND_DRY => 'Wash & Dry',
             self::WASH_AND_DRY_AND_FOLD => 'Wash, Dry & Fold',
         };
     }

@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
-use App\Http\Requests\Machine\StartCycleRequest;
 use App\Http\Requests\Machine\UpdateMachineRequest;
-use App\Http\Requests\Machine\UpdateMachineStatusRequest;
 use App\Http\Resources\MachineLogResource;
 use App\Http\Resources\MachineResource;
 use App\Repositories\Machine\MachineRepositoryInterface;
@@ -83,68 +81,6 @@ class MachineController extends Controller
             'type' => 'success',
             'title' => __('Machine Updated'),
             'description' => __('Machine specifications have been successfully updated.'),
-        ]);
-
-        return to_route('machines.index');
-    }
-
-    public function startCycle(StartCycleRequest $request, int $id): RedirectResponse
-    {
-        $userId = $request->user()?->id ? (int) $request->user()->id : null;
-
-        $this->machineService->startCycle($id, $request->validated(), $userId);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Cycle Started'),
-            'description' => __('The machine cycle has started and timer is now active.'),
-        ]);
-
-        return to_route('machines.index');
-    }
-
-    public function completeCycle(Request $request, int $id): RedirectResponse
-    {
-        $userId = $request->user()?->id ? (int) $request->user()->id : null;
-
-        $this->machineService->completeCycle($id, $userId);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Cycle Completed'),
-            'description' => __('Machine cycle marked as completed and ready for unloading.'),
-        ]);
-
-        return to_route('machines.index');
-    }
-
-    public function clearCycle(Request $request, int $id): RedirectResponse
-    {
-        $userId = $request->user()?->id ? (int) $request->user()->id : null;
-
-        $this->machineService->clearCycle($id, $userId);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Machine Available'),
-            'description' => __('Laundry unloaded. The machine is clean and ready for next load.'),
-        ]);
-
-        return to_route('machines.index');
-    }
-
-    public function updateStatus(UpdateMachineStatusRequest $request, int $id): RedirectResponse
-    {
-        $userId = $request->user()?->id ? (int) $request->user()->id : null;
-        $status = MachineStatus::from($request->string('status')->toString());
-        $notes = $request->string('notes')->toString() ?: null;
-
-        $this->machineService->updateStatus($id, $status, $notes, $userId);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Status Updated'),
-            'description' => __('Machine operational status updated successfully.'),
         ]);
 
         return to_route('machines.index');

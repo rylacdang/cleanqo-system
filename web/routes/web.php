@@ -21,10 +21,6 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('machines', [MachineController::class, 'index'])->name('machines.index');
     Route::get('machines/logs', [MachineController::class, 'logs'])->name('machines.logs');
     Route::put('machines/{machine}', [MachineController::class, 'update'])->name('machines.update');
-    Route::post('machines/{machine}/start', [MachineController::class, 'startCycle'])->name('machines.start');
-    Route::post('machines/{machine}/complete', [MachineController::class, 'completeCycle'])->name('machines.complete');
-    Route::post('machines/{machine}/clear', [MachineController::class, 'clearCycle'])->name('machines.clear');
-    Route::put('machines/{machine}/status', [MachineController::class, 'updateStatus'])->name('machines.update-status');
 
     Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
     Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');

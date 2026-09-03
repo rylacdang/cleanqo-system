@@ -2,7 +2,6 @@ import { memo } from 'react';
 import {
     AlertCircle,
     Clock,
-    MoreVertical,
     Pencil,
     Sparkles,
     Waves,
@@ -12,27 +11,17 @@ import {
 } from 'lucide-react';
 import { useMachineTimer } from '@/hooks/use-machine-timer';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import type { MachineItem } from '../index';
 
 interface AnimatedMachineUnitProps {
     machine: MachineItem;
     onEdit: (machine: MachineItem) => void;
-    onUpdateStatus: (machine: MachineItem) => void;
     onCycleFinished?: (machineId: number) => void;
 }
 
 function AnimatedMachineUnit({
     machine,
     onEdit,
-    onUpdateStatus,
     onCycleFinished,
 }: AnimatedMachineUnitProps) {
     const isActivelyRunning = machine.status === 'running';
@@ -99,40 +88,15 @@ function AnimatedMachineUnit({
                         </div>
                     </div>
 
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                            >
-                                <MoreVertical className="size-3.5" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="rounded-2xl"
-                        >
-                            <DropdownMenuLabel className="text-xs">
-                                Machine Controls
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onClick={() => onEdit(machine)}
-                                className="rounded-xl text-xs"
-                            >
-                                <Pencil className="mr-2 size-3.5 text-slate-500" />
-                                Edit Specifications
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => onUpdateStatus(machine)}
-                                className="rounded-xl text-xs"
-                            >
-                                <Wrench className="mr-2 size-3.5 text-slate-500" />
-                                Change Operational Status
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onEdit(machine)}
+                        title="Edit Specifications"
+                        className="size-7 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                        <Pencil className="size-3.5" />
+                    </Button>
                 </div>
 
                 {/* Status Strip */}
@@ -201,10 +165,10 @@ function AnimatedMachineUnit({
                         </div>
 
                         {/* Digital LED Screen with Live Countdown */}
-                        <div className="flex h-6 w-16 flex-col items-center justify-center rounded-lg border border-sky-950/40 bg-slate-900 px-1 shadow-inner">
+                        <div className="flex h-7 min-w-[70px] flex-col items-center justify-center rounded-xl border border-sky-950/40 bg-slate-900 px-1.5 shadow-inner">
                             <span
                                 suppressHydrationWarning
-                                className="font-mono text-[9.5px] font-black tracking-widest text-[#01B5E5]"
+                                className="font-mono text-[9.5px] leading-none font-black tracking-widest text-[#01B5E5]"
                             >
                                 {isRunning
                                     ? timer.formattedTime
@@ -216,7 +180,7 @@ function AnimatedMachineUnit({
                                           ? 'ERR'
                                           : 'READY'}
                             </span>
-                            <span className="text-[5px] font-bold tracking-wider text-slate-400 uppercase">
+                            <span className="mt-0.5 max-w-full truncate text-[5.5px] leading-none font-bold tracking-wider whitespace-nowrap text-slate-400 uppercase">
                                 {isRunning
                                     ? machine.current_cycle?.mode_label ||
                                       'ACTIVE'
