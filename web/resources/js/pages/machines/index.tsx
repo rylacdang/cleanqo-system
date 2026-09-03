@@ -26,6 +26,7 @@ export interface MachineItem {
     code: string;
     status:
         | 'available'
+        | 'reserved'
         | 'running'
         | 'completed'
         | 'maintenance'
@@ -38,6 +39,8 @@ export interface MachineItem {
     serial_number: string | null;
     wash_duration_minutes: number;
     dry_duration_minutes: number;
+    current_customer_name?: string | null;
+    current_order_reference?: string | null;
     current_cycle: {
         mode: 'wash' | 'dry' | 'wash_and_dry';
         mode_label: string;
@@ -81,6 +84,7 @@ interface Props {
     metrics: {
         total: number;
         available: number;
+        reserved?: number;
         running: number;
         completed: number;
         maintenance: number;
@@ -268,6 +272,8 @@ export default function MachineMonitorIndex({
         return machines.data.filter((m) => {
             // Tab filter
             if (selectedTab === 'available' && m.status !== 'available')
+                return false;
+            if (selectedTab === 'reserved' && m.status !== 'reserved')
                 return false;
             if (selectedTab === 'running' && m.status !== 'running')
                 return false;
@@ -475,8 +481,22 @@ export default function MachineMonitorIndex({
                                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                             }`}
                         >
-                            Running ({metrics.running})
+                            In Cycle ({metrics.running})
                         </button>
+                        {metrics.reserved !== undefined &&
+                            metrics.reserved > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleTabChange('reserved')}
+                                    className={`rounded-2xl px-3.5 py-2 text-xs font-bold transition-all ${
+                                        selectedTab === 'reserved'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    Reserved ({metrics.reserved})
+                                </button>
+                            )}
                         <button
                             type="button"
                             onClick={() => handleTabChange('available')}

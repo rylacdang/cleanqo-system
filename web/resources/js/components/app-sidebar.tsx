@@ -3,16 +3,17 @@ import {
     Activity,
     BarChart3,
     Boxes,
+    CalendarCheck,
     LayoutGrid,
     LogOut,
     MessageSquareQuote,
-    Receipt,
     Settings,
     Tags,
     UserCheck,
     UserPlus,
 } from 'lucide-react';
 import { dashboard, logout } from '@/routes';
+import { index as bookingsIndex } from '@/routes/bookings';
 import { index as customersIndex } from '@/routes/customers';
 import { index as employeesIndex } from '@/routes/employees';
 import { edit as editProfile } from '@/routes/profile';
@@ -51,6 +52,7 @@ export function AppSidebar() {
     const { url } = usePage();
 
     const isDashboardActive = url === '/dashboard' || url === '/';
+    const isBookingsActive = url.startsWith('/bookings');
     const isEmployeesActive = url.startsWith('/employees');
     const isCustomersActive = url.startsWith('/customers');
     const isMachinesActive = url.startsWith('/machines');
@@ -93,13 +95,20 @@ export function AppSidebar() {
                                 <span>Dashboard</span>
                             </Link>
 
-                            <a
-                                href="#transactions"
-                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            <Link
+                                href={bookingsIndex()}
+                                prefetch
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isBookingsActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
                             >
-                                <Receipt className="size-4 text-slate-400" />
-                                <span>Transactions</span>
-                            </a>
+                                <CalendarCheck
+                                    className={`size-4 ${isBookingsActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
+                                <span>Bookings</span>
+                            </Link>
 
                             <Link
                                 href={machinesIndex()}

@@ -31,6 +31,8 @@ class MachineResource extends JsonResource
             'serial_number' => $this->serial_number,
             'wash_duration_minutes' => $this->wash_duration_minutes,
             'dry_duration_minutes' => $this->dry_duration_minutes,
+            'current_customer_name' => $this->current_customer_name,
+            'current_order_reference' => $this->current_order_reference,
             'current_cycle' => $this->current_cycle_mode ? [
                 'mode' => $this->current_cycle_mode->value,
                 'mode_label' => $this->current_cycle_mode->label(),

@@ -54,6 +54,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SupplySeeder::class,
             MachineSeeder::class,
+            BookingSeeder::class,
         ]);
     }
 }

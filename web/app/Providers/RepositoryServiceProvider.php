@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Repositories\Booking\BookingRepository;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Customer\CustomerRepository;
 use App\Repositories\Customer\CustomerRepositoryInterface;
 use App\Repositories\Employee\EmployeeRepository;
@@ -24,6 +26,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CustomerRepositoryInterface::class => CustomerRepository::class,
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
+        BookingRepositoryInterface::class => BookingRepository::class,
     ];
 
     /**

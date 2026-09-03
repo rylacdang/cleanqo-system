@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import {
     CheckCircle2,
+    Clock,
     MoreVertical,
     Pencil,
     Play,
@@ -60,6 +61,7 @@ function CompactMachineCard({
             : machine.status;
 
     const isRunning = effectiveStatus === 'running';
+    const isReserved = effectiveStatus === 'reserved';
     const isCompleted = effectiveStatus === 'completed';
     const isAvailable = effectiveStatus === 'available';
     const isMaintenance = effectiveStatus === 'maintenance';
@@ -70,13 +72,15 @@ function CompactMachineCard({
             className={`flex h-full flex-col justify-between rounded-3xl border p-5 shadow-xs transition-all hover:shadow-md ${
                 isRunning
                     ? 'border-sky-200 bg-white ring-2 ring-sky-400/20 dark:border-sky-900/50 dark:bg-slate-900'
-                    : isCompleted
-                      ? 'border-amber-200 bg-white ring-2 ring-amber-400/20 dark:border-amber-900/50 dark:bg-slate-900'
-                      : isMaintenance
-                        ? 'border-purple-200 bg-white ring-2 ring-purple-400/20 dark:border-purple-900/50 dark:bg-slate-900'
-                        : isOutOfOrder
-                          ? 'border-rose-200 bg-white ring-2 ring-rose-400/20 dark:border-rose-900/50 dark:bg-slate-900'
-                          : 'border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900'
+                    : isReserved
+                      ? 'border-blue-200 bg-white ring-2 ring-blue-400/20 dark:border-blue-900/50 dark:bg-slate-900'
+                      : isCompleted
+                        ? 'border-amber-200 bg-white ring-2 ring-amber-400/20 dark:border-amber-900/50 dark:bg-slate-900'
+                        : isMaintenance
+                          ? 'border-purple-200 bg-white ring-2 ring-purple-400/20 dark:border-purple-900/50 dark:bg-slate-900'
+                          : isOutOfOrder
+                            ? 'border-rose-200 bg-white ring-2 ring-rose-400/20 dark:border-rose-900/50 dark:bg-slate-900'
+                            : 'border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900'
             }`}
         >
             {/* Top Header Info */}
@@ -144,27 +148,34 @@ function CompactMachineCard({
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide whitespace-nowrap uppercase ${
                             isRunning
                                 ? 'border border-sky-500/20 bg-sky-500/10 text-sky-600'
-                                : isCompleted
-                                  ? 'border border-amber-500/20 bg-amber-500/10 text-amber-600'
-                                  : isAvailable
-                                    ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
-                                    : isMaintenance
-                                      ? 'border border-purple-500/20 bg-purple-500/10 text-purple-600'
-                                      : 'border border-rose-500/20 bg-rose-500/10 text-rose-600'
+                                : isReserved
+                                  ? 'border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                                  : isCompleted
+                                    ? 'border border-amber-500/20 bg-amber-500/10 text-amber-600'
+                                    : isAvailable
+                                      ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
+                                      : isMaintenance
+                                        ? 'border border-purple-500/20 bg-purple-500/10 text-purple-600'
+                                        : 'border border-rose-500/20 bg-rose-500/10 text-rose-600'
                         }`}
                     >
                         {isRunning && (
                             <span className="size-1.5 animate-pulse rounded-full bg-sky-500" />
                         )}
+                        {isReserved && (
+                            <span className="size-1.5 rounded-full bg-blue-500" />
+                        )}
                         {isCompleted
                             ? 'Completed'
                             : isRunning
-                              ? 'Running'
-                              : isAvailable
-                                ? 'Available'
-                                : isMaintenance
-                                  ? 'Maintenance'
-                                  : 'Out of Order'}
+                              ? 'In Cycle'
+                              : isReserved
+                                ? 'Reserved'
+                                : isAvailable
+                                  ? 'Available'
+                                  : isMaintenance
+                                    ? 'Maintenance'
+                                    : 'Out of Order'}
                     </span>
 
                     <span className="text-[11px] font-medium whitespace-nowrap text-slate-400">
@@ -232,6 +243,30 @@ function CompactMachineCard({
                             </span>
                         </div>
                     </div>
+                ) : isReserved ? (
+                    <div className="mt-4 flex h-[88px] flex-col justify-between rounded-2xl border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
+                        <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-bold text-blue-700 dark:text-blue-300">
+                                <Clock className="size-3.5 text-blue-500" />
+                                Reserved Bay
+                            </span>
+                            <span className="font-extrabold text-blue-600 dark:text-blue-400">
+                                Ready to Start
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <div className="flex items-center gap-1.5 truncate">
+                                <User className="size-3 text-blue-500" />
+                                <span className="font-bold text-slate-800 dark:text-slate-200">
+                                    {machine.current_customer_name ||
+                                        'Booked Customer'}
+                                </span>
+                            </div>
+                            <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                                {machine.current_order_reference || 'Booking'}
+                            </span>
+                        </div>
+                    </div>
                 ) : isAvailable ? (
                     <div className="mt-4 flex h-[88px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-3 text-center text-xs dark:border-slate-800 dark:bg-slate-800/30">
                         <span className="font-bold text-emerald-600 dark:text-emerald-400">
@@ -265,6 +300,16 @@ function CompactMachineCard({
                     >
                         <Play className="size-3.5 fill-current" />
                         <span>Start New Cycle</span>
+                    </Button>
+                )}
+
+                {isReserved && (
+                    <Button
+                        onClick={() => onStart(machine)}
+                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-xs font-bold text-white shadow-sm shadow-emerald-500/20 transition-all hover:bg-emerald-500 hover:shadow-md"
+                    >
+                        <Play className="size-3.5 fill-current" />
+                        <span>Load & Start Cycle</span>
                     </Button>
                 )}
 

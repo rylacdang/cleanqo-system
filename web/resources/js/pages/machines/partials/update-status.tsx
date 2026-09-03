@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, Wrench } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Wrench } from 'lucide-react';
 import { useEffect } from 'react';
 import { updateStatus } from '@/routes/machines';
 import BaseModal from '@/components/base-modal';
@@ -96,6 +96,9 @@ export default function UpdateStatusModal({
                                     >
                                         {st.value === 'available' && (
                                             <CheckCircle2 className="mb-1 size-4 text-emerald-500" />
+                                        )}
+                                        {st.value === 'reserved' && (
+                                            <Clock className="mb-1 size-4 text-blue-500" />
                                         )}
                                         {st.value === 'maintenance' && (
                                             <Wrench className="mb-1 size-4 text-purple-500" />

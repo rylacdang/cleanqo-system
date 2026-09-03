@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Requests\Booking;
+
+use App\Enums\BookingServiceType;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreBookingRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get validation rules.
+     *
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'customer_id' => ['nullable', 'integer', 'exists:users,id'],
+            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_phone' => ['nullable', 'string', 'max:50'],
+            'service_type' => ['required', Rule::enum(BookingServiceType::class)],
+            'weight_kg' => ['required', 'numeric', 'min:0.5', 'max:100'],
+            'loads_count' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
+            'assigned_employee_id' => ['nullable', 'integer', 'exists:users,id'],
+            'payment_status' => ['nullable', 'string', 'in:unpaid,paid'],
+            'payment_method' => ['nullable', 'string', 'in:cash,gcash,maya,card,unpaid'],
+            'estimated_pickup_at' => ['nullable', 'date'],
+            'special_notes' => ['nullable', 'string', 'max:1000'],
+            'has_available_slot' => ['nullable', 'boolean'],
+        ];
+    }
+}

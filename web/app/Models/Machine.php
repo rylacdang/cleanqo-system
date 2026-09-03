@@ -111,6 +111,14 @@ class Machine extends Model
     }
 
     /**
+     * Check if machine is reserved for a scheduled booking.
+     */
+    protected function isReserved(): Attribute
+    {
+        return Attribute::get(fn () => $this->status === MachineStatus::RESERVED);
+    }
+
+    /**
      * Check if machine is currently running a cycle.
      */
     protected function isRunning(): Attribute

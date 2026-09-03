@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Booking;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin Booking
+ */
+class BookingResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'booking_code' => $this->booking_code,
+            'customer_id' => $this->customer_id,
+            'customer_name' => $this->customer_name,
+            'customer_phone' => $this->customer_phone,
+            'assigned_employee_id' => $this->assigned_employee_id,
+            'assigned_employee' => $this->assignedEmployee ? [
+                'id' => $this->assignedEmployee->id,
+                'name' => $this->assignedEmployee->name,
+                'email' => $this->assignedEmployee->email,
+            ] : null,
+            'assigned_machine_id' => $this->assigned_machine_id,
+            'assigned_machine' => $this->assignedMachine ? [
+                'id' => $this->assignedMachine->id,
+                'name' => $this->assignedMachine->name,
+                'code' => $this->assignedMachine->code,
+                'status' => $this->assignedMachine->status->value,
+            ] : null,
+            'service_type' => $this->service_type->value,
+            'service_type_label' => $this->service_type->label(),
+            'service_type_short' => $this->service_type->shortLabel(),
+            'service_type_badge' => $this->service_type->badgeClass(),
+            'slot_status' => $this->slot_status->value,
+            'slot_status_label' => $this->slot_status->label(),
+            'slot_status_badge' => $this->slot_status->badgeClass(),
+            'status' => $this->status->value,
+            'status_label' => $this->status->label(),
+            'status_badge' => $this->status->badgeClass(),
+            'weight_kg' => (float) $this->weight_kg,
+            'loads_count' => $this->loads_count,
+            'price_per_load' => (float) $this->price_per_load,
+            'total_amount' => (float) $this->total_amount,
+            'payment_status' => $this->payment_status,
+            'payment_method' => $this->payment_method,
+            'dropped_off_at' => $this->dropped_off_at?->toISOString(),
+            'dropped_off_formatted' => $this->dropped_off_at?->format('M j, Y g:i A'),
+            'estimated_pickup_at' => $this->estimated_pickup_at?->toISOString(),
+            'estimated_pickup_formatted' => $this->estimated_pickup_at?->format('M j, Y g:i A'),
+            'estimated_pickup_human' => $this->estimated_pickup_at?->diffForHumans(),
+            'completed_at' => $this->completed_at?->toISOString(),
+            'completed_formatted' => $this->completed_at?->format('M j, Y g:i A'),
+            'claimed_at' => $this->claimed_at?->toISOString(),
+            'special_notes' => $this->special_notes,
+            'created_at' => $this->created_at?->toISOString(),
+            'created_at_formatted' => $this->created_at?->format('M j, Y g:i A'),
+        ];
+    }
+}

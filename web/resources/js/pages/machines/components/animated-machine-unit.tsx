@@ -2,6 +2,7 @@ import { memo } from 'react';
 import {
     AlertCircle,
     CheckCircle2,
+    Clock,
     MoreVertical,
     Pencil,
     Play,
@@ -62,6 +63,7 @@ function AnimatedMachineUnit({
             : machine.status;
 
     const isRunning = effectiveStatus === 'running';
+    const isReserved = effectiveStatus === 'reserved';
     const isCompleted = effectiveStatus === 'completed';
     const isAvailable = effectiveStatus === 'available';
     const isMaintenance = effectiveStatus === 'maintenance';
@@ -78,13 +80,15 @@ function AnimatedMachineUnit({
             className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border bg-white p-4 shadow-xs transition-all duration-300 hover:shadow-lg dark:bg-slate-900 ${
                 isRunning
                     ? 'border-sky-300/80 ring-2 ring-sky-400/20 dark:border-sky-800'
-                    : isCompleted
-                      ? 'border-amber-300/80 ring-2 ring-amber-400/20 dark:border-amber-800'
-                      : isMaintenance
-                        ? 'border-purple-300/80 ring-2 ring-purple-400/20 dark:border-purple-800'
-                        : isOutOfOrder
-                          ? 'border-rose-300/80 ring-2 ring-rose-400/20 dark:border-rose-800'
-                          : 'border-slate-100 hover:border-slate-200 dark:border-slate-800'
+                    : isReserved
+                      ? 'border-blue-300/80 ring-2 ring-blue-400/20 dark:border-blue-800'
+                      : isCompleted
+                        ? 'border-amber-300/80 ring-2 ring-amber-400/20 dark:border-amber-800'
+                        : isMaintenance
+                          ? 'border-purple-300/80 ring-2 ring-purple-400/20 dark:border-purple-800'
+                          : isOutOfOrder
+                            ? 'border-rose-300/80 ring-2 ring-rose-400/20 dark:border-rose-800'
+                            : 'border-slate-100 hover:border-slate-200 dark:border-slate-800'
             }`}
         >
             {/* Top Bar: Code, Name, Capacity & Action Menu */}
@@ -149,27 +153,34 @@ function AnimatedMachineUnit({
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide whitespace-nowrap uppercase ${
                             isRunning
                                 ? 'border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                                : isCompleted
-                                  ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                  : isAvailable
-                                    ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                    : isMaintenance
-                                      ? 'border border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400'
-                                      : 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                : isReserved
+                                  ? 'border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                                  : isCompleted
+                                    ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                    : isAvailable
+                                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                      : isMaintenance
+                                        ? 'border border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                                        : 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
                         }`}
                     >
                         {isRunning && (
                             <span className="size-1.5 animate-pulse rounded-full bg-sky-500" />
                         )}
+                        {isReserved && (
+                            <span className="size-1.5 rounded-full bg-blue-500" />
+                        )}
                         {isCompleted
                             ? 'Completed'
                             : isRunning
-                              ? 'Running'
-                              : isAvailable
-                                ? 'Available'
-                                : isMaintenance
-                                  ? 'Maintenance'
-                                  : 'Out of Order'}
+                              ? 'In Cycle'
+                              : isReserved
+                                ? 'Reserved'
+                                : isAvailable
+                                  ? 'Available'
+                                  : isMaintenance
+                                    ? 'Maintenance'
+                                    : 'Out of Order'}
                     </span>
                 </div>
             </div>
@@ -300,6 +311,16 @@ function AnimatedMachineUnit({
                                 </div>
                             )}
 
+                            {/* Reserved State */}
+                            {isReserved && (
+                                <div className="flex flex-col items-center justify-center opacity-90">
+                                    <Clock className="size-6 text-blue-500" />
+                                    <span className="mt-1 text-[7px] font-black tracking-wider text-blue-600 uppercase dark:text-blue-400">
+                                        RESERVED
+                                    </span>
+                                </div>
+                            )}
+
                             {/* Maintenance / Fault Overlay */}
                             {(isMaintenance || isOutOfOrder) && (
                                 <div className="backdrop-blur-2xs absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 p-2 text-center">
@@ -401,6 +422,27 @@ function AnimatedMachineUnit({
                             </span>
                         </div>
                     </div>
+                ) : isReserved ? (
+                    <div className="flex h-[72px] flex-col justify-between rounded-2xl border border-blue-200/80 bg-blue-50/50 p-2.5 dark:border-blue-900/40 dark:bg-blue-950/30">
+                        <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-300">
+                                <Clock className="size-3 text-blue-500" />
+                                Reserved Bay
+                            </span>
+                            <span className="font-extrabold text-blue-600 dark:text-blue-400">
+                                Ready to Start
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-slate-500">
+                            <span className="truncate font-bold text-slate-800 dark:text-slate-200">
+                                {machine.current_customer_name ||
+                                    'Booked Customer'}
+                            </span>
+                            <span className="font-mono text-[9px] font-bold text-blue-600 dark:text-blue-400">
+                                {machine.current_order_reference || 'Booking'}
+                            </span>
+                        </div>
+                    </div>
                 ) : isAvailable ? (
                     <div className="flex h-[72px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/40 p-2 text-center dark:border-slate-800 dark:bg-slate-800/30">
                         <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -432,6 +474,16 @@ function AnimatedMachineUnit({
                         >
                             <Play className="size-3.5 fill-current" />
                             <span>Start Cycle</span>
+                        </Button>
+                    )}
+
+                    {isReserved && (
+                        <Button
+                            onClick={() => onStart(machine)}
+                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-xs font-bold whitespace-nowrap text-white shadow-sm shadow-emerald-500/20 transition-all hover:bg-emerald-500 hover:shadow-md"
+                        >
+                            <Play className="size-3.5 fill-current" />
+                            <span>Load & Start Cycle</span>
                         </Button>
                     )}
 

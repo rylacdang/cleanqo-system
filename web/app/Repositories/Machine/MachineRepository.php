@@ -42,6 +42,7 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
         return [
             'total' => (int) $this->query()->count(),
             'available' => (int) ($counts[MachineStatus::AVAILABLE->value] ?? 0),
+            'reserved' => (int) ($counts[MachineStatus::RESERVED->value] ?? 0),
             'running' => (int) ($counts[MachineStatus::RUNNING->value] ?? 0),
             'completed' => (int) ($counts[MachineStatus::COMPLETED->value] ?? 0),
             'maintenance' => (int) ($counts[MachineStatus::MAINTENANCE->value] ?? 0),
