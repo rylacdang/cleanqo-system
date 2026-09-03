@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
@@ -19,10 +20,23 @@ class BookingFactory extends Factory
 
     public function definition(): array
     {
-        $serviceType = fake()->randomElement([
-            BookingServiceType::DROP_OFF,
-            BookingServiceType::SELF_SERVICE,
+        $serviceMode = fake()->randomElement([
+            BookingServiceMode::DROP_OFF,
+            BookingServiceMode::SELF_SERVICE,
         ]);
+
+        $serviceType = $serviceMode === BookingServiceMode::DROP_OFF
+            ? fake()->randomElement([
+                BookingServiceType::WASH_AND_DRY_AND_FOLD,
+                BookingServiceType::WASH_AND_DRY,
+                BookingServiceType::WASH,
+                BookingServiceType::DRY,
+            ])
+            : fake()->randomElement([
+                BookingServiceType::WASH_AND_DRY,
+                BookingServiceType::WASH,
+                BookingServiceType::DRY,
+            ]);
 
         $weightKg = fake()->randomFloat(2, 4.0, 16.0);
         $loadsCount = max(1, (int) ceil($weightKg / 8.00));
@@ -30,7 +44,7 @@ class BookingFactory extends Factory
         $totalAmount = $loadsCount * $pricePerLoad;
 
         $droppedOffAt = Carbon::now()->subMinutes(fake()->numberBetween(10, 480));
-        $estimatedPickupAt = app(BookingService::class)->calculateEstimatedPickup($serviceType, $droppedOffAt);
+        $estimatedPickupAt = app(BookingService::class)->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
         $status = fake()->randomElement([
             BookingStatus::PENDING,
@@ -47,6 +61,7 @@ class BookingFactory extends Factory
             'customer_phone' => '+63 9'.fake()->numerify('## ### ####'),
             'assigned_employee_id' => null,
             'assigned_machine_id' => null,
+            'service_mode' => $serviceMode,
             'service_type' => $serviceType,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
             'status' => $status,

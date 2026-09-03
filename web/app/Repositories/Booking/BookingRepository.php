@@ -36,7 +36,19 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                     $query->where('status', $status);
                 }
             })
-            ->when($serviceType, fn (Builder $query) => $query->where('service_type', $serviceType))
+            ->when($serviceType, function (Builder $query, string $type) {
+                if ($type === 'drop_off') {
+                    $query->where('service_type', BookingServiceType::WASH_AND_DRY_AND_FOLD->value);
+                } elseif ($type === 'self_service') {
+                    $query->whereIn('service_type', [
+                        BookingServiceType::WASH->value,
+                        BookingServiceType::DRY->value,
+                        BookingServiceType::WASH_AND_DRY->value,
+                    ]);
+                } else {
+                    $query->where('service_type', $type);
+                }
+            })
             ->when($employeeId, fn (Builder $query) => $query->where('assigned_employee_id', $employeeId))
             ->when($search, function (Builder $query, string $term) {
                 $query->where(function (Builder $q) use ($term) {
@@ -67,8 +79,16 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ])->count(),
             'ready_for_pickup' => $this->query()->where('status', BookingStatus::READY_FOR_PICKUP->value)->count(),
             'completed_today' => (clone $todayQuery)->where('status', BookingStatus::COMPLETED->value)->count(),
-            'drop_off_count' => (clone $todayQuery)->where('service_type', BookingServiceType::DROP_OFF->value)->count(),
-            'self_service_count' => (clone $todayQuery)->where('service_type', BookingServiceType::SELF_SERVICE->value)->count(),
+            'drop_off_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH_AND_DRY_AND_FOLD->value)->count(),
+            'self_service_count' => (clone $todayQuery)->whereIn('service_type', [
+                BookingServiceType::WASH->value,
+                BookingServiceType::DRY->value,
+                BookingServiceType::WASH_AND_DRY->value,
+            ])->count(),
+            'wash_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH->value)->count(),
+            'dry_count' => (clone $todayQuery)->where('service_type', BookingServiceType::DRY->value)->count(),
+            'wash_and_dry_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH_AND_DRY->value)->count(),
+            'wash_dry_fold_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH_AND_DRY_AND_FOLD->value)->count(),
         ];
     }
 

@@ -10,6 +10,7 @@ import {
     User,
     UserCheck,
     Waves,
+    Wind,
     Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -20,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface EmployeeOption {
     id: number;
@@ -41,6 +43,59 @@ export interface MachineOption {
     capacity_kg: string | number;
 }
 
+export type ServiceTypeKey =
+    | 'wash'
+    | 'dry'
+    | 'wash_and_dry'
+    | 'wash_and_dry_and_fold';
+
+export const SERVICE_TIERS = [
+    {
+        key: 'wash' as ServiceTypeKey,
+        label: 'Wash Only',
+        description: 'Standard 37-minute cycle.',
+        price: 80.0,
+        durationMinutes: 37,
+        isDropOff: false,
+        icon: Waves,
+        badgeBg: 'bg-cyan-100 dark:bg-cyan-950',
+        badgeText: 'text-cyan-700 dark:text-cyan-300',
+    },
+    {
+        key: 'dry' as ServiceTypeKey,
+        label: 'Dry Only',
+        description: '40-minute tumble drying.',
+        price: 80.0,
+        durationMinutes: 40,
+        isDropOff: false,
+        icon: Wind,
+        badgeBg: 'bg-amber-100 dark:bg-amber-950',
+        badgeText: 'text-amber-700 dark:text-amber-300',
+    },
+    {
+        key: 'wash_and_dry' as ServiceTypeKey,
+        label: 'Wash & Dry',
+        description: 'Automated combo wash & dry (~77m).',
+        price: 160.0,
+        durationMinutes: 77,
+        isDropOff: false,
+        icon: Zap,
+        badgeBg: 'bg-sky-100 dark:bg-sky-950',
+        badgeText: 'text-[#01B5E5] dark:text-sky-300',
+    },
+    {
+        key: 'wash_and_dry_and_fold' as ServiceTypeKey,
+        label: 'Wash, Dry & Fold',
+        description: 'Full staff drop-off service & pack.',
+        price: 275.0,
+        durationMinutes: 90,
+        isDropOff: true,
+        icon: Sparkles,
+        badgeBg: 'bg-indigo-100 dark:bg-indigo-950',
+        badgeText: 'text-indigo-700 dark:text-indigo-300',
+    },
+];
+
 interface NewBookingModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -61,12 +116,16 @@ export default function NewBookingModal({
     const [customerMode, setCustomerMode] = useState<'guest' | 'registered'>(
         'guest',
     );
+    const [serviceMode, setServiceMode] = useState<'drop_off' | 'self_service'>(
+        'drop_off',
+    );
 
     const form = useForm({
         customer_id: '' as string | number,
         customer_name: '',
         customer_phone: '',
-        service_type: 'drop_off' as 'drop_off' | 'self_service',
+        service_mode: 'drop_off' as 'drop_off' | 'self_service',
+        service_type: 'wash_and_dry_and_fold' as ServiceTypeKey,
         weight_kg: '8.00',
         loads_count: 1,
         assigned_machine_id: (preselectedMachineId
@@ -85,54 +144,92 @@ export default function NewBookingModal({
         }
     }, [preselectedMachineId]);
 
-    // When switching to self-service, automatically clear assigned employee
-    const handleServiceTypeChange = (type: 'drop_off' | 'self_service') => {
+    const handleModeChange = (mode: 'drop_off' | 'self_service') => {
+        setServiceMode(mode);
+        if (mode === 'drop_off') {
+            form.setData((prev) => ({
+                ...prev,
+                service_mode: 'drop_off',
+                service_type: 'wash_and_dry_and_fold',
+            }));
+        } else {
+            form.setData((prev) => ({
+                ...prev,
+                service_mode: 'self_service',
+                service_type: 'wash_and_dry',
+                assigned_employee_id: '',
+            }));
+        }
+    };
+
+    const handleServiceTypeChange = (type: ServiceTypeKey) => {
         form.setData((prev) => ({
             ...prev,
             service_type: type,
             assigned_employee_id:
-                type === 'self_service' ? '' : prev.assigned_employee_id,
+                serviceMode === 'self_service' ? '' : prev.assigned_employee_id,
         }));
     };
 
-    // Available machine count
     const availableMachines = useMemo(() => {
         return machines.filter((m) => m.status === 'available');
     }, [machines]);
 
-    // Load multiplier & pricing calculation
     const currentWeight = parseFloat(form.data.weight_kg) || 8.0;
     const computedLoads = Math.max(1, Math.ceil(currentWeight / 8.0));
-    const pricePerLoad = form.data.service_type === 'drop_off' ? 275.0 : 160.0;
+    const selectedTier =
+        SERVICE_TIERS.find((t) => t.key === form.data.service_type) ||
+        SERVICE_TIERS[3];
+    const pricePerLoad = selectedTier.price;
     const computedTotal = computedLoads * pricePerLoad;
 
-    // Turnaround time display logic based on current hour
     const nowHour = new Date().getHours();
     const isMorningIntake = nowHour < 12;
 
     const turnaroundDisplay = useMemo(() => {
-        if (form.data.service_type === 'self_service') {
+        if (serviceMode === 'self_service') {
+            if (form.data.service_type === 'wash') {
+                return {
+                    icon: Waves,
+                    iconColor: 'text-cyan-600',
+                    iconBg: 'bg-cyan-500/10 dark:bg-cyan-500/20',
+                    title: 'Wash Only Cycle (~37 mins)',
+                    badge: 'Immediate Cycle',
+                    badgeClass:
+                        'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800',
+                };
+            }
+
+            if (form.data.service_type === 'dry') {
+                return {
+                    icon: Wind,
+                    iconColor: 'text-amber-600',
+                    iconBg: 'bg-amber-500/10 dark:bg-amber-500/20',
+                    title: 'Dry Only Cycle (~40 mins)',
+                    badge: 'Immediate Cycle',
+                    badgeClass:
+                        'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+                };
+            }
+
             return {
                 icon: Zap,
                 iconColor: 'text-[#01B5E5]',
                 iconBg: 'bg-sky-500/10 dark:bg-sky-500/20',
                 title: 'Immediate While-You-Wait (~77 mins)',
-                subtitle:
-                    'Combo wash and high-speed dry cycle on selected bay.',
                 badge: 'DIY Immediate',
                 badgeClass:
                     'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800',
             };
         }
 
+        // Drop-off schedules
         if (isMorningIntake) {
             return {
                 icon: Sun,
                 iconColor: 'text-amber-500',
                 iconBg: 'bg-amber-500/10 dark:bg-amber-500/20',
                 title: 'Same-Day Afternoon Pickup (4:30 PM)',
-                subtitle:
-                    'Dropped off before 12:00 PM. Ready for pickup before shop close.',
                 badge: 'Same-Day Schedule',
                 badgeClass:
                     'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
@@ -144,13 +241,11 @@ export default function NewBookingModal({
             iconColor: 'text-indigo-500',
             iconBg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
             title: 'Next-Day Morning Pickup (10:30 AM)',
-            subtitle:
-                'Dropped off after 12:00 PM. Washed, dried, folded and packed next morning.',
             badge: 'Next-Day Schedule',
             badgeClass:
                 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
         };
-    }, [form.data.service_type, isMorningIntake]);
+    }, [serviceMode, form.data.service_type, isMorningIntake]);
 
     const handleCustomerSelect = (customerIdStr: string) => {
         const custId = parseInt(customerIdStr, 10);
@@ -191,104 +286,131 @@ export default function NewBookingModal({
             onOpenChange={onOpenChange}
             icon={CalendarCheck}
             title="New Laundry Intake & Booking"
-            description="Record walk-in customer laundry, select service type, calculate pricing, and allocate a machine bay."
+            description="Record walk-in or drop-off laundry, select package, and allocate machine bay."
             maxWidth="2xl"
         >
-            <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-                {/* Service Type Selection Cards */}
-                <div className="space-y-1.5">
+            <form onSubmit={handleSubmit} className="space-y-3 pt-0">
+                {/* 1. Fulfillment Mode Segmented Tabs */}
+                <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Select Service Type{' '}
+                        Fulfillment Type{' '}
                         <span className="text-rose-500">*</span>
                     </Label>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {/* Drop-off Card */}
+                    <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100/80 p-1 dark:bg-slate-800/80">
                         <button
                             type="button"
-                            onClick={() => handleServiceTypeChange('drop_off')}
-                            className={`flex flex-col rounded-2xl border p-3.5 text-left transition-all ${
-                                form.data.service_type === 'drop_off'
-                                    ? 'border-[#01B5E5] bg-sky-500/5 ring-2 ring-[#01B5E5]/20'
-                                    : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/60 dark:border-slate-800 dark:bg-slate-800/60'
+                            onClick={() => handleModeChange('drop_off')}
+                            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition-all ${
+                                serviceMode === 'drop_off'
+                                    ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
+                                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
                             }`}
                         >
-                            <div className="flex items-center justify-between">
-                                <span className="flex size-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                                    <Sparkles className="size-4" />
-                                </span>
-                                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                                    ₱275.00 / load
-                                </span>
-                            </div>
-                            <span className="mt-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                                Drop-off Full Service
-                            </span>
-                            <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                Staff handles Wash, Dry & Fold. Leave laundry at
-                                the counter immediately.
-                            </span>
+                            <Sparkles className="size-3.5 text-indigo-500" />
+                            <span>Drop-off (Full Service)</span>
                         </button>
-
-                        {/* Self-Service Card */}
                         <button
                             type="button"
-                            onClick={() =>
-                                handleServiceTypeChange('self_service')
-                            }
-                            className={`flex flex-col rounded-2xl border p-3.5 text-left transition-all ${
-                                form.data.service_type === 'self_service'
-                                    ? 'border-[#01B5E5] bg-sky-500/5 ring-2 ring-[#01B5E5]/20'
-                                    : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/60 dark:border-slate-800 dark:bg-slate-800/60'
+                            onClick={() => handleModeChange('self_service')}
+                            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition-all ${
+                                serviceMode === 'self_service'
+                                    ? 'bg-white text-[#01B5E5] shadow-sm dark:bg-slate-900 dark:text-sky-300'
+                                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
                             }`}
                         >
-                            <div className="flex items-center justify-between">
-                                <span className="flex size-7 items-center justify-center rounded-xl bg-sky-500/10 text-[#01B5E5]">
-                                    <Waves className="size-4" />
-                                </span>
-                                <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-                                    ₱160.00 / load
-                                </span>
-                            </div>
-                            <span className="mt-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                                Self-Service (DIY)
-                            </span>
-                            <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                Customer grabs an open machine directly and runs
-                                the wash & dry cycle (~77m).
-                            </span>
+                            <Waves className="size-3.5 text-[#01B5E5]" />
+                            <span>Self-Service (DIY)</span>
                         </button>
                     </div>
                 </div>
 
-                {/* Full-Width Turnaround Schedule Card (No truncation!) */}
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                    <div className="flex min-w-0 items-center gap-3">
+                {/* 2. Service Tier / Cycle Package */}
+                <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        {serviceMode === 'drop_off'
+                            ? 'Drop-off Service Package'
+                            : 'Machine Cycle Option'}{' '}
+                        <span className="text-rose-500">*</span>
+                    </Label>
+                    <div
+                        className={
+                            serviceMode === 'drop_off'
+                                ? 'grid grid-cols-2 gap-2'
+                                : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
+                        }
+                    >
+                        {(serviceMode === 'drop_off'
+                            ? SERVICE_TIERS
+                            : SERVICE_TIERS.filter(
+                                  (t) => t.key !== 'wash_and_dry_and_fold',
+                              )
+                        ).map((tier) => {
+                            const isSelected =
+                                form.data.service_type === tier.key;
+                            const IconComponent = tier.icon;
+                            return (
+                                <button
+                                    key={tier.key}
+                                    type="button"
+                                    onClick={() =>
+                                        handleServiceTypeChange(tier.key)
+                                    }
+                                    className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 text-left transition-all ${
+                                        isSelected
+                                            ? 'border-[#01B5E5] bg-sky-500/5 shadow-xs ring-2 ring-[#01B5E5]/20'
+                                            : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/60 dark:border-slate-800 dark:bg-slate-800/60'
+                                    }`}
+                                >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <span
+                                            className={`flex size-7 shrink-0 items-center justify-center rounded-xl ${tier.badgeBg} ${tier.badgeText}`}
+                                        >
+                                            <IconComponent className="size-3.5" />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <span className="block truncate text-xs font-black text-slate-900 dark:text-white">
+                                                {tier.label}
+                                            </span>
+                                            <span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">
+                                                {tier.description}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span
+                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${tier.badgeBg} ${tier.badgeText}`}
+                                    >
+                                        ₱{tier.price.toFixed(0)}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* 3. Compact Turnaround Schedule Card */}
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="flex min-w-0 items-center gap-2">
                         <div
-                            className={`flex size-9 shrink-0 items-center justify-center rounded-2xl ${turnaroundDisplay.iconBg}`}
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-lg ${turnaroundDisplay.iconBg}`}
                         >
                             <TurnaroundIcon
-                                className={`size-4.5 ${turnaroundDisplay.iconColor}`}
+                                className={`size-3.5 ${turnaroundDisplay.iconColor}`}
                             />
                         </div>
-                        <div className="min-w-0">
-                            <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                                {turnaroundDisplay.title}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {turnaroundDisplay.subtitle}
-                            </div>
+                        <div className="min-w-0 truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                            {turnaroundDisplay.title}
                         </div>
                     </div>
                     <span
-                        className={`shrink-0 rounded-full border px-3 py-1 text-xs font-extrabold whitespace-nowrap ${turnaroundDisplay.badgeClass}`}
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap ${turnaroundDisplay.badgeClass}`}
                     >
                         {turnaroundDisplay.badge}
                     </span>
                 </div>
 
                 {/* Customer Information Section */}
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-800/30">
-                    <div className="flex items-center justify-between pb-2.5">
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+                    <div className="flex items-center justify-between pb-2">
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                             Customer Details{' '}
                             <span className="text-rose-500">*</span>
@@ -320,7 +442,7 @@ export default function NewBookingModal({
                     </div>
 
                     {customerMode === 'registered' ? (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                             <Label
                                 htmlFor="registered_cust"
                                 className="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -336,7 +458,7 @@ export default function NewBookingModal({
                                     onChange={(e) =>
                                         handleCustomerSelect(e.target.value)
                                     }
-                                    className="h-10 w-full rounded-2xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    className="h-9.5 w-full rounded-2xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     <option value="">
                                         Choose registered customer
@@ -350,8 +472,8 @@ export default function NewBookingModal({
                             </div>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <div className="space-y-1">
                                 <Label
                                     htmlFor="guest_name"
                                     className="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -372,7 +494,7 @@ export default function NewBookingModal({
                                             )
                                         }
                                         placeholder="e.g. Juan Dela Cruz"
-                                        className="h-10 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
+                                        className="h-9.5 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
                                         required
                                     />
                                 </div>
@@ -381,7 +503,7 @@ export default function NewBookingModal({
                                 />
                             </div>
 
-                            <div className="space-y-1.5">
+                            <div className="space-y-1">
                                 <Label
                                     htmlFor="guest_phone"
                                     className="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -401,7 +523,7 @@ export default function NewBookingModal({
                                             )
                                         }
                                         placeholder="+63 9XX XXX XXXX"
-                                        className="h-10 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
+                                        className="h-9.5 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
                                     />
                                 </div>
                             </div>
@@ -409,10 +531,10 @@ export default function NewBookingModal({
                     )}
                 </div>
 
-                {/* Machine Bay Slot & Staff Assignment (Perfect Grid Alignment) */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Machine Bay Slot & Staff Assignment */}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {/* Machine Slot Selector */}
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                         <Label
                             htmlFor="assigned_machine"
                             className="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -430,7 +552,7 @@ export default function NewBookingModal({
                                         e.target.value,
                                     )
                                 }
-                                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-800/60 dark:text-white"
+                                className="h-9.5 w-full rounded-2xl border border-slate-200 bg-slate-50/50 pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 dark:bg-slate-800/60 dark:text-white"
                             >
                                 <option value="">Queue / Assign Later</option>
                                 {machines.map((m) => (
@@ -456,8 +578,8 @@ export default function NewBookingModal({
                         </div>
                     </div>
 
-                    {/* Staff Handler Selector (Disabled & Blocked for Self-Service) */}
-                    <div className="space-y-1.5">
+                    {/* Staff Handler Selector */}
+                    <div className="space-y-1">
                         <div className="flex items-center justify-between">
                             <Label
                                 htmlFor="assigned_employee"
@@ -465,9 +587,9 @@ export default function NewBookingModal({
                             >
                                 Assign On-Duty Staff
                             </Label>
-                            {form.data.service_type === 'self_service' && (
+                            {serviceMode === 'self_service' && (
                                 <span className="text-[10px] font-bold text-slate-400">
-                                    (Blocked for Self-Service)
+                                    (Self-Service)
                                 </span>
                             )}
                         </div>
@@ -482,16 +604,14 @@ export default function NewBookingModal({
                                         e.target.value,
                                     )
                                 }
-                                disabled={
-                                    form.data.service_type === 'self_service'
-                                }
-                                className={`h-10 w-full rounded-2xl border border-slate-200 pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 ${
-                                    form.data.service_type === 'self_service'
+                                disabled={serviceMode === 'self_service'}
+                                className={`h-9.5 w-full rounded-2xl border border-slate-200 pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 ${
+                                    serviceMode === 'self_service'
                                         ? 'cursor-not-allowed bg-slate-100 text-slate-400 opacity-60 dark:bg-slate-800'
                                         : 'bg-slate-50/50 dark:bg-slate-800/60 dark:text-white'
                                 }`}
                             >
-                                {form.data.service_type === 'self_service' ? (
+                                {serviceMode === 'self_service' ? (
                                     <option value="">
                                         Self-Service (Customer Operated)
                                     </option>
@@ -513,14 +633,13 @@ export default function NewBookingModal({
                 </div>
 
                 {/* Weight, Loads, and Dynamic Price Calculation */}
-                <div className="grid grid-cols-3 gap-3">
-                    <div className="space-y-1.5">
+                <div className="grid grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
                         <Label
                             htmlFor="weight_kg"
                             className="text-xs font-bold text-slate-700 dark:text-slate-300"
                         >
-                            Clothes Weight (kg){' '}
-                            <span className="text-rose-500">*</span>
+                            Weight (kg) <span className="text-rose-500">*</span>
                         </Label>
                         <div className="relative">
                             <Scale className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
@@ -534,65 +653,65 @@ export default function NewBookingModal({
                                 onChange={(e) =>
                                     form.setData('weight_kg', e.target.value)
                                 }
-                                className="h-10 rounded-2xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
+                                className="h-9.5 rounded-2xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
                                 required
                             />
                         </div>
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                         <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                             Calculated Loads
                         </Label>
-                        <div className="flex h-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <div className="flex h-9.5 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                             {computedLoads} Load(s)
                         </div>
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                         <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Total Bill
+                            Total Amount
                         </Label>
-                        <div className="flex h-10 items-center justify-center rounded-2xl border border-[#01B5E5]/30 bg-sky-500/10 text-xs font-black text-[#01B5E5]">
+                        <div className="flex h-9.5 items-center justify-center rounded-2xl border border-[#01B5E5]/30 bg-sky-500/10 text-xs font-black text-[#01B5E5]">
                             ₱{computedTotal.toFixed(2)}
                         </div>
                     </div>
                 </div>
 
-                {/* Special Instructions */}
-                <div className="space-y-1.5">
+                {/* Special Instructions (2 rows) */}
+                <div className="space-y-1">
                     <Label
                         htmlFor="special_notes"
                         className="text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                         Special Laundry Notes (Optional)
                     </Label>
-                    <textarea
+                    <Textarea
                         id="special_notes"
                         rows={2}
                         value={form.data.special_notes}
                         onChange={(e) =>
                             form.setData('special_notes', e.target.value)
                         }
-                        placeholder="e.g. Separate whites from colored, Downy fabric conditioner..."
-                        className="block w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-xs focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-800/60 dark:text-white"
+                        placeholder="e.g. Separate whites from colored, extra fabric conditioner..."
+                        className="min-h-14 resize-none rounded-2xl border-slate-200 bg-slate-50/50 p-2.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
                     />
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex items-center justify-end gap-2.5 pt-3">
                     <Button
                         type="button"
                         variant="ghost"
                         onClick={handleClose}
-                        className="h-10 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                        className="h-9.5 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                     >
                         Cancel
                     </Button>
                     <Button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50"
+                        className="inline-flex h-9.5 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50"
                     >
                         {form.processing && (
                             <Spinner className="size-3.5 text-white" />

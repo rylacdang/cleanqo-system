@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
@@ -19,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $customer_name
  * @property string|null $customer_phone
  * @property int|null $assigned_employee_id
- * @property int|null $assigned_machine_id
+ * @property BookingServiceMode $service_mode
  * @property BookingServiceType $service_type
  * @property BookingSlotStatus $slot_status
  * @property BookingStatus $status
@@ -44,6 +45,7 @@ use Illuminate\Support\Carbon;
     'customer_phone',
     'assigned_employee_id',
     'assigned_machine_id',
+    'service_mode',
     'service_type',
     'slot_status',
     'status',
@@ -72,6 +74,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
+            'service_mode' => BookingServiceMode::class,
             'service_type' => BookingServiceType::class,
             'slot_status' => BookingSlotStatus::class,
             'status' => BookingStatus::class,

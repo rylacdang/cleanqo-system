@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
@@ -34,7 +35,13 @@ class BookingService
                 ? ($data['service_type'] instanceof BookingServiceType
                     ? $data['service_type']
                     : BookingServiceType::from($data['service_type']))
-                : BookingServiceType::DROP_OFF;
+                : BookingServiceType::WASH_AND_DRY_AND_FOLD;
+
+            $serviceMode = isset($data['service_mode'])
+                ? ($data['service_mode'] instanceof BookingServiceMode
+                    ? $data['service_mode']
+                    : (BookingServiceMode::tryFrom($data['service_mode']) ?? BookingServiceMode::DROP_OFF))
+                : ($serviceType === BookingServiceType::WASH_AND_DRY_AND_FOLD ? BookingServiceMode::DROP_OFF : BookingServiceMode::SELF_SERVICE);
 
             $weightKg = isset($data['weight_kg']) ? (float) $data['weight_kg'] : 8.00;
             $loadsCount = isset($data['loads_count'])
@@ -50,7 +57,7 @@ class BookingService
 
             $estimatedPickupAt = isset($data['estimated_pickup_at']) && ! empty($data['estimated_pickup_at'])
                 ? Carbon::parse($data['estimated_pickup_at'])
-                : $this->calculateEstimatedPickup($serviceType, $droppedOffAt);
+                : $this->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
             $machineId = ! empty($data['assigned_machine_id']) ? (int) $data['assigned_machine_id'] : null;
             $employeeId = ! empty($data['assigned_employee_id']) ? (int) $data['assigned_employee_id'] : null;
@@ -63,11 +70,12 @@ class BookingService
                 $machine = $this->machineRepo->find($machineId);
                 if ($machine && $machine->status === MachineStatus::AVAILABLE) {
                     $slotStatus = BookingSlotStatus::SLOT_SECURED;
-                    $initialStatus = $serviceType === BookingServiceType::SELF_SERVICE
+                    // Self-service starts immediately in-progress; Drop-off is assigned to staff or queued in pending
+                    $initialStatus = $serviceMode->isSelfService()
                         ? BookingStatus::IN_PROGRESS
                         : ($employeeId ? BookingStatus::ASSIGNED : BookingStatus::PENDING);
                 }
-            } elseif ($serviceType === BookingServiceType::DROP_OFF && ! empty($data['has_available_slot'])) {
+            } elseif ($serviceMode->isDropOff() && ! empty($data['has_available_slot'])) {
                 // Drop-off with slot secured at counter
                 $slotStatus = BookingSlotStatus::SLOT_SECURED;
                 $initialStatus = $employeeId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
@@ -81,6 +89,7 @@ class BookingService
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'assigned_employee_id' => $employeeId,
                 'assigned_machine_id' => $machineId,
+                'service_mode' => $serviceMode,
                 'service_type' => $serviceType,
                 'slot_status' => $slotStatus,
                 'status' => $initialStatus,
@@ -96,9 +105,9 @@ class BookingService
             ]);
 
             // If machine bay is selected:
-            // Self-service immediately starts the cycle timer; Drop-off reserves the machine bay
+            // Self-service immediately starts the cycle timer; Drop-off reserves/holds the machine bay for staff
             if ($machineId) {
-                if ($serviceType === BookingServiceType::SELF_SERVICE) {
+                if ($serviceMode->isSelfService()) {
                     $this->startMachineCycle($machineId, $booking);
                 } else {
                     $this->reserveMachine($machineId, $booking);
@@ -206,21 +215,28 @@ class BookingService
     /**
      * Calculate default estimated pickup timestamp based on business rules.
      */
-    public function calculateEstimatedPickup(BookingServiceType $serviceType, ?Carbon $bookingTime = null): Carbon
-    {
+    public function calculateEstimatedPickup(
+        BookingServiceType $serviceType,
+        BookingServiceMode|string|null $serviceMode = null,
+        ?Carbon $bookingTime = null
+    ): Carbon {
         $time = $bookingTime ? $bookingTime->copy() : Carbon::now();
 
-        if ($serviceType === BookingServiceType::SELF_SERVICE) {
-            return $time->addMinutes(77);
+        $mode = $serviceMode instanceof BookingServiceMode
+            ? $serviceMode
+            : (is_string($serviceMode) ? BookingServiceMode::tryFrom($serviceMode) : null);
+
+        $isSelfService = $mode ? $mode->isSelfService() : $serviceType->isSelfService();
+
+        if ($isSelfService) {
+            return $time->addMinutes($serviceType->defaultDurationMinutes());
         }
 
-        // Drop-off logic
+        // Drop-off logic (Scheduled pickup: 4:30 PM same day if morning, 10:30 AM next day if afternoon)
         if ($time->hour < 12) {
-            // Morning: ready same day afternoon at 4:30 PM (16:30)
             return $time->copy()->setTime(16, 30, 0);
         }
 
-        // Afternoon/Evening: ready next day morning at 10:30 AM (10:30)
         return $time->copy()->addDay()->setTime(10, 30, 0);
     }
 
@@ -253,10 +269,17 @@ class BookingService
         /** @var Machine|null $targetMachine */
         $targetMachine = $this->machineRepo->find($machineId);
         if ($targetMachine) {
-            $duration = MachineCycleMode::WASH_AND_DRY->defaultDurationMinutes();
+            $cycleMode = match ($booking->service_type) {
+                BookingServiceType::WASH => MachineCycleMode::WASH,
+                BookingServiceType::DRY => MachineCycleMode::DRY,
+                BookingServiceType::WASH_AND_DRY => MachineCycleMode::WASH_AND_DRY,
+                BookingServiceType::WASH_AND_DRY_AND_FOLD => MachineCycleMode::WASH_AND_DRY_AND_FOLD,
+            };
+            $duration = $cycleMode->defaultDurationMinutes();
+
             $this->machineRepo->update($machineId, [
                 'status' => MachineStatus::RUNNING,
-                'current_cycle_mode' => MachineCycleMode::WASH_AND_DRY,
+                'current_cycle_mode' => $cycleMode,
                 'current_cycle_started_at' => Carbon::now(),
                 'current_cycle_ends_at' => Carbon::now()->addMinutes($duration),
                 'current_cycle_duration_minutes' => $duration,

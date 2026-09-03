@@ -12,12 +12,11 @@ import {
     X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { clear, complete, logs } from '@/routes/machines';
+import { logs } from '@/routes/machines';
 import { Input } from '@/components/ui/input';
 import AnimatedMachineUnit from './components/animated-machine-unit';
 import CompactMachineCard from './components/compact-machine-card';
 import EditMachineModal from './partials/edit';
-import StartCycleModal from './partials/start-cycle';
 import UpdateStatusModal from './partials/update-status';
 
 export interface MachineItem {
@@ -96,7 +95,7 @@ interface Props {
         view?: 'animated' | 'compact' | null;
     };
     statuses: StatusOption[];
-    cycle_modes: CycleModeOption[];
+    cycle_modes?: CycleModeOption[];
 }
 
 export default function MachineMonitorIndex({
@@ -104,7 +103,6 @@ export default function MachineMonitorIndex({
     metrics,
     filters,
     statuses,
-    cycle_modes,
 }: Props) {
     const [selectedTab, setSelectedTab] = useState<string>(
         filters?.status || 'all',
@@ -123,7 +121,6 @@ export default function MachineMonitorIndex({
     const [selectedMachine, setSelectedMachine] = useState<MachineItem | null>(
         null,
     );
-    const [isStartOpen, setIsStartOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [isStatusOpen, setIsStatusOpen] = useState(false);
 
@@ -164,34 +161,6 @@ export default function MachineMonitorIndex({
         [appliedSearch, viewMode, syncUrl],
     );
 
-    const handleSearchChange = useCallback(
-        (value: string) => {
-            setSearchInput(value);
-            // When user clears all characters, automatically remove filter and clear URL
-            if (value.trim() === '') {
-                setAppliedSearch('');
-                syncUrl(selectedTab, '', viewMode);
-            }
-        },
-        [selectedTab, viewMode, syncUrl],
-    );
-
-    const handleSearchSubmit = useCallback(
-        (e: React.FormEvent) => {
-            e.preventDefault();
-            const trimmed = searchInput.trim();
-            setAppliedSearch(trimmed);
-            syncUrl(selectedTab, trimmed, viewMode);
-        },
-        [searchInput, selectedTab, viewMode, syncUrl],
-    );
-
-    const handleClearSearch = useCallback(() => {
-        setSearchInput('');
-        setAppliedSearch('');
-        syncUrl(selectedTab, '', viewMode);
-    }, [selectedTab, viewMode, syncUrl]);
-
     const handleViewModeChange = useCallback(
         (mode: 'animated' | 'compact') => {
             setViewMode(mode);
@@ -200,14 +169,35 @@ export default function MachineMonitorIndex({
         [selectedTab, appliedSearch, syncUrl],
     );
 
-    // Multi-device synchronization heartbeat (only active if machines are running)
-    useEffect(() => {
-        if (metrics.running === 0) return;
+    const handleSearchChange = (val: string) => {
+        setSearchInput(val);
+        // Automatically clear search filter if user empties input
+        if (val === '' && appliedSearch !== '') {
+            setAppliedSearch('');
+            syncUrl(selectedTab, '', viewMode);
+        }
+    };
 
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setAppliedSearch(searchInput);
+        syncUrl(selectedTab, searchInput, viewMode);
+    };
+
+    const handleClearSearch = () => {
+        setSearchInput('');
+        setAppliedSearch('');
+        syncUrl(selectedTab, '', viewMode);
+    };
+
+    // Live Server Telemetry Polling (every 20s)
+    useEffect(() => {
         const interval = setInterval(() => {
-            router.reload({
-                only: ['machines', 'metrics'],
-            });
+            if (document.visibilityState === 'visible') {
+                router.reload({
+                    only: ['machines', 'metrics'],
+                });
+            }
         }, 20000);
 
         return () => clearInterval(interval);
@@ -244,11 +234,6 @@ export default function MachineMonitorIndex({
         [machines.data],
     );
 
-    const handleOpenStart = useCallback((machine: MachineItem) => {
-        setSelectedMachine(machine);
-        setIsStartOpen(true);
-    }, []);
-
     const handleOpenEdit = useCallback((machine: MachineItem) => {
         setSelectedMachine(machine);
         setIsEditOpen(true);
@@ -257,14 +242,6 @@ export default function MachineMonitorIndex({
     const handleOpenStatus = useCallback((machine: MachineItem) => {
         setSelectedMachine(machine);
         setIsStatusOpen(true);
-    }, []);
-
-    const handleComplete = useCallback((machineId: number) => {
-        router.post(complete.post(machineId).url, {}, { preserveScroll: true });
-    }, []);
-
-    const handleClear = useCallback((machineId: number) => {
-        router.post(clear.post(machineId).url, {}, { preserveScroll: true });
     }, []);
 
     // Filter machines based on selected tab and search
@@ -566,9 +543,6 @@ export default function MachineMonitorIndex({
                             <AnimatedMachineUnit
                                 key={machine.id}
                                 machine={machine}
-                                onStart={handleOpenStart}
-                                onComplete={handleComplete}
-                                onClear={handleClear}
                                 onEdit={handleOpenEdit}
                                 onUpdateStatus={handleOpenStatus}
                                 onCycleFinished={handleCycleFinished}
@@ -582,9 +556,6 @@ export default function MachineMonitorIndex({
                             <CompactMachineCard
                                 key={machine.id}
                                 machine={machine}
-                                onStart={handleOpenStart}
-                                onComplete={handleComplete}
-                                onClear={handleClear}
                                 onEdit={handleOpenEdit}
                                 onUpdateStatus={handleOpenStatus}
                                 onCycleFinished={handleCycleFinished}
@@ -608,13 +579,6 @@ export default function MachineMonitorIndex({
             </div>
 
             {/* Modals */}
-            <StartCycleModal
-                machine={selectedMachine}
-                cycleModes={cycle_modes}
-                open={isStartOpen}
-                onOpenChange={setIsStartOpen}
-            />
-
             <EditMachineModal
                 machine={selectedMachine}
                 open={isEditOpen}

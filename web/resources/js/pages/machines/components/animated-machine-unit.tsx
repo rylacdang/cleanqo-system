@@ -1,12 +1,9 @@
 import { memo } from 'react';
 import {
     AlertCircle,
-    CheckCircle2,
     Clock,
     MoreVertical,
     Pencil,
-    Play,
-    RotateCcw,
     Sparkles,
     Waves,
     Wind,
@@ -27,9 +24,6 @@ import type { MachineItem } from '../index';
 
 interface AnimatedMachineUnitProps {
     machine: MachineItem;
-    onStart: (machine: MachineItem) => void;
-    onComplete: (machineId: number) => void;
-    onClear: (machineId: number) => void;
     onEdit: (machine: MachineItem) => void;
     onUpdateStatus: (machine: MachineItem) => void;
     onCycleFinished?: (machineId: number) => void;
@@ -37,9 +31,6 @@ interface AnimatedMachineUnitProps {
 
 function AnimatedMachineUnit({
     machine,
-    onStart,
-    onComplete,
-    onClear,
     onEdit,
     onUpdateStatus,
     onCycleFinished,
@@ -464,61 +455,6 @@ function AnimatedMachineUnit({
                         </span>
                     </div>
                 )}
-
-                {/* Card Bottom Direct Action Button */}
-                <div className="pt-1">
-                    {isAvailable && (
-                        <Button
-                            onClick={() => onStart(machine)}
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#01B5E5] text-xs font-bold whitespace-nowrap text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
-                        >
-                            <Play className="size-3.5 fill-current" />
-                            <span>Start Cycle</span>
-                        </Button>
-                    )}
-
-                    {isReserved && (
-                        <Button
-                            onClick={() => onStart(machine)}
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-xs font-bold whitespace-nowrap text-white shadow-sm shadow-emerald-500/20 transition-all hover:bg-emerald-500 hover:shadow-md"
-                        >
-                            <Play className="size-3.5 fill-current" />
-                            <span>Load & Start Cycle</span>
-                        </Button>
-                    )}
-
-                    {isRunning && (
-                        <Button
-                            onClick={() => onComplete(machine.id)}
-                            variant="outline"
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl border-sky-300 bg-sky-50/50 text-xs font-bold whitespace-nowrap text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-                        >
-                            <CheckCircle2 className="size-3.5" />
-                            <span>Mark Finished</span>
-                        </Button>
-                    )}
-
-                    {isCompleted && (
-                        <Button
-                            onClick={() => onClear(machine.id)}
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-amber-500 text-xs font-bold whitespace-nowrap text-white shadow-sm shadow-amber-500/20 transition-all hover:bg-amber-600 hover:shadow-md"
-                        >
-                            <RotateCcw className="size-3.5" />
-                            <span>Unload Laundry</span>
-                        </Button>
-                    )}
-
-                    {(isMaintenance || isOutOfOrder) && (
-                        <Button
-                            onClick={() => onUpdateStatus(machine)}
-                            variant="outline"
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl border-slate-200 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300"
-                        >
-                            <Wrench className="size-3.5" />
-                            <span>Update Status</span>
-                        </Button>
-                    )}
-                </div>
             </div>
         </div>
     );

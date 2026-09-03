@@ -4,8 +4,10 @@ namespace App\Enums;
 
 enum BookingServiceType: string
 {
-    case DROP_OFF = 'drop_off';
-    case SELF_SERVICE = 'self_service';
+    case WASH = 'wash';
+    case DRY = 'dry';
+    case WASH_AND_DRY = 'wash_and_dry';
+    case WASH_AND_DRY_AND_FOLD = 'wash_and_dry_and_fold';
 
     /**
      * Base price per load (standard up to 8kg).
@@ -13,8 +15,10 @@ enum BookingServiceType: string
     public function pricePerLoad(): float
     {
         return match ($this) {
-            self::DROP_OFF => 275.00,
-            self::SELF_SERVICE => 160.00,
+            self::WASH => 80.00,
+            self::DRY => 80.00,
+            self::WASH_AND_DRY => 160.00,
+            self::WASH_AND_DRY_AND_FOLD => 275.00,
         };
     }
 
@@ -24,8 +28,10 @@ enum BookingServiceType: string
     public function label(): string
     {
         return match ($this) {
-            self::DROP_OFF => 'Drop-off (Wash, Dry & Fold)',
-            self::SELF_SERVICE => 'Self-Service (DIY Wash & Dry)',
+            self::WASH => 'Wash Only',
+            self::DRY => 'Dry Only',
+            self::WASH_AND_DRY => 'Wash & Dry',
+            self::WASH_AND_DRY_AND_FOLD => 'Wash, Dry & Fold',
         };
     }
 
@@ -35,9 +41,40 @@ enum BookingServiceType: string
     public function shortLabel(): string
     {
         return match ($this) {
-            self::DROP_OFF => 'Drop-off',
-            self::SELF_SERVICE => 'Self-Service',
+            self::WASH => 'Wash',
+            self::DRY => 'Dry',
+            self::WASH_AND_DRY => 'Wash & Dry',
+            self::WASH_AND_DRY_AND_FOLD => 'Wash, Dry & Fold',
         };
+    }
+
+    /**
+     * Default duration in minutes for machine cycle / workflow buffer.
+     */
+    public function defaultDurationMinutes(): int
+    {
+        return match ($this) {
+            self::WASH => 37,
+            self::DRY => 40,
+            self::WASH_AND_DRY => 77,
+            self::WASH_AND_DRY_AND_FOLD => 90,
+        };
+    }
+
+    /**
+     * Check if service tier is full drop-off scheduled service.
+     */
+    public function isDropOff(): bool
+    {
+        return $this === self::WASH_AND_DRY_AND_FOLD;
+    }
+
+    /**
+     * Check if service tier is in-store / while-you-wait.
+     */
+    public function isSelfService(): bool
+    {
+        return ! $this->isDropOff();
     }
 
     /**
@@ -46,8 +83,10 @@ enum BookingServiceType: string
     public function badgeClass(): string
     {
         return match ($this) {
-            self::DROP_OFF => 'bg-indigo-50 text-indigo-700 border-indigo-200/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/40',
-            self::SELF_SERVICE => 'bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40',
+            self::WASH => 'bg-cyan-50 text-cyan-700 border-cyan-200/70 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800/40',
+            self::DRY => 'bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40',
+            self::WASH_AND_DRY => 'bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40',
+            self::WASH_AND_DRY_AND_FOLD => 'bg-indigo-50 text-indigo-700 border-indigo-200/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/40',
         };
     }
 }

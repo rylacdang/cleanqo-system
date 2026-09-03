@@ -50,7 +50,7 @@ test('creates dropoff booking with available slot and morning same day pickup', 
         ->post(route('bookings.store'), [
             'customer_name' => 'Juan Dela Cruz',
             'customer_phone' => '+63 917 123 4567',
-            'service_type' => BookingServiceType::DROP_OFF->value,
+            'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
             'weight_kg' => 8.00,
             'assigned_machine_id' => $this->machine1->id,
             'has_available_slot' => true,
@@ -74,7 +74,7 @@ test('creates dropoff booking with available slot and afternoon next day pickup'
     $response = $this->actingAs($this->admin)
         ->post(route('bookings.store'), [
             'customer_name' => 'Elena Gomez',
-            'service_type' => BookingServiceType::DROP_OFF->value,
+            'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
             'weight_kg' => 16.00, // 2 loads
             'has_available_slot' => true,
         ]);
@@ -96,7 +96,7 @@ test('creates self service booking with immediate machine grab', function () {
     $response = $this->actingAs($this->admin)
         ->post(route('bookings.store'), [
             'customer_name' => 'Michael Reyes',
-            'service_type' => BookingServiceType::SELF_SERVICE->value,
+            'service_type' => BookingServiceType::WASH_AND_DRY->value,
             'weight_kg' => 7.50,
             'assigned_machine_id' => $this->machine2->id,
         ]);
@@ -105,7 +105,7 @@ test('creates self service booking with immediate machine grab', function () {
 
     $booking = Booking::latest('id')->first();
     expect($booking)->not->toBeNull()
-        ->and($booking->service_type)->toBe(BookingServiceType::SELF_SERVICE)
+        ->and($booking->service_type)->toBe(BookingServiceType::WASH_AND_DRY)
         ->and((float) $booking->total_amount)->toBe(160.00)
         ->and($booking->status)->toBe(BookingStatus::IN_PROGRESS);
 
@@ -115,10 +115,65 @@ test('creates self service booking with immediate machine grab', function () {
         ->and($this->machine2->current_customer_name)->toBe('Michael Reyes');
 });
 
+test('creates dropoff booking with wash and dry package and reserves machine without starting cycle immediately', function () {
+    Carbon::setTestNow(Carbon::create(2026, 9, 3, 10, 0, 0));
+
+    $response = $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Dropoff Wash & Dry Customer',
+            'service_mode' => 'drop_off',
+            'service_type' => BookingServiceType::WASH_AND_DRY->value,
+            'weight_kg' => 8.00,
+            'assigned_machine_id' => $this->machine1->id,
+            'assigned_employee_id' => $this->employee->id,
+            'has_available_slot' => true,
+        ]);
+
+    $response->assertRedirect();
+
+    $booking = Booking::latest('id')->first();
+    expect($booking)->not->toBeNull()
+        ->and($booking->service_mode->value)->toBe('drop_off')
+        ->and($booking->service_type)->toBe(BookingServiceType::WASH_AND_DRY)
+        ->and((float) $booking->total_amount)->toBe(160.00)
+        ->and($booking->status)->toBe(BookingStatus::ASSIGNED); // Assigned, NOT In Progress!
+
+    // Verify machine is RESERVED, NOT RUNNING!
+    $this->machine1->refresh();
+    expect($this->machine1->status)->toBe(MachineStatus::RESERVED)
+        ->and($this->machine1->current_customer_name)->toBe('Dropoff Wash & Dry Customer');
+});
+
+test('creates wash only and dry only bookings accurately', function () {
+    $responseWash = $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Wash Customer',
+            'service_type' => BookingServiceType::WASH->value,
+            'weight_kg' => 8.00,
+        ]);
+    $responseWash->assertRedirect();
+
+    $bookingWash = Booking::latest('id')->first();
+    expect($bookingWash->service_type)->toBe(BookingServiceType::WASH)
+        ->and((float) $bookingWash->total_amount)->toBe(80.00);
+
+    $responseDry = $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Dry Customer',
+            'service_type' => BookingServiceType::DRY->value,
+            'weight_kg' => 8.00,
+        ]);
+    $responseDry->assertRedirect();
+
+    $bookingDry = Booking::latest('id')->first();
+    expect($bookingDry->service_type)->toBe(BookingServiceType::DRY)
+        ->and((float) $bookingDry->total_amount)->toBe(80.00);
+});
+
 test('admin can assign employee and machine to pending booking', function () {
     $booking = Booking::factory()->create([
         'status' => BookingStatus::PENDING,
-        'service_type' => BookingServiceType::DROP_OFF,
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
         'assigned_employee_id' => null,
         'assigned_machine_id' => null,
     ]);

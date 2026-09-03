@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Booking;
 
+use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,7 @@ class StoreBookingRequest extends FormRequest
             'customer_id' => ['nullable', 'integer', 'exists:users,id'],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:50'],
+            'service_mode' => ['nullable', Rule::enum(BookingServiceMode::class)],
             'service_type' => ['required', Rule::enum(BookingServiceType::class)],
             'weight_kg' => ['required', 'numeric', 'min:0.5', 'max:100'],
             'loads_count' => ['nullable', 'integer', 'min:1', 'max:20'],

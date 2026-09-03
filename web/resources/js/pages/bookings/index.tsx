@@ -713,12 +713,15 @@ export default function BookingsIndex({
 
                                         {/* Turnaround Schedule */}
                                         <DataTableCell>
-                                            {booking.service_type ===
-                                            'self_service' ? (
+                                            {booking.service_type !==
+                                            'wash_and_dry_and_fold' ? (
                                                 <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-[#01B5E5] dark:bg-sky-950/60 dark:text-sky-300">
                                                     <Zap className="size-3.5" />
                                                     <span>
-                                                        Immediate (~77m)
+                                                        Immediate (
+                                                        {booking.estimated_pickup_formatted ||
+                                                            'In-Store'}
+                                                        )
                                                     </span>
                                                 </div>
                                             ) : (
@@ -731,11 +734,9 @@ export default function BookingsIndex({
                                                             }
                                                         </span>
                                                     </div>
-                                                    <div className="text-[10px] text-slate-400">
-                                                        {
-                                                            booking.estimated_pickup_human
-                                                        }
-                                                    </div>
+                                                    <span className="text-[10px] text-slate-400">
+                                                        Drop-off schedule
+                                                    </span>
                                                 </div>
                                             )}
                                         </DataTableCell>

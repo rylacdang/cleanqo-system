@@ -68,13 +68,13 @@ export default function BaseModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 className={cn(
-                    'rounded-3xl border border-slate-100 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900',
+                    'flex max-h-[90vh] flex-col overflow-hidden rounded-3xl border border-slate-100 bg-white p-0 shadow-xl dark:border-slate-800 dark:bg-slate-900',
                     maxWidthMap[maxWidth],
                     className,
                 )}
             >
                 {(title || description || Icon) && (
-                    <DialogHeader className="gap-2 text-left">
+                    <DialogHeader className="shrink-0 gap-1 p-6 pb-1 text-left">
                         {renderIcon()}
                         {title && (
                             <DialogTitle className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -89,10 +89,12 @@ export default function BaseModal({
                     </DialogHeader>
                 )}
 
-                <div className="py-1">{children}</div>
+                <div className="flex-1 overflow-y-auto px-6 pt-0 pb-6">
+                    {children}
+                </div>
 
                 {footer && (
-                    <DialogFooter className="mt-4 flex flex-row items-center justify-end gap-2 p-0">
+                    <DialogFooter className="shrink-0 border-t border-slate-100 p-4 px-6 dark:border-slate-800/80">
                         {footer}
                     </DialogFooter>
                 )}
