@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreignId('customer_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('customer_name');
             $table->string('customer_phone')->nullable();
-            $table->foreignId('assigned_employee_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('assigned_staff_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('assigned_machine_id')->nullable()->constrained('machines')->nullOnDelete();
             $table->string('service_mode')->default(BookingServiceMode::DROP_OFF->value);
             $table->string('service_type')->default(BookingServiceType::WASH_AND_DRY_AND_FOLD->value);
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->index(['service_mode', 'created_at']);
             $table->index(['service_type', 'created_at']);
             $table->index(['assigned_machine_id', 'status']);
-            $table->index(['assigned_employee_id', 'status']);
+            $table->index(['assigned_staff_id', 'status']);
         });
     }
 

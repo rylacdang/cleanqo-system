@@ -63,11 +63,11 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Check if user is an Employee.
+     * Check if user is staff.
      */
-    public function isEmployee(): bool
+    public function isStaff(): bool
     {
-        return $this->role === Role::EMPLOYEE;
+        return $this->role === Role::STAFF;
     }
 
     /**

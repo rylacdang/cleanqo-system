@@ -30,7 +30,7 @@ class BookingController extends Controller
     {
         $status = $request->string('status')->toString() ?: null;
         $serviceType = $request->string('service_type')->toString() ?: null;
-        $employeeId = $request->filled('employee_id') ? (int) $request->input('employee_id') : null;
+        $staffId = $request->filled('staff_id') ? (int) $request->input('staff_id') : null;
         $search = $request->string('search')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 10);
 
@@ -38,25 +38,25 @@ class BookingController extends Controller
             $perPage,
             $status,
             $serviceType,
-            $employeeId,
+            $staffId,
             $search
         );
 
         $metrics = $this->bookingRepo->getMetrics();
-        $employees = $this->bookingRepo->getStaffOptions();
+        $staff = $this->bookingRepo->getStaffOptions();
         $customers = $this->bookingRepo->getCustomerOptions();
         $machines = $this->machineRepo->getAllForMonitoring();
 
         return Inertia::render('bookings/index', [
             'bookings' => BookingResource::collection($bookings),
             'metrics' => $metrics,
-            'employees' => $employees,
+            'staff' => $staff,
             'customers' => $customers,
             'machines' => MachineResource::collection($machines),
             'filters' => [
                 'status' => $status,
                 'service_type' => $serviceType,
-                'employee_id' => $employeeId,
+                'staff_id' => $staffId,
                 'search' => $search,
             ],
             'statuses' => array_map(fn (BookingStatus $s) => [
@@ -92,9 +92,9 @@ class BookingController extends Controller
     {
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->assignEmployeeAndMachine(
+        $this->bookingService->assignStaffAndMachine(
             $booking,
-            $request->input('assigned_employee_id'),
+            $request->input('assigned_staff_id'),
             $request->input('assigned_machine_id'),
             $userId
         );

@@ -54,7 +54,7 @@ test('admin can search customers by name or email', function () {
 
 test('customer listing only includes customer role accounts', function () {
     $admin = User::factory()->admin()->create();
-    User::factory()->employee()->count(3)->create();
+    User::factory()->staff()->count(3)->create();
     User::factory()->customer()->count(2)->create();
 
     $this->actingAs($admin);

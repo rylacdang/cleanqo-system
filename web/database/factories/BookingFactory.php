@@ -59,7 +59,7 @@ class BookingFactory extends Factory
             'customer_id' => null,
             'customer_name' => fake()->name(),
             'customer_phone' => '+63 9'.fake()->numerify('## ### ####'),
-            'assigned_employee_id' => null,
+            'assigned_staff_id' => null,
             'assigned_machine_id' => null,
             'service_mode' => $serviceMode,
             'service_type' => $serviceType,

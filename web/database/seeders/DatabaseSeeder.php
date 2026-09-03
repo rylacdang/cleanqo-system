@@ -28,13 +28,13 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Employee User (Mobile App)
+        // Staff User (Mobile App)
         User::query()->updateOrCreate(
-            ['email' => 'employee@cleanqo.com'],
+            ['email' => 'staff@cleanqo.com'],
             [
                 'name' => 'Cleanqo Staff',
                 'password' => Hash::make('password123'),
-                'role' => Role::EMPLOYEE,
+                'role' => Role::STAFF,
                 'email_verified_at' => now(),
             ]
         );

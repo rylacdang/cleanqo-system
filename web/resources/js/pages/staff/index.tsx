@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, UserCheck, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { index } from '@/routes/employees';
+import { index } from '@/routes/staff';
 import {
     DataTable,
     DataTableBody,
@@ -16,11 +16,11 @@ import Pagination, { type PaginationLink } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import Create from './partials/create';
 import Delete from './partials/delete';
-import Edit, { type EmployeeItem } from './partials/edit';
+import Edit, { type StaffItem } from './partials/edit';
 
 interface Props {
-    employees: {
-        data: EmployeeItem[];
+    staff: {
+        data: StaffItem[];
         links?: PaginationLink[] | Record<string, string | null>;
         meta?: {
             current_page: number;
@@ -43,25 +43,21 @@ interface Props {
     };
 }
 
-export default function EmployeesIndex({ employees, filters }: Props) {
+export default function StaffIndex({ staff, filters }: Props) {
     const [searchTerm, setSearchTerm] = useState(filters?.search || '');
     const [isCreateOpen, setIsCreateOpen] = useState(false);
-    const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(
-        null,
-    );
-    const [deletingEmployee, setDeletingEmployee] =
-        useState<EmployeeItem | null>(null);
+    const [editingStaff, setEditingStaff] = useState<StaffItem | null>(null);
+    const [deletingStaff, setDeletingStaff] = useState<StaffItem | null>(null);
 
     useEffect(() => {
         setSearchTerm(filters?.search || '');
     }, [filters?.search]);
 
     const paginationLinks =
-        employees.meta?.links ||
-        (Array.isArray(employees.links) ? employees.links : []);
-    const totalCount = employees.meta?.total ?? employees.total;
-    const fromCount = employees.meta?.from ?? employees.from ?? 0;
-    const toCount = employees.meta?.to ?? employees.to ?? 0;
+        staff.meta?.links || (Array.isArray(staff.links) ? staff.links : []);
+    const totalCount = staff.meta?.total ?? staff.total;
+    const fromCount = staff.meta?.from ?? staff.from ?? 0;
+    const toCount = staff.meta?.to ?? staff.to ?? 0;
 
     const handleSearchChange = (newVal: string) => {
         setSearchTerm(newVal);
@@ -104,7 +100,7 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                                 <Users className="size-4" />
                             </span>
                             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                                Staff & Employee Management
+                                Staff Management
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
@@ -119,14 +115,14 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                             className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
                         >
                             <Plus className="size-4" />
-                            <span>New Employee</span>
+                            <span>New Staff</span>
                         </Button>
                     </div>
                 </div>
 
                 <div className="rounded-3xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
                     <Filterable
-                        title="All Employees"
+                        title="All Staff"
                         total={totalCount}
                         search={{
                             value: searchTerm,
@@ -141,7 +137,7 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                         <DataTableHeader>
                             <DataTableRow>
                                 <DataTableHead className="pl-6">
-                                    Employee
+                                    Staff
                                 </DataTableHead>
                                 <DataTableHead>Role</DataTableHead>
                                 <DataTableHead>Branch</DataTableHead>
@@ -152,26 +148,26 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                             </DataTableRow>
                         </DataTableHeader>
                         <DataTableBody>
-                            {employees.data.length === 0 ? (
+                            {staff.data.length === 0 ? (
                                 <DataTableEmpty
                                     colSpan={5}
                                     icon={Users}
-                                    message="No employee accounts found."
+                                    message="No staff accounts found."
                                 />
                             ) : (
-                                employees.data.map((employee) => (
-                                    <DataTableRow key={employee.id}>
+                                staff.data.map((staff) => (
+                                    <DataTableRow key={staff.id}>
                                         <DataTableCell className="pl-6">
                                             <div className="flex items-center gap-3">
                                                 <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-[#01B5E5] text-xs font-black text-white shadow-xs">
-                                                    {employee.initials}
+                                                    {staff.initials}
                                                 </div>
                                                 <div>
                                                     <div className="font-bold text-slate-900 dark:text-white">
-                                                        {employee.name}
+                                                        {staff.name}
                                                     </div>
                                                     <div className="text-[11px] text-slate-400">
-                                                        {employee.email}
+                                                        {staff.email}
                                                     </div>
                                                 </div>
                                             </div>
@@ -180,9 +176,7 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                                         <DataTableCell>
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-[#01B5E5] dark:bg-sky-950/60 dark:text-sky-300">
                                                 <UserCheck className="size-3" />
-                                                <span>
-                                                    {employee.role_label}
-                                                </span>
+                                                <span>{staff.role_label}</span>
                                             </span>
                                         </DataTableCell>
 
@@ -193,7 +187,7 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                                         </DataTableCell>
 
                                         <DataTableCell className="text-slate-500 dark:text-slate-400">
-                                            {employee.created_at_formatted ||
+                                            {staff.created_at_formatted ||
                                                 'Recently'}
                                         </DataTableCell>
 
@@ -202,24 +196,20 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        setEditingEmployee(
-                                                            employee,
-                                                        )
+                                                        setEditingStaff(staff)
                                                     }
                                                     className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
-                                                    title="Edit employee"
+                                                    title="Edit staff"
                                                 >
                                                     <Pencil className="size-3.5" />
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        setDeletingEmployee(
-                                                            employee,
-                                                        )
+                                                        setDeletingStaff(staff)
                                                     }
                                                     className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
-                                                    title="Delete employee"
+                                                    title="Delete staff"
                                                 >
                                                     <Trash2 className="size-3.5" />
                                                 </button>
@@ -236,7 +226,7 @@ export default function EmployeesIndex({ employees, filters }: Props) {
                         from={fromCount}
                         to={toCount}
                         total={totalCount}
-                        itemLabel="employees"
+                        itemLabel="staff"
                     />
                 </div>
             </div>
@@ -244,15 +234,15 @@ export default function EmployeesIndex({ employees, filters }: Props) {
             <Create open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 
             <Edit
-                employee={editingEmployee}
-                open={!!editingEmployee}
-                onOpenChange={(open) => !open && setEditingEmployee(null)}
+                staff={editingStaff}
+                open={!!editingStaff}
+                onOpenChange={(open) => !open && setEditingStaff(null)}
             />
 
             <Delete
-                employee={deletingEmployee}
-                open={!!deletingEmployee}
-                onOpenChange={(open) => !open && setDeletingEmployee(null)}
+                staff={deletingStaff}
+                open={!!deletingStaff}
+                onOpenChange={(open) => !open && setDeletingStaff(null)}
             />
         </>
     );

@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { KeyRound, Mail, Pencil, User } from 'lucide-react';
 import { useEffect } from 'react';
-import { update } from '@/routes/employees';
+import { update } from '@/routes/staff';
 import BaseModal from '@/components/base-modal';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
-export interface EmployeeItem {
+export interface StaffItem {
     id: number;
     name: string;
     email: string;
@@ -21,17 +21,13 @@ export interface EmployeeItem {
     created_at_formatted: string;
 }
 
-interface EditEmployeeProps {
-    employee: EmployeeItem | null;
+interface EditStaffProps {
+    staff: StaffItem | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-export default function Edit({
-    employee,
-    open,
-    onOpenChange,
-}: EditEmployeeProps) {
+export default function Edit({ staff, open, onOpenChange }: EditStaffProps) {
     const form = useForm({
         name: '',
         email: '',
@@ -39,15 +35,15 @@ export default function Edit({
     });
 
     useEffect(() => {
-        if (employee) {
+        if (staff) {
             form.setData({
-                name: employee.name,
-                email: employee.email,
+                name: staff.name,
+                email: staff.email,
                 password: '',
             });
             form.clearErrors();
         }
-    }, [employee]);
+    }, [staff]);
 
     const handleClose = () => {
         form.reset();
@@ -57,9 +53,9 @@ export default function Edit({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!employee) return;
+        if (!staff) return;
 
-        form.submit(update.put(employee.id), {
+        form.submit(update.put(staff.id), {
             preserveScroll: true,
             onSuccess: () => {
                 handleClose();
@@ -72,7 +68,7 @@ export default function Edit({
             open={open}
             onOpenChange={onOpenChange}
             icon={Pencil}
-            title="Edit Employee Account"
+            title="Edit Staff Account"
             description="Update staff profile details and login access credentials."
             maxWidth="md"
         >
@@ -164,7 +160,7 @@ export default function Edit({
                     <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
                         <span>Account Role:</span>
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                            Staff Employee
+                            Staff
                         </span>
                     </div>
                 </div>

@@ -25,11 +25,11 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         int $perPage = 10,
         ?string $status = null,
         ?string $serviceType = null,
-        ?int $employeeId = null,
+        ?int $staffId = null,
         ?string $search = null
     ): LengthAwarePaginator {
         return $this->query()
-            ->with(['customer', 'assignedEmployee', 'assignedMachine'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -46,14 +46,14 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                     $query->where('service_type', $type);
                 }
             })
-            ->when($employeeId, fn (Builder $query) => $query->where('assigned_employee_id', $employeeId))
+            ->when($staffId, fn (Builder $query) => $query->where('assigned_staff_id', $staffId))
             ->when($search, function (Builder $query, string $term) {
                 $query->where(function (Builder $q) use ($term) {
                     $q->where('booking_code', 'like', "%{$term}%")
                         ->orWhere('customer_name', 'like', "%{$term}%")
                         ->orWhere('customer_phone', 'like', "%{$term}%")
                         ->orWhereHas('assignedMachine', fn ($mq) => $mq->where('code', 'like', "%{$term}%"))
-                        ->orWhereHas('assignedEmployee', fn ($eq) => $eq->where('name', 'like', "%{$term}%"));
+                        ->orWhereHas('assignedStaff', fn ($eq) => $eq->where('name', 'like', "%{$term}%"));
                 });
             })
             ->latest('id')
@@ -88,14 +88,14 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedEmployee', 'assignedMachine'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine'])
             ->where('booking_code', $bookingCode)
             ->first();
     }
 
     public function getStaffOptions(): Collection
     {
-        return User::where('role', Role::EMPLOYEE)
+        return User::where('role', Role::STAFF)
             ->select('id', 'name', 'email')
             ->orderBy('name')
             ->get();

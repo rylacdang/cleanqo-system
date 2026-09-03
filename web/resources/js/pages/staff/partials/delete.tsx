@@ -1,30 +1,30 @@
 import { router } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
-import { destroy } from '@/routes/employees';
+import { destroy } from '@/routes/staff';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import type { EmployeeItem } from './edit';
+import type { StaffItem } from './edit';
 
-interface DeleteEmployeeProps {
-    employee: EmployeeItem | null;
+interface DeleteStaffProps {
+    staff: StaffItem | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
 export default function Delete({
-    employee,
+    staff,
     open,
     onOpenChange,
-}: DeleteEmployeeProps) {
+}: DeleteStaffProps) {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = () => {
-        if (!employee) return;
+        if (!staff) return;
 
         setIsDeleting(true);
-        router.visit(destroy.delete(employee.id), {
+        router.visit(destroy.delete(staff.id), {
             preserveScroll: true,
             onFinish: () => {
                 setIsDeleting(false);
@@ -41,14 +41,14 @@ export default function Delete({
             onOpenChange={onOpenChange}
             icon={AlertTriangle}
             iconClassName="bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
-            title="Delete Employee Account"
+            title="Delete Staff Account"
             description={
                 <>
                     Are you sure you want to delete the account for{' '}
                     <strong className="text-slate-900 dark:text-white">
-                        {employee?.name}
+                        {staff?.name}
                     </strong>{' '}
-                    ({employee?.email})? This action cannot be undone.
+                    ({staff?.email})? This action cannot be undone.
                 </>
             }
             maxWidth="md"

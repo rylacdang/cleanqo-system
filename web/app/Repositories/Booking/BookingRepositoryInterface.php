@@ -16,7 +16,7 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
         int $perPage = 10,
         ?string $status = null,
         ?string $serviceType = null,
-        ?int $employeeId = null,
+        ?int $staffId = null,
         ?string $search = null
     ): LengthAwarePaginator;
 

@@ -4,46 +4,46 @@ namespace App\Services;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Repositories\Employee\EmployeeRepositoryInterface;
+use App\Repositories\Staff\StaffRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-class EmployeeService
+class StaffService
 {
     public function __construct(
-        private readonly EmployeeRepositoryInterface $employeeRepo
+        private readonly StaffRepositoryInterface $staffRepo
     ) {}
 
     /**
-     * Create a new employee user account.
+     * Create a new staff user account.
      *
      * @param  array{name: string, email: string, password: string}  $data
      */
-    public function createEmployee(array $data): User
+    public function createStaff(array $data): User
     {
         return DB::transaction(function () use ($data) {
             /** @var User */
-            return $this->employeeRepo->create([
+            return $this->staffRepo->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
-                'role' => Role::EMPLOYEE,
+                'role' => Role::STAFF,
             ]);
         });
     }
 
     /**
-     * Update an existing employee user account.
+     * Update an existing staff user account.
      *
      * @param  array{name?: string, email?: string, password?: string|null}  $data
      */
-    public function updateEmployee(int $id, array $data): User
+    public function updateStaff(int $id, array $data): User
     {
-        /** @var User $employee */
-        $employee = $this->employeeRepo->findOrFail($id);
+        /** @var User $staff */
+        $staff = $this->staffRepo->findOrFail($id);
 
-        return DB::transaction(function () use ($employee, $data) {
+        return DB::transaction(function () use ($staff, $data) {
             $attributes = [];
 
             if (isset($data['name'])) {
@@ -58,26 +58,26 @@ class EmployeeService
                 $attributes['password'] = Hash::make($data['password']);
             }
 
-            $this->employeeRepo->update($employee, $attributes);
+            $this->staffRepo->update($staff, $attributes);
 
-            return $employee->fresh();
+            return $staff->fresh();
         });
     }
 
     /**
-     * Delete an employee user account with self-deletion check.
+     * Delete a staff user account with self-deletion check.
      */
-    public function deleteEmployee(int $id, int $currentUserId): bool
+    public function deleteStaff(int $id, int $currentUserId): bool
     {
         if ($id === $currentUserId) {
             throw ValidationException::withMessages([
-                'employee' => 'You cannot delete your own active administrator account.',
+                'staff' => 'You cannot delete your own active administrator account.',
             ]);
         }
 
-        /** @var User $employee */
-        $employee = $this->employeeRepo->findOrFail($id);
+        /** @var User $staff */
+        $staff = $this->staffRepo->findOrFail($id);
 
-        return $this->employeeRepo->delete($employee);
+        return $this->staffRepo->delete($staff);
     }
 }

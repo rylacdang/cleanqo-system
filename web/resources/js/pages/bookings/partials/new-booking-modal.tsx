@@ -23,7 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 
-export interface EmployeeOption {
+export interface StaffOption {
     id: number;
     name: string;
     email: string;
@@ -99,7 +99,7 @@ export const SERVICE_TIERS = [
 interface NewBookingModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    employees: EmployeeOption[];
+    staff: StaffOption[];
     customers: CustomerOption[];
     machines: MachineOption[];
     preselectedMachineId?: number | null;
@@ -108,7 +108,7 @@ interface NewBookingModalProps {
 export default function NewBookingModal({
     open,
     onOpenChange,
-    employees,
+    staff,
     customers,
     machines,
     preselectedMachineId,
@@ -131,7 +131,7 @@ export default function NewBookingModal({
         assigned_machine_id: (preselectedMachineId
             ? String(preselectedMachineId)
             : '') as string | number,
-        assigned_employee_id: '' as string | number,
+        assigned_staff_id: '' as string | number,
         payment_status: 'unpaid' as 'unpaid' | 'paid',
         payment_method: 'cash' as 'cash' | 'gcash' | 'maya',
         special_notes: '',
@@ -157,7 +157,7 @@ export default function NewBookingModal({
                 ...prev,
                 service_mode: 'self_service',
                 service_type: 'wash_and_dry',
-                assigned_employee_id: '',
+                assigned_staff_id: '',
             }));
         }
     };
@@ -166,8 +166,8 @@ export default function NewBookingModal({
         form.setData((prev) => ({
             ...prev,
             service_type: type,
-            assigned_employee_id:
-                serviceMode === 'self_service' ? '' : prev.assigned_employee_id,
+            assigned_staff_id:
+                serviceMode === 'self_service' ? '' : prev.assigned_staff_id,
         }));
     };
 
@@ -582,7 +582,7 @@ export default function NewBookingModal({
                     <div className="space-y-1">
                         <div className="flex items-center justify-between">
                             <Label
-                                htmlFor="assigned_employee"
+                                htmlFor="assigned_staff"
                                 className="text-xs font-bold text-slate-700 dark:text-slate-300"
                             >
                                 Assign On-Duty Staff
@@ -596,11 +596,11 @@ export default function NewBookingModal({
                         <div className="relative">
                             <UserCheck className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
                             <select
-                                id="assigned_employee"
-                                value={form.data.assigned_employee_id}
+                                id="assigned_staff"
+                                value={form.data.assigned_staff_id}
                                 onChange={(e) =>
                                     form.setData(
-                                        'assigned_employee_id',
+                                        'assigned_staff_id',
                                         e.target.value,
                                     )
                                 }
@@ -620,9 +620,12 @@ export default function NewBookingModal({
                                         <option value="">
                                             Assign Later / Counter Staff
                                         </option>
-                                        {employees.map((emp) => (
-                                            <option key={emp.id} value={emp.id}>
-                                                {emp.name}
+                                        {staff.map((staffMember) => (
+                                            <option
+                                                key={staffMember.id}
+                                                value={staffMember.id}
+                                            >
+                                                {staffMember.name}
                                             </option>
                                         ))}
                                     </>

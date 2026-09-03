@@ -30,7 +30,7 @@ class StoreBookingRequest extends FormRequest
             'weight_kg' => ['required', 'numeric', 'min:0.5', 'max:100'],
             'loads_count' => ['nullable', 'integer', 'min:1', 'max:20'],
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
-            'assigned_employee_id' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_staff_id' => ['nullable', 'integer', 'exists:users,id'],
             'payment_status' => ['nullable', 'string', 'in:unpaid,paid'],
             'payment_method' => ['nullable', 'string', 'in:cash,gcash,maya,card,unpaid'],
             'estimated_pickup_at' => ['nullable', 'date'],

@@ -11,8 +11,8 @@ test('guests are redirected from supply endpoints', function () {
 });
 
 test('non-admin users cannot access supplies inventory', function () {
-    $employee = User::factory()->employee()->create();
-    $this->actingAs($employee);
+    $staff = User::factory()->staff()->create();
+    $this->actingAs($staff);
 
     $response = $this->get(route('supplies.index'));
     $response->assertForbidden();

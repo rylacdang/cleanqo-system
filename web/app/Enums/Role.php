@@ -5,7 +5,7 @@ namespace App\Enums;
 enum Role: string
 {
     case ADMIN = 'admin';
-    case EMPLOYEE = 'employee';
+    case STAFF = 'staff';
     case CUSTOMER = 'customer';
 
     /**
@@ -15,7 +15,7 @@ enum Role: string
     {
         return match ($this) {
             self::ADMIN => 'Administrator',
-            self::EMPLOYEE => 'Employee',
+            self::STAFF => 'Staff',
             self::CUSTOMER => 'Customer',
         };
     }

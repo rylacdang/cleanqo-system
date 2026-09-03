@@ -13,8 +13,8 @@ test('guests are redirected from machine monitoring endpoints', function () {
 });
 
 test('non-admin users cannot access machine monitor', function () {
-    $employee = User::factory()->employee()->create();
-    $this->actingAs($employee);
+    $staff = User::factory()->staff()->create();
+    $this->actingAs($staff);
 
     $response = $this->get(route('machines.index'));
     $response->assertForbidden();

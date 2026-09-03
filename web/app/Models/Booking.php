@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $customer_id
  * @property string $customer_name
  * @property string|null $customer_phone
- * @property int|null $assigned_employee_id
+ * @property int|null $assigned_staff_id
  * @property BookingServiceMode $service_mode
  * @property BookingServiceType $service_type
  * @property BookingSlotStatus $slot_status
@@ -43,7 +43,7 @@ use Illuminate\Support\Carbon;
     'customer_id',
     'customer_name',
     'customer_phone',
-    'assigned_employee_id',
+    'assigned_staff_id',
     'assigned_machine_id',
     'service_mode',
     'service_type',
@@ -98,11 +98,11 @@ class Booking extends Model
     }
 
     /**
-     * Assigned employee staff relation.
+     * Assigned staff relation.
      */
-    public function assignedEmployee(): BelongsTo
+    public function assignedStaff(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assigned_employee_id');
+        return $this->belongsTo(User::class, 'assigned_staff_id');
     }
 
     /**

@@ -6,15 +6,15 @@ import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import type { EmployeeOption, MachineOption } from './new-booking-modal';
+import type { StaffOption, MachineOption } from './new-booking-modal';
 
 export interface BookingItem {
     id: number;
     booking_code: string;
     customer_name: string;
     customer_phone?: string;
-    assigned_employee_id?: number | null;
-    assigned_employee?: { id: number; name: string; email: string } | null;
+    assigned_staff_id?: number | null;
+    assigned_staff?: { id: number; name: string; email: string } | null;
     assigned_machine_id?: number | null;
     assigned_machine?: {
         id: number;
@@ -55,7 +55,7 @@ interface AssignModalProps {
     booking: BookingItem | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    employees: EmployeeOption[];
+    staff: StaffOption[];
     machines: MachineOption[];
 }
 
@@ -63,19 +63,19 @@ export default function AssignModal({
     booking,
     open,
     onOpenChange,
-    employees,
+    staff,
     machines,
 }: AssignModalProps) {
     const form = useForm({
-        assigned_employee_id: '' as string | number,
+        assigned_staff_id: '' as string | number,
         assigned_machine_id: '' as string | number,
     });
 
     useEffect(() => {
         if (booking) {
             form.setData({
-                assigned_employee_id: booking.assigned_employee_id
-                    ? String(booking.assigned_employee_id)
+                assigned_staff_id: booking.assigned_staff_id
+                    ? String(booking.assigned_staff_id)
                     : '',
                 assigned_machine_id: booking.assigned_machine_id
                     ? String(booking.assigned_machine_id)
@@ -129,24 +129,24 @@ export default function AssignModal({
                 {/* Staff Selector */}
                 <div>
                     <Label
-                        htmlFor="assign_emp"
+                        htmlFor="assign_staff"
                         className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                         <UserCheck className="size-3.5 text-[#01B5E5]" />
                         <span>Assign On-Duty Staff</span>
                     </Label>
                     <select
-                        id="assign_emp"
-                        value={form.data.assigned_employee_id}
+                        id="assign_staff"
+                        value={form.data.assigned_staff_id}
                         onChange={(e) =>
-                            form.setData('assigned_employee_id', e.target.value)
+                            form.setData('assigned_staff_id', e.target.value)
                         }
                         className="mt-1 block h-10 w-full rounded-2xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     >
                         <option value="">No Staff Assigned</option>
-                        {employees.map((emp) => (
-                            <option key={emp.id} value={emp.id}>
-                                {emp.name} ({emp.email})
+                        {staff.map((staffMember) => (
+                            <option key={staffMember.id} value={staffMember.id}>
+                                {staffMember.name} ({staffMember.email})
                             </option>
                         ))}
                     </select>

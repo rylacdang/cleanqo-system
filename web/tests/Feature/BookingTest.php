@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => Role::ADMIN]);
-    $this->employee = User::factory()->create(['role' => Role::EMPLOYEE, 'name' => 'Maria Santos']);
+    $this->staff = User::factory()->create(['role' => Role::STAFF, 'name' => 'Maria Santos']);
     $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Sarah Jenkins']);
 
     $this->machine1 = Machine::factory()->create([
@@ -38,7 +38,7 @@ test('admin can render bookings dashboard with live machine slots and metrics', 
             ->component('bookings/index')
             ->has('bookings.data')
             ->has('metrics')
-            ->has('employees')
+            ->has('staff')
             ->has('machines')
         );
 });
@@ -125,7 +125,7 @@ test('creates dropoff booking with wash and dry package and reserves machine wit
             'service_type' => BookingServiceType::WASH_AND_DRY->value,
             'weight_kg' => 8.00,
             'assigned_machine_id' => $this->machine1->id,
-            'assigned_employee_id' => $this->employee->id,
+            'assigned_staff_id' => $this->staff->id,
             'has_available_slot' => true,
         ]);
 
@@ -170,24 +170,24 @@ test('creates wash only and dry only bookings accurately', function () {
         ->and((float) $bookingDry->total_amount)->toBe(80.00);
 });
 
-test('admin can assign employee and machine to pending booking', function () {
+test('admin can assign staff and machine to pending booking', function () {
     $booking = Booking::factory()->create([
         'status' => BookingStatus::PENDING,
         'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
-        'assigned_employee_id' => null,
+        'assigned_staff_id' => null,
         'assigned_machine_id' => null,
     ]);
 
     $response = $this->actingAs($this->admin)
         ->put(route('bookings.assign', $booking), [
-            'assigned_employee_id' => $this->employee->id,
+            'assigned_staff_id' => $this->staff->id,
             'assigned_machine_id' => $this->machine1->id,
         ]);
 
     $response->assertRedirect();
 
     $booking->refresh();
-    expect($booking->assigned_employee_id)->toBe($this->employee->id)
+    expect($booking->assigned_staff_id)->toBe($this->staff->id)
         ->and($booking->assigned_machine_id)->toBe($this->machine1->id)
         ->and($booking->status)->toBe(BookingStatus::ASSIGNED);
 });

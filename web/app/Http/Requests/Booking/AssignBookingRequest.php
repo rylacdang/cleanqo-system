@@ -14,7 +14,7 @@ class AssignBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'assigned_employee_id' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_staff_id' => ['nullable', 'integer', 'exists:users,id'],
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
         ];
     }

@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests\Employee;
+namespace App\Http\Requests\Staff;
 
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class UpdateEmployeeRequest extends FormRequest
+class UpdateStaffRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,9 +24,9 @@ class UpdateEmployeeRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var User|int|string|null $employeeParam */
-        $employeeParam = $this->route('employee');
-        $employeeId = $employeeParam instanceof User ? $employeeParam->id : $employeeParam;
+        /** @var User|int|string|null $staffParam */
+        $staffParam = $this->route('staff');
+        $staffId = $staffParam instanceof User ? $staffParam->id : $staffParam;
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -35,7 +35,7 @@ class UpdateEmployeeRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($employeeId),
+                Rule::unique('users', 'email')->ignore($staffId),
             ],
             'password' => ['nullable', 'string', Password::defaults()],
         ];

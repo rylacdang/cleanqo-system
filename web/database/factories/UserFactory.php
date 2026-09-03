@@ -59,12 +59,12 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user is an Employee.
+     * Indicate that the user is staff.
      */
-    public function employee(): static
+    public function staff(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => Role::EMPLOYEE,
+            'role' => Role::STAFF,
         ]);
     }
 

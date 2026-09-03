@@ -43,7 +43,7 @@ import AssignModal, { type BookingItem } from './partials/assign-modal';
 import BookingDetailModal from './partials/booking-detail-modal';
 import NewBookingModal, {
     type CustomerOption,
-    type EmployeeOption,
+    type StaffOption,
     type MachineOption,
 } from './partials/new-booking-modal';
 import UpdateStatusModal, {
@@ -86,7 +86,7 @@ interface Props {
         drop_off_count: number;
         self_service_count: number;
     };
-    employees: EmployeeOption[];
+    staff: StaffOption[];
     customers: CustomerOption[];
     machines:
         | {
@@ -96,7 +96,7 @@ interface Props {
     filters?: {
         status?: string | null;
         service_type?: string | null;
-        employee_id?: number | null;
+        staff_id?: number | null;
         search?: string | null;
     };
     statuses: StatusOption[];
@@ -106,7 +106,7 @@ interface Props {
 export default function BookingsIndex({
     bookings,
     metrics,
-    employees,
+    staff,
     customers,
     machines,
     filters,
@@ -760,13 +760,13 @@ export default function BookingsIndex({
 
                                         {/* Staff Handler */}
                                         <DataTableCell>
-                                            {booking.assigned_employee ? (
+                                            {booking.assigned_staff ? (
                                                 <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
                                                     <UserCheck className="size-3.5 text-emerald-500" />
                                                     <span>
                                                         {
                                                             booking
-                                                                .assigned_employee
+                                                                .assigned_staff
                                                                 .name
                                                         }
                                                     </span>
@@ -935,7 +935,7 @@ export default function BookingsIndex({
             <NewBookingModal
                 open={isNewBookingOpen}
                 onOpenChange={setIsNewBookingOpen}
-                employees={employees}
+                staff={staff}
                 customers={customers}
                 machines={machineList}
                 preselectedMachineId={preselectedMachineId}
@@ -945,7 +945,7 @@ export default function BookingsIndex({
                 booking={selectedBooking}
                 open={isAssignOpen}
                 onOpenChange={setIsAssignOpen}
-                employees={employees}
+                staff={staff}
                 machines={machineList}
             />
 

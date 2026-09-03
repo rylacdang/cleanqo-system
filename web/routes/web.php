@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\StaffController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\SupplyController;
 use Illuminate\Support\Facades\Route;
@@ -22,10 +22,10 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('machines/logs', [MachineController::class, 'logs'])->name('machines.logs');
     Route::put('machines/{machine}', [MachineController::class, 'update'])->name('machines.update');
 
-    Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
-    Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
-    Route::put('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
-    Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+    Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
+    Route::put('staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+    Route::delete('staff/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
 
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
 

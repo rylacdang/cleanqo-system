@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { KeyRound, Mail, User, UserPlus } from 'lucide-react';
-import { store } from '@/routes/employees';
+import { store } from '@/routes/staff';
 import BaseModal from '@/components/base-modal';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -9,12 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
-interface CreateEmployeeProps {
+interface CreateStaffProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-export default function Create({ open, onOpenChange }: CreateEmployeeProps) {
+export default function Create({ open, onOpenChange }: CreateStaffProps) {
     const form = useForm({
         name: '',
         email: '',
@@ -43,7 +43,7 @@ export default function Create({ open, onOpenChange }: CreateEmployeeProps) {
             open={open}
             onOpenChange={onOpenChange}
             icon={UserPlus}
-            title="Create Employee Account"
+            title="Create Staff Account"
             description="Set up login credentials for a new staff member at the Holy Spirit branch."
             maxWidth="md"
         >
@@ -131,7 +131,7 @@ export default function Create({ open, onOpenChange }: CreateEmployeeProps) {
                     <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
                         <span>Account Role:</span>
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                            Staff Employee
+                            Staff
                         </span>
                     </div>
                 </div>

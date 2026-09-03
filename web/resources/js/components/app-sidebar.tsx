@@ -15,7 +15,7 @@ import {
 import { dashboard, logout } from '@/routes';
 import { index as bookingsIndex } from '@/routes/bookings';
 import { index as customersIndex } from '@/routes/customers';
-import { index as employeesIndex } from '@/routes/employees';
+import { index as staffIndex } from '@/routes/staff';
 import { edit as editProfile } from '@/routes/profile';
 import { index as suppliesIndex } from '@/routes/supplies';
 import { index as machinesIndex } from '@/routes/machines';
@@ -53,7 +53,7 @@ export function AppSidebar() {
 
     const isDashboardActive = url === '/dashboard' || url === '/';
     const isBookingsActive = url.startsWith('/bookings');
-    const isEmployeesActive = url.startsWith('/employees');
+    const isStaffActive = url.startsWith('/staff');
     const isCustomersActive = url.startsWith('/customers');
     const isMachinesActive = url.startsWith('/machines');
     const isSuppliesActive = url.startsWith('/supplies');
@@ -156,18 +156,18 @@ export function AppSidebar() {
                         </span>
                         <div className="mt-2 space-y-1">
                             <Link
-                                href={employeesIndex()}
+                                href={staffIndex()}
                                 prefetch
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
-                                    isEmployeesActive
+                                    isStaffActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
                                         : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                                 }`}
                             >
                                 <UserCheck
-                                    className={`size-4 ${isEmployeesActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                    className={`size-4 ${isStaffActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
                                 />
-                                <span>Employee</span>
+                                <span>Staff</span>
                             </Link>
 
                             <Link

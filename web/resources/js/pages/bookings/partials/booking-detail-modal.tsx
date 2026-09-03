@@ -135,9 +135,9 @@ export default function BookingDetailModal({
                                     Staff Handler:
                                 </span>
                                 <span className="font-extrabold text-slate-900 dark:text-white">
-                                    {booking.assigned_employee ? (
+                                    {booking.assigned_staff ? (
                                         <span className="text-emerald-600 dark:text-emerald-400">
-                                            {booking.assigned_employee.name}
+                                            {booking.assigned_staff.name}
                                         </span>
                                     ) : (
                                         <span className="text-slate-400">

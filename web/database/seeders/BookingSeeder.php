@@ -18,11 +18,11 @@ class BookingSeeder extends Seeder
 {
     public function run(): void
     {
-        $employees = User::where('role', Role::EMPLOYEE)->get();
+        $staff = User::where('role', Role::STAFF)->get();
         $customers = User::where('role', Role::CUSTOMER)->get();
         $machines = Machine::all();
 
-        $empStaff = $employees->first();
+        $staffMember = $staff->first();
         $c01 = $customers->first();
         $dateCode = Carbon::now()->format('Ymd');
 
@@ -42,7 +42,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Michael Reyes',
             'customer_phone' => '+63 905 321 4478',
-            'assigned_employee_id' => $empStaff?->id,
+            'assigned_staff_id' => $staffMember?->id,
             'assigned_machine_id' => $m01?->id,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::WASH_AND_DRY,
@@ -65,7 +65,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Sarah Jenkins',
             'customer_phone' => '+63 928 554 9912',
-            'assigned_employee_id' => null,
+            'assigned_staff_id' => null,
             'assigned_machine_id' => $m02?->id,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::WASH,
@@ -88,7 +88,7 @@ class BookingSeeder extends Seeder
             'customer_id' => $c01?->id,
             'customer_name' => 'Juan Dela Cruz',
             'customer_phone' => '+63 917 842 1093',
-            'assigned_employee_id' => $empStaff?->id,
+            'assigned_staff_id' => $staffMember?->id,
             'assigned_machine_id' => $m03?->id,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::DRY,
@@ -111,7 +111,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Ryan Lester Lacdang',
             'customer_phone' => '+63 917 999 1234',
-            'assigned_employee_id' => $empStaff?->id,
+            'assigned_staff_id' => $staffMember?->id,
             'assigned_machine_id' => $m04?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
@@ -134,7 +134,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Patricia Gonzales',
             'customer_phone' => '+63 918 334 5566',
-            'assigned_employee_id' => null,
+            'assigned_staff_id' => null,
             'assigned_machine_id' => $m05?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
@@ -157,7 +157,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Carla Mendoza',
             'customer_phone' => '+63 998 712 3340',
-            'assigned_employee_id' => $empStaff?->id,
+            'assigned_staff_id' => $staffMember?->id,
             'assigned_machine_id' => $m06?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
@@ -181,7 +181,7 @@ class BookingSeeder extends Seeder
             'customer_id' => null,
             'customer_name' => 'Roberto Bautista',
             'customer_phone' => '+63 919 650 8821',
-            'assigned_employee_id' => $empStaff?->id,
+            'assigned_staff_id' => $staffMember?->id,
             'assigned_machine_id' => $m09?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,

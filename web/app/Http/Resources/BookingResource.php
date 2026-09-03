@@ -24,11 +24,11 @@ class BookingResource extends JsonResource
             'customer_id' => $this->customer_id,
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,
-            'assigned_employee_id' => $this->assigned_employee_id,
-            'assigned_employee' => $this->assignedEmployee ? [
-                'id' => $this->assignedEmployee->id,
-                'name' => $this->assignedEmployee->name,
-                'email' => $this->assignedEmployee->email,
+            'assigned_staff_id' => $this->assigned_staff_id,
+            'assigned_staff' => $this->assignedStaff ? [
+                'id' => $this->assignedStaff->id,
+                'name' => $this->assignedStaff->name,
+                'email' => $this->assignedStaff->email,
             ] : null,
             'assigned_machine_id' => $this->assigned_machine_id,
             'assigned_machine' => $this->assignedMachine ? [

@@ -60,7 +60,7 @@ class BookingService
                 : $this->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
             $machineId = ! empty($data['assigned_machine_id']) ? (int) $data['assigned_machine_id'] : null;
-            $employeeId = ! empty($data['assigned_employee_id']) ? (int) $data['assigned_employee_id'] : null;
+            $staffId = ! empty($data['assigned_staff_id']) ? (int) $data['assigned_staff_id'] : null;
 
             // Check if a machine slot is available and selected
             $slotStatus = BookingSlotStatus::QUEUED_WAITING;
@@ -73,12 +73,12 @@ class BookingService
                     // Self-service starts immediately in-progress; Drop-off is assigned to staff or queued in pending
                     $initialStatus = $serviceMode->isSelfService()
                         ? BookingStatus::IN_PROGRESS
-                        : ($employeeId ? BookingStatus::ASSIGNED : BookingStatus::PENDING);
+                        : ($staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING);
                 }
             } elseif ($serviceMode->isDropOff() && ! empty($data['has_available_slot'])) {
                 // Drop-off with slot secured at counter
                 $slotStatus = BookingSlotStatus::SLOT_SECURED;
-                $initialStatus = $employeeId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
+                $initialStatus = $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
             }
 
             /** @var Booking $booking */
@@ -87,7 +87,7 @@ class BookingService
                 'customer_id' => ! empty($data['customer_id']) ? (int) $data['customer_id'] : null,
                 'customer_name' => $data['customer_name'] ?? 'Walk-in Guest',
                 'customer_phone' => $data['customer_phone'] ?? null,
-                'assigned_employee_id' => $employeeId,
+                'assigned_staff_id' => $staffId,
                 'assigned_machine_id' => $machineId,
                 'service_mode' => $serviceMode,
                 'service_type' => $serviceType,
@@ -119,19 +119,19 @@ class BookingService
     }
 
     /**
-     * Assign employee staff and machine unit to an existing booking.
+     * Assign staff and machine unit to an existing booking.
      */
-    public function assignEmployeeAndMachine(
+    public function assignStaffAndMachine(
         Booking $booking,
-        ?int $employeeId,
+        ?int $staffId,
         ?int $machineId,
         ?int $actorUserId = null
     ): Booking {
-        return DB::transaction(function () use ($booking, $employeeId, $machineId) {
+        return DB::transaction(function () use ($booking, $staffId, $machineId) {
             $updates = [];
 
-            if ($employeeId !== null) {
-                $updates['assigned_employee_id'] = $employeeId;
+            if ($staffId !== null) {
+                $updates['assigned_staff_id'] = $staffId;
             }
 
             if ($machineId !== null) {
@@ -152,7 +152,7 @@ class BookingService
             }
 
             if (! empty($updates)) {
-                if ($booking->status === BookingStatus::PENDING && ($employeeId || $machineId)) {
+                if ($booking->status === BookingStatus::PENDING && ($staffId || $machineId)) {
                     $updates['status'] = BookingStatus::ASSIGNED;
                 }
 

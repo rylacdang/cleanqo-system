@@ -6,8 +6,8 @@ use App\Repositories\Booking\BookingRepository;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Customer\CustomerRepository;
 use App\Repositories\Customer\CustomerRepositoryInterface;
-use App\Repositories\Employee\EmployeeRepository;
-use App\Repositories\Employee\EmployeeRepositoryInterface;
+use App\Repositories\Staff\StaffRepository;
+use App\Repositories\Staff\StaffRepositoryInterface;
 use App\Repositories\Machine\MachineRepository;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Repositories\Supply\SupplyRepository;
@@ -22,7 +22,7 @@ class RepositoryServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     public array $bindings = [
-        EmployeeRepositoryInterface::class => EmployeeRepository::class,
+        StaffRepositoryInterface::class => StaffRepository::class,
         CustomerRepositoryInterface::class => CustomerRepository::class,
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
