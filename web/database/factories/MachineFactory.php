@@ -1,0 +1,116 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Enums\MachineCycleMode;
+use App\Enums\MachineStatus;
+use App\Models\Machine;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Machine>
+ */
+class MachineFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        static $number = 1;
+        $code = sprintf('M-%02d', $number++);
+
+        return [
+            'name' => 'Machine '.sprintf('%02d', $number - 1),
+            'code' => $code,
+            'status' => MachineStatus::AVAILABLE,
+            'capacity_kg' => 8.00,
+            'model_number' => 'LG Commercial Combo Washer-Dryer Pro',
+            'serial_number' => fake()->regexify('[A-Z]{3}-[0-9]{6}'),
+            'wash_duration_minutes' => 37,
+            'dry_duration_minutes' => 40,
+            'total_cycles_count' => fake()->numberBetween(10, 150),
+            'last_maintenance_at' => fake()->optional()->dateTimeBetween('-30 days', 'now'),
+            'notes' => null,
+        ];
+    }
+
+    /**
+     * State for available machine.
+     */
+    public function available(): static
+    {
+        return $this->state(fn () => [
+            'status' => MachineStatus::AVAILABLE,
+            'current_cycle_mode' => null,
+            'current_cycle_started_at' => null,
+            'current_cycle_ends_at' => null,
+            'current_cycle_duration_minutes' => null,
+            'current_customer_name' => null,
+            'current_order_reference' => null,
+            'current_cycle_notes' => null,
+        ]);
+    }
+
+    /**
+     * State for actively running machine.
+     */
+    public function running(?MachineCycleMode $mode = null): static
+    {
+        $cycleMode = $mode ?? MachineCycleMode::WASH;
+        $duration = $cycleMode->defaultDurationMinutes();
+
+        return $this->state(fn () => [
+            'status' => MachineStatus::RUNNING,
+            'current_cycle_mode' => $cycleMode,
+            'current_cycle_started_at' => now()->subMinutes(10),
+            'current_cycle_ends_at' => now()->addMinutes($duration - 10),
+            'current_cycle_duration_minutes' => $duration,
+            'current_customer_name' => fake()->name(),
+            'current_order_reference' => 'ORD-'.fake()->numberBetween(1000, 9999),
+            'current_cycle_notes' => 'Load in progress',
+        ]);
+    }
+
+    /**
+     * State for completed cycle needing unloading.
+     */
+    public function completed(): static
+    {
+        return $this->state(fn () => [
+            'status' => MachineStatus::COMPLETED,
+            'current_cycle_mode' => MachineCycleMode::WASH,
+            'current_cycle_started_at' => now()->subMinutes(45),
+            'current_cycle_ends_at' => now()->subMinutes(8),
+            'current_cycle_duration_minutes' => 37,
+            'current_customer_name' => fake()->name(),
+            'current_order_reference' => 'ORD-'.fake()->numberBetween(1000, 9999),
+            'current_cycle_notes' => 'Finished, awaiting unloading',
+        ]);
+    }
+
+    /**
+     * State for machine under maintenance.
+     */
+    public function maintenance(): static
+    {
+        return $this->state(fn () => [
+            'status' => MachineStatus::MAINTENANCE,
+            'last_maintenance_at' => now(),
+            'notes' => 'Routine drum cleaning and filter inspection.',
+        ]);
+    }
+
+    /**
+     * State for out of order machine.
+     */
+    public function outOfOrder(): static
+    {
+        return $this->state(fn () => [
+            'status' => MachineStatus::OUT_OF_ORDER,
+            'notes' => 'Drain pump error. Technician scheduled.',
+        ]);
+    }
+}

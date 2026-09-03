@@ -141,3 +141,129 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Commercial Washer GPU-Accelerated CSS Animations */
+@keyframes washer-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes washer-wave {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) rotate(-2deg);
+    }
+    50% {
+        transform: translate3d(0, -3px, 0) rotate(2deg);
+    }
+}
+
+@keyframes washer-bubble-1 {
+    0% {
+        transform: translate3d(0, 8px, 0) scale(0.4);
+        opacity: 0;
+    }
+    50% {
+        opacity: 0.9;
+    }
+    100% {
+        transform: translate3d(4px, -22px, 0) scale(1.1);
+        opacity: 0;
+    }
+}
+
+@keyframes washer-bubble-2 {
+    0% {
+        transform: translate3d(0, 10px, 0) scale(0.5);
+        opacity: 0;
+    }
+    50% {
+        opacity: 0.9;
+    }
+    100% {
+        transform: translate3d(-5px, -26px, 0) scale(1.2);
+        opacity: 0;
+    }
+}
+
+@keyframes washer-bubble-3 {
+    0% {
+        transform: translate3d(0, 8px, 0) scale(0.3);
+        opacity: 0;
+    }
+    50% {
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate3d(3px, -18px, 0) scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes washer-thermal {
+    0%,
+    100% {
+        opacity: 0.35;
+        transform: scale(0.96);
+    }
+    50% {
+        opacity: 0.75;
+        transform: scale(1.04);
+    }
+}
+
+@keyframes washer-sparkle {
+    0%,
+    100% {
+        opacity: 0.4;
+        transform: scale(0.8) rotate(0deg);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2) rotate(45deg);
+    }
+}
+
+.animate-washer-wash {
+    animation: washer-spin 2.6s linear infinite;
+    will-change: transform;
+}
+
+.animate-washer-dry {
+    animation: washer-spin 1.4s linear infinite;
+    will-change: transform;
+}
+
+.animate-washer-wave {
+    animation: washer-wave 2.2s ease-in-out infinite;
+    will-change: transform;
+}
+
+.animate-washer-bubble-1 {
+    animation: washer-bubble-1 1.8s ease-in-out 0.2s infinite;
+    will-change: transform, opacity;
+}
+
+.animate-washer-bubble-2 {
+    animation: washer-bubble-2 2.1s ease-in-out 0.7s infinite;
+    will-change: transform, opacity;
+}
+
+.animate-washer-bubble-3 {
+    animation: washer-bubble-3 1.6s ease-in-out 1.2s infinite;
+    will-change: transform, opacity;
+}
+
+.animate-washer-thermal {
+    animation: washer-thermal 2s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+.animate-washer-sparkle {
+    animation: washer-sparkle 2s ease-in-out infinite;
+    will-change: transform, opacity;
+}

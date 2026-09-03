@@ -53,6 +53,7 @@ class DatabaseSeeder extends Seeder
         // Seed domain module seeders
         $this->call([
             SupplySeeder::class,
+            MachineSeeder::class,
         ]);
     }
 }

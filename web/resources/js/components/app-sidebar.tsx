@@ -17,6 +17,7 @@ import { index as customersIndex } from '@/routes/customers';
 import { index as employeesIndex } from '@/routes/employees';
 import { edit as editProfile } from '@/routes/profile';
 import { index as suppliesIndex } from '@/routes/supplies';
+import { index as machinesIndex } from '@/routes/machines';
 import AppLogo from '@/components/app-logo';
 import {
     Sidebar,
@@ -52,6 +53,7 @@ export function AppSidebar() {
     const isDashboardActive = url === '/dashboard' || url === '/';
     const isEmployeesActive = url.startsWith('/employees');
     const isCustomersActive = url.startsWith('/customers');
+    const isMachinesActive = url.startsWith('/machines');
     const isSuppliesActive = url.startsWith('/supplies');
     const isSettingsActive = url.startsWith('/settings');
 
@@ -99,13 +101,20 @@ export function AppSidebar() {
                                 <span>Transactions</span>
                             </a>
 
-                            <a
-                                href="#machines"
-                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            <Link
+                                href={machinesIndex()}
+                                prefetch
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isMachinesActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
                             >
-                                <Activity className="size-4 text-slate-400" />
+                                <Activity
+                                    className={`size-4 ${isMachinesActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
                                 <span>Machine Monitor</span>
-                            </a>
+                            </Link>
 
                             <Link
                                 href={suppliesIndex()}
