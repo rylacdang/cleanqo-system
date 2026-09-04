@@ -7,7 +7,7 @@ export default function AppLogo() {
         <div className="flex items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sky-500/10 p-1">
                 <img
-                    src="/img/cleanqo.png"
+                    src="/img/cleanqo.avif"
                     alt="Cleanqo Logo"
                     className="size-7 object-contain"
                 />

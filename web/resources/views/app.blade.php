@@ -30,8 +30,8 @@
             }
         </style>
 
-        <link rel="icon" href="/img/cleanqo.png" type="image/png">
-        <link rel="apple-touch-icon" href="/img/cleanqo.png">
+        <link rel="icon" href="/img/cleanqo.avif" type="image/avif">
+        <link rel="apple-touch-icon" href="/img/cleanqo.avif">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

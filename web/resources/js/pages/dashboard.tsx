@@ -273,7 +273,7 @@ export default function Dashboard() {
                                 <div className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pr-3 pl-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                                     <div className="flex size-7 items-center justify-center rounded-full bg-[#01B5E5]/15 p-1 sm:size-8">
                                         <img
-                                            src="/img/cleanqo.png"
+                                            src="/img/cleanqo.avif"
                                             alt="Cleanqo Avatar"
                                             className="size-5 object-contain"
                                         />
@@ -295,7 +295,16 @@ export default function Dashboard() {
                                 <Sparkles className="size-6 stroke-1 sm:size-8" />
                             </div>
 
-                            <div className="relative z-10 max-w-lg space-y-3">
+                            {/* 3D Mascot Illustration */}
+                            <div className="pointer-events-none absolute top-1/2 -right-6 hidden -translate-y-1/2 sm:block md:-right-2 lg:right-0 xl:right-4">
+                                <img
+                                    src="/img/dynamic-pose-action.avif"
+                                    alt="Cleanqo Laundry Mascot"
+                                    className="h-44 w-auto object-contain drop-shadow-2xl sm:h-52 md:h-56 lg:h-64"
+                                />
+                            </div>
+
+                            <div className="relative z-10 max-w-xs space-y-3 sm:max-w-md lg:max-w-lg">
                                 <div className="inline-flex items-center gap-2 rounded-full bg-white/25 px-3 py-1 text-[10px] font-extrabold tracking-wider text-white uppercase backdrop-blur-xs sm:text-[11px]">
                                     <span>CLEANQO</span>
                                     <span>•</span>
@@ -685,7 +694,7 @@ export default function Dashboard() {
                                     <div className="absolute inset-0 flex items-center justify-center">
                                         <div className="flex size-16 items-center justify-center rounded-full bg-sky-50 p-2.5 shadow-xs ring-4 ring-white sm:size-18 sm:p-3 dark:bg-sky-950 dark:ring-slate-900">
                                             <img
-                                                src="/img/cleanqo.png"
+                                                src="/img/cleanqo.avif"
                                                 alt="Cleanqo Emblem"
                                                 className="size-9 object-contain sm:size-11"
                                             />
