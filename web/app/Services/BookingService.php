@@ -17,16 +17,13 @@ use Illuminate\Support\Facades\DB;
 
 class BookingService
 {
-    /**
-     * Construct service with injected repositories.
-     */
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly MachineRepositoryInterface $machineRepo
     ) {}
 
     /**
-     * Create a new booking with automatic pricing, turnaround calculation, and slot allocation.
+     * Create a new booking with automatic calculations and machine allocation.
      */
     public function createBooking(array $data, ?int $actorUserId = null): Booking
     {
@@ -119,7 +116,7 @@ class BookingService
     }
 
     /**
-     * Assign staff and machine unit to an existing booking.
+     * Assign a staff member and machine to an existing booking.
      */
     public function assignStaffAndMachine(
         Booking $booking,
@@ -165,7 +162,7 @@ class BookingService
     }
 
     /**
-     * Update booking lifecycle status and completion timestamps.
+     * Update the booking status and manage machine release.
      */
     public function updateStatus(
         Booking $booking,
@@ -213,7 +210,7 @@ class BookingService
     }
 
     /**
-     * Calculate default estimated pickup timestamp based on business rules.
+     * Calculate the estimated pickup time based on service mode and time of day.
      */
     public function calculateEstimatedPickup(
         BookingServiceType $serviceType,

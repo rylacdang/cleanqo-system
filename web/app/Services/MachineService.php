@@ -14,15 +14,6 @@ class MachineService
 
     /**
      * Update machine specifications and metadata.
-     *
-     * @param  array{
-     *     name?: string,
-     *     model_number?: string|null,
-     *     serial_number?: string|null,
-     *     wash_duration_minutes?: int,
-     *     dry_duration_minutes?: int,
-     *     notes?: string|null
-     * }  $data
      */
     public function updateMachine(int $id, array $data): Machine
     {

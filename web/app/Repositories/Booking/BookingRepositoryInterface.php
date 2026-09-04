@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 interface BookingRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Paginate bookings with filter support.
+     * Get paginated bookings with applied filters.
      */
     public function paginateBookings(
         int $perPage = 10,
@@ -21,22 +21,22 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     ): LengthAwarePaginator;
 
     /**
-     * Get real-time operational metrics for bookings.
+     * Get daily and operational booking metrics.
      */
     public function getMetrics(): array;
 
     /**
-     * Find booking by code with relations.
+     * Find a booking by its tracking code.
      */
     public function findByCode(string $bookingCode): ?Booking;
 
     /**
-     * Get staff members available for on-duty assignments.
+     * Get all active staff members for assignment.
      */
     public function getStaffOptions(): Collection;
 
     /**
-     * Get registered customer accounts for quick intake selection.
+     * Get registered customers for intake selection.
      */
     public function getCustomerOptions(int $limit = 50): Collection;
 }

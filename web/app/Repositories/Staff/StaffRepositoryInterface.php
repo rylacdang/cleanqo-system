@@ -8,7 +8,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 interface StaffRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Get paginated staff filtered by optional search query.
+     * Get paginated staff records with optional search.
      */
     public function paginateStaff(int $perPage = 10, ?string $search = null): LengthAwarePaginator;
 }

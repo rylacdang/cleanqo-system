@@ -54,5 +54,4 @@ abstract class BaseRepository implements BaseRepositoryInterface
     {
         return $this->model->query();
     }
-
 }

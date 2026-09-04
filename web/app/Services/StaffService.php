@@ -16,9 +16,7 @@ class StaffService
     ) {}
 
     /**
-     * Create a new staff user account.
-     *
-     * @param  array{name: string, email: string, password: string}  $data
+     * Create a new staff account.
      */
     public function createStaff(array $data): User
     {
@@ -34,9 +32,7 @@ class StaffService
     }
 
     /**
-     * Update an existing staff user account.
-     *
-     * @param  array{name?: string, email?: string, password?: string|null}  $data
+     * Update an existing staff account.
      */
     public function updateStaff(int $id, array $data): User
     {
@@ -65,7 +61,7 @@ class StaffService
     }
 
     /**
-     * Delete a staff user account with self-deletion check.
+     * Delete a staff account with self-deletion prevention.
      */
     public function deleteStaff(int $id, int $currentUserId): bool
     {

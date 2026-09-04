@@ -25,27 +25,27 @@ interface BaseRepositoryInterface
     public function find(int|string $id, array $columns = ['*']): ?Model;
 
     /**
-     * Find a record by primary key or throw ModelNotFoundException.
+     * Find a record by primary key or fail.
      */
     public function findOrFail(int|string $id, array $columns = ['*']): Model;
 
     /**
-     * Create a new record in the database.
+     * Create a new database record.
      */
     public function create(array $data): Model;
 
     /**
-     * Update an existing record by model instance or primary key.
+     * Update an existing record.
      */
     public function update(int|string|Model $record, array $data): bool;
 
     /**
-     * Delete an existing record by model instance or primary key.
+     * Delete an existing record.
      */
     public function delete(int|string|Model $record): bool;
 
     /**
-     * Get a fresh query builder instance for the model.
+     * Get a fresh query builder instance.
      */
     public function query(): Builder;
 }

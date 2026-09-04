@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources\Api\V1;
+namespace App\Http\Resources;
 
 use App\Models\User;
 use Illuminate\Http\Request;

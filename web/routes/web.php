@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\StaffController;
 use App\Http\Controllers\MachineController;
+use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SupplyController;
 use Illuminate\Support\Facades\Route;
 

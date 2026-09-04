@@ -10,38 +10,27 @@ use Illuminate\Database\Eloquent\Collection;
 interface MachineRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Retrieve all machines for real-time monitoring display.
-     *
-     * @return Collection<int, Machine>
+     * Get all machines for real-time monitoring.
      */
     public function getAllForMonitoring(): Collection;
 
     /**
-     * Get real-time operational status metrics.
-     *
-     * @return array{
-     *     total: int,
-     *     available: int,
-     *     running: int,
-     *     completed: int,
-     *     maintenance: int,
-     *     out_of_order: int
-     * }
+     * Get current operational status metrics for machines.
      */
     public function getMetrics(): array;
 
     /**
-     * Find a machine with its latest operational logs.
+     * Find a machine with its recent activity logs.
      */
     public function findWithLogs(int $id, int $limit = 20): Machine;
 
     /**
-     * Paginate operational logs for reporting and audit history.
+     * Paginate machine operational activity logs.
      */
     public function paginateLogs(int $perPage = 15, ?int $machineId = null, ?string $action = null): LengthAwarePaginator;
 
     /**
-     * Automatically update machines whose active timers have expired to completed.
+     * Update machines with expired cycles to completed status.
      */
     public function syncExpiredCycles(): void;
 }
