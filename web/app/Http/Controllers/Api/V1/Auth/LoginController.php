@@ -35,6 +35,7 @@ class LoginController extends Controller
         return $this->successResponse([
             'user' => new UserResource($user),
             'token' => $token,
+            'redirect_to' => $user->isStaff() ? '/staff' : '/home',
         ], 'Logged in successfully.');
     }
 }

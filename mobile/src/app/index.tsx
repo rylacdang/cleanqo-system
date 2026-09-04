@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/use-auth-store';
 export default function Index() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const user = useAuthStore((state) => state.user);
 
   if (isLoading) {
     return (
@@ -16,6 +17,9 @@ export default function Index() {
   }
 
   if (isAuthenticated) {
+    if (user?.role === 'staff') {
+      return <Redirect href="/staff" />;
+    }
     return <Redirect href="/home" />;
   }
 

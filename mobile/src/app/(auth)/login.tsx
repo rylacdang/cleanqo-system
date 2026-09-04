@@ -50,12 +50,18 @@ export default function LoginScreen() {
     setLoading(true);
 
     try {
-      await authService.login({
+      const authData = await authService.login({
         email: email.trim(),
         password,
       });
 
-      router.replace('/home');
+      if (authData.redirect_to) {
+        router.replace(authData.redirect_to as any);
+      } else if (authData.user.role === 'staff') {
+        router.replace('/staff');
+      } else {
+        router.replace('/home');
+      }
     } catch (err) {
       const apiError = err as ApiError;
       const fieldErrors: { email?: string; password?: string; general?: string } = {};

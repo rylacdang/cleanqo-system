@@ -1,21 +1,27 @@
 import { authApi } from '@/api/auth';
 import { useAuthStore } from '@/store/use-auth-store';
-import { LoginPayload, RegisterPayload, SocialAuthPayload, User } from '@/types/auth';
+import {
+  AuthData,
+  LoginPayload,
+  RegisterPayload,
+  SocialAuthPayload,
+  User,
+} from '@/types/auth';
 import { storage } from '@/utils/storage';
 
 export const authService = {
   /**
    * Log in user and persist session.
    */
-  async login(payload: LoginPayload): Promise<User> {
+  async login(payload: LoginPayload): Promise<AuthData> {
     const response = await authApi.login(payload);
-    const { user, token } = response.data;
+    const { user, token, redirect_to } = response.data;
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
 
-    return user;
+    return { user, token, redirect_to };
   },
 
   /**

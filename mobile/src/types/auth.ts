@@ -13,6 +13,7 @@ export interface User {
 export interface AuthData {
   user: User;
   token: string;
+  redirect_to?: string;
 }
 
 export interface ApiResponse<T = unknown> {
