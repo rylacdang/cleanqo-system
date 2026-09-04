@@ -80,7 +80,7 @@ export default function RegisterScreen() {
         password,
       });
 
-      router.replace('/home');
+      router.replace('/(customer)/(tabs)' as any);
     } catch (err) {
       const apiError = err as ApiError;
       const fieldErrors: {

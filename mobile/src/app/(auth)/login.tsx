@@ -55,12 +55,12 @@ export default function LoginScreen() {
         password,
       });
 
-      if (authData.redirect_to && authData.redirect_to !== '/staff') {
+      if (authData.redirect_to && authData.redirect_to !== '/staff' && authData.redirect_to !== '/home') {
         router.replace(authData.redirect_to as any);
       } else if (authData.user.role === 'staff' || authData.redirect_to === '/staff') {
         router.replace('/(staff)/(tabs)' as any);
       } else {
-        router.replace('/home');
+        router.replace('/(customer)/(tabs)' as any);
       }
     } catch (err) {
       const apiError = err as ApiError;

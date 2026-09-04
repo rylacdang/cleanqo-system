@@ -20,7 +20,7 @@ export default function Index() {
     if (user?.role === 'staff') {
       return <Redirect href={'/(staff)/(tabs)' as any} />;
     }
-    return <Redirect href="/home" />;
+    return <Redirect href={'/(customer)/(tabs)' as any} />;
   }
 
   return <Redirect href="/login" />;
