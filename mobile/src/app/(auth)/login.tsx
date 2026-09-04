@@ -55,10 +55,10 @@ export default function LoginScreen() {
         password,
       });
 
-      if (authData.redirect_to) {
+      if (authData.redirect_to && authData.redirect_to !== '/staff') {
         router.replace(authData.redirect_to as any);
-      } else if (authData.user.role === 'staff') {
-        router.replace('/staff');
+      } else if (authData.user.role === 'staff' || authData.redirect_to === '/staff') {
+        router.replace('/(staff)/(tabs)' as any);
       } else {
         router.replace('/home');
       }
