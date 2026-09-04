@@ -158,25 +158,25 @@ export default function StaffHomeScreen() {
           {/* Center: Staff Name & Branch */}
           <View className="items-center">
             <Text className="text-base font-extrabold text-slate-900 tracking-tight">
-              Hello, {firstName}
+              Hello, {firstName} 👋
             </Text>
             <Text className="text-xs font-semibold text-slate-400 mt-0.5">
               Cleanqo • Holy Spirit
             </Text>
           </View>
 
-          {/* Right: Search / Lookup Action Pill */}
+          {/* Right: Settings / Controls Action Button */}
           <TouchableOpacity
             onPress={() =>
               Alert.alert(
-                'Quick Lookup',
-                'Search customer tickets, machine bays, or scan laundry tag barcodes.'
+                'Station Settings',
+                'Branch operations, active bay presets, and notification preferences.'
               )
             }
             activeOpacity={0.8}
-            style={styles.searchButton}
+            style={styles.settingsButton}
           >
-            <Feather name="search" size={20} color="#334155" />
+            <Feather name="sliders" size={20} color="#334155" />
           </TouchableOpacity>
         </View>
 
@@ -196,7 +196,7 @@ export default function StaffHomeScreen() {
               </View>
             </View>
 
-            {/* Right: Operational Details & "See Bookings" White Button */}
+            {/* Right: Operational Details & "See Bookings" Button */}
             <View style={styles.heroContentRight}>
               <Text className="text-[17px] font-black text-white leading-tight">
                 Today's Booking Queue
@@ -205,7 +205,7 @@ export default function StaffHomeScreen() {
                 18 bookings • 184.5 KG processed
               </Text>
 
-              {/* White Action Button (Matching sogon3.png) */}
+              {/* Action Button (Matching Web Dashboard Hero CTA) */}
               <TouchableOpacity
                 onPress={() =>
                   Alert.alert(
@@ -219,6 +219,9 @@ export default function StaffHomeScreen() {
                 <Text style={styles.heroButtonText}>
                   View Bookings
                 </Text>
+                <View style={styles.heroButtonArrowCircle}>
+                  <Feather name="arrow-right" size={11} color="#020617" />
+                </View>
               </TouchableOpacity>
             </View>
           </View>
@@ -261,10 +264,10 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* 4. SECTION TITLE: Booking bento group */}
+        {/* 4. SECTION TITLE: Operations bento group */}
         <View className="px-5 pt-5 pb-2">
           <Text className="text-xl font-black text-slate-900 tracking-tight">
-            Active Bookings
+            Operations Hub
           </Text>
         </View>
 
@@ -332,33 +335,31 @@ export default function StaffHomeScreen() {
                 }
                 style={styles.topRightBentoCard}
               >
-                <View className="flex-row items-start justify-between">
-                  <View className="flex-1 pr-1">
-                    {/* Badge Pill */}
-                    <View style={styles.badgePillCool}>
-                      <Text style={styles.badgePillCoolText}>10 Combo Bays</Text>
-                    </View>
-
-                    {/* Title & Timing */}
-                    <Text className="text-base font-black text-slate-900 leading-tight mt-2">
-                      4 Available{'\n'}Bays
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
-                      6 In-Use (Wash & Dry)
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-slate-800/80">
-                      10 Units Total
-                    </Text>
-                    <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
-                      Ready for Load
-                    </Text>
+                <View className="flex-row items-center justify-between mb-2">
+                  {/* Badge Pill */}
+                  <View style={styles.badgePillCool}>
+                    <Text style={styles.badgePillCoolText}>10 Combo Bays</Text>
                   </View>
 
                   {/* Washer/Dryer Drum Graphic Element */}
-                  <View className="w-11 h-11 rounded-2xl bg-sky-200/70 items-center justify-center self-center shadow-2xs">
-                    <Feather name="disc" size={22} color="#0284C7" />
+                  <View className="w-8 h-8 rounded-xl bg-sky-200/70 items-center justify-center shadow-2xs">
+                    <Feather name="disc" size={16} color="#0284C7" />
                   </View>
                 </View>
+
+                {/* Title & Timing */}
+                <Text className="text-base font-black text-slate-900 leading-tight">
+                  4 Available{'\n'}Bays
+                </Text>
+                <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
+                  6 In-Use (Wash & Dry)
+                </Text>
+                <Text className="text-[11px] font-semibold text-slate-800/80">
+                  10 Units Total
+                </Text>
+                <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
+                  Ready for Load
+                </Text>
               </TouchableOpacity>
 
               {/* Bottom Right Card: Soft Lavender 3-Action Circular Button Strip */}
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  searchButton: {
+  settingsButton: {
     height: 48,
     width: 48,
     borderRadius: 24,
@@ -548,22 +549,34 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   heroButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 14,
+    backgroundColor: '#020617', // Slate 950 matching web dashboard CTA
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+    borderRadius: 20,
     alignSelf: 'flex-start',
     marginTop: 12,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    shadowColor: '#020617',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 3,
   },
   heroButtonText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#01B5E5',
+    color: '#FFFFFF',
+  },
+  heroButtonArrowCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bayStatusCard: {
     flex: 1,
@@ -579,10 +592,10 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   leftBentoCard: {
-    flex: 6,
+    flex: 1,
     backgroundColor: '#CCFBF1', // Fresh Aqua-Mint complementing primary #01B5E5
     borderRadius: 26,
-    padding: 18,
+    padding: 16,
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: '#99F6E4',
@@ -595,6 +608,7 @@ const styles = StyleSheet.create({
   rightColumnContainer: {
     flex: 1,
     justifyContent: 'space-between',
+    gap: 12,
   },
   badgePillMint: {
     alignSelf: 'flex-start',
@@ -613,8 +627,7 @@ const styles = StyleSheet.create({
   topRightBentoCard: {
     backgroundColor: '#E0F2FE', // Soft Sky Blue (Primary Tint)
     borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    padding: 14,
     borderWidth: 1,
     borderColor: '#BAE6FD',
     shadowColor: '#0284C7',
@@ -640,8 +653,8 @@ const styles = StyleSheet.create({
   bottomRightBentoCard: {
     backgroundColor: '#EDE9FE', // Soft Lavender (Fresh Softener Fragrance vibe)
     borderRadius: 24,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
