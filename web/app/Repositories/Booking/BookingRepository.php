@@ -57,6 +57,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                         ->orWhereHas('assignedStaff', fn ($eq) => $eq->where('name', 'like', "%{$term}%"));
                 });
             })
+            ->orderByRaw("CASE WHEN status IN ('" . BookingStatus::COMPLETED->value . "', '" . BookingStatus::CANCELLED->value . "') THEN 1 ELSE 0 END ASC")
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();

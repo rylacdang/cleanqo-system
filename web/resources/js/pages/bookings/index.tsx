@@ -7,7 +7,6 @@ import {
     Cpu,
     Eye,
     MoreVertical,
-    Play,
     Plus,
     Search,
     Sparkles,
@@ -18,7 +17,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { destroy, updateStatus } from '@/routes/bookings';
+import { destroy } from '@/routes/bookings';
 import {
     DataTable,
     DataTableBody,
@@ -145,6 +144,19 @@ export default function BookingsIndex({
         return machineList.filter((m) => m.status === 'available');
     }, [machineList]);
 
+    // Stable sorted bookings: active workflows first, completed & cancelled last
+    const sortedBookings = useMemo(() => {
+        return [...bookings.data].sort((a, b) => {
+            const isADone =
+                a.status === 'completed' || a.status === 'cancelled';
+            const isBDone =
+                b.status === 'completed' || b.status === 'cancelled';
+            if (isADone && !isBDone) return 1;
+            if (!isADone && isBDone) return -1;
+            return 0;
+        });
+    }, [bookings.data]);
+
     // Helper to get initials
     const getInitials = (name: string) => {
         return name
@@ -264,11 +276,21 @@ export default function BookingsIndex({
     };
 
     const handleOpenAssign = (booking: BookingItem) => {
+        if (
+            booking.status === 'completed' ||
+            booking.is_self_service ||
+            booking.service_mode === 'self_service'
+        ) {
+            return;
+        }
         setSelectedBooking(booking);
         setIsAssignOpen(true);
     };
 
     const handleOpenStatus = (booking: BookingItem) => {
+        if (booking.status === 'completed') {
+            return;
+        }
         setSelectedBooking(booking);
         setIsStatusOpen(true);
     };
@@ -278,20 +300,11 @@ export default function BookingsIndex({
         setIsDetailOpen(true);
     };
 
-    const handleQuickStartCycle = (booking: BookingItem) => {
-        router.put(
-            updateStatus.put(booking.id).url,
-            {
-                status: 'in_progress',
-                notes: 'Machine cycle started on shop floor',
-            },
-            {
-                preserveScroll: true,
-            },
-        );
-    };
-
     const handleCancelBooking = (bookingId: number) => {
+        const target = bookings.data.find((b) => b.id === bookingId);
+        if (target?.status === 'completed') {
+            return;
+        }
         if (confirm('Are you sure you want to cancel this booking?')) {
             router.delete(destroy.delete(bookingId).url, {
                 preserveScroll: true,
@@ -636,7 +649,7 @@ export default function BookingsIndex({
                                     Booking Ref
                                 </DataTableHead>
                                 <DataTableHead>Customer</DataTableHead>
-                                <DataTableHead>Service & Weight</DataTableHead>
+                                <DataTableHead>Service & Mode</DataTableHead>
                                 <DataTableHead>
                                     Turnaround Schedule
                                 </DataTableHead>
@@ -657,7 +670,7 @@ export default function BookingsIndex({
                                     message="No bookings match the selected filter."
                                 />
                             ) : (
-                                bookings.data.map((booking) => (
+                                sortedBookings.map((booking) => (
                                     <DataTableRow key={booking.id}>
                                         {/* Booking Ref */}
                                         <DataTableCell className="pl-6 font-bold">
@@ -700,12 +713,25 @@ export default function BookingsIndex({
 
                                         {/* Service & Weight */}
                                         <DataTableCell>
-                                            <span
-                                                className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${booking.service_type_badge}`}
-                                            >
-                                                {booking.service_type_short}
-                                            </span>
-                                            <div className="mt-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span
+                                                    className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${booking.service_type_badge}`}
+                                                >
+                                                    {booking.service_type_short}
+                                                </span>
+                                                {booking.is_self_service ||
+                                                booking.service_mode ===
+                                                    'self_service' ? (
+                                                    <span className="inline-block rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[9px] font-extrabold text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
+                                                        Self-Service
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-block rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[9px] font-extrabold text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+                                                        Drop-off
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="mt-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                                                 {booking.weight_kg} kg (
                                                 {booking.loads_count} Load)
                                             </div>
@@ -760,7 +786,16 @@ export default function BookingsIndex({
 
                                         {/* Staff Handler */}
                                         <DataTableCell>
-                                            {booking.assigned_staff ? (
+                                            {booking.is_self_service ||
+                                            booking.service_mode ===
+                                                'self_service' ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[10px] font-extrabold text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
+                                                    <span className="size-1.5 rounded-full bg-purple-500" />
+                                                    <span>
+                                                        Self-Service (DIY)
+                                                    </span>
+                                                </span>
+                                            ) : booking.assigned_staff ? (
                                                 <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
                                                     <UserCheck className="size-3.5 text-emerald-500" />
                                                     <span>
@@ -771,6 +806,11 @@ export default function BookingsIndex({
                                                         }
                                                     </span>
                                                 </div>
+                                            ) : booking.status ===
+                                              'completed' ? (
+                                                <span className="text-xs font-semibold text-slate-400">
+                                                    —
+                                                </span>
                                             ) : (
                                                 <button
                                                     type="button"
@@ -832,81 +872,81 @@ export default function BookingsIndex({
                                                     <Eye className="size-3.5" />
                                                 </button>
 
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger
-                                                        asChild
+                                                {booking.status ===
+                                                'completed' ? (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        disabled
+                                                        title="No actions available for completed booking"
+                                                        className="size-8 cursor-not-allowed rounded-xl text-slate-300 opacity-40 hover:bg-transparent dark:text-slate-600"
                                                     >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="size-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                                                        <MoreVertical className="size-4" />
+                                                    </Button>
+                                                ) : (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
                                                         >
-                                                            <MoreVertical className="size-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent
-                                                        align="end"
-                                                        className="w-48 rounded-2xl"
-                                                    >
-                                                        <DropdownMenuLabel className="text-xs">
-                                                            Booking Actions
-                                                        </DropdownMenuLabel>
-                                                        <DropdownMenuSeparator />
-                                                        {booking.assigned_machine &&
-                                                            (booking.status ===
-                                                                'assigned' ||
-                                                                booking.status ===
-                                                                    'pending') && (
-                                                                <DropdownMenuItem
-                                                                    onClick={() =>
-                                                                        handleQuickStartCycle(
-                                                                            booking,
-                                                                        )
-                                                                    }
-                                                                    className="cursor-pointer text-xs font-bold text-emerald-600 focus:text-emerald-600"
-                                                                >
-                                                                    <Play className="mr-2 size-3.5 fill-emerald-600 text-emerald-600" />
-                                                                    Start
-                                                                    Machine
-                                                                    Cycle
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                handleOpenAssign(
-                                                                    booking,
-                                                                )
-                                                            }
-                                                            className="cursor-pointer text-xs font-semibold"
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="size-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                                                            >
+                                                                <MoreVertical className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent
+                                                            align="end"
+                                                            className="w-48 rounded-2xl"
                                                         >
-                                                            <UserCheck className="mr-2 size-3.5 text-[#01B5E5]" />
-                                                            Assign Staff / Bay
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                handleOpenStatus(
-                                                                    booking,
-                                                                )
-                                                            }
-                                                            className="cursor-pointer text-xs font-semibold"
-                                                        >
-                                                            <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
-                                                            Update Status
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                handleCancelBooking(
-                                                                    booking.id,
-                                                                )
-                                                            }
-                                                            className="cursor-pointer text-xs font-semibold text-rose-600 focus:text-rose-600"
-                                                        >
-                                                            <Trash2 className="mr-2 size-3.5" />
-                                                            Cancel Booking
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                                            <DropdownMenuLabel className="text-xs">
+                                                                Booking Actions
+                                                            </DropdownMenuLabel>
+                                                            <DropdownMenuSeparator />
+                                                            {!booking.is_self_service &&
+                                                                booking.service_mode !==
+                                                                    'self_service' && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={() =>
+                                                                            handleOpenAssign(
+                                                                                booking,
+                                                                            )
+                                                                        }
+                                                                        className="cursor-pointer text-xs font-semibold"
+                                                                    >
+                                                                        <UserCheck className="mr-2 size-3.5 text-[#01B5E5]" />
+                                                                        Assign
+                                                                        Staff /
+                                                                        Bay
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    handleOpenStatus(
+                                                                        booking,
+                                                                    )
+                                                                }
+                                                                className="cursor-pointer text-xs font-semibold"
+                                                            >
+                                                                <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
+                                                                Update Status
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    handleCancelBooking(
+                                                                        booking.id,
+                                                                    )
+                                                                }
+                                                                className="cursor-pointer text-xs font-semibold text-rose-600 focus:text-rose-600"
+                                                            >
+                                                                <Trash2 className="mr-2 size-3.5" />
+                                                                Cancel Booking
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                )}
                                             </div>
                                         </DataTableCell>
                                     </DataTableRow>
@@ -962,7 +1002,6 @@ export default function BookingsIndex({
                 onOpenChange={setIsDetailOpen}
                 onOpenAssign={handleOpenAssign}
                 onOpenStatus={handleOpenStatus}
-                onStartCycle={handleQuickStartCycle}
             />
         </>
     );

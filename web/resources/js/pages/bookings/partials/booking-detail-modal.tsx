@@ -1,4 +1,4 @@
-import { Clock, Cpu, Play, Scale, UserCheck } from 'lucide-react';
+import { Clock, Cpu, Scale, UserCheck } from 'lucide-react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import type { BookingItem } from './assign-modal';
@@ -18,7 +18,6 @@ export default function BookingDetailModal({
     onOpenChange,
     onOpenAssign,
     onOpenStatus,
-    onStartCycle,
 }: BookingDetailModalProps) {
     if (!booking) return null;
 
@@ -48,6 +47,16 @@ export default function BookingDetailModal({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                        {booking.is_self_service ||
+                        booking.service_mode === 'self_service' ? (
+                            <span className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-extrabold text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
+                                Self-Service (DIY)
+                            </span>
+                        ) : (
+                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-extrabold text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+                                Drop-off
+                            </span>
+                        )}
                         <span
                             className={`rounded-full border px-3 py-1 text-xs font-extrabold ${booking.service_type_badge}`}
                         >
@@ -135,13 +144,21 @@ export default function BookingDetailModal({
                                     Staff Handler:
                                 </span>
                                 <span className="font-extrabold text-slate-900 dark:text-white">
-                                    {booking.assigned_staff ? (
+                                    {booking.is_self_service ||
+                                    booking.service_mode === 'self_service' ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-extrabold text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
+                                            <span className="size-1.5 rounded-full bg-purple-500" />
+                                            <span>
+                                                Self-Service (Customer DIY)
+                                            </span>
+                                        </span>
+                                    ) : booking.assigned_staff ? (
                                         <span className="text-emerald-600 dark:text-emerald-400">
                                             {booking.assigned_staff.name}
                                         </span>
                                     ) : (
-                                        <span className="text-slate-400">
-                                            Self-Service / Unassigned
+                                        <span className="text-amber-600">
+                                            Unassigned
                                         </span>
                                     )}
                                 </span>
@@ -210,44 +227,35 @@ export default function BookingDetailModal({
                 {/* Footer Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <div className="flex flex-wrap items-center gap-2">
-                        {onStartCycle &&
-                            (booking.status === 'assigned' ||
-                                booking.status === 'pending') && (
+                        {booking.status !== 'completed' &&
+                            !booking.is_self_service &&
+                            booking.service_mode !== 'self_service' && (
                                 <Button
                                     type="button"
+                                    variant="outline"
                                     onClick={() => {
                                         onOpenChange(false);
-                                        onStartCycle(booking);
+                                        onOpenAssign(booking);
                                     }}
-                                    className="h-9 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-500"
+                                    className="h-9 rounded-xl text-xs font-bold"
                                 >
-                                    <Play className="mr-1 size-3.5 fill-white" />
-                                    <span>Start Machine Cycle</span>
+                                    <UserCheck className="mr-1 size-3.5 text-[#01B5E5]" />
+                                    <span>Assign Staff / Bay</span>
                                 </Button>
                             )}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                onOpenChange(false);
-                                onOpenAssign(booking);
-                            }}
-                            className="h-9 rounded-xl text-xs font-bold"
-                        >
-                            <UserCheck className="mr-1 size-3.5 text-[#01B5E5]" />
-                            <span>Assign Staff / Bay</span>
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                onOpenChange(false);
-                                onOpenStatus(booking);
-                            }}
-                            className="h-9 rounded-xl text-xs font-bold"
-                        >
-                            <span>Change Status</span>
-                        </Button>
+                        {booking.status !== 'completed' && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    onOpenChange(false);
+                                    onOpenStatus(booking);
+                                }}
+                                className="h-9 rounded-xl text-xs font-bold"
+                            >
+                                <span>Change Status</span>
+                            </Button>
+                        )}
                     </div>
 
                     <Button

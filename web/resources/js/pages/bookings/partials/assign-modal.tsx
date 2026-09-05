@@ -22,6 +22,10 @@ export interface BookingItem {
         code: string;
         status: string;
     } | null;
+    service_mode?: 'drop_off' | 'self_service';
+    service_mode_label?: string;
+    is_drop_off?: boolean;
+    is_self_service?: boolean;
     service_type: string;
     service_type_label: string;
     service_type_short: string;
