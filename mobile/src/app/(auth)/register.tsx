@@ -130,11 +130,9 @@ export default function RegisterScreen() {
 
             <View className="items-center">
               <Text className="text-xl font-bold tracking-tight text-slate-900">
-                Let's get started!
+                {"Let's get started!"}
               </Text>
-              <Text className="mt-0.5 text-xs text-slate-400">
-                Create your new account
-              </Text>
+              <Text className="mt-0.5 text-xs text-slate-400">Create your new account</Text>
             </View>
           </View>
 
@@ -230,23 +228,19 @@ export default function RegisterScreen() {
             >
               <View
                 className={`mt-0.5 w-5 h-5 items-center justify-center rounded-md border ${
-                  agreeTerms
-                    ? 'border-primary bg-primary'
-                    : 'border-slate-300 bg-white'
+                  agreeTerms ? 'border-primary bg-primary' : 'border-slate-300 bg-white'
                 }`}
               >
                 {agreeTerms && <Feather name="check" size={12} color="#FFFFFF" />}
               </View>
               <Text className="flex-1 text-xs leading-5 text-slate-600">
-                I agree to Cleanqo's{' '}
+                {"I agree to Cleanqo's "}
                 <Text className="font-semibold text-primary">Terms of Service</Text> and{' '}
                 <Text className="font-semibold text-primary">Privacy Policy</Text>.
               </Text>
             </TouchableOpacity>
             {errors.terms ? (
-              <Text className="mb-3 text-xs font-medium text-rose-500">
-                {errors.terms}
-              </Text>
+              <Text className="mb-3 text-xs font-medium text-rose-500">{errors.terms}</Text>
             ) : null}
 
             {/* Primary Action Button */}
@@ -262,10 +256,7 @@ export default function RegisterScreen() {
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
             <Text className="text-sm text-slate-500">Already have an account? </Text>
-            <TouchableOpacity
-              onPress={() => router.push('/login')}
-              activeOpacity={0.7}
-            >
+            <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
               <Text className="text-sm font-bold text-primary">Sign in</Text>
             </TouchableOpacity>
           </View>

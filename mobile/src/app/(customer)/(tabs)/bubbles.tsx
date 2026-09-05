@@ -9,11 +9,7 @@ export default function CustomerBubblesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white items-center justify-center px-6" edges={['top']}>
       <View className="h-24 w-24 rounded-full bg-primary/10 items-center justify-center mb-4 border border-primary/20">
-        <Image
-          source={MASCOT_IMAGE}
-          style={{ width: 72, height: 72 }}
-          contentFit="contain"
-        />
+        <Image source={MASCOT_IMAGE} style={{ width: 72, height: 72 }} contentFit="contain" />
       </View>
 
       <Text className="text-2xl font-bold text-slate-900 mb-1">

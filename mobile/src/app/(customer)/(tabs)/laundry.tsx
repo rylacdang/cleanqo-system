@@ -10,9 +10,7 @@ export default function MyLaundryScreen() {
         <Feather name="inbox" size={28} color="#01B5E5" />
       </View>
 
-      <Text className="text-2xl font-bold text-slate-900 mb-1">
-        This is My Laundry Page
-      </Text>
+      <Text className="text-2xl font-bold text-slate-900 mb-1">This is My Laundry Page</Text>
       <Text className="text-sm text-slate-500 text-center">
         Track your active laundry loads, wash cycle timers, and pickup alerts.
       </Text>

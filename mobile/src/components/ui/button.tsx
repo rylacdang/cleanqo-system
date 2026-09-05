@@ -35,24 +35,24 @@ export function Button({
   const containerStyles = isPrimary
     ? 'bg-primary'
     : isOutline || isSocial
-    ? 'border border-slate-200 bg-white'
-    : isGhost
-    ? 'bg-transparent'
-    : 'bg-slate-100';
+      ? 'border border-slate-200 bg-white'
+      : isGhost
+        ? 'bg-transparent'
+        : 'bg-slate-100';
 
   const textStyles = isPrimary
     ? 'text-white font-bold text-base'
     : isSocial || isOutline
-    ? 'text-slate-800 font-semibold text-[15px]'
-    : isGhost
-    ? 'text-primary font-semibold text-sm'
-    : 'text-slate-800 font-semibold text-sm';
+      ? 'text-slate-800 font-semibold text-[15px]'
+      : isGhost
+        ? 'text-primary font-semibold text-sm'
+        : 'text-slate-800 font-semibold text-sm';
 
   const paddingStyles = isSocial
     ? 'py-3.5 px-4 h-13'
     : size === 'lg'
-    ? 'py-4 px-6 h-14'
-    : 'py-2.5 px-4 h-11';
+      ? 'py-4 px-6 h-14'
+      : 'py-2.5 px-4 h-11';
 
   return (
     <TouchableOpacity

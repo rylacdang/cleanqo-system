@@ -14,26 +14,22 @@ export default function StaffProfileScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
-    Alert.alert(
-      'Sign Out',
-      'Are you sure you want to log out from the staff terminal?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: async () => {
-            setLoggingOut(true);
-            try {
-              await authService.logout();
-              router.replace('/login');
-            } finally {
-              setLoggingOut(false);
-            }
-          },
+    Alert.alert('Sign Out', 'Are you sure you want to log out from the staff terminal?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log Out',
+        style: 'destructive',
+        onPress: async () => {
+          setLoggingOut(true);
+          try {
+            await authService.logout();
+            router.replace('/login');
+          } finally {
+            setLoggingOut(false);
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   return (
@@ -42,9 +38,7 @@ export default function StaffProfileScreen() {
         <Feather name="user" size={28} color="#01B5E5" />
       </View>
 
-      <Text className="text-2xl font-bold text-slate-900 mb-1">
-        This is Staff Profile Page
-      </Text>
+      <Text className="text-2xl font-bold text-slate-900 mb-1">This is Staff Profile Page</Text>
       <Text className="text-sm text-slate-500 text-center mb-8">
         {user?.name} ({user?.email}) • Staff Role
       </Text>

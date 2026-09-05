@@ -140,11 +140,24 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
                         <View
                           className={`h-9 w-9 items-center justify-center rounded-xl ${isSelected ? 'bg-primary' : 'bg-white'}`}
                         >
-                          <Feather name={SERVICE_ICONS[opt.value]} size={17} color={isSelected ? '#FFFFFF' : '#0284C7'} />
+                          <Feather
+                            name={SERVICE_ICONS[opt.value]}
+                            size={17}
+                            color={isSelected ? '#FFFFFF' : '#0284C7'}
+                          />
                         </View>
-                        {isSelected ? <View className="h-5 w-5 items-center justify-center rounded-full bg-emerald-500"><Feather name="check" size={12} color="#FFFFFF" /></View> : null}
+                        {isSelected ? (
+                          <View className="h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
+                            <Feather name="check" size={12} color="#FFFFFF" />
+                          </View>
+                        ) : null}
                       </View>
-                      <Text className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700' : 'text-slate-800'}`} numberOfLines={2}>{opt.label}</Text>
+                      <Text
+                        className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700' : 'text-slate-800'}`}
+                        numberOfLines={2}
+                      >
+                        {opt.label}
+                      </Text>
                       <View className="mt-1 flex-row items-baseline">
                         <Text className="text-xs font-black text-slate-900">₱{opt.price}</Text>
                         <Text className="text-[10px] text-slate-400 font-medium ml-0.5">/load</Text>
@@ -193,9 +206,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
                       activeOpacity={0.75}
                       onPress={() => setWeight(preset.toString())}
                       className={`flex-1 items-center justify-center rounded-xl py-2 border ${
-                        isActive
-                          ? 'border-primary bg-primary'
-                          : 'border-slate-200 bg-white'
+                        isActive ? 'border-primary bg-primary' : 'border-slate-200 bg-white'
                       }`}
                     >
                       <Text
@@ -278,7 +289,11 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
                       : 'border-slate-200 bg-white'
                   }`}
                 >
-                  <Text className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500'}`}>₱</Text>
+                  <Text
+                    className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500'}`}
+                  >
+                    ₱
+                  </Text>
                   <Text
                     className={`ml-1.5 text-xs font-bold ${
                       paymentMethod === 'cash' ? 'text-primary' : 'text-slate-700'

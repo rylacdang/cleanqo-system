@@ -10,9 +10,7 @@ export default function OrderHistoryScreen() {
         <Feather name="clock" size={28} color="#01B5E5" />
       </View>
 
-      <Text className="text-2xl font-bold text-slate-900 mb-1">
-        This is Order History Page
-      </Text>
+      <Text className="text-2xl font-bold text-slate-900 mb-1">This is Order History Page</Text>
       <Text className="text-sm text-slate-500 text-center">
         View your past laundry bookings, receipts, and order summaries.
       </Text>

@@ -7,7 +7,7 @@ export const apiClient = axios.create({
   baseURL: ENV.API_URL,
   timeout: ENV.TIMEOUT_MS,
   headers: {
-    'Accept': 'application/json',
+    Accept: 'application/json',
     'Content-Type': 'application/json',
   },
 });
@@ -21,7 +21,7 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Response Interceptor: Format error payload
@@ -36,10 +36,13 @@ apiClient.interceptors.response.use(
 
     if (responseData?.errors) {
       if (typeof responseData.errors === 'object') {
-        fieldErrors = Object.entries(responseData.errors).reduce((acc, [key, value]) => {
-          acc[key] = Array.isArray(value) ? value : [value as string];
-          return acc;
-        }, {} as Record<string, string[]>);
+        fieldErrors = Object.entries(responseData.errors).reduce(
+          (acc, [key, value]) => {
+            acc[key] = Array.isArray(value) ? value : [value as string];
+            return acc;
+          },
+          {} as Record<string, string[]>,
+        );
       }
     }
 
@@ -50,5 +53,5 @@ apiClient.interceptors.response.use(
     };
 
     return Promise.reject(customError);
-  }
+  },
 );

@@ -55,7 +55,11 @@ export default function LoginScreen() {
         password,
       });
 
-      if (authData.redirect_to && authData.redirect_to !== '/staff' && authData.redirect_to !== '/home') {
+      if (
+        authData.redirect_to &&
+        authData.redirect_to !== '/staff' &&
+        authData.redirect_to !== '/home'
+      ) {
         router.replace(authData.redirect_to as any);
       } else if (authData.user.role === 'staff' || authData.redirect_to === '/staff') {
         router.replace('/(staff)/(tabs)' as any);
@@ -84,7 +88,7 @@ export default function LoginScreen() {
   const handleSocialAuth = (provider: 'google' | 'facebook') => {
     Alert.alert(
       `${provider.charAt(0).toUpperCase() + provider.slice(1)} Sign-In`,
-      'Social OAuth token exchange is ready on the backend API.'
+      'Social OAuth token exchange is ready on the backend API.',
     );
   };
 
@@ -111,12 +115,8 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             <View className="items-center">
-              <Text className="text-xl font-bold tracking-tight text-slate-900">
-                Welcome back
-              </Text>
-              <Text className="mt-0.5 text-xs text-slate-400">
-                Login to your account
-              </Text>
+              <Text className="text-xl font-bold tracking-tight text-slate-900">Welcome back</Text>
+              <Text className="mt-0.5 text-xs text-slate-400">Login to your account</Text>
             </View>
           </View>
 
@@ -172,22 +172,16 @@ export default function LoginScreen() {
               >
                 <View
                   className={`w-5 h-5 items-center justify-center rounded-md border ${
-                    rememberMe
-                      ? 'border-primary bg-primary'
-                      : 'border-slate-300 bg-white'
+                    rememberMe ? 'border-primary bg-primary' : 'border-slate-300 bg-white'
                   }`}
                 >
                   {rememberMe && <Feather name="check" size={12} color="#FFFFFF" />}
                 </View>
-                <Text className="text-xs font-medium text-slate-600">
-                  Remember me
-                </Text>
+                <Text className="text-xs font-medium text-slate-600">Remember me</Text>
               </TouchableOpacity>
 
               <TouchableOpacity activeOpacity={0.7} className="py-1">
-                <Text className="text-xs font-bold text-primary">
-                  Forgot Password?
-                </Text>
+                <Text className="text-xs font-bold text-primary">Forgot Password?</Text>
               </TouchableOpacity>
             </View>
 
@@ -202,9 +196,7 @@ export default function LoginScreen() {
             {/* Simple Divider */}
             <View className="my-5 flex-row items-center justify-center">
               <View className="h-px flex-1 bg-slate-200" />
-              <Text className="mx-4 text-xs font-normal text-slate-400">
-                or
-              </Text>
+              <Text className="mx-4 text-xs font-normal text-slate-400">or</Text>
               <View className="h-px flex-1 bg-slate-200" />
             </View>
 
@@ -255,11 +247,8 @@ export default function LoginScreen() {
 
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
-            <Text className="text-sm text-slate-500">Don't have an account? </Text>
-            <TouchableOpacity
-              onPress={() => router.push('/register')}
-              activeOpacity={0.7}
-            >
+            <Text className="text-sm text-slate-500">{"Don't have an account? "}</Text>
+            <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
               <Text className="text-sm font-bold text-primary">Sign up</Text>
             </TouchableOpacity>
           </View>

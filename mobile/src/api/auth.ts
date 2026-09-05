@@ -34,7 +34,7 @@ export const authApi = {
       {
         token: payload.token,
         device_name: payload.device_name,
-      }
+      },
     );
     return response.data;
   },

@@ -76,9 +76,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
             per_page: result?.per_page ?? perPage,
             total: result?.total ?? queueData.length,
           };
-      const hasMore = pagination
-        ? pagination.current_page < pagination.last_page
-        : false;
+      const hasMore = pagination ? pagination.current_page < pagination.last_page : false;
       set({ queue: queueData, pagination, hasMore, isLoading: false, isLoadingMore: false });
     } catch (error) {
       set({ isLoading: false, error: getErrorMessage(error) });

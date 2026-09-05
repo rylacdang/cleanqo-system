@@ -52,9 +52,8 @@ export default function StaffBookingsScreen() {
 
   const unassignedCount = useMemo(
     () =>
-      safeQueue.filter(
-        (booking) => booking.status === 'pending' && !booking.assigned_staff_id,
-      ).length,
+      safeQueue.filter((booking) => booking.status === 'pending' && !booking.assigned_staff_id)
+        .length,
     [safeQueue],
   );
 
@@ -116,8 +115,9 @@ export default function StaffBookingsScreen() {
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={200}
         onScroll={({ nativeEvent }) => {
-          const distanceFromBottom = nativeEvent.contentSize.height
-            - (nativeEvent.layoutMeasurement.height + nativeEvent.contentOffset.y);
+          const distanceFromBottom =
+            nativeEvent.contentSize.height -
+            (nativeEvent.layoutMeasurement.height + nativeEvent.contentOffset.y);
 
           if (distanceFromBottom < 300 && hasMore && !isLoading && !isLoadingMore) {
             loadMoreQueue().catch(() => undefined);
@@ -156,24 +156,14 @@ export default function StaffBookingsScreen() {
         </View>
 
         <View className="mx-5 mt-3 flex-row gap-2.5">
-          <BookingMetricCard
-            label="Active"
-            value={activeCount}
-            icon="layers"
-            color="#01B5E5"
-          />
+          <BookingMetricCard label="Active" value={activeCount} icon="layers" color="#01B5E5" />
           <BookingMetricCard
             label="Unassigned"
             value={unassignedCount}
             icon="inbox"
             color="#F59E0B"
           />
-          <BookingMetricCard
-            label="Assigned"
-            value={mineCount}
-            icon="user-check"
-            color="#10B981"
-          />
+          <BookingMetricCard label="Assigned" value={mineCount} icon="user-check" color="#10B981" />
         </View>
 
         <BookingFilterTabs filter={filter} onSelectFilter={setFilter} />
@@ -183,12 +173,10 @@ export default function StaffBookingsScreen() {
             <View>
               <Text className="text-lg font-black text-slate-900">Today’s work</Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                  Laundry bookings to process today
+                Laundry bookings to process today
               </Text>
             </View>
-            <Text className="text-xs font-black text-primary">
-              {filteredQueue.length} shown
-            </Text>
+            <Text className="text-xs font-black text-primary">{filteredQueue.length} shown</Text>
           </View>
 
           {error ? (
@@ -232,7 +220,9 @@ export default function StaffBookingsScreen() {
           {isLoadingMore ? (
             <View className="items-center py-5">
               <ActivityIndicator size="small" color="#01B5E5" />
-              <Text className="mt-2 text-xs font-semibold text-slate-400">Loading more bookings…</Text>
+              <Text className="mt-2 text-xs font-semibold text-slate-400">
+                Loading more bookings…
+              </Text>
             </View>
           ) : hasMore && filteredQueue.length ? (
             <View className="h-3" />

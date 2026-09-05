@@ -236,7 +236,7 @@ export default function StaffBookingDetailScreen() {
     } catch {
       Alert.alert(
         'Claim failed',
-        useStaffBookingStore.getState().error || 'Could not claim this booking at this time.'
+        useStaffBookingStore.getState().error || 'Could not claim this booking at this time.',
       );
     }
   };
@@ -255,12 +255,12 @@ export default function StaffBookingDetailScreen() {
       setShowStatusModal(false);
       Alert.alert(
         'Status Updated',
-        `Booking advanced to ${STATUS_CONFIG[transition.nextStatus]?.label || transition.nextStatus}.`
+        `Booking advanced to ${STATUS_CONFIG[transition.nextStatus]?.label || transition.nextStatus}.`,
       );
     } catch {
       Alert.alert(
         'Update failed',
-        useStaffBookingStore.getState().error || 'Failed to update booking status.'
+        useStaffBookingStore.getState().error || 'Failed to update booking status.',
       );
     }
   };
@@ -269,9 +269,7 @@ export default function StaffBookingDetailScreen() {
     return (
       <SafeAreaView className="flex-1 bg-[#F4F6F9] items-center justify-center">
         <ActivityIndicator size="large" color="#01B5E5" />
-        <Text className="mt-3 text-sm font-bold text-slate-500">
-          Loading booking details...
-        </Text>
+        <Text className="mt-3 text-sm font-bold text-slate-500">Loading booking details...</Text>
       </SafeAreaView>
     );
   }
@@ -434,9 +432,7 @@ export default function StaffBookingDetailScreen() {
               ? 'Self-Service Tracking'
               : 'Lifecycle Progression'}
           </Text>
-          <Text className="mt-1 text-base font-black text-slate-900">
-            Order Stage Tracking
-          </Text>
+          <Text className="mt-1 text-base font-black text-slate-900">Order Stage Tracking</Text>
 
           <View className="mt-5 flex-row items-center justify-between">
             {(booking.service_mode === 'self_service'
@@ -458,8 +454,8 @@ export default function StaffBookingDetailScreen() {
                         isPast
                           ? 'bg-emerald-500 border-emerald-500'
                           : isCurrent
-                          ? 'bg-primary border-primary shadow-sm shadow-primary/30'
-                          : 'bg-slate-50 border-slate-200'
+                            ? 'bg-primary border-primary shadow-sm shadow-primary/30'
+                            : 'bg-slate-50 border-slate-200'
                       }`}
                     >
                       {isPast ? (
@@ -479,8 +475,8 @@ export default function StaffBookingDetailScreen() {
                         isCurrent
                           ? 'text-primary font-black'
                           : isPast
-                          ? 'text-slate-700'
-                          : 'text-slate-400'
+                            ? 'text-slate-700'
+                            : 'text-slate-400'
                       }`}
                     >
                       {stepItem.label}
@@ -519,14 +515,13 @@ export default function StaffBookingDetailScreen() {
                   </View>
                 </View>
                 <View className="rounded-full bg-purple-200/70 px-2.5 py-1">
-                  <Text className="text-[10px] font-black text-purple-800">
-                    Monitoring Only
-                  </Text>
+                  <Text className="text-[10px] font-black text-purple-800">Monitoring Only</Text>
                 </View>
               </View>
 
               <Text className="text-xs font-medium text-slate-600 leading-4 mt-1">
-                The customer loads and controls their own wash/dry cycles at the machine bay. Staff action buttons are disabled to prevent interfering with active customer operations.
+                The customer loads and controls their own wash/dry cycles at the machine bay. Staff
+                action buttons are disabled to prevent interfering with active customer operations.
               </Text>
 
               {booking.customer_phone ? (
@@ -571,9 +566,7 @@ export default function StaffBookingDetailScreen() {
                 </Text>
                 <Feather name="arrow-right-circle" size={16} color="#38BDF8" />
               </View>
-              <Text className="text-base font-black text-white">
-                {nextTransition.actionTitle}
-              </Text>
+              <Text className="text-base font-black text-white">{nextTransition.actionTitle}</Text>
               <Text className="mt-0.5 text-xs text-slate-300 mb-3.5 leading-4">
                 {nextTransition.promptMessage}
               </Text>
@@ -623,7 +616,6 @@ export default function StaffBookingDetailScreen() {
           {histories.length > 0 ? (
             <View className="mt-1">
               {histories.map((entry, idx) => {
-                const isFirst = idx === 0;
                 const statusMeta = STATUS_CONFIG[entry.new_status] ?? STATUS_CONFIG.pending;
 
                 return (
@@ -661,7 +653,8 @@ export default function StaffBookingDetailScreen() {
                           <>
                             <View className="rounded-md bg-slate-100 px-2 py-0.5">
                               <Text className="text-[10px] font-bold text-slate-600">
-                                {STATUS_CONFIG[entry.previous_status]?.label || entry.previous_status}
+                                {STATUS_CONFIG[entry.previous_status]?.label ||
+                                  entry.previous_status}
                               </Text>
                             </View>
                             <Feather name="arrow-right" size={10} color="#94A3B8" />
@@ -695,9 +688,7 @@ export default function StaffBookingDetailScreen() {
                       {/* Attached Notes */}
                       {entry.notes ? (
                         <View className="mt-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                          <Text className="text-xs italic text-slate-600">
-                            “{entry.notes}”
-                          </Text>
+                          <Text className="text-xs italic text-slate-600">“{entry.notes}”</Text>
                         </View>
                       ) : null}
                     </View>
@@ -729,9 +720,7 @@ export default function StaffBookingDetailScreen() {
                 <Feather name="user" size={20} color="#01B5E5" />
               </View>
               <View className="ml-3">
-                <Text className="text-base font-black text-slate-900">
-                  {booking.customer_name}
-                </Text>
+                <Text className="text-base font-black text-slate-900">{booking.customer_name}</Text>
                 <Text className="text-xs font-semibold text-slate-400">
                   {booking.customer_phone || 'No phone number provided'}
                 </Text>
@@ -770,7 +759,8 @@ export default function StaffBookingDetailScreen() {
             <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
               <Text className="text-xs font-semibold text-slate-500">Weight & Loads</Text>
               <Text className="text-xs font-bold text-slate-900">
-                {booking.weight_kg} kg ({booking.loads_count} load{booking.loads_count === 1 ? '' : 's'})
+                {booking.weight_kg} kg ({booking.loads_count} load
+                {booking.loads_count === 1 ? '' : 's'})
               </Text>
             </View>
 
@@ -839,9 +829,7 @@ export default function StaffBookingDetailScreen() {
         >
           <View className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-lg font-black text-slate-900">
-                Advance Stage
-              </Text>
+              <Text className="text-lg font-black text-slate-900">Advance Stage</Text>
               <TouchableOpacity
                 onPress={() => setShowStatusModal(false)}
                 className="h-9 w-9 items-center justify-center rounded-full bg-slate-100"
@@ -851,10 +839,12 @@ export default function StaffBookingDetailScreen() {
             </View>
 
             <Text className="text-xs font-medium text-slate-500 leading-5">
-              Confirm moving booking <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
+              Confirm moving booking{' '}
+              <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
               <Text className="font-bold text-primary">
                 {nextTransition?.nextStatus ? STATUS_CONFIG[nextTransition.nextStatus]?.label : ''}
-              </Text>.
+              </Text>
+              .
             </Text>
 
             <View className="mt-4">

@@ -2,10 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { BookingServiceType } from '@/types/booking';
-import {
-  MAX_DRUM_CAPACITY_KG,
-  SERVICE_OPTIONS,
-} from '../constants/bookings';
+import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '../constants/bookings';
 
 export function useWalkInIntake() {
   const { isMutating, createWalkIn } = useStaffBookingStore();

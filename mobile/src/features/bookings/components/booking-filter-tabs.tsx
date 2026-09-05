@@ -22,7 +22,19 @@ export const BookingFilterTabs = React.memo(function BookingFilterTabs({
             activeOpacity={0.8}
             className={`flex-1 flex-row items-center justify-center rounded-full border px-1 py-2.5 ${filter === value ? 'border-slate-900 bg-slate-900' : 'border-slate-200 bg-white'}`}
           >
-            <Feather name={value === 'all' ? 'layers' : value === 'unassigned' ? 'inbox' : value === 'mine' ? 'user-check' : 'check-circle'} size={12} color={filter === value ? '#FFFFFF' : value === 'completed' ? '#10B981' : '#64748B'} />
+            <Feather
+              name={
+                value === 'all'
+                  ? 'layers'
+                  : value === 'unassigned'
+                    ? 'inbox'
+                    : value === 'mine'
+                      ? 'user-check'
+                      : 'check-circle'
+              }
+              size={12}
+              color={filter === value ? '#FFFFFF' : value === 'completed' ? '#10B981' : '#64748B'}
+            />
             <Text
               className={`ml-1 text-[10px] font-extrabold ${
                 filter === value ? 'text-white' : 'text-slate-500'

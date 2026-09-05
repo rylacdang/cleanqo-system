@@ -1,12 +1,6 @@
 import { authApi } from '@/api/auth';
 import { useAuthStore } from '@/store/use-auth-store';
-import {
-  AuthData,
-  LoginPayload,
-  RegisterPayload,
-  SocialAuthPayload,
-  User,
-} from '@/types/auth';
+import { AuthData, LoginPayload, RegisterPayload, SocialAuthPayload, User } from '@/types/auth';
 import { storage } from '@/utils/storage';
 
 export const authService = {

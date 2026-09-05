@@ -13,9 +13,7 @@ export default function CustomerHomeScreen() {
         <Feather name="home" size={28} color="#01B5E5" />
       </View>
 
-      <Text className="text-2xl font-bold text-slate-900 mb-1">
-        This is Customer Home Page
-      </Text>
+      <Text className="text-2xl font-bold text-slate-900 mb-1">This is Customer Home Page</Text>
       <Text className="text-sm text-slate-500 text-center">
         Welcome to Cleanqo, {user?.name || 'Customer'}! Fresh laundry at your fingertips.
       </Text>

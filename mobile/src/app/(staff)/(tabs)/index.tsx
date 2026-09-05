@@ -150,11 +150,7 @@ export default function StaffHomeScreen() {
         <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
           {/* Left: Cleanqo Logo */}
           <View style={styles.logoContainer}>
-            <Image
-              source={CLEANQO_LOGO}
-              style={{ width: 32, height: 32 }}
-              contentFit="contain"
-            />
+            <Image source={CLEANQO_LOGO} style={{ width: 32, height: 32 }} contentFit="contain" />
           </View>
 
           {/* Center: Staff Name & Branch */}
@@ -172,7 +168,7 @@ export default function StaffHomeScreen() {
             onPress={() =>
               Alert.alert(
                 'Station Settings',
-                'Branch operations, active bay presets, and notification preferences.'
+                'Branch operations, active bay presets, and notification preferences.',
               )
             }
             activeOpacity={0.8}
@@ -201,7 +197,7 @@ export default function StaffHomeScreen() {
             {/* Right: Operational Details & "See Bookings" Button */}
             <View style={styles.heroContentRight}>
               <Text className="text-[17px] font-black text-white leading-tight">
-                Today's Booking Queue
+                {"Today's Booking Queue"}
               </Text>
               <Text className="text-xs font-semibold text-white/90 mt-1">
                 18 bookings • 184.5 KG processed
@@ -213,9 +209,7 @@ export default function StaffHomeScreen() {
                 activeOpacity={0.85}
                 style={styles.heroButton}
               >
-                <Text style={styles.heroButtonText}>
-                  View Bookings
-                </Text>
+                <Text style={styles.heroButtonText}>View Bookings</Text>
                 <View style={styles.heroButtonArrowCircle}>
                   <Feather name="arrow-right" size={11} color="#020617" />
                 </View>
@@ -233,7 +227,7 @@ export default function StaffHomeScreen() {
                 onPress={() =>
                   Alert.alert(
                     bay.label,
-                    `${bay.count} (${bay.sub}) currently at Holy Spirit Branch.`
+                    `${bay.count} (${bay.sub}) currently at Holy Spirit Branch.`,
                   )
                 }
                 activeOpacity={0.8}
@@ -253,9 +247,7 @@ export default function StaffHomeScreen() {
                 </Text>
 
                 {/* Subtitle Label */}
-                <Text className="text-xs font-semibold text-slate-400">
-                  {bay.label}
-                </Text>
+                <Text className="text-xs font-semibold text-slate-400">{bay.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -263,9 +255,7 @@ export default function StaffHomeScreen() {
 
         {/* 4. SECTION TITLE: Operations bento group */}
         <View className="px-5 pt-5 pb-2">
-          <Text className="text-xl font-black text-slate-900 tracking-tight">
-            Operations Hub
-          </Text>
+          <Text className="text-xl font-black text-slate-900 tracking-tight">Operations Hub</Text>
         </View>
 
         {/* 5. 2-COLUMN BENTO GRID (Clean Dribbble Aesthetic) */}
@@ -277,7 +267,7 @@ export default function StaffHomeScreen() {
               onPress={() =>
                 Alert.alert(
                   'Heavy Eco Rinse & High Spin',
-                  'Ticket: CQ-1081\nCustomer: Elena Rostova\nSchedule: 25 Nov. • 14:00-15:00\nBay: Washer Bay 01 (15 KG)\nCycle: 40°C Warm • 8.4 KG Garments'
+                  'Ticket: CQ-1081\nCustomer: Elena Rostova\nSchedule: 25 Nov. • 14:00-15:00\nBay: Washer Bay 01 (15 KG)\nCycle: 40°C Warm • 8.4 KG Garments',
                 )
               }
               style={styles.leftBentoCard}
@@ -292,15 +282,9 @@ export default function StaffHomeScreen() {
                 <Text className="text-lg font-black text-teal-950 leading-tight">
                   Heavy Eco{'\n'}Rinse & Spin
                 </Text>
-                <Text className="text-xs font-semibold text-teal-800/80 mt-2">
-                  25 Nov.
-                </Text>
-                <Text className="text-xs font-semibold text-teal-800/80 mt-0.5">
-                  14:00-15:00
-                </Text>
-                <Text className="text-xs font-bold text-teal-950 mt-1">
-                  Washer Bay 01
-                </Text>
+                <Text className="text-xs font-semibold text-teal-800/80 mt-2">25 Nov.</Text>
+                <Text className="text-xs font-semibold text-teal-800/80 mt-0.5">14:00-15:00</Text>
+                <Text className="text-xs font-bold text-teal-950 mt-1">Washer Bay 01</Text>
               </View>
 
               {/* Bottom: Customer Info */}
@@ -309,12 +293,8 @@ export default function StaffHomeScreen() {
                   <Text className="text-xs font-black text-teal-800">ER</Text>
                 </View>
                 <View>
-                  <Text className="text-[10px] font-semibold text-teal-700">
-                    Customer
-                  </Text>
-                  <Text className="text-xs font-black text-teal-950">
-                    Elena Rostova
-                  </Text>
+                  <Text className="text-[10px] font-semibold text-teal-700">Customer</Text>
+                  <Text className="text-xs font-black text-teal-950">Elena Rostova</Text>
                 </View>
               </View>
             </TouchableOpacity>
@@ -327,7 +307,7 @@ export default function StaffHomeScreen() {
                 onPress={() =>
                   Alert.alert(
                     'Machine Bay Availability',
-                    'Branch: Holy Spirit Branch\nTotal: 10 Combo (Wash & Dry) Units\n\n• 4 Bays Available (Ready for intake)\n• 6 Bays In-Use (Wash & Dry cycle)\n• 0 Under Maintenance'
+                    'Branch: Holy Spirit Branch\nTotal: 10 Combo (Wash & Dry) Units\n\n• 4 Bays Available (Ready for intake)\n• 6 Bays In-Use (Wash & Dry cycle)\n• 0 Under Maintenance',
                   )
                 }
                 style={styles.topRightBentoCard}
@@ -351,19 +331,17 @@ export default function StaffHomeScreen() {
                 <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
                   6 In-Use (Wash & Dry)
                 </Text>
-                <Text className="text-[11px] font-semibold text-slate-800/80">
-                  10 Units Total
-                </Text>
-                <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
-                  Ready for Load
-                </Text>
+                <Text className="text-[11px] font-semibold text-slate-800/80">10 Units Total</Text>
+                <Text className="text-[11px] font-bold text-slate-900 mt-0.5">Ready for Load</Text>
               </TouchableOpacity>
 
               {/* Bottom Right Card: Soft Lavender 3-Action Circular Button Strip */}
               <View style={styles.bottomRightBentoCard}>
                 {/* Action 1: New Intake / Drop-off */}
                 <TouchableOpacity
-                  onPress={() => Alert.alert('New Drop-off', 'Open new customer intake & weighing form')}
+                  onPress={() =>
+                    Alert.alert('New Drop-off', 'Open new customer intake & weighing form')
+                  }
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
@@ -372,7 +350,9 @@ export default function StaffHomeScreen() {
 
                 {/* Action 2: Start Machine Cycle */}
                 <TouchableOpacity
-                  onPress={() => Alert.alert('Start Cycle', 'Start wash or dry cycle on selected bay')}
+                  onPress={() =>
+                    Alert.alert('Start Cycle', 'Start wash or dry cycle on selected bay')
+                  }
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
@@ -381,7 +361,12 @@ export default function StaffHomeScreen() {
 
                 {/* Action 3: Release / Ready for Pickup Handover (Replaces Barcode Scanner) */}
                 <TouchableOpacity
-                  onPress={() => Alert.alert('Release Handover', 'Look up ticket and hand over laundry to customer')}
+                  onPress={() =>
+                    Alert.alert(
+                      'Release Handover',
+                      'Look up ticket and hand over laundry to customer',
+                    )
+                  }
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
@@ -414,17 +399,11 @@ export default function StaffHomeScreen() {
             {RECENT_BATCHES.map((batch) => (
               <View key={batch.id} style={styles.taskCard}>
                 <View className="flex-1 pr-2">
-                  <Text className="text-sm font-extrabold text-slate-900">
-                    {batch.title}
-                  </Text>
+                  <Text className="text-sm font-extrabold text-slate-900">{batch.title}</Text>
                   <View className="flex-row items-center gap-1.5 mt-1">
-                    <Text className="text-xs font-semibold text-slate-600">
-                      {batch.customer}
-                    </Text>
+                    <Text className="text-xs font-semibold text-slate-600">{batch.customer}</Text>
                     <Text className="text-xs text-slate-400">•</Text>
-                    <Text className="text-xs text-slate-400">
-                      {batch.weightOrPieces}
-                    </Text>
+                    <Text className="text-xs text-slate-400">{batch.weightOrPieces}</Text>
                   </View>
                 </View>
 
@@ -446,7 +425,7 @@ export default function StaffHomeScreen() {
                     onPress={() =>
                       Alert.alert(
                         `${batch.ticketNo} - ${batch.customer}`,
-                        `Service: ${batch.serviceType}\nWeight: ${batch.weightOrPieces}\nStation: ${batch.bay}\nStatus: ${batch.status}`
+                        `Service: ${batch.serviceType}\nWeight: ${batch.weightOrPieces}\nStation: ${batch.bay}\nStatus: ${batch.status}`,
                       )
                     }
                     activeOpacity={0.7}

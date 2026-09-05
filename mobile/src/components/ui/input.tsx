@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Text,
-  TextInput,
-  TextInputProps,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 
 interface InputProps extends TextInputProps {
@@ -16,14 +10,7 @@ interface InputProps extends TextInputProps {
   hint?: string;
 }
 
-export function Input({
-  label,
-  iconName,
-  isPassword = false,
-  error,
-  hint,
-  ...props
-}: InputProps) {
+export function Input({ label, iconName, isPassword = false, error, hint, ...props }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -38,8 +25,8 @@ export function Input({
           error
             ? 'border-rose-400 bg-rose-50/60'
             : isFocused
-            ? 'border-primary bg-white'
-            : 'border-slate-200 bg-slate-50'
+              ? 'border-primary bg-white'
+              : 'border-slate-200 bg-slate-50'
         }`}
       >
         {iconName && (

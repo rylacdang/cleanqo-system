@@ -77,26 +77,18 @@ export function BottomNavbar({
         className="flex-1 items-center justify-end pb-2.5"
       >
         <View className="h-7 w-full items-center justify-center relative">
-          <Feather
-            name={tab.iconName}
-            size={24}
-            color={isActive ? '#01B5E5' : '#94A3B8'}
-          />
+          <Feather name={tab.iconName} size={24} color={isActive ? '#01B5E5' : '#94A3B8'} />
 
           {tab.badge ? (
             <View className="absolute -top-1.5 right-2 h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1">
-              <Text className="text-[10px] font-bold text-white leading-none">
-                {tab.badge}
-              </Text>
+              <Text className="text-[10px] font-bold text-white leading-none">{tab.badge}</Text>
             </View>
           ) : null}
         </View>
 
         <Text
           className={`mt-1 text-xs text-center leading-tight ${
-            isActive
-              ? 'font-bold text-primary'
-              : 'font-medium text-slate-400'
+            isActive ? 'font-bold text-primary' : 'font-medium text-slate-400'
           }`}
           numberOfLines={1}
         >
@@ -128,10 +120,7 @@ export function BottomNavbar({
             <TouchableOpacity
               onPress={centerAction.onPress}
               activeOpacity={0.85}
-              style={[
-                styles.centerButton,
-                { backgroundColor: centerAction.bgColor || '#01B5E5' },
-              ]}
+              style={[styles.centerButton, { backgroundColor: centerAction.bgColor || '#01B5E5' }]}
             >
               {imageSrc ? (
                 <Image

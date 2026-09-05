@@ -1,18 +1,9 @@
 export type BookingServiceMode = 'drop_off' | 'self_service';
 
-export type BookingServiceType =
-  | 'wash'
-  | 'dry'
-  | 'wash_and_dry'
-  | 'wash_and_dry_and_fold';
+export type BookingServiceType = 'wash' | 'dry' | 'wash_and_dry' | 'wash_and_dry_and_fold';
 
 export type BookingStatus =
-  | 'pending'
-  | 'assigned'
-  | 'in_progress'
-  | 'ready_for_pickup'
-  | 'completed'
-  | 'cancelled';
+  'pending' | 'assigned' | 'in_progress' | 'ready_for_pickup' | 'completed' | 'cancelled';
 
 export interface BookingHistoryActor {
   id: number;

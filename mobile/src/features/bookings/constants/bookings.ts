@@ -2,14 +2,14 @@ import { BookingServiceType, BookingStatus } from '@/types/booking';
 
 export type QueueFilter = 'all' | 'unassigned' | 'mine' | 'completed';
 
-export const FILTER_TABS: Array<{ value: QueueFilter; label: string }> = [
+export const FILTER_TABS: { value: QueueFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'unassigned', label: 'Unassigned' },
   { value: 'mine', label: 'My work' },
   { value: 'completed', label: 'Completed' },
 ];
 
-export const SERVICE_TYPES: Array<{ value: BookingServiceType; label: string }> = [
+export const SERVICE_TYPES: { value: BookingServiceType; label: string }[] = [
   { value: 'wash_and_dry_and_fold', label: 'Wash, dry & fold' },
   { value: 'wash_and_dry', label: 'Wash & dry' },
   { value: 'wash', label: 'Wash only' },

@@ -50,10 +50,7 @@ export const BookingCard = React.memo(function BookingCard({
             <Text className="text-[10px] font-black uppercase tracking-[1.4px] text-slate-400">
               {booking.booking_code}
             </Text>
-            <Text
-              className="mt-0.5 text-[17px] font-black text-slate-900"
-              numberOfLines={1}
-            >
+            <Text className="mt-0.5 text-[17px] font-black text-slate-900" numberOfLines={1}>
               {booking.customer_name}
             </Text>
           </View>
@@ -78,25 +75,15 @@ export const BookingCard = React.memo(function BookingCard({
             {booking.service_mode_label || 'Drop-off'}
           </Text>
         </View>
-        <View
-          className="rounded-full px-2.5 py-1"
-          style={{ backgroundColor: status.background }}
-        >
-          <Text
-            className="text-[10px] font-extrabold"
-            style={{ color: status.color }}
-          >
+        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
+          <Text className="text-[10px] font-extrabold" style={{ color: status.color }}>
             {booking.status_label}
           </Text>
         </View>
       </View>
 
       <View className="mt-3 flex-row items-center rounded-xl border border-slate-100 bg-white px-3 py-2">
-        <Feather
-          name="disc"
-          size={13}
-          color={booking.assigned_machine ? '#01B5E5' : '#94A3B8'}
-        />
+        <Feather name="disc" size={13} color={booking.assigned_machine ? '#01B5E5' : '#94A3B8'} />
         <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
           Machine
         </Text>
@@ -110,18 +97,13 @@ export const BookingCard = React.memo(function BookingCard({
           <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
             Service
           </Text>
-          <Text
-            className="mt-1 text-xs font-extrabold text-slate-700"
-            numberOfLines={1}
-          >
+          <Text className="mt-1 text-xs font-extrabold text-slate-700" numberOfLines={1}>
             {booking.service_type_label}
           </Text>
         </View>
         <View className="w-px bg-slate-200" />
         <View className="flex-1 pl-3">
-          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            Load
-          </Text>
+          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Load</Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-700">
             {booking.weight_kg} kg · {booking.loads_count} load
             {booking.loads_count === 1 ? '' : 's'}
@@ -177,9 +159,7 @@ export const BookingCard = React.memo(function BookingCard({
           />
         ) : (
           <View className="flex-1 rounded-xl bg-emerald-50 px-3 py-2.5">
-            <Text className="text-center text-xs font-extrabold text-emerald-700">
-              Work closed
-            </Text>
+            <Text className="text-center text-xs font-extrabold text-emerald-700">Work closed</Text>
           </View>
         )}
         <TouchableOpacity
