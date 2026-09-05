@@ -290,7 +290,7 @@ export default function NewBookingModal({
             maxWidth="2xl"
         >
             <form onSubmit={handleSubmit} className="space-y-3 pt-0">
-                {/* 1. Fulfillment Mode Segmented Tabs */}
+                {/* Fulfillment mode segmented tabs */}
                 <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                         Fulfillment Type{' '}
@@ -324,7 +324,7 @@ export default function NewBookingModal({
                     </div>
                 </div>
 
-                {/* 2. Service Tier / Cycle Package */}
+                {/* Service tier and cycle package */}
                 <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                         {serviceMode === 'drop_off'
@@ -387,7 +387,7 @@ export default function NewBookingModal({
                     </div>
                 </div>
 
-                {/* 3. Compact Turnaround Schedule Card */}
+                {/* Turnaround schedule card */}
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-800/40">
                     <div className="flex min-w-0 items-center gap-2">
                         <div

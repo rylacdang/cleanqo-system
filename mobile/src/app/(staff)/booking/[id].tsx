@@ -144,7 +144,7 @@ export default function StaffBookingDetailScreen() {
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
       <StatusBar barStyle="dark-content" />
 
-      {/* 1. TOP APP BAR */}
+      {/* Top app bar */}
       <View className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5 shadow-2xs">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -190,7 +190,7 @@ export default function StaffBookingDetailScreen() {
           />
         }
       >
-        {/* Error Notification Bar */}
+        {/* Error notification bar */}
         {error ? (
           <TouchableOpacity
             onPress={clearError}
@@ -204,7 +204,7 @@ export default function StaffBookingDetailScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {/* 2. HERO STATUS CARD */}
+        {/* Hero status card */}
         <View className="mx-5 mt-4 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
           <View className="flex-row items-start justify-between">
             <View className="flex-1 pr-3">
@@ -243,7 +243,7 @@ export default function StaffBookingDetailScreen() {
             </View>
           </View>
 
-          {/* Machine & Staff Pill Strip */}
+          {/* Machine and staff pill strip */}
           <View className="mt-4 flex-row flex-wrap gap-2 border-t border-slate-100 pt-3.5">
             <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
               <Feather name="disc" size={13} color="#01B5E5" />
@@ -265,10 +265,10 @@ export default function StaffBookingDetailScreen() {
           </View>
         </View>
 
-        {/* 3. VISUAL STATUS PROGRESSION STEPPER */}
+        {/* Visual status progression stepper */}
         <BookingStageStepper booking={booking} />
 
-        {/* 4. ACTIONS BAR & ADVANCE MODAL */}
+        {/* Actions bar and advance modal */}
         <BookingStageActions
           booking={booking}
           isMutating={isMutating}
@@ -277,10 +277,10 @@ export default function StaffBookingDetailScreen() {
           onCallCustomer={handleCallCustomer}
         />
 
-        {/* 5. CUSTOMER & CONTACT INFORMATION */}
+        {/* Customer and contact information */}
         <BookingCustomerCard booking={booking} onCallCustomer={handleCallCustomer} />
 
-        {/* 6. BOOKING SPECIFICATIONS & FINANCIALS */}
+        {/* Booking specifications and financials */}
         <BookingSpecsCard booking={booking} />
       </ScrollView>
     </SafeAreaView>

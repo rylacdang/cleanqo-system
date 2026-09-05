@@ -84,7 +84,7 @@ export default function StaffBookingAuditTrailScreen() {
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
       <StatusBar barStyle="dark-content" />
 
-      {/* TOP APP BAR */}
+      {/* Top app bar */}
       <View className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5 shadow-2xs">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -125,7 +125,7 @@ export default function StaffBookingAuditTrailScreen() {
           />
         }
       >
-        {/* 5. STATUS HISTORY & AUDIT TRAIL */}
+        {/* Status history and audit trail */}
         <View className="mx-5 mt-5 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
           <View className="flex-row items-center justify-between mb-4">
             <View>

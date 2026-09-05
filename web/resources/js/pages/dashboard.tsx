@@ -228,9 +228,9 @@ export default function Dashboard() {
 
             <div className="min-h-screen bg-white p-3 text-slate-800 antialiased sm:p-5 lg:p-8 dark:bg-slate-950 dark:text-slate-100">
                 <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-12">
-                    {/* CENTER MAIN COLUMN (8 cols) */}
+                    {/* Center main column */}
                     <div className="space-y-5 lg:space-y-6 xl:col-span-8">
-                        {/* TOP SEARCH & UTILITY ROW (FULLY RESPONSIVE) */}
+                        {/* Top search and utility row */}
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             {/* Mobile Hamburger + Pill Search */}
                             <div className="flex flex-1 items-center gap-2">
@@ -285,7 +285,7 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {/* HERO BANNER - CLEANQO HOLY SPIRIT BRANCH */}
+                        {/* Hero banner */}
                         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#01B5E5] via-[#009BC4] to-[#007EA7] p-5 text-white shadow-md sm:rounded-3xl sm:p-7 lg:p-8">
                             {/* Decorative Sparkle Stars */}
                             <div className="pointer-events-none absolute top-4 right-10 text-white/30 sm:right-16">
@@ -408,7 +408,7 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {/* SECTION 1: "ACTIVE MACHINE BAYS" */}
+                        {/* Active machine bays section */}
                         <div className="space-y-3 sm:space-y-4">
                             <div className="flex items-center justify-between">
                                 <div>
@@ -519,7 +519,7 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {/* SECTION 2: "RECENT CUSTOMER BATCHES" */}
+                        {/* Recent customer batches section */}
                         <div className="space-y-3 sm:space-y-4">
                             <div className="flex items-center justify-between">
                                 <div>
@@ -646,9 +646,9 @@ export default function Dashboard() {
                         </div>
                     </div>
 
-                    {/* RIGHT COLUMN: BRANCH STATISTICS + SUPPLIES STOCK (4 cols) */}
+                    {/* Right column: branch statistics and supplies stock */}
                     <div className="space-y-5 lg:space-y-6 xl:col-span-4">
-                        {/* CARD 1: BRANCH STATISTICS */}
+                        {/* Branch statistics card */}
                         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:rounded-3xl sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                             {/* Header */}
                             <div className="flex items-center justify-between">
@@ -664,7 +664,7 @@ export default function Dashboard() {
                                 </button>
                             </div>
 
-                            {/* CIRCULAR PROGRESS RING */}
+                            {/* Circular progress ring */}
                             <div className="mt-5 flex flex-col items-center text-center sm:mt-6">
                                 <div className="relative flex size-28 items-center justify-center sm:size-32">
                                     {/* SVG Ring */}
@@ -718,7 +718,7 @@ export default function Dashboard() {
                                 </div>
                             </div>
 
-                            {/* WEEKLY INTAKE LOAD CHART */}
+                            {/* Weekly intake load chart */}
                             <div className="mt-5 rounded-2xl bg-slate-50/80 p-3.5 sm:mt-6 sm:p-4 dark:bg-slate-800/50">
                                 <div className="mb-3 flex items-center justify-between text-[10px] font-bold text-slate-400">
                                     <span>Weekly Intake (KG)</span>
@@ -845,7 +845,7 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        {/* CARD 2: SUPPLIES & INVENTORY STATUS */}
+                        {/* Supplies and inventory status card */}
                         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:rounded-3xl sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">

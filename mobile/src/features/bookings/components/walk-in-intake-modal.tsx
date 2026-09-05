@@ -111,7 +111,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* 1. Customer Information Card */}
+            {/* Customer information card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Customer Information</Text>
               <Input
@@ -134,7 +134,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
             </View>
 
-            {/* 2. Service Selection Card */}
+            {/* Service selection card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Select Service</Text>
               <View className="flex-row flex-wrap justify-between gap-y-2">
@@ -184,7 +184,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
             </View>
 
-            {/* 3. Machine Allocation Dropdown Card */}
+            {/* Machine allocation dropdown card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <View className="flex-row items-center justify-between mb-2.5">
                 <View className="flex-row items-center">
@@ -398,7 +398,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               )}
             </View>
 
-            {/* 4. Weight & Machine Capacity Card */}
+            {/* Weight and machine capacity card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-xs font-bold text-slate-700">Laundry Weight (kg)</Text>
@@ -452,7 +452,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
             </View>
 
-            {/* 4. Payment Setup Card (Cash & GCash Only) */}
+            {/* Payment setup card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Payment Details</Text>
 
@@ -558,7 +558,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
             </View>
 
-            {/* 5. Special Notes Card */}
+            {/* Special notes card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-2">
               <Text className="text-xs font-bold text-slate-700 mb-2">Notes / Garment Care</Text>
               <TextInput

@@ -146,7 +146,7 @@ export default function StaffHomeScreen() {
           />
         }
       >
-        {/* 1. TOP HEADER: Cleanqo Logo on Left, Centered Name & Branch, Search Button on Right */}
+        {/* Top header: logo, staff name, branch, and search */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
           {/* Left: Cleanqo Logo */}
           <View style={styles.logoContainer}>
@@ -178,7 +178,7 @@ export default function StaffHomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 2. HERO CARD (Sogon3 Pop-Out Banner Style) */}
+        {/* Hero banner card */}
         <View className="px-5 pt-8">
           <View style={styles.heroCard}>
             {/* Left: Prominent 3D Mascot Illustration */}
@@ -218,7 +218,7 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* 3. LIVE MACHINE BAY STATUS CAPSULES (Sogon4 Style) */}
+        {/* Machine bay status capsules */}
         <View className="px-5 pt-4">
           <View className="flex-row gap-2.5">
             {BAY_STATUSES.map((bay) => (
@@ -253,15 +253,15 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* 4. SECTION TITLE: Operations bento group */}
+        {/* Operations bento group header */}
         <View className="px-5 pt-5 pb-2">
           <Text className="text-xl font-black text-slate-900 tracking-tight">Operations Hub</Text>
         </View>
 
-        {/* 5. 2-COLUMN BENTO GRID (Clean Dribbble Aesthetic) */}
+        {/* Operations bento grid */}
         <View className="px-5 pt-1.5">
           <View className="flex-row gap-3">
-            {/* LEFT COLUMN: Fresh Aqua-Mint Card (Heavy Wash Cycle) */}
+            {/* Left column: heavy wash cycle card */}
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={() =>
@@ -299,7 +299,7 @@ export default function StaffHomeScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* RIGHT COLUMN: Stacked Top Sky-Blue Card & Bottom Lavender Quick Action Card */}
+            {/* Right column: stacked machine availability and quick action cards */}
             <View style={styles.rightColumnContainer}>
               {/* Top Right Card: Pastel Sky Blue (Live 10 Combo Machines Availability) */}
               <TouchableOpacity
@@ -377,7 +377,7 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* 6. ACTIVE BAY TURNOVER (Single Line Title) */}
+        {/* Active bay turnover */}
         <View className="px-5 pt-5">
           <View className="flex-row items-center justify-between mb-3">
             <Text

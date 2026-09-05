@@ -527,9 +527,9 @@ export default function MachineMonitorIndex({
                     </form>
                 </div>
 
-                {/* 10 Machine Units Grid */}
+                {/* Machine units grid */}
                 {viewMode === 'animated' ? (
-                    /* ANIMATED MOVING MACHINES BAY VIEW */
+                    /* Animated moving machines bay view */
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                         {filteredMachines.map((machine) => (
                             <AnimatedMachineUnit
@@ -541,7 +541,7 @@ export default function MachineMonitorIndex({
                         ))}
                     </div>
                 ) : (
-                    /* COMPACT SPECIFICATIONS VIEW */
+                    /* Compact specifications view */
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                         {filteredMachines.map((machine) => (
                             <CompactMachineCard

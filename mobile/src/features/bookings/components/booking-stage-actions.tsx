@@ -153,7 +153,7 @@ export const BookingStageActions = React.memo(function BookingStageActions({
         )}
       </View>
 
-      {/* MODAL: ADVANCE STATUS CONFIRMATION & NOTES */}
+      {/* Advance status confirmation modal */}
       <Modal
         visible={showStatusModal}
         transparent
