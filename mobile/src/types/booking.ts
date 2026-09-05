@@ -1,0 +1,108 @@
+export type BookingServiceMode = 'drop_off' | 'self_service';
+
+export type BookingServiceType =
+  | 'wash'
+  | 'dry'
+  | 'wash_and_dry'
+  | 'wash_and_dry_and_fold';
+
+export type BookingStatus =
+  | 'pending'
+  | 'assigned'
+  | 'in_progress'
+  | 'ready_for_pickup'
+  | 'completed'
+  | 'cancelled';
+
+export interface BookingHistoryActor {
+  id: number;
+  name: string;
+}
+
+export interface BookingStatusHistory {
+  id: number;
+  previous_status: BookingStatus | null;
+  new_status: BookingStatus;
+  action: string;
+  notes: string | null;
+  actor: BookingHistoryActor | null;
+  created_at: string | null;
+}
+
+export interface BookingStaff {
+  id: number;
+  name: string;
+  email?: string;
+}
+
+export interface BookingMachine {
+  id: number;
+  name: string;
+  code: string;
+  status: string;
+}
+
+export interface Booking {
+  id: number;
+  booking_code: string;
+  customer_id: number | null;
+  customer_name: string;
+  customer_phone: string | null;
+  assigned_staff_id: number | null;
+  assigned_staff: BookingStaff | null;
+  assigned_machine_id: number | null;
+  assigned_machine: BookingMachine | null;
+  service_mode: BookingServiceMode;
+  service_mode_label: string;
+  is_drop_off: boolean;
+  is_self_service: boolean;
+  service_type: BookingServiceType;
+  service_type_label: string;
+  slot_status: string;
+  slot_status_label: string;
+  status: BookingStatus;
+  status_label: string;
+  weight_kg: number;
+  loads_count: number;
+  price_per_load: number;
+  total_amount: number;
+  payment_status: string;
+  payment_method: string;
+  dropped_off_at: string | null;
+  estimated_pickup_at: string | null;
+  completed_at: string | null;
+  claimed_at: string | null;
+  accepted_at: string | null;
+  special_notes: string | null;
+  status_history?: BookingStatusHistory[];
+  created_at: string | null;
+}
+
+export interface StaffBookingCreatePayload {
+  customer_name: string;
+  customer_phone?: string;
+  customer_id?: number;
+  service_mode?: BookingServiceMode;
+  service_type: BookingServiceType;
+  weight_kg: number;
+  loads_count?: number;
+  assigned_machine_id?: number;
+  payment_status?: 'unpaid' | 'paid';
+  payment_method?: 'cash' | 'gcash' | 'maya' | 'card' | 'unpaid';
+  estimated_pickup_at?: string;
+  special_notes?: string;
+  has_available_slot?: boolean;
+}
+
+export interface StaffBookingStatusPayload {
+  status: BookingStatus;
+  notes?: string;
+}
+
+export interface PaginatedBookings {
+  data: Booking[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}

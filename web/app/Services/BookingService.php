@@ -27,7 +27,7 @@ class BookingService
      */
     public function createBooking(array $data, ?int $actorUserId = null): Booking
     {
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $actorUserId) {
             $serviceType = isset($data['service_type'])
                 ? ($data['service_type'] instanceof BookingServiceType
                     ? $data['service_type']
@@ -86,6 +86,7 @@ class BookingService
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'assigned_staff_id' => $staffId,
                 'assigned_machine_id' => $machineId,
+                'accepted_at' => $staffId ? Carbon::now() : null,
                 'service_mode' => $serviceMode,
                 'service_type' => $serviceType,
                 'slot_status' => $slotStatus,
@@ -111,6 +112,8 @@ class BookingService
                 }
             }
 
+            $this->bookingRepo->recordStatusChange($booking, $actorUserId, null, $initialStatus, 'created');
+
             return $booking;
         });
     }
@@ -124,7 +127,12 @@ class BookingService
         ?int $machineId,
         ?int $actorUserId = null
     ): Booking {
-        return DB::transaction(function () use ($booking, $staffId, $machineId) {
+        return DB::transaction(function () use ($booking, $staffId, $machineId, $actorUserId) {
+            $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
+            if (! $lockedBooking) {
+                abort(404);
+            }
+            $booking = $lockedBooking;
             $updates = [];
 
             if ($staffId !== null) {
@@ -152,8 +160,14 @@ class BookingService
                 if ($booking->status === BookingStatus::PENDING && ($staffId || $machineId)) {
                     $updates['status'] = BookingStatus::ASSIGNED;
                 }
+                if ($staffId !== null) {
+                    $updates['accepted_at'] = $booking->accepted_at ?? Carbon::now();
+                }
 
                 $this->bookingRepo->update($booking, $updates);
+                if (isset($updates['status']) && $updates['status'] !== $booking->status) {
+                    $this->bookingRepo->recordStatusChange($booking, $actorUserId, $booking->status, $updates['status'], 'admin_assignment');
+                }
                 $booking->refresh();
             }
 
@@ -170,7 +184,13 @@ class BookingService
         ?string $notes = null,
         ?int $actorUserId = null
     ): Booking {
-        return DB::transaction(function () use ($booking, $newStatus) {
+        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId) {
+            $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
+            if (! $lockedBooking) {
+                abort(404);
+            }
+            $booking = $lockedBooking;
+            $this->assertValidTransition($booking->status, $newStatus);
             $updates = ['status' => $newStatus];
 
             if ($newStatus === BookingStatus::IN_PROGRESS) {
@@ -203,9 +223,39 @@ class BookingService
             }
 
             $this->bookingRepo->update($booking, $updates);
+            $this->bookingRepo->recordStatusChange($booking, $actorUserId, $booking->status, $newStatus, 'status_updated', $notes);
             $booking->refresh();
 
             return $booking;
+        });
+    }
+
+    /**
+     * Atomically claim an unassigned drop-off booking for a staff member.
+     */
+    public function claimBooking(Booking $booking, int $staffId): Booking
+    {
+        return DB::transaction(function () use ($booking, $staffId) {
+            $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
+            if (! $lockedBooking) {
+                abort(404);
+            }
+
+            if (! $lockedBooking->service_mode->isDropOff()) {
+                abort(422, 'Only drop-off bookings can be claimed by staff.');
+            }
+            if ($lockedBooking->status !== BookingStatus::PENDING || $lockedBooking->assigned_staff_id !== null) {
+                abort(409, 'This booking has already been claimed or is no longer available.');
+            }
+
+            $this->bookingRepo->update($lockedBooking, [
+                'assigned_staff_id' => $staffId,
+                'accepted_at' => Carbon::now(),
+                'status' => BookingStatus::ASSIGNED,
+            ]);
+            $this->bookingRepo->recordStatusChange($lockedBooking, $staffId, BookingStatus::PENDING, BookingStatus::ASSIGNED, 'staff_claimed');
+
+            return $lockedBooking->refresh();
         });
     }
 
@@ -243,9 +293,17 @@ class BookingService
     private function reserveMachine(int $machineId, Booking $booking): void
     {
         /** @var Machine|null $targetMachine */
-        $targetMachine = $this->machineRepo->find($machineId);
-        if ($targetMachine && $targetMachine->status === MachineStatus::AVAILABLE) {
-            $this->machineRepo->update($machineId, [
+        $targetMachine = $this->machineRepo->findForUpdate($machineId);
+        $alreadyReservedForBooking = $targetMachine
+            && $targetMachine->status === MachineStatus::RESERVED
+            && $targetMachine->current_order_reference === $booking->booking_code;
+
+        if (! $targetMachine || (! $alreadyReservedForBooking && $targetMachine->status !== MachineStatus::AVAILABLE)) {
+            abort(409, 'The selected machine is no longer available.');
+        }
+
+        if ($targetMachine && ! $alreadyReservedForBooking) {
+            $this->machineRepo->update($targetMachine, [
                 'status' => MachineStatus::RESERVED,
                 'current_cycle_mode' => null,
                 'current_cycle_started_at' => null,
@@ -264,7 +322,11 @@ class BookingService
     private function startMachineCycle(int $machineId, Booking $booking): void
     {
         /** @var Machine|null $targetMachine */
-        $targetMachine = $this->machineRepo->find($machineId);
+        $targetMachine = $this->machineRepo->findForUpdate($machineId);
+        if (! $targetMachine || ! in_array($targetMachine->status, [MachineStatus::AVAILABLE, MachineStatus::RESERVED], true)) {
+            abort(409, 'The selected machine is no longer available for this cycle.');
+        }
+
         if ($targetMachine) {
             $cycleMode = match ($booking->service_type) {
                 BookingServiceType::WASH => MachineCycleMode::WASH,
@@ -274,7 +336,7 @@ class BookingService
             };
             $duration = $cycleMode->defaultDurationMinutes();
 
-            $this->machineRepo->update($machineId, [
+            $this->machineRepo->update($targetMachine, [
                 'status' => MachineStatus::RUNNING,
                 'current_cycle_mode' => $cycleMode,
                 'current_cycle_started_at' => Carbon::now(),
@@ -294,7 +356,7 @@ class BookingService
     private function releaseMachine(int $machineId, string $bookingCode): void
     {
         /** @var Machine|null $machine */
-        $machine = $this->machineRepo->find($machineId);
+        $machine = $this->machineRepo->findForUpdate($machineId);
         if ($machine && $machine->current_order_reference === $bookingCode) {
             $this->machineRepo->update($machineId, [
                 'status' => MachineStatus::AVAILABLE,
@@ -306,6 +368,28 @@ class BookingService
                 'current_order_reference' => null,
                 'current_cycle_notes' => null,
             ]);
+        }
+    }
+
+    /**
+     * Validate the only lifecycle transitions allowed by the booking workflow.
+     */
+    private function assertValidTransition(BookingStatus $current, BookingStatus $new): void
+    {
+        if ($current === $new) {
+            abort(422, 'The booking is already in this status.');
+        }
+
+        $allowed = match ($current) {
+            BookingStatus::PENDING => [BookingStatus::ASSIGNED, BookingStatus::CANCELLED],
+            BookingStatus::ASSIGNED => [BookingStatus::IN_PROGRESS, BookingStatus::CANCELLED],
+            BookingStatus::IN_PROGRESS => [BookingStatus::READY_FOR_PICKUP, BookingStatus::CANCELLED],
+            BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED, BookingStatus::CANCELLED],
+            BookingStatus::COMPLETED, BookingStatus::CANCELLED => [],
+        };
+
+        if (! in_array($new, $allowed, true)) {
+            abort(422, "Cannot transition booking from {$current->value} to {$new->value}.");
         }
     }
 }

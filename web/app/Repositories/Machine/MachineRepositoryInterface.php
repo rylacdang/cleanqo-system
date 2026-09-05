@@ -33,4 +33,9 @@ interface MachineRepositoryInterface extends BaseRepositoryInterface
      * Update machines with expired cycles to completed status.
      */
     public function syncExpiredCycles(): void;
+
+    /**
+     * Find and lock a machine while reserving or starting a cycle.
+     */
+    public function findForUpdate(int $id): ?Machine;
 }

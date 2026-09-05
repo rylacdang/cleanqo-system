@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Booking;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -39,4 +40,31 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      * Get registered customers for intake selection.
      */
     public function getCustomerOptions(int $limit = 50): Collection;
+
+    /**
+     * Get unassigned drop-off bookings and the authenticated staff member's queue.
+     */
+    public function paginateStaffQueue(int $staffId, int $perPage = 15): LengthAwarePaginator;
+
+    /**
+     * Find a booking with staff-safe related data.
+     */
+    public function findForStaff(int $id): ?Booking;
+
+    /**
+     * Find and lock a booking for an atomic write operation.
+     */
+    public function findForUpdate(int $id): ?Booking;
+
+    /**
+     * Persist an auditable booking status change.
+     */
+    public function recordStatusChange(
+        Booking $booking,
+        ?int $actorId,
+        ?BookingStatus $previous,
+        BookingStatus $new,
+        string $action,
+        ?string $notes = null
+    ): void;
 }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -34,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $estimated_pickup_at
  * @property Carbon|null $completed_at
  * @property Carbon|null $claimed_at
+ * @property Carbon|null $accepted_at
  * @property string|null $special_notes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -59,6 +61,7 @@ use Illuminate\Support\Carbon;
     'estimated_pickup_at',
     'completed_at',
     'claimed_at',
+    'accepted_at',
     'special_notes',
 ])]
 class Booking extends Model
@@ -86,6 +89,7 @@ class Booking extends Model
             'estimated_pickup_at' => 'datetime',
             'completed_at' => 'datetime',
             'claimed_at' => 'datetime',
+            'accepted_at' => 'datetime',
         ];
     }
 
@@ -111,6 +115,11 @@ class Booking extends Model
     public function assignedMachine(): BelongsTo
     {
         return $this->belongsTo(Machine::class, 'assigned_machine_id');
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(BookingStatusHistory::class)->latest('id');
     }
 
     /**

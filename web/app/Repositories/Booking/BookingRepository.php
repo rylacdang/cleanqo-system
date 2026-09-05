@@ -7,6 +7,7 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\Role;
 use App\Models\Booking;
+use App\Models\BookingStatusHistory;
 use App\Models\User;
 use App\Repositories\Base\BaseRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -108,5 +109,47 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->orderBy('name')
             ->limit($limit)
             ->get();
+    }
+
+    public function paginateStaffQueue(int $staffId, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->query()->with(['assignedStaff', 'assignedMachine'])
+            ->where(function (Builder $query) use ($staffId) {
+                $query->whereNull('assigned_staff_id')
+                    ->orWhere('assigned_staff_id', $staffId);
+            })
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function findForStaff(int $id): ?Booking
+    {
+        return $this->query()
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor'])
+            ->find($id);
+    }
+
+    public function findForUpdate(int $id): ?Booking
+    {
+        return $this->query()->lockForUpdate()->find($id);
+    }
+
+    public function recordStatusChange(
+        Booking $booking,
+        ?int $actorId,
+        ?BookingStatus $previous,
+        BookingStatus $new,
+        string $action,
+        ?string $notes = null
+    ): void {
+        BookingStatusHistory::create([
+            'booking_id' => $booking->id,
+            'actor_id' => $actorId,
+            'previous_status' => $previous?->value,
+            'new_status' => $new->value,
+            'action' => $action,
+            'notes' => $notes,
+        ]);
     }
 }

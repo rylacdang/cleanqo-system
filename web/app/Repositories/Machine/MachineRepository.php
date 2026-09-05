@@ -97,4 +97,9 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
             ]);
         }
     }
+
+    public function findForUpdate(int $id): ?Machine
+    {
+        return $this->query()->lockForUpdate()->find($id);
+    }
 }

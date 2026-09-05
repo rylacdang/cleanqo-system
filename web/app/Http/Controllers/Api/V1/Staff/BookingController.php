@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Staff;
+
+use App\Enums\BookingStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Booking\ClaimBookingRequest;
+use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
+use App\Http\Requests\Booking\StaffStoreBookingRequest;
+use App\Http\Resources\BookingResource;
+use App\Models\Booking;
+use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\BookingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class BookingController extends Controller
+{
+    public function __construct(
+        private readonly BookingRepositoryInterface $bookingRepo,
+        private readonly BookingService $bookingService,
+    ) {}
+
+    /**
+     * Return the staff member's queue and available unassigned drop-offs.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $bookings = $this->bookingRepo->paginateStaffQueue((int) $request->user()->id, (int) $request->input('per_page', 15));
+
+        return $this->successResponse([
+            'data' => BookingResource::collection($bookings),
+            'current_page' => $bookings->currentPage(),
+            'last_page' => $bookings->lastPage(),
+            'per_page' => $bookings->perPage(),
+            'total' => $bookings->total(),
+        ], 'Staff bookings retrieved.');
+    }
+
+    /**
+     * Create a walk-in booking and assign it to the authenticated staff member.
+     */
+    public function store(StaffStoreBookingRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $data['assigned_staff_id'] = (int) $request->user()->id;
+
+        $booking = $this->bookingService->createBooking($data, (int) $request->user()->id);
+        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+
+        return $this->successResponse(new BookingResource($booking), 'Walk-in booking created.', 201);
+    }
+
+    /**
+     * Return a staff-authorized booking detail.
+     */
+    public function show(Request $request, Booking $booking): JsonResponse
+    {
+        Gate::authorize('view', $booking);
+
+        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+
+        return $this->successResponse(new BookingResource($booking), 'Booking retrieved.');
+    }
+
+    /**
+     * Claim one unassigned drop-off booking atomically.
+     */
+    public function claim(ClaimBookingRequest $request, Booking $booking): JsonResponse
+    {
+        $claimed = $this->bookingService->claimBooking($booking, (int) $request->user()->id);
+        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+
+        return $this->successResponse(new BookingResource($claimed), 'Booking claimed successfully.');
+    }
+
+    /**
+     * Advance an assigned booking through its allowed operational states.
+     */
+    public function updateStatus(StaffUpdateBookingStatusRequest $request, Booking $booking): JsonResponse
+    {
+        $updated = $this->bookingService->updateStatus(
+            $booking,
+            BookingStatus::from($request->string('status')->toString()),
+            $request->input('notes'),
+            (int) $request->user()->id,
+        );
+        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+
+        return $this->successResponse(new BookingResource($updated), 'Booking status updated.');
+    }
+}

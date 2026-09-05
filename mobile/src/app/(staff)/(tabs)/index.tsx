@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
+import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/use-auth-store';
 
 const CLEANQO_LOGO = require('../../../../assets/images/cleanqo.avif');
@@ -114,6 +115,7 @@ const RECENT_BATCHES: StaffTaskItem[] = [
 ];
 
 export default function StaffHomeScreen() {
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -207,12 +209,7 @@ export default function StaffHomeScreen() {
 
               {/* Action Button (Matching Web Dashboard Hero CTA) */}
               <TouchableOpacity
-                onPress={() =>
-                  Alert.alert(
-                    'Bookings & Intake Queue',
-                    'Viewing upcoming customer laundry bookings and intake schedule.'
-                  )
-                }
+                onPress={() => router.push('/bookings')}
                 activeOpacity={0.85}
                 style={styles.heroButton}
               >

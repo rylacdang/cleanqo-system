@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Resources\UserResource;
+use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,20 +20,30 @@ Route::prefix('v1')->group(function () {
         Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
         Route::post('/login', LoginController::class)->middleware('throttle:10,1');
         Route::post('/social/{provider?}', SocialAuthController::class)->middleware('throttle:15,1');
+    });
 
-        Route::middleware('auth:sanctum')->group(function () {
-            Route::post('/logout', LogoutController::class);
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/auth/logout', LogoutController::class);
 
-            // Test endpoint: Used to verify active Sanctum Bearer token and inspect the authenticated user profile
-            Route::get('/me', function (Request $request) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'User profile retrieved successfully.',
-                    'data' => [
-                        'user' => new UserResource($request->user()),
-                    ],
-                ]);
-            });
+        // Test endpoint: Used to verify active Sanctum Bearer token and inspect the authenticated user profile
+        Route::get('/auth/me', function (Request $request) {
+            return response()->json([
+                'success' => true,
+                'message' => 'User profile retrieved successfully.',
+                'data' => [
+                    'user' => new UserResource($request->user()),
+                ],
+            ]);
         });
+
+        Route::prefix('staff')->middleware('staff')->group(function () {
+            Route::get('/bookings', [StaffBookingController::class, 'index']);
+            Route::post('/bookings', [StaffBookingController::class, 'store']);
+            Route::get('/bookings/{booking}', [StaffBookingController::class, 'show']);
+            Route::post('/bookings/{booking}/claim', [StaffBookingController::class, 'claim']);
+            Route::patch('/bookings/{booking}/status', [StaffBookingController::class, 'updateStatus']);
+
+        });
+
     });
 });
