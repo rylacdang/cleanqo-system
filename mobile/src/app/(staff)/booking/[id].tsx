@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -18,6 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking, BookingStatus, BookingStatusHistory } from '@/types/booking';
 
@@ -223,7 +223,9 @@ export default function StaffBookingDetailScreen() {
   const handleCallCustomer = () => {
     if (booking?.customer_phone) {
       Linking.openURL(`tel:${booking.customer_phone}`).catch(() => {
-        Alert.alert('Phone Call', `Dialing ${booking.customer_phone}`);
+        toast.info('Unable to open phone app', {
+          description: `Please call ${booking.customer_phone} manually.`,
+        });
       });
     }
   };
@@ -232,12 +234,14 @@ export default function StaffBookingDetailScreen() {
     if (!booking) return;
     try {
       await claimBooking(booking.id);
-      Alert.alert('Claimed', `Booking ${booking.booking_code} is now assigned to you.`);
+      toast.success('Booking claimed', {
+        description: `${booking.booking_code} is now assigned to you.`,
+      });
     } catch {
-      Alert.alert(
-        'Claim failed',
-        useStaffBookingStore.getState().error || 'Could not claim this booking at this time.',
-      );
+      toast.error('Claim failed', {
+        description:
+          useStaffBookingStore.getState().error || 'Could not claim this booking at this time.',
+      });
     }
   };
 
@@ -253,15 +257,13 @@ export default function StaffBookingDetailScreen() {
       });
       setStatusNotes('');
       setShowStatusModal(false);
-      Alert.alert(
-        'Status Updated',
-        `Booking advanced to ${STATUS_CONFIG[transition.nextStatus]?.label || transition.nextStatus}.`,
-      );
+      toast.success('Status updated', {
+        description: `Booking advanced to ${STATUS_CONFIG[transition.nextStatus]?.label || transition.nextStatus}.`,
+      });
     } catch {
-      Alert.alert(
-        'Update failed',
-        useStaffBookingStore.getState().error || 'Failed to update booking status.',
-      );
+      toast.error('Update failed', {
+        description: useStaffBookingStore.getState().error || 'Failed to update booking status.',
+      });
     }
   };
 

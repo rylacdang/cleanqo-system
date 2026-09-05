@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StatusBar,
@@ -12,6 +11,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { toast } from '@/components/ui/sonner';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 import {
@@ -91,18 +91,27 @@ export default function StaffBookingsScreen() {
     });
   }, [filter, safeQueue]);
 
-  const handleError = (operation: () => Promise<unknown>) =>
-    operation().catch(() =>
-      Alert.alert(
-        'Booking update failed',
-        useStaffBookingStore.getState().error || 'The booking operation could not be completed.',
-      ),
-    );
+  const handleError = async (operation: () => Promise<unknown>, successMessage?: string) => {
+    try {
+      await operation();
+      if (successMessage) {
+        toast.success('Booking updated', { description: successMessage });
+      }
+    } catch {
+      toast.error('Booking update failed', {
+        description:
+          useStaffBookingStore.getState().error || 'The booking operation could not be completed.',
+      });
+    }
+  };
 
   const advanceBooking = (booking: Booking) => {
     const status = nextStatus[booking.status];
     if (status) {
-      handleError(() => updateStatus(booking.id, { status }));
+      handleError(
+        () => updateStatus(booking.id, { status }),
+        `Moved to ${status.replace(/_/g, ' ')}.`,
+      );
     }
   };
 
@@ -200,7 +209,9 @@ export default function StaffBookingsScreen() {
                     params: { id: String(item.id) },
                   })
                 }
-                onClaim={(item) => handleError(() => claimBooking(item.id))}
+                onClaim={(item) =>
+                  handleError(() => claimBooking(item.id), 'Booking claimed and assigned to you.')
+                }
                 onAdvance={advanceBooking}
                 busy={isMutating}
               />

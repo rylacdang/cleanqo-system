@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
+import { toast } from '@/components/ui/sonner';
 import { BookingServiceType } from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '../constants/bookings';
 
@@ -43,12 +43,12 @@ export function useWalkInIntake() {
   const submitWalkIn = async (onSuccess: () => void) => {
     const trimmedName = customerName.trim();
     if (!trimmedName) {
-      Alert.alert('Missing Field', 'Please enter customer name.');
+      toast.error('Missing customer name', { description: 'Please enter the customer name.' });
       return;
     }
 
     if (parsedWeight <= 0) {
-      Alert.alert('Invalid Weight', 'Please provide a valid weight in kg.');
+      toast.error('Invalid weight', { description: 'Please provide a valid weight in kilograms.' });
       return;
     }
 
@@ -63,11 +63,16 @@ export function useWalkInIntake() {
         special_notes: specialNotes.trim() || undefined,
       });
 
-      Alert.alert('Success', `Walk-in booking for ${trimmedName} created and queued!`);
+      toast.success('Walk-in booking created', {
+        description: `${trimmedName}'s booking is now in the queue.`,
+      });
       resetForm();
       onSuccess();
-    } catch (err: any) {
-      Alert.alert('Creation Failed', err?.message || 'Failed to create booking. Please try again.');
+    } catch (err: unknown) {
+      toast.error('Creation failed', {
+        description:
+          err instanceof Error ? err.message : 'Failed to create booking. Please try again.',
+      });
     }
   };
 
