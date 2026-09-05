@@ -10,8 +10,8 @@ export const bookingService = {
   /**
    * Load the staff queue from the backend.
    */
-  async getStaffQueue(perPage = 15): Promise<PaginatedBookings> {
-    return bookingsApi.list(perPage);
+  async getStaffQueue(perPage = 15, page = 1): Promise<PaginatedBookings> {
+    return bookingsApi.list(perPage, page);
   },
 
   /**

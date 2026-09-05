@@ -11,9 +11,9 @@ export const bookingsApi = {
   /**
    * Retrieve unassigned drop-offs and the current staff member's bookings.
    */
-  async list(perPage = 15): Promise<PaginatedBookings> {
+  async list(perPage = 15, page = 1): Promise<PaginatedBookings> {
     const response = await apiClient.get<ApiResponse<PaginatedBookings>>('staff/bookings', {
-      params: { per_page: perPage },
+      params: { per_page: perPage, page },
     });
     return response.data.data;
   },

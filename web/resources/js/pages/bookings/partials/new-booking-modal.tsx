@@ -133,7 +133,7 @@ export default function NewBookingModal({
             : '') as string | number,
         assigned_staff_id: '' as string | number,
         payment_status: 'unpaid' as 'unpaid' | 'paid',
-        payment_method: 'cash' as 'cash' | 'gcash' | 'maya',
+        payment_method: 'cash' as 'cash' | 'gcash',
         special_notes: '',
         has_available_slot: true,
     });
@@ -651,11 +651,16 @@ export default function NewBookingModal({
                                 type="number"
                                 step="0.1"
                                 min="0.5"
-                                max="100"
+                                max="8"
                                 value={form.data.weight_kg}
-                                onChange={(e) =>
-                                    form.setData('weight_kg', e.target.value)
-                                }
+                                onChange={(e) => {
+                                    const val = parseFloat(e.target.value);
+                                    if (!isNaN(val) && val > 8) {
+                                        form.setData('weight_kg', '8.00');
+                                    } else {
+                                        form.setData('weight_kg', e.target.value);
+                                    }
+                                }}
                                 className="h-9.5 rounded-2xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
                                 required
                             />
@@ -667,7 +672,7 @@ export default function NewBookingModal({
                             Calculated Loads
                         </Label>
                         <div className="flex h-9.5 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                            {computedLoads} Load(s)
+                            {computedLoads} Load (8kg max)
                         </div>
                     </div>
 
@@ -679,6 +684,64 @@ export default function NewBookingModal({
                             ₱{computedTotal.toFixed(2)}
                         </div>
                     </div>
+                </div>
+
+                {/* Payment Settlement (Cash & GCash Only) */}
+                <div className="space-y-1.5 rounded-2xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+                    <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Payment Settlement
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() => form.setData('payment_status', 'unpaid')}
+                            className={`flex h-9 items-center justify-center rounded-xl border text-xs font-black transition-all ${
+                                form.data.payment_status === 'unpaid'
+                                    ? 'border-amber-500 bg-amber-500 text-white shadow-xs'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                            }`}
+                        >
+                            Pay on Pickup (Unpaid)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => form.setData('payment_status', 'paid')}
+                            className={`flex h-9 items-center justify-center rounded-xl border text-xs font-black transition-all ${
+                                form.data.payment_status === 'paid'
+                                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                            }`}
+                        >
+                            Paid Now
+                        </button>
+                    </div>
+
+                    {form.data.payment_status === 'paid' && (
+                        <div className="grid grid-cols-2 gap-2 pt-0.5">
+                            <button
+                                type="button"
+                                onClick={() => form.setData('payment_method', 'cash')}
+                                className={`flex h-8.5 items-center justify-center rounded-xl border text-xs font-black transition-all ${
+                                    form.data.payment_method === 'cash'
+                                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                                }`}
+                            >
+                                Cash
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => form.setData('payment_method', 'gcash')}
+                                className={`flex h-8.5 items-center justify-center rounded-xl border text-xs font-black transition-all ${
+                                    form.data.payment_method === 'gcash'
+                                        ? 'border-[#01B5E5] bg-[#01B5E5] text-white shadow-xs'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                                }`}
+                            >
+                                GCash
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Special Instructions (2 rows) */}

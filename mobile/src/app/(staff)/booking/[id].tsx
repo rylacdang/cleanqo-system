@@ -300,7 +300,7 @@ export default function StaffBookingDetailScreen() {
   const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
   const currentStep = currentStatusConfig.step;
   const nextTransition = NEXT_TRANSITIONS[booking.status];
-  const isUnclaimed =
+  const isUnassigned =
     booking.status === 'pending' &&
     !booking.assigned_staff_id &&
     booking.service_mode === 'drop_off';
@@ -421,7 +421,7 @@ export default function StaffBookingDetailScreen() {
               <Text className="ml-1.5 text-xs font-bold text-slate-700">
                 {booking.assigned_staff?.name
                   ? `Staff: ${booking.assigned_staff.name}`
-                  : 'Staff: Unclaimed'}
+                  : 'Staff: Unassigned'}
               </Text>
             </View>
           </View>
@@ -542,7 +542,7 @@ export default function StaffBookingDetailScreen() {
                 </TouchableOpacity>
               ) : null}
             </View>
-          ) : isUnclaimed ? (
+          ) : isUnassigned ? (
             <View className="rounded-[24px] bg-[#E0F2FE] p-4 border border-[#BAE6FD]">
               <View className="flex-row items-center justify-between mb-3">
                 <View className="flex-row items-center">

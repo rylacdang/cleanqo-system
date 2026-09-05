@@ -88,7 +88,7 @@ export interface StaffBookingCreatePayload {
   loads_count?: number;
   assigned_machine_id?: number;
   payment_status?: 'unpaid' | 'paid';
-  payment_method?: 'cash' | 'gcash' | 'maya' | 'card' | 'unpaid';
+  payment_method?: 'cash' | 'gcash' | 'unpaid';
   estimated_pickup_at?: string;
   special_notes?: string;
   has_available_slot?: boolean;

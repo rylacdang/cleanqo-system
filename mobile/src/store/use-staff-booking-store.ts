@@ -12,10 +12,13 @@ interface StaffBookingState {
   pagination: Omit<PaginatedBookings, 'data'> | null;
   selectedBooking: Booking | null;
   isLoading: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
   isMutating: boolean;
   error: string | null;
 
   loadQueue: (perPage?: number) => Promise<void>;
+  loadMoreQueue: () => Promise<void>;
   loadBooking: (id: number) => Promise<Booking>;
   createWalkIn: (payload: StaffBookingCreatePayload) => Promise<Booking>;
   claimBooking: (id: number) => Promise<Booking>;
@@ -48,16 +51,18 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
   pagination: null,
   selectedBooking: null,
   isLoading: false,
+  isLoadingMore: false,
+  hasMore: true,
   isMutating: false,
   error: null,
 
   /**
-   * Load and replace the staff queue.
+   * Load and replace the staff queue (page 1).
    */
   loadQueue: async (perPage = 15) => {
     set({ isLoading: true, error: null });
     try {
-      const result = await bookingService.getStaffQueue(perPage);
+      const result = await bookingService.getStaffQueue(perPage, 1);
       const queueData = Array.isArray(result)
         ? result
         : Array.isArray(result?.data)
@@ -71,9 +76,60 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
             per_page: result?.per_page ?? perPage,
             total: result?.total ?? queueData.length,
           };
-      set({ queue: queueData, pagination, isLoading: false });
+      const hasMore = pagination
+        ? pagination.current_page < pagination.last_page
+        : false;
+      set({ queue: queueData, pagination, hasMore, isLoading: false, isLoadingMore: false });
     } catch (error) {
       set({ isLoading: false, error: getErrorMessage(error) });
+      throw error;
+    }
+  },
+
+  /**
+   * Load the next page of bookings and append to queue.
+   */
+  loadMoreQueue: async () => {
+    const { isLoading, isLoadingMore, pagination, queue } = useStaffBookingStore.getState();
+    if (isLoading || isLoadingMore) return;
+    if (pagination && pagination.current_page >= pagination.last_page) return;
+
+    const nextPage = (pagination?.current_page ?? 1) + 1;
+    const perPage = pagination?.per_page ?? 15;
+
+    set({ isLoadingMore: true, error: null });
+    try {
+      const result = await bookingService.getStaffQueue(perPage, nextPage);
+      const newBookings = Array.isArray(result)
+        ? result
+        : Array.isArray(result?.data)
+          ? result.data
+          : [];
+
+      const existingIds = new Set(queue.map((b) => b.id));
+      const filteredNew = newBookings.filter((b) => !existingIds.has(b.id));
+
+      const updatedPagination = Array.isArray(result)
+        ? null
+        : {
+            current_page: result?.current_page ?? nextPage,
+            last_page: result?.last_page ?? nextPage,
+            per_page: result?.per_page ?? perPage,
+            total: result?.total ?? queue.length + filteredNew.length,
+          };
+
+      const hasMore = updatedPagination
+        ? updatedPagination.current_page < updatedPagination.last_page
+        : false;
+
+      set({
+        queue: [...queue, ...filteredNew],
+        pagination: updatedPagination,
+        hasMore,
+        isLoadingMore: false,
+      });
+    } catch (error) {
+      set({ isLoadingMore: false, error: getErrorMessage(error) });
       throw error;
     }
   },
