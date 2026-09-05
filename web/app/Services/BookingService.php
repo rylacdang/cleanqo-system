@@ -112,7 +112,11 @@ class BookingService
                 }
             }
 
-            $this->bookingRepo->recordStatusChange($booking, $actorUserId, null, $initialStatus, 'created');
+            $creationAction = $staffId !== null && $staffId === $actorUserId
+                ? 'staff_created'
+                : 'created';
+
+            $this->bookingRepo->recordStatusChange($booking, $actorUserId, null, $initialStatus, $creationAction);
 
             return $booking;
         });
@@ -222,8 +226,9 @@ class BookingService
                 }
             }
 
+            $previousStatus = $booking->status;
             $this->bookingRepo->update($booking, $updates);
-            $this->bookingRepo->recordStatusChange($booking, $actorUserId, $booking->status, $newStatus, 'status_updated', $notes);
+            $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $newStatus, 'status_updated', $notes);
             $booking->refresh();
 
             return $booking;

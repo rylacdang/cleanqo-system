@@ -28,6 +28,7 @@ export const WEIGHT_PRESETS = [2, 4, 6, 8] as const;
 export const MAX_DRUM_CAPACITY_KG = 8.0;
 
 export const nextStatus: Partial<Record<BookingStatus, BookingStatus>> = {
+  pending: 'assigned',
   assigned: 'in_progress',
   in_progress: 'ready_for_pickup',
   ready_for_pickup: 'completed',

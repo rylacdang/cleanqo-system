@@ -80,7 +80,7 @@ const STATUS_CONFIG: Record<
   },
   cancelled: {
     label: 'Cancelled',
-    description: 'Order voided or cancelled by customer/staff',
+    description: 'Booking cancelled or voided by customer/staff',
     color: '#BE123C',
     background: '#FFE4E6',
     borderColor: '#FECDD3',
@@ -109,6 +109,13 @@ const NEXT_TRANSITIONS: Partial<
     }
   >
 > = {
+  pending: {
+    nextStatus: 'assigned',
+    actionTitle: 'Accept & Queue for Wash',
+    buttonLabel: 'Accept & Assign',
+    promptMessage: 'Booking intake received. Confirm and prepare ticket for machine assignment.',
+    icon: 'check-circle',
+  },
   assigned: {
     nextStatus: 'in_progress',
     actionTitle: 'Start Washing & Drying',
@@ -167,6 +174,8 @@ function getActionLabel(action: string): string {
   switch (action) {
     case 'created':
       return 'Booking Received';
+    case 'staff_created':
+      return 'Walk-in Created by Staff';
     case 'staff_claimed':
       return 'Claimed by Staff';
     case 'admin_assignment':
@@ -434,7 +443,7 @@ export default function StaffBookingDetailScreen() {
               ? 'Self-Service Tracking'
               : 'Lifecycle Progression'}
           </Text>
-          <Text className="mt-1 text-base font-black text-slate-900">Order Stage Tracking</Text>
+          <Text className="mt-1 text-base font-black text-slate-900">Laundry Stage Tracking</Text>
 
           <View className="mt-5 flex-row items-center justify-between">
             {(booking.service_mode === 'self_service'
@@ -584,6 +593,16 @@ export default function StaffBookingDetailScreen() {
                 />
               </View>
             </View>
+          ) : booking.status === 'cancelled' ? (
+            <View className="rounded-[22px] bg-rose-50 p-4 border border-rose-200">
+              <View className="flex-row items-center">
+                <Feather name="x-circle" size={18} color="#BE123C" />
+                <Text className="ml-2 text-sm font-extrabold text-rose-900">Booking Cancelled</Text>
+              </View>
+              <Text className="mt-1 text-xs font-semibold text-rose-700">
+                This laundry ticket was cancelled and is no longer active.
+              </Text>
+            </View>
           ) : (
             <View className="rounded-[22px] bg-emerald-50 p-4 border border-emerald-200">
               <View className="flex-row items-center">
@@ -619,6 +638,10 @@ export default function StaffBookingDetailScreen() {
             <View className="mt-1">
               {histories.map((entry, idx) => {
                 const statusMeta = STATUS_CONFIG[entry.new_status] ?? STATUS_CONFIG.pending;
+                const previousStatus =
+                  entry.action === 'status_updated' && entry.previous_status === entry.new_status
+                    ? histories[idx + 1]?.new_status || entry.previous_status
+                    : entry.previous_status;
 
                 return (
                   <View key={entry.id || idx} className="flex-row">
@@ -651,12 +674,11 @@ export default function StaffBookingDetailScreen() {
 
                       {/* Transition Pill */}
                       <View className="mt-1 flex-row items-center gap-1.5 flex-wrap">
-                        {entry.previous_status ? (
+                        {previousStatus ? (
                           <>
                             <View className="rounded-md bg-slate-100 px-2 py-0.5">
                               <Text className="text-[10px] font-bold text-slate-600">
-                                {STATUS_CONFIG[entry.previous_status]?.label ||
-                                  entry.previous_status}
+                                {STATUS_CONFIG[previousStatus]?.label || previousStatus}
                               </Text>
                             </View>
                             <Feather name="arrow-right" size={10} color="#94A3B8" />
@@ -741,10 +763,10 @@ export default function StaffBookingDetailScreen() {
           </View>
         </View>
 
-        {/* 7. ORDER SPECIFICATIONS & FINANCIALS */}
+        {/* 7. BOOKING SPECIFICATIONS & FINANCIALS */}
         <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
           <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">
-            Order Specifications
+            Booking Specifications
           </Text>
 
           <View className="mt-3 gap-3">

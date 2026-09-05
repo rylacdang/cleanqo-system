@@ -1,6 +1,7 @@
 import { bookingsApi } from '@/api/bookings';
 import {
   Booking,
+  BookingMachine,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -40,5 +41,12 @@ export const bookingService = {
    */
   async updateBookingStatus(id: number, payload: StaffBookingStatusPayload): Promise<Booking> {
     return bookingsApi.updateStatus(id, payload);
+  },
+
+  /**
+   * Load machines for intake bay assignment.
+   */
+  async getMachines(): Promise<BookingMachine[]> {
+    return bookingsApi.machines();
   },
 };

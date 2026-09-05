@@ -8,8 +8,10 @@ use App\Http\Requests\Booking\ClaimBookingRequest;
 use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Requests\Booking\StaffStoreBookingRequest;
 use App\Http\Resources\BookingResource;
+use App\Http\Resources\MachineResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
+        private readonly MachineRepositoryInterface $machineRepo,
     ) {}
 
     /**
@@ -89,5 +92,18 @@ class BookingController extends Controller
         $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
 
         return $this->successResponse(new BookingResource($updated), 'Booking status updated.');
+    }
+
+    /**
+     * Return available machines for staff intake / bay assignment.
+     */
+    public function machines(): JsonResponse
+    {
+        $machines = $this->machineRepo->getAllForMonitoring();
+
+        return $this->successResponse(
+            MachineResource::collection($machines),
+            'Machines retrieved successfully.'
+        );
     }
 }

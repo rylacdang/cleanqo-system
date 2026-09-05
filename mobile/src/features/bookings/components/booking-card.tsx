@@ -28,12 +28,15 @@ export const BookingCard = React.memo(function BookingCard({
   };
   const actionStatus = nextStatus[booking.status];
   const actionLabel =
-    actionStatus === 'in_progress'
-      ? 'Start work'
-      : actionStatus === 'ready_for_pickup'
-        ? 'Mark ready'
-        : 'Complete';
+    actionStatus === 'assigned'
+      ? 'Assign'
+      : actionStatus === 'in_progress'
+        ? 'Start work'
+        : actionStatus === 'ready_for_pickup'
+          ? 'Mark ready'
+          : 'Complete';
   const isCompleted = booking.status === 'completed';
+  const isCancelled = booking.status === 'cancelled';
 
   return (
     <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4 shadow-sm">
@@ -157,10 +160,22 @@ export const BookingCard = React.memo(function BookingCard({
             onPress={() => onAdvance(booking)}
             className="min-w-0 flex-1 rounded-xl"
           />
-        ) : (
+        ) : isCancelled ? (
+          <View className="flex-1 rounded-xl bg-rose-50 px-3 py-2.5">
+            <Text className="text-center text-xs font-extrabold text-rose-700">Cancelled</Text>
+          </View>
+        ) : isCompleted ? (
           <View className="flex-1 rounded-xl bg-emerald-50 px-3 py-2.5">
             <Text className="text-center text-xs font-extrabold text-emerald-700">Work closed</Text>
           </View>
+        ) : (
+          <TouchableOpacity
+            onPress={() => onPress(booking)}
+            activeOpacity={0.8}
+            className="flex-1 items-center justify-center rounded-xl bg-slate-100 py-2.5 px-3"
+          >
+            <Text className="text-center text-xs font-bold text-slate-600">Pending intake</Text>
+          </TouchableOpacity>
         )}
         <TouchableOpacity
           onPress={() => onPress(booking)}

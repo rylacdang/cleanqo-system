@@ -31,6 +31,9 @@ export interface BookingMachine {
   name: string;
   code: string;
   status: string;
+  status_label?: string;
+  capacity_kg?: number;
+  capacity_formatted?: string;
 }
 
 export interface Booking {

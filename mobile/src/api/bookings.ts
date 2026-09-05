@@ -2,6 +2,7 @@ import { apiClient } from '@/api/client';
 import { ApiResponse } from '@/types/auth';
 import {
   Booking,
+  BookingMachine,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -50,6 +51,14 @@ export const bookingsApi = {
       `staff/bookings/${id}/status`,
       payload,
     );
+    return response.data.data;
+  },
+
+  /**
+   * Retrieve available machines for bay assignment.
+   */
+  async machines(): Promise<BookingMachine[]> {
+    const response = await apiClient.get<ApiResponse<BookingMachine[]>>('staff/machines');
     return response.data.data;
   },
 };

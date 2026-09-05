@@ -70,7 +70,9 @@ class BookingResource extends JsonResource
                 'id' => $history->id,
                 'previous_status' => $history->previous_status,
                 'new_status' => $history->new_status,
-                'action' => $history->action,
+                'action' => $history->action === 'created' && $history->actor?->isStaff()
+                    ? 'staff_created'
+                    : $history->action,
                 'notes' => $history->notes,
                 'actor' => $history->actor ? [
                     'id' => $history->actor->id,
