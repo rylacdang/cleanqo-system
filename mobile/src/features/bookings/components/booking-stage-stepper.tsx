@@ -15,7 +15,7 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
   const currentStep = currentStatusConfig.step;
 
   return (
-    <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
+    <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100">
       <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">
         {booking.service_mode === 'self_service'
           ? 'Self-Service Tracking'
@@ -43,7 +43,7 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                     isPast
                       ? 'bg-emerald-500 border-emerald-500'
                       : isCurrent
-                        ? 'bg-primary border-primary shadow-sm shadow-primary/30'
+                        ? 'bg-primary border-primary'
                         : 'bg-slate-50 border-slate-200'
                   }`}
                 >
