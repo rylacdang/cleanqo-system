@@ -86,8 +86,8 @@ test('creates dropoff booking with available slot and afternoon next day pickup'
         ->and((float) $booking->total_amount)->toBe(550.00) // 2 loads * 275
         ->and($booking->loads_count)->toBe(2)
         ->and($booking->estimated_pickup_at->isTomorrow())->toBeTrue()
-        ->and($booking->estimated_pickup_at->hour)->toBe(10) // 10:30 AM next day
-        ->and($booking->estimated_pickup_at->minute)->toBe(30);
+        ->and($booking->estimated_pickup_at->hour)->toBe(8) // 8:00 AM next day
+        ->and($booking->estimated_pickup_at->minute)->toBe(0);
 });
 
 test('creates self service booking with immediate machine grab', function () {

@@ -240,7 +240,7 @@ export default function NewBookingModal({
             icon: Moon,
             iconColor: 'text-indigo-500',
             iconBg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
-            title: 'Next-Day Morning Pickup (10:30 AM)',
+            title: 'Next-Day Morning Pickup (8:00 AM)',
             badge: 'Next-Day Schedule',
             badgeClass:
                 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
@@ -288,8 +288,31 @@ export default function NewBookingModal({
             title="New Laundry Intake & Booking"
             description="Record walk-in or drop-off laundry, select package, and allocate machine bay."
             maxWidth="2xl"
+            onSubmit={handleSubmit}
+            footer={
+                <>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={handleClose}
+                        className="h-9.5 rounded-2xl px-4 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        disabled={form.processing}
+                        className="inline-flex h-9.5 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50"
+                    >
+                        {form.processing && (
+                            <Spinner className="size-3.5 text-white" />
+                        )}
+                        <span>Confirm & Create Booking</span>
+                    </Button>
+                </>
+            }
         >
-            <form onSubmit={handleSubmit} className="space-y-3 pt-0">
+            <div className="space-y-3 pt-0">
                 {/* Fulfillment mode segmented tabs */}
                 <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -658,7 +681,10 @@ export default function NewBookingModal({
                                     if (!isNaN(val) && val > 8) {
                                         form.setData('weight_kg', '8.00');
                                     } else {
-                                        form.setData('weight_kg', e.target.value);
+                                        form.setData(
+                                            'weight_kg',
+                                            e.target.value,
+                                        );
                                     }
                                 }}
                                 className="h-9.5 rounded-2xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
@@ -694,7 +720,9 @@ export default function NewBookingModal({
                     <div className="grid grid-cols-2 gap-2">
                         <button
                             type="button"
-                            onClick={() => form.setData('payment_status', 'unpaid')}
+                            onClick={() =>
+                                form.setData('payment_status', 'unpaid')
+                            }
                             className={`flex h-9 items-center justify-center rounded-xl border text-xs font-black transition-all ${
                                 form.data.payment_status === 'unpaid'
                                     ? 'border-amber-500 bg-amber-500 text-white shadow-xs'
@@ -705,7 +733,9 @@ export default function NewBookingModal({
                         </button>
                         <button
                             type="button"
-                            onClick={() => form.setData('payment_status', 'paid')}
+                            onClick={() =>
+                                form.setData('payment_status', 'paid')
+                            }
                             className={`flex h-9 items-center justify-center rounded-xl border text-xs font-black transition-all ${
                                 form.data.payment_status === 'paid'
                                     ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
@@ -720,7 +750,9 @@ export default function NewBookingModal({
                         <div className="grid grid-cols-2 gap-2 pt-0.5">
                             <button
                                 type="button"
-                                onClick={() => form.setData('payment_method', 'cash')}
+                                onClick={() =>
+                                    form.setData('payment_method', 'cash')
+                                }
                                 className={`flex h-8.5 items-center justify-center rounded-xl border text-xs font-black transition-all ${
                                     form.data.payment_method === 'cash'
                                         ? 'border-slate-900 bg-slate-900 text-white shadow-xs dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
@@ -731,7 +763,9 @@ export default function NewBookingModal({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => form.setData('payment_method', 'gcash')}
+                                onClick={() =>
+                                    form.setData('payment_method', 'gcash')
+                                }
                                 className={`flex h-8.5 items-center justify-center rounded-xl border text-xs font-black transition-all ${
                                     form.data.payment_method === 'gcash'
                                         ? 'border-[#01B5E5] bg-[#01B5E5] text-white shadow-xs'
@@ -763,29 +797,7 @@ export default function NewBookingModal({
                         className="min-h-14 resize-none rounded-2xl border-slate-200 bg-slate-50/50 p-2.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
                     />
                 </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2.5 pt-3">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={handleClose}
-                        className="h-9.5 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        disabled={form.processing}
-                        className="inline-flex h-9.5 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50"
-                    >
-                        {form.processing && (
-                            <Spinner className="size-3.5 text-white" />
-                        )}
-                        <span>Confirm & Create Booking</span>
-                    </Button>
-                </div>
-            </form>
+            </div>
         </BaseModal>
     );
 }

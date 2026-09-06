@@ -18,8 +18,10 @@ export interface BaseModalProps {
     iconClassName?: string;
     children: ReactNode;
     footer?: ReactNode;
+    footerClassName?: string;
     className?: string;
     maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+    onSubmit?: (e: React.FormEvent) => void;
 }
 
 const maxWidthMap = {
@@ -41,8 +43,10 @@ export default function BaseModal({
     iconClassName,
     children,
     footer,
+    footerClassName,
     className,
     maxWidth = 'md',
+    onSubmit,
 }: BaseModalProps) {
     const renderIcon = () => {
         if (!Icon) return null;
@@ -64,6 +68,25 @@ export default function BaseModal({
         );
     };
 
+    const modalBody = (
+        <>
+            <div className="flex-1 overflow-y-auto px-6 pt-0 pb-6">
+                {children}
+            </div>
+
+            {footer && (
+                <DialogFooter
+                    className={cn(
+                        'shrink-0 border-t border-slate-100 bg-white px-6 py-3.5 dark:border-slate-800/80 dark:bg-slate-900',
+                        footerClassName,
+                    )}
+                >
+                    {footer}
+                </DialogFooter>
+            )}
+        </>
+    );
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
@@ -74,7 +97,7 @@ export default function BaseModal({
                 )}
             >
                 {(title || description || Icon) && (
-                    <DialogHeader className="shrink-0 gap-1 p-6 pb-1 text-left">
+                    <DialogHeader className="shrink-0 gap-1 p-6 pb-2 text-left">
                         {renderIcon()}
                         {title && (
                             <DialogTitle className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -89,14 +112,15 @@ export default function BaseModal({
                     </DialogHeader>
                 )}
 
-                <div className="flex-1 overflow-y-auto px-6 pt-0 pb-6">
-                    {children}
-                </div>
-
-                {footer && (
-                    <DialogFooter className="shrink-0 border-t border-slate-100 p-4 px-6 dark:border-slate-800/80">
-                        {footer}
-                    </DialogFooter>
+                {onSubmit ? (
+                    <form
+                        onSubmit={onSubmit}
+                        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                    >
+                        {modalBody}
+                    </form>
+                ) : (
+                    modalBody
                 )}
             </DialogContent>
         </Dialog>

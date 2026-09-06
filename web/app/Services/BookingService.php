@@ -284,12 +284,12 @@ class BookingService
             return $time->addMinutes($serviceType->defaultDurationMinutes());
         }
 
-        // Drop-off logic (Scheduled pickup: 4:30 PM same day if morning, 10:30 AM next day if afternoon)
+        // Drop-off logic (Scheduled pickup: 4:30 PM same day if morning, 8:00 AM next day if afternoon)
         if ($time->hour < 12) {
             return $time->copy()->setTime(16, 30, 0);
         }
 
-        return $time->copy()->addDay()->setTime(10, 30, 0);
+        return $time->copy()->addDay()->setTime(8, 0, 0);
     }
 
     /**
