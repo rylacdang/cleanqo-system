@@ -12,6 +12,7 @@ use App\Http\Resources\MachineResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Repositories\Supply\SupplyRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly MachineRepositoryInterface $machineRepo,
+        private readonly SupplyRepositoryInterface $supplyRepo,
         private readonly BookingService $bookingService
     ) {}
 
@@ -52,6 +54,7 @@ class BookingController extends Controller
         $staff = $this->bookingRepo->getStaffOptions();
         $customers = $this->bookingRepo->getCustomerOptions();
         $machines = $this->machineRepo->getAllForMonitoring();
+        $availableSupplies = $this->supplyRepo->getInStockSupplies();
 
         return Inertia::render('bookings/index', [
             'bookings' => BookingResource::collection($bookings),
@@ -59,6 +62,15 @@ class BookingController extends Controller
             'staff' => $staff,
             'customers' => $customers,
             'machines' => MachineResource::collection($machines),
+            'available_supplies' => $availableSupplies->map(fn ($supply) => [
+                'id' => $supply->id,
+                'name' => $supply->name,
+                'category' => $supply->category->value,
+                'category_label' => $supply->category->label(),
+                'stock' => $supply->stock,
+                'unit' => $supply->unit,
+                'unit_price' => (float) $supply->unit_price,
+            ]),
             'filters' => [
                 'status' => $status,
                 'service_type' => $serviceType,

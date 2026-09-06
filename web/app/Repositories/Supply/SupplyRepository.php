@@ -6,6 +6,7 @@ use App\Models\Supply;
 use App\Repositories\Base\BaseRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class SupplyRepository extends BaseRepository implements SupplyRepositoryInterface
 {
@@ -52,5 +53,19 @@ class SupplyRepository extends BaseRepository implements SupplyRepositoryInterfa
         return $this->query()
             ->where('stock', '<=', 0)
             ->count();
+    }
+
+    public function getInStockSupplies(): Collection
+    {
+        return $this->query()
+            ->where('stock', '>', 0)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function findForUpdate(int $id): ?Supply
+    {
+        return $this->query()->lockForUpdate()->find($id);
     }
 }

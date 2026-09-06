@@ -8,6 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import type { StaffOption, MachineOption } from './new-booking-modal';
 
+export interface BookingSupplyLineItem {
+    id: number;
+    supply_id: number;
+    supply_name: string;
+    quantity: number;
+    unit_price: number;
+    subtotal: number;
+}
+
 export interface BookingItem {
     id: number;
     booking_code: string;
@@ -51,6 +60,8 @@ export interface BookingItem {
     completed_formatted?: string;
     claimed_at?: string;
     special_notes?: string;
+    items?: BookingSupplyLineItem[];
+    supplies_total?: number;
     created_at?: string;
     created_at_formatted?: string;
 }

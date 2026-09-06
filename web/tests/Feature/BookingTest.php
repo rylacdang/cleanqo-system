@@ -7,6 +7,7 @@ use App\Enums\MachineStatus;
 use App\Enums\Role;
 use App\Models\Booking;
 use App\Models\Machine;
+use App\Models\Supply;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -40,6 +41,7 @@ test('admin can render bookings dashboard with live machine slots and metrics', 
             ->has('metrics')
             ->has('staff')
             ->has('machines')
+            ->has('available_supplies')
         );
 });
 
@@ -233,4 +235,107 @@ test('can filter bookings by status and search query', function () {
             ->has('bookings.data', 1)
             ->where('bookings.data.0.customer_name', 'UniqueCustomerName123')
         );
+});
+
+test('creates dropoff booking with add-on supplies and decrements stock', function () {
+    $detergent = Supply::factory()->create([
+        'name' => 'Ariel Liquid Scoop',
+        'stock' => 20,
+        'unit_price' => 25.00,
+    ]);
+
+    $softener = Supply::factory()->create([
+        'name' => 'Downy Fabcon Cup',
+        'stock' => 15,
+        'unit_price' => 20.00,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Addon Customer',
+            'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
+            'weight_kg' => 8.00,
+            'assigned_machine_id' => $this->machine1->id,
+            'has_available_slot' => true,
+            'items' => [
+                ['supply_id' => $detergent->id, 'quantity' => 2],
+                ['supply_id' => $softener->id, 'quantity' => 1],
+            ],
+        ]);
+
+    $response->assertRedirect();
+
+    $booking = Booking::with('items')->latest('id')->first();
+    expect($booking)->not->toBeNull()
+        ->and((float) $booking->total_amount)->toBe(345.00)
+        ->and($booking->items)->toHaveCount(2);
+
+    $detergentItem = $booking->items->firstWhere('supply_id', $detergent->id);
+    expect($detergentItem)->not->toBeNull()
+        ->and($detergentItem->supply_name)->toBe('Ariel Liquid Scoop')
+        ->and($detergentItem->quantity)->toBe(2)
+        ->and((float) $detergentItem->unit_price)->toBe(25.00)
+        ->and((float) $detergentItem->subtotal)->toBe(50.00);
+
+    $detergent->refresh();
+    $softener->refresh();
+    expect($detergent->stock)->toBe(18)
+        ->and($softener->stock)->toBe(14);
+});
+
+test('fails to create booking when requested supply quantity exceeds available stock', function () {
+    $lowSupply = Supply::factory()->create([
+        'name' => 'Scarce Detergent',
+        'stock' => 2,
+        'unit_price' => 30.00,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Greedy Customer',
+            'service_type' => BookingServiceType::WASH->value,
+            'weight_kg' => 8.00,
+            'items' => [
+                ['supply_id' => $lowSupply->id, 'quantity' => 5],
+            ],
+        ]);
+
+    $response->assertSessionHasErrors('items');
+
+    $lowSupply->refresh();
+    expect($lowSupply->stock)->toBe(2);
+});
+
+test('cancelling a booking restores stock for all add-on items', function () {
+    $detergent = Supply::factory()->create([
+        'name' => 'Surf Powder Scoop',
+        'stock' => 10,
+        'unit_price' => 15.00,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->post(route('bookings.store'), [
+            'customer_name' => 'Cancellation Test Customer',
+            'service_type' => BookingServiceType::WASH->value,
+            'weight_kg' => 8.00,
+            'items' => [
+                ['supply_id' => $detergent->id, 'quantity' => 3],
+            ],
+        ]);
+
+    $detergent->refresh();
+    expect($detergent->stock)->toBe(7);
+
+    $booking = Booking::latest('id')->first();
+
+    $response = $this->actingAs($this->admin)
+        ->delete(route('bookings.destroy', $booking));
+
+    $response->assertRedirect();
+
+    $booking->refresh();
+    expect($booking->status)->toBe(BookingStatus::CANCELLED);
+
+    $detergent->refresh();
+    expect($detergent->stock)->toBe(10);
 });

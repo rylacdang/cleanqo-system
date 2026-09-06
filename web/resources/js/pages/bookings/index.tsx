@@ -44,6 +44,7 @@ import NewBookingModal, {
     type CustomerOption,
     type StaffOption,
     type MachineOption,
+    type SupplyOption,
 } from './partials/new-booking-modal';
 import UpdateStatusModal, {
     type StatusOption,
@@ -100,6 +101,7 @@ interface Props {
     };
     statuses: StatusOption[];
     service_types?: ServiceTypeOption[];
+    available_supplies?: SupplyOption[];
 }
 
 export default function BookingsIndex({
@@ -110,6 +112,7 @@ export default function BookingsIndex({
     machines,
     filters,
     statuses,
+    available_supplies = [],
 }: Props) {
     const [selectedTab, setSelectedTab] = useState<string>(
         filters?.status || 'all',
@@ -978,6 +981,7 @@ export default function BookingsIndex({
                 staff={staff}
                 customers={customers}
                 machines={machineList}
+                availableSupplies={available_supplies}
                 preselectedMachineId={preselectedMachineId}
             />
 

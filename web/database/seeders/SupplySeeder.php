@@ -14,7 +14,23 @@ class SupplySeeder extends Seeder
     public function run(): void
     {
         $supplies = [
-            // Detergents
+            // Detergents (Single-serve & Bulk)
+            [
+                'name' => 'Ariel Power Liquid Detergent Scoop (Single Dose)',
+                'category' => SupplyCategory::DETERGENT,
+                'stock' => 50,
+                'unit' => 'cups',
+                'min_stock_alert' => 15,
+                'unit_price' => 25.00,
+            ],
+            [
+                'name' => 'Surf Professional Liquid Detergent Cup (Single Dose)',
+                'category' => SupplyCategory::DETERGENT,
+                'stock' => 60,
+                'unit' => 'cups',
+                'min_stock_alert' => 15,
+                'unit_price' => 20.00,
+            ],
             [
                 'name' => 'Ariel Power Liquid Sunrise Fresh (Commercial 5L)',
                 'category' => SupplyCategory::DETERGENT,
@@ -96,7 +112,23 @@ class SupplySeeder extends Seeder
                 'unit_price' => 285.00,
             ],
 
-            // Fabric Softeners & Conditioners
+            // Fabric Softeners & Conditioners (Single-serve & Bulk)
+            [
+                'name' => 'Downy Sunrise Fresh Fabric Softener Cup (Single Dose)',
+                'category' => SupplyCategory::SOFTENER,
+                'stock' => 45,
+                'unit' => 'cups',
+                'min_stock_alert' => 15,
+                'unit_price' => 20.00,
+            ],
+            [
+                'name' => 'Downy Mystique Concentrate Cup (Single Dose)',
+                'category' => SupplyCategory::SOFTENER,
+                'stock' => 40,
+                'unit' => 'cups',
+                'min_stock_alert' => 10,
+                'unit_price' => 25.00,
+            ],
             [
                 'name' => 'Downy Professional Mystique Concentrate (Commercial 4L)',
                 'category' => SupplyCategory::SOFTENER,

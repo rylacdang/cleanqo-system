@@ -2,8 +2,10 @@
 
 namespace App\Repositories\Supply;
 
+use App\Models\Supply;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 interface SupplyRepositoryInterface extends BaseRepositoryInterface
 {
@@ -26,4 +28,14 @@ interface SupplyRepositoryInterface extends BaseRepositoryInterface
      * Get count of supplies currently out of stock.
      */
     public function getOutOfStockCount(): int;
+
+    /**
+     * Get all active inventory supplies currently in stock.
+     */
+    public function getInStockSupplies(): Collection;
+
+    /**
+     * Find and lock a supply record for atomic inventory updates.
+     */
+    public function findForUpdate(int $id): ?Supply;
 }

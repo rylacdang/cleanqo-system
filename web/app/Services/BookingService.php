@@ -12,14 +12,17 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Repositories\Supply\SupplyRepositoryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
-        private readonly MachineRepositoryInterface $machineRepo
+        private readonly MachineRepositoryInterface $machineRepo,
+        private readonly SupplyRepositoryInterface $supplyRepo
     ) {}
 
     /**
@@ -46,7 +49,49 @@ class BookingService
                 : max(1, (int) ceil($weightKg / 8.00));
 
             $pricePerLoad = $serviceType->pricePerLoad();
-            $totalAmount = $loadsCount * $pricePerLoad;
+            $laundryAmount = $loadsCount * $pricePerLoad;
+            $suppliesAmount = 0.0;
+            $itemsToCreate = [];
+
+            if (! empty($data['items']) && is_array($data['items'])) {
+                foreach ($data['items'] as $itemData) {
+                    $supplyId = (int) ($itemData['supply_id'] ?? 0);
+                    $qty = (int) ($itemData['quantity'] ?? 0);
+
+                    if ($supplyId <= 0 || $qty <= 0) {
+                        continue;
+                    }
+
+                    $supply = $this->supplyRepo->findForUpdate($supplyId);
+                    if (! $supply) {
+                        continue;
+                    }
+
+                    if ($supply->stock < $qty) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Insufficient stock for {$supply->name}. Available: {$supply->stock}"],
+                        ]);
+                    }
+
+                    $unitPrice = (float) $supply->unit_price;
+                    $subtotal = $unitPrice * $qty;
+                    $suppliesAmount += $subtotal;
+
+                    $this->supplyRepo->update($supply, [
+                        'stock' => $supply->stock - $qty,
+                    ]);
+
+                    $itemsToCreate[] = [
+                        'supply_id' => $supply->id,
+                        'supply_name' => $supply->name,
+                        'quantity' => $qty,
+                        'unit_price' => $unitPrice,
+                        'subtotal' => $subtotal,
+                    ];
+                }
+            }
+
+            $totalAmount = $laundryAmount + $suppliesAmount;
 
             $droppedOffAt = isset($data['dropped_off_at'])
                 ? Carbon::parse($data['dropped_off_at'])
@@ -101,6 +146,10 @@ class BookingService
                 'estimated_pickup_at' => $estimatedPickupAt,
                 'special_notes' => $data['special_notes'] ?? null,
             ]);
+
+            if (! empty($itemsToCreate)) {
+                $booking->items()->createMany($itemsToCreate);
+            }
 
             // If machine bay is selected:
             // Self-service immediately starts the cycle timer; Drop-off reserves/holds the machine bay for staff
@@ -223,6 +272,21 @@ class BookingService
                 // Release machine
                 if ($booking->assigned_machine_id) {
                     $this->releaseMachine($booking->assigned_machine_id, $booking->booking_code);
+                }
+
+                // Restore inventory stock for attached supplies if previously not cancelled
+                if ($booking->status !== BookingStatus::CANCELLED) {
+                    $booking->loadMissing('items.supply');
+                    foreach ($booking->items as $item) {
+                        if ($item->supply_id && $item->supply) {
+                            $supply = $this->supplyRepo->findForUpdate($item->supply_id);
+                            if ($supply) {
+                                $this->supplyRepo->update($supply, [
+                                    'stock' => $supply->stock + $item->quantity,
+                                ]);
+                            }
+                        }
+                    }
                 }
             }
 

@@ -81,6 +81,15 @@ class BookingResource extends JsonResource
                 'created_at' => $history->created_at?->toISOString(),
             ])),
             'special_notes' => $this->special_notes,
+            'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [
+                'id' => $item->id,
+                'supply_id' => $item->supply_id,
+                'supply_name' => $item->supply_name,
+                'quantity' => $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'subtotal' => (float) $item->subtotal,
+            ])),
+            'supplies_total' => $this->whenLoaded('items', fn () => (float) $this->items->sum('subtotal'), 0.0),
             'created_at' => $this->created_at?->toISOString(),
             'created_at_formatted' => $this->created_at?->format('M j, Y g:i A'),
         ];

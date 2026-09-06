@@ -30,7 +30,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         ?string $search = null
     ): LengthAwarePaginator {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items.supply'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -57,7 +57,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                         ->orWhereHas('assignedStaff', fn ($eq) => $eq->where('name', 'like', "%{$term}%"));
                 });
             })
-            ->orderByRaw("CASE WHEN status IN ('" . BookingStatus::COMPLETED->value . "', '" . BookingStatus::CANCELLED->value . "') THEN 1 ELSE 0 END ASC")
+            ->orderByRaw("CASE WHEN status IN ('".BookingStatus::COMPLETED->value."', '".BookingStatus::CANCELLED->value."') THEN 1 ELSE 0 END ASC")
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -90,7 +90,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items.supply'])
             ->where('booking_code', $bookingCode)
             ->first();
     }
@@ -114,12 +114,12 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function paginateStaffQueue(int $staffId, int $perPage = 15): LengthAwarePaginator
     {
-        return $this->query()->with(['assignedStaff', 'assignedMachine'])
+        return $this->query()->with(['assignedStaff', 'assignedMachine', 'items.supply'])
             ->where(function (Builder $query) use ($staffId) {
                 $query->whereNull('assigned_staff_id')
                     ->orWhere('assigned_staff_id', $staffId);
             })
-            ->orderByRaw("CASE WHEN status IN ('" . BookingStatus::COMPLETED->value . "', '" . BookingStatus::CANCELLED->value . "') THEN 1 ELSE 0 END ASC")
+            ->orderByRaw("CASE WHEN status IN ('".BookingStatus::COMPLETED->value."', '".BookingStatus::CANCELLED->value."') THEN 1 ELSE 0 END ASC")
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -128,7 +128,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForStaff(int $id): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor'])
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
             ->find($id);
     }
 

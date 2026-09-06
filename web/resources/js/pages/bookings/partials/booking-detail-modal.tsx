@@ -1,4 +1,4 @@
-import { Clock, Cpu, Scale, UserCheck } from 'lucide-react';
+import { Clock, Cpu, Package, Scale, UserCheck } from 'lucide-react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import type { BookingItem } from './assign-modal';
@@ -103,6 +103,28 @@ export default function BookingDetailModal({
                                     ₱{booking.price_per_load.toFixed(2)}
                                 </span>
                             </div>
+                            {booking.supplies_total &&
+                            booking.supplies_total > 0 ? (
+                                <>
+                                    <div className="flex justify-between text-slate-500">
+                                        <span>Laundry Service:</span>
+                                        <span className="font-bold text-slate-700 dark:text-slate-300">
+                                            ₱
+                                            {(
+                                                booking.loads_count *
+                                                booking.price_per_load
+                                            ).toFixed(2)}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between text-slate-500">
+                                        <span>Add-on Supplies:</span>
+                                        <span className="font-bold text-[#01B5E5]">
+                                            +₱
+                                            {booking.supplies_total.toFixed(2)}
+                                        </span>
+                                    </div>
+                                </>
+                            ) : null}
                             <div className="flex justify-between border-t border-slate-100 pt-1.5 dark:border-slate-800">
                                 <span className="font-bold text-slate-700 dark:text-slate-300">
                                     Total Bill:
@@ -176,6 +198,47 @@ export default function BookingDetailModal({
                         </div>
                     </div>
                 </div>
+
+                {/* Add-on Detergents & Supplies List */}
+                {booking.items && booking.items.length > 0 && (
+                    <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+                            <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400 uppercase">
+                                <Package className="size-3.5 text-[#01B5E5]" />
+                                <span>Add-on Detergents & Supplies</span>
+                            </span>
+                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-[#01B5E5] dark:bg-sky-950/40">
+                                {booking.items.length} item
+                                {booking.items.length > 1 ? 's' : ''}
+                            </span>
+                        </div>
+                        <div className="mt-2 divide-y divide-slate-100 text-xs dark:divide-slate-800/60">
+                            {booking.items.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="flex items-center justify-between py-1.5 first:pt-0 last:pb-0"
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                                            {item.supply_name}
+                                        </span>
+                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                            x{item.quantity}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[11px] text-slate-400">
+                                            ₱{item.unit_price.toFixed(2)} each
+                                        </span>
+                                        <span className="font-black text-slate-900 dark:text-white">
+                                            ₱{item.subtotal.toFixed(2)}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Turnaround Timeline */}
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-xs dark:border-slate-800 dark:bg-slate-800/40">
