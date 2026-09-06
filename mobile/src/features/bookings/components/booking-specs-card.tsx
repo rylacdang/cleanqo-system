@@ -74,6 +74,35 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         </View>
       </View>
 
+      {booking.items && booking.items.length > 0 ? (
+        <View className="mt-4 rounded-2xl bg-slate-50 p-3.5 border border-slate-200/80">
+          <View className="flex-row items-center justify-between mb-2">
+            <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Add-on Detergents & Supplies ({booking.items.length})
+            </Text>
+            <Text className="text-xs font-black text-[#01B5E5]">
+              +₱
+              {Number(
+                booking.supplies_total ??
+                  booking.items.reduce((sum, item) => sum + Number(item.subtotal), 0),
+              ).toFixed(2)}
+            </Text>
+          </View>
+          <View className="gap-1.5">
+            {booking.items.map((item) => (
+              <View key={item.id} className="flex-row items-center justify-between">
+                <Text className="text-xs text-slate-700 font-medium">
+                  {item.quantity}x {item.supply_name}
+                </Text>
+                <Text className="text-xs font-bold text-slate-900">
+                  ₱{Number(item.subtotal).toFixed(2)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {booking.special_notes ? (
         <View className="mt-4 rounded-2xl bg-amber-50 p-3.5 border border-amber-200">
           <Text className="text-[11px] font-bold uppercase tracking-wider text-amber-800">

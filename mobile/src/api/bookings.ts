@@ -3,6 +3,7 @@ import { ApiResponse } from '@/types/auth';
 import {
   Booking,
   BookingMachine,
+  BookingSupplyOption,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -59,6 +60,14 @@ export const bookingsApi = {
    */
   async machines(): Promise<BookingMachine[]> {
     const response = await apiClient.get<ApiResponse<BookingMachine[]>>('staff/machines');
+    return response.data.data;
+  },
+
+  /**
+   * Retrieve available inventory supplies/detergents for walk-in intake.
+   */
+  async supplies(): Promise<BookingSupplyOption[]> {
+    const response = await apiClient.get<ApiResponse<BookingSupplyOption[]>>('staff/supplies');
     return response.data.data;
   },
 };

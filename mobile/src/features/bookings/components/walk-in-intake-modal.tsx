@@ -52,6 +52,15 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
     setAssignedMachineId,
     machines,
     isLoadingMachines,
+    isLoadingSupplies,
+    selectedSupplies,
+    selectedSuppliesCount,
+    suppliesTotal,
+    categories,
+    selectedCategory,
+    setSelectedCategory,
+    filteredSupplies,
+    updateSupplyQty,
     parsedWeight,
     estimatedTotal,
     isMutating,
@@ -59,6 +68,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
   } = useWalkInIntake();
 
   const [isMachineDropdownOpen, setIsMachineDropdownOpen] = useState(false);
+  const [isSuppliesExpanded, setIsSuppliesExpanded] = useState(false);
 
   const selectedMachine = useMemo(
     () => machines.find((m) => m.id === assignedMachineId) || null,
@@ -452,6 +462,175 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
             </View>
 
+            {/* Detergents & Add-on Supplies card */}
+            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+              {/* Header / Drawer Toggle */}
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setIsSuppliesExpanded((prev) => !prev)}
+                className="flex-row items-center justify-between"
+              >
+                <View className="flex-row items-center flex-1 pr-2">
+                  <View className="h-8 w-8 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 mr-2.5">
+                    <Feather name="shopping-bag" size={15} color="#01B5E5" />
+                  </View>
+                  <View className="flex-1">
+                    <View className="flex-row items-center">
+                      <Text className="text-xs font-bold text-slate-700">
+                        Detergents & Supplies
+                      </Text>
+                      {selectedSuppliesCount > 0 ? (
+                        <View className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5">
+                          <Text className="text-[10px] font-black text-emerald-800">
+                            {selectedSuppliesCount} added (+₱{suppliesTotal.toFixed(2)})
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text className="text-[10px] text-slate-400 font-medium ml-1.5">
+                          (Optional)
+                        </Text>
+                      )}
+                    </View>
+                    <Text className="text-[11px] text-slate-400 mt-0.5">
+                      {selectedSuppliesCount > 0
+                        ? `${selectedSuppliesCount} retail item${selectedSuppliesCount > 1 ? 's' : ''} added to bill`
+                        : 'Single-serve scoops, sachets & softeners'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-slate-50 border border-slate-200">
+                  <Feather
+                    name={isSuppliesExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color="#475569"
+                  />
+                </View>
+              </TouchableOpacity>
+
+              {/* Expanded Content */}
+              {isSuppliesExpanded && (
+                <View className="mt-3.5 border-t border-slate-100 pt-3">
+                  {/* Category Filter Pills */}
+                  {categories.length > 1 && (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      className="mb-3"
+                      contentContainerStyle={{ gap: 6 }}
+                    >
+                      {categories.map((cat) => {
+                        const isCatSelected = selectedCategory === cat.key;
+                        return (
+                          <TouchableOpacity
+                            key={cat.key}
+                            activeOpacity={0.75}
+                            onPress={() => setSelectedCategory(cat.key)}
+                            className={`rounded-full px-3 py-1 border ${
+                              isCatSelected
+                                ? 'bg-primary border-primary'
+                                : 'bg-slate-50 border-slate-200'
+                            }`}
+                          >
+                            <Text
+                              className={`text-[11px] font-bold ${
+                                isCatSelected ? 'text-white' : 'text-slate-600'
+                              }`}
+                            >
+                              {cat.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  )}
+
+                  {/* Supplies List */}
+                  {isLoadingSupplies ? (
+                    <View className="py-4 items-center">
+                      <ActivityIndicator size="small" color="#01B5E5" />
+                      <Text className="text-xs text-slate-400 mt-2">Loading inventory...</Text>
+                    </View>
+                  ) : filteredSupplies.length === 0 ? (
+                    <View className="py-4 items-center">
+                      <Text className="text-xs text-slate-400">No supplies in this category.</Text>
+                    </View>
+                  ) : (
+                    <View className="gap-2">
+                      {filteredSupplies.map((item) => {
+                        const currentQty = selectedSupplies[item.id] || 0;
+                        const isMax = currentQty >= item.stock;
+
+                        return (
+                          <View
+                            key={item.id}
+                            className={`flex-row items-center justify-between rounded-xl p-2.5 border ${
+                              currentQty > 0
+                                ? 'border-primary/40 bg-sky-50/40'
+                                : 'border-slate-100 bg-slate-50/50'
+                            }`}
+                          >
+                            <View className="flex-1 mr-2">
+                              <Text className="text-xs font-bold text-slate-800" numberOfLines={1}>
+                                {item.name}
+                              </Text>
+                              <View className="flex-row items-center mt-0.5">
+                                <Text className="text-xs font-black text-primary">
+                                  ₱{item.unit_price.toFixed(2)}
+                                </Text>
+                                <Text className="text-[10px] text-slate-400 ml-1.5">
+                                  • {item.stock} in stock
+                                </Text>
+                              </View>
+                            </View>
+
+                            {/* Stepper Controls */}
+                            <View className="flex-row items-center rounded-xl bg-white border border-slate-200 p-0.5 shadow-2xs">
+                              <TouchableOpacity
+                                activeOpacity={0.7}
+                                disabled={currentQty === 0}
+                                onPress={() => updateSupplyQty(item.id, -1, item.stock)}
+                                className={`h-7 w-7 items-center justify-center rounded-lg ${
+                                  currentQty === 0 ? 'opacity-30' : 'bg-slate-100'
+                                }`}
+                              >
+                                <Feather name="minus" size={12} color="#334155" />
+                              </TouchableOpacity>
+
+                              <View className="min-w-[26px] items-center justify-center px-1">
+                                <Text
+                                  className={`text-xs font-black ${
+                                    currentQty > 0 ? 'text-primary' : 'text-slate-400'
+                                  }`}
+                                >
+                                  {currentQty}
+                                </Text>
+                              </View>
+
+                              <TouchableOpacity
+                                activeOpacity={0.7}
+                                disabled={isMax}
+                                onPress={() => updateSupplyQty(item.id, 1, item.stock)}
+                                className={`h-7 w-7 items-center justify-center rounded-lg ${
+                                  isMax ? 'opacity-30' : 'bg-primary'
+                                }`}
+                              >
+                                <Feather
+                                  name="plus"
+                                  size={12}
+                                  color={isMax ? '#334155' : '#FFFFFF'}
+                                />
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
+
             {/* Payment setup card */}
             <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Payment Details</Text>
@@ -579,9 +758,16 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   Total Amount
                 </Text>
-                <Text className="text-2xl font-black text-slate-900">
-                  ₱{estimatedTotal.toFixed(2)}
-                </Text>
+                <View className="flex-row items-baseline">
+                  <Text className="text-2xl font-black text-[#01B5E5]">
+                    ₱{estimatedTotal.toFixed(2)}
+                  </Text>
+                </View>
+                {suppliesTotal > 0 && (
+                  <Text className="text-[10px] font-semibold text-slate-400">
+                    Includes ₱{suppliesTotal.toFixed(2)} add-ons
+                  </Text>
+                )}
               </View>
               <View className="items-end">
                 <View className="flex-row items-center rounded-full bg-primary/10 px-2.5 py-0.5 border border-primary/20">

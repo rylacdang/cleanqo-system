@@ -2,6 +2,7 @@ import { bookingsApi } from '@/api/bookings';
 import {
   Booking,
   BookingMachine,
+  BookingSupplyOption,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -48,5 +49,12 @@ export const bookingService = {
    */
   async getMachines(): Promise<BookingMachine[]> {
     return bookingsApi.machines();
+  },
+
+  /**
+   * Load retail inventory supplies for intake add-on selection.
+   */
+  async getSupplies(): Promise<BookingSupplyOption[]> {
+    return bookingsApi.supplies();
   },
 };

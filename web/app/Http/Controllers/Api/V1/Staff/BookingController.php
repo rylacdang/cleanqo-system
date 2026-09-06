@@ -9,10 +9,12 @@ use App\Http\Requests\Booking\StaffStoreBookingRequest;
 use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\MachineResource;
+use App\Http\Resources\SupplyResource;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Repositories\Supply\SupplyRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,7 @@ class BookingController extends Controller
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
         private readonly MachineRepositoryInterface $machineRepo,
+        private readonly SupplyRepositoryInterface $supplyRepo,
     ) {}
 
     /**
@@ -55,7 +58,7 @@ class BookingController extends Controller
         $data['assigned_staff_id'] = (int) $request->user()->id;
 
         $booking = $this->bookingService->createBooking($data, (int) $request->user()->id);
-        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
 
         return $this->successResponse(new BookingResource($booking), 'Walk-in booking created.', 201);
     }
@@ -67,7 +70,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
 
         return $this->successResponse(new BookingResource($booking), 'Booking retrieved.');
     }
@@ -80,7 +83,7 @@ class BookingController extends Controller
         Gate::authorize('claim', $booking);
 
         $claimed = $this->bookingService->claimBooking($booking, (int) $request->user()->id);
-        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
 
         return $this->successResponse(new BookingResource($claimed), 'Booking claimed successfully.');
     }
@@ -98,7 +101,7 @@ class BookingController extends Controller
             $request->input('notes'),
             (int) $request->user()->id,
         );
-        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
+        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
 
         return $this->successResponse(new BookingResource($updated), 'Booking status updated.');
     }
@@ -115,6 +118,21 @@ class BookingController extends Controller
         return $this->successResponse(
             MachineResource::collection($machines),
             'Machines retrieved successfully.'
+        );
+    }
+
+    /**
+     * Return available retail supplies/detergents for staff intake.
+     */
+    public function supplies(): JsonResponse
+    {
+        Gate::authorize('create', Booking::class);
+
+        $supplies = $this->supplyRepo->getInStockSupplies();
+
+        return $this->successResponse(
+            SupplyResource::collection($supplies),
+            'Supplies retrieved successfully.'
         );
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
 import { bookingService } from '@/services/booking';
-import { BookingMachine, BookingServiceType } from '@/types/booking';
+import { BookingMachine, BookingServiceType, BookingSupplyOption } from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '../constants/bookings';
 
 export function useWalkInIntake() {
@@ -19,8 +19,16 @@ export function useWalkInIntake() {
   const [machines, setMachines] = useState<BookingMachine[]>([]);
   const [isLoadingMachines, setIsLoadingMachines] = useState(true);
 
+  // Supplies & Detergent add-ons state
+  const [supplies, setSupplies] = useState<BookingSupplyOption[]>([]);
+  const [isLoadingSupplies, setIsLoadingSupplies] = useState(true);
+  const [selectedSupplies, setSelectedSupplies] = useState<Record<number, number>>({});
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
   useEffect(() => {
     let isMounted = true;
+
+    // Load available machines
     bookingService
       .getMachines()
       .then((data) => {
@@ -42,6 +50,23 @@ export function useWalkInIntake() {
         }
       });
 
+    // Load available retail supplies / detergents
+    bookingService
+      .getSupplies()
+      .then((data) => {
+        if (isMounted) {
+          setSupplies(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(() => {
+        // Fallback gracefully
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingSupplies(false);
+        }
+      });
+
     return () => {
       isMounted = false;
     };
@@ -58,9 +83,50 @@ export function useWalkInIntake() {
     [serviceType],
   );
 
+  const categories = useMemo(() => {
+    const catMap = new Map<string, string>();
+    catMap.set('all', 'All');
+    supplies.forEach((s) => {
+      if (s.category && s.category_label) {
+        catMap.set(s.category, s.category_label);
+      }
+    });
+    return Array.from(catMap.entries()).map(([key, label]) => ({ key, label }));
+  }, [supplies]);
+
+  const filteredSupplies = useMemo(() => {
+    if (selectedCategory === 'all') return supplies;
+    return supplies.filter((s) => s.category === selectedCategory);
+  }, [supplies, selectedCategory]);
+
+  const updateSupplyQty = (supplyId: number, delta: number, maxStock: number) => {
+    setSelectedSupplies((prev) => {
+      const current = prev[supplyId] || 0;
+      const next = Math.max(0, Math.min(maxStock, current + delta));
+      if (next === 0) {
+        const updated = { ...prev };
+        delete updated[supplyId];
+        return updated;
+      }
+      return { ...prev, [supplyId]: next };
+    });
+  };
+
+  const suppliesTotal = useMemo(() => {
+    return Object.entries(selectedSupplies).reduce((sum, [idStr, qty]) => {
+      if (qty <= 0) return sum;
+      const item = supplies.find((s) => s.id === Number(idStr));
+      return sum + (item ? item.unit_price * qty : 0);
+    }, 0);
+  }, [selectedSupplies, supplies]);
+
+  const selectedSuppliesCount = useMemo(() => {
+    return Object.values(selectedSupplies).reduce((sum, qty) => sum + (qty > 0 ? qty : 0), 0);
+  }, [selectedSupplies]);
+
   const estimatedTotal = useMemo(() => {
-    return selectedService.price;
-  }, [selectedService]);
+    return selectedService.price + suppliesTotal;
+  }, [selectedService, suppliesTotal]);
 
   const resetForm = () => {
     setCustomerName('');
@@ -71,6 +137,8 @@ export function useWalkInIntake() {
     setPaymentMethod('cash');
     setSpecialNotes('');
     setAssignedMachineId(machines.find((machine) => machine.status === 'available')?.id ?? null);
+    setSelectedSupplies({});
+    setSelectedCategory('all');
   };
 
   const submitWalkIn = async (onSuccess: () => void) => {
@@ -85,6 +153,13 @@ export function useWalkInIntake() {
       return;
     }
 
+    const formattedItems = Object.entries(selectedSupplies)
+      .filter(([, qty]) => qty > 0)
+      .map(([idStr, qty]) => ({
+        supply_id: Number(idStr),
+        quantity: qty,
+      }));
+
     try {
       await createWalkIn({
         customer_name: trimmedName,
@@ -93,10 +168,13 @@ export function useWalkInIntake() {
         service_mode: 'drop_off',
         weight_kg: parsedWeight,
         assigned_machine_id: assignedMachineId || undefined,
-        has_available_slot: Boolean(assignedMachineId),
+        has_available_slot: Boolean(
+          assignedMachineId || machines.some((m) => m.status === 'available'),
+        ),
         payment_status: paymentStatus,
         payment_method: paymentMethod,
         special_notes: specialNotes.trim() || undefined,
+        items: formattedItems.length > 0 ? formattedItems : undefined,
       });
 
       toast.success('Walk-in booking created', {
@@ -131,6 +209,16 @@ export function useWalkInIntake() {
     setAssignedMachineId,
     machines,
     isLoadingMachines,
+    supplies,
+    isLoadingSupplies,
+    selectedSupplies,
+    selectedSuppliesCount,
+    suppliesTotal,
+    categories,
+    selectedCategory,
+    setSelectedCategory,
+    filteredSupplies,
+    updateSupplyQty,
     parsedWeight,
     selectedService,
     estimatedTotal,

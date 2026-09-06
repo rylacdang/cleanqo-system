@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/bookings/{booking}/claim', [StaffBookingController::class, 'claim']);
             Route::patch('/bookings/{booking}/status', [StaffBookingController::class, 'updateStatus']);
             Route::get('/machines', [StaffBookingController::class, 'machines']);
+            Route::get('/supplies', [StaffBookingController::class, 'supplies']);
         });
 
     });

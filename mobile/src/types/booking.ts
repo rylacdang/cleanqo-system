@@ -36,6 +36,30 @@ export interface BookingMachine {
   capacity_formatted?: string;
 }
 
+export interface BookingItem {
+  id: number;
+  supply_id: number;
+  supply_name: string;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+}
+
+export interface BookingSupplyOption {
+  id: number;
+  name: string;
+  category: string;
+  category_label: string;
+  stock: number;
+  unit: string;
+  unit_price: number;
+  unit_price_formatted?: string;
+  is_low_stock?: boolean;
+  is_out_of_stock?: boolean;
+  status?: string;
+  status_label?: string;
+}
+
 export interface Booking {
   id: number;
   booking_code: string;
@@ -69,6 +93,8 @@ export interface Booking {
   accepted_at: string | null;
   special_notes: string | null;
   status_history?: BookingStatusHistory[];
+  items?: BookingItem[];
+  supplies_total?: number;
   created_at: string | null;
 }
 
@@ -86,6 +112,7 @@ export interface StaffBookingCreatePayload {
   estimated_pickup_at?: string;
   special_notes?: string;
   has_available_slot?: boolean;
+  items?: { supply_id: number; quantity: number }[];
 }
 
 export interface StaffBookingStatusPayload {
