@@ -6,8 +6,10 @@ use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
+use App\Policies\BookingPolicy;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,6 +66,7 @@ use Illuminate\Support\Carbon;
     'accepted_at',
     'special_notes',
 ])]
+#[UsePolicy(BookingPolicy::class)]
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */

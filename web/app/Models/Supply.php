@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\SupplyCategory;
+use App\Policies\SupplyPolicy;
 use Database\Factories\SupplyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'category', 'stock', 'unit', 'min_stock_alert', 'unit_price'])]
+#[UsePolicy(SupplyPolicy::class)]
 class Supply extends Model
 {
     /** @use HasFactory<SupplyFactory> */

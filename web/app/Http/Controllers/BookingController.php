@@ -15,6 +15,7 @@ use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,8 +27,13 @@ class BookingController extends Controller
         private readonly BookingService $bookingService
     ) {}
 
+    /**
+     * Display a listing of bookings.
+     */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Booking::class);
+
         $status = $request->string('status')->toString() ?: null;
         $serviceType = $request->string('service_type')->toString() ?: null;
         $staffId = $request->filled('staff_id') ? (int) $request->input('staff_id') : null;
@@ -73,8 +79,13 @@ class BookingController extends Controller
         ]);
     }
 
+    /**
+     * Store a newly created booking in storage.
+     */
     public function store(StoreBookingRequest $request): RedirectResponse
     {
+        Gate::authorize('create', Booking::class);
+
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
         $this->bookingService->createBooking($request->validated(), $userId);
@@ -88,8 +99,13 @@ class BookingController extends Controller
         return to_route('bookings.index');
     }
 
+    /**
+     * Assign staff handler and machine bay to a booking.
+     */
     public function assign(Booking $booking, AssignBookingRequest $request): RedirectResponse
     {
+        Gate::authorize('assign', $booking);
+
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
         $this->bookingService->assignStaffAndMachine(
@@ -108,8 +124,13 @@ class BookingController extends Controller
         return to_route('bookings.index');
     }
 
+    /**
+     * Update the booking workflow status.
+     */
     public function updateStatus(Booking $booking, UpdateBookingStatusRequest $request): RedirectResponse
     {
+        Gate::authorize('update', $booking);
+
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
         $this->bookingService->updateStatus(
@@ -128,8 +149,13 @@ class BookingController extends Controller
         return to_route('bookings.index');
     }
 
+    /**
+     * Cancel or delete the specified booking.
+     */
     public function destroy(Booking $booking): RedirectResponse
     {
+        Gate::authorize('delete', $booking);
+
         $userId = request()->user()?->id ? (int) request()->user()->id : null;
 
         $this->bookingService->updateStatus(

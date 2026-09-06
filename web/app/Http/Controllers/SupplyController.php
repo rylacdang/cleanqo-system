@@ -10,6 +10,7 @@ use App\Models\Supply;
 use App\Repositories\Supply\SupplyRepositoryInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,8 +20,13 @@ class SupplyController extends Controller
         private readonly SupplyRepositoryInterface $supplyRepo
     ) {}
 
+    /**
+     * Display a listing of inventory supplies.
+     */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Supply::class);
+
         $search = $request->string('search')->toString() ?: null;
         $category = $request->string('category')->toString() ?: null;
         $status = $request->string('status')->toString() ?: null;
@@ -46,8 +52,13 @@ class SupplyController extends Controller
         ]);
     }
 
+    /**
+     * Store a newly created supply item in storage.
+     */
     public function store(StoreSupplyRequest $request): RedirectResponse
     {
+        Gate::authorize('create', Supply::class);
+
         $this->supplyRepo->create($request->validated());
 
         Inertia::flash('toast', [
@@ -59,8 +70,13 @@ class SupplyController extends Controller
         return to_route('supplies.index');
     }
 
+    /**
+     * Update the specified supply item in storage.
+     */
     public function update(UpdateSupplyRequest $request, Supply $supply): RedirectResponse
     {
+        Gate::authorize('update', $supply);
+
         $this->supplyRepo->update($supply, $request->validated());
 
         Inertia::flash('toast', [
@@ -72,8 +88,13 @@ class SupplyController extends Controller
         return to_route('supplies.index');
     }
 
+    /**
+     * Remove the specified supply item from storage.
+     */
     public function destroy(Supply $supply): RedirectResponse
     {
+        Gate::authorize('delete', $supply);
+
         $this->supplyRepo->delete($supply);
 
         Inertia::flash('toast', [

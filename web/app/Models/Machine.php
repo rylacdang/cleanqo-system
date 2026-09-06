@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Policies\MachinePolicy;
 use Database\Factories\MachineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +58,7 @@ use Illuminate\Support\Carbon;
     'last_maintenance_at',
     'notes',
 ])]
+#[UsePolicy(MachinePolicy::class)]
 class Machine extends Model
 {
     /** @use HasFactory<MachineFactory> */

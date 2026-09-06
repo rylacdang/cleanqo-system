@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api\V1\Staff;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\ClaimBookingRequest;
-use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Requests\Booking\StaffStoreBookingRequest;
+use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\MachineResource;
 use App\Models\Booking;
+use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\BookingService;
@@ -30,6 +31,8 @@ class BookingController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('viewAny', Booking::class);
+
         $bookings = $this->bookingRepo->paginateStaffQueue((int) $request->user()->id, (int) $request->input('per_page', 15));
 
         return $this->successResponse([
@@ -46,6 +49,8 @@ class BookingController extends Controller
      */
     public function store(StaffStoreBookingRequest $request): JsonResponse
     {
+        Gate::authorize('create', Booking::class);
+
         $data = $request->validated();
         $data['assigned_staff_id'] = (int) $request->user()->id;
 
@@ -72,6 +77,8 @@ class BookingController extends Controller
      */
     public function claim(ClaimBookingRequest $request, Booking $booking): JsonResponse
     {
+        Gate::authorize('claim', $booking);
+
         $claimed = $this->bookingService->claimBooking($booking, (int) $request->user()->id);
         $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor']);
 
@@ -83,6 +90,8 @@ class BookingController extends Controller
      */
     public function updateStatus(StaffUpdateBookingStatusRequest $request, Booking $booking): JsonResponse
     {
+        Gate::authorize('operate', $booking);
+
         $updated = $this->bookingService->updateStatus(
             $booking,
             BookingStatus::from($request->string('status')->toString()),
@@ -99,6 +108,8 @@ class BookingController extends Controller
      */
     public function machines(): JsonResponse
     {
+        Gate::authorize('viewAny', Machine::class);
+
         $machines = $this->machineRepo->getAllForMonitoring();
 
         return $this->successResponse(

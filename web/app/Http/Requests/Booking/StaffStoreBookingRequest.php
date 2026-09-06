@@ -5,10 +5,10 @@ namespace App\Http\Requests\Booking;
 class StaffStoreBookingRequest extends StoreBookingRequest
 {
     /**
-     * Authorize booking intake for authenticated staff.
+     * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return $this->user()?->isStaff() === true;
+        return true;
     }
 }

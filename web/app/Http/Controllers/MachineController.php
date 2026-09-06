@@ -7,10 +7,12 @@ use App\Enums\MachineStatus;
 use App\Http\Requests\Machine\UpdateMachineRequest;
 use App\Http\Resources\MachineLogResource;
 use App\Http\Resources\MachineResource;
+use App\Models\Machine;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\MachineService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,8 +23,13 @@ class MachineController extends Controller
         private readonly MachineService $machineService
     ) {}
 
+    /**
+     * Display real-time machine monitor view.
+     */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Machine::class);
+
         $status = $request->string('status')->toString() ?: null;
         $search = $request->string('search')->toString() ?: null;
         $view = $request->string('view')->toString() ?: null;
@@ -51,8 +58,13 @@ class MachineController extends Controller
         ]);
     }
 
+    /**
+     * Display machine operational activity logs.
+     */
     public function logs(Request $request): Response
     {
+        Gate::authorize('viewAny', Machine::class);
+
         $machineId = $request->filled('machine_id') ? (int) $request->input('machine_id') : null;
         $action = $request->string('action')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 15);
@@ -73,8 +85,14 @@ class MachineController extends Controller
         ]);
     }
 
+    /**
+     * Update machine specifications.
+     */
     public function update(UpdateMachineRequest $request, int $id): RedirectResponse
     {
+        $machine = $this->machineRepo->find($id);
+        Gate::authorize('update', $machine);
+
         $this->machineService->updateMachine($id, $request->validated());
 
         Inertia::flash('toast', [
