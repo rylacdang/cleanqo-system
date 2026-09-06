@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
 import { bookingService } from '@/services/booking';
@@ -99,7 +99,7 @@ export function useWalkInIntake() {
     return supplies.filter((s) => s.category === selectedCategory);
   }, [supplies, selectedCategory]);
 
-  const updateSupplyQty = (supplyId: number, delta: number, maxStock: number) => {
+  const updateSupplyQty = useCallback((supplyId: number, delta: number, maxStock: number) => {
     setSelectedSupplies((prev) => {
       const current = prev[supplyId] || 0;
       const next = Math.max(0, Math.min(maxStock, current + delta));
@@ -110,7 +110,7 @@ export function useWalkInIntake() {
       }
       return { ...prev, [supplyId]: next };
     });
-  };
+  }, []);
 
   const suppliesTotal = useMemo(() => {
     return Object.entries(selectedSupplies).reduce((sum, [idStr, qty]) => {
