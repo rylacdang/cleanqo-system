@@ -12,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import {
@@ -145,7 +146,10 @@ export default function StaffBookingDetailScreen() {
       <StatusBar barStyle="dark-content" />
 
       {/* Top app bar */}
-      <View className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5 shadow-2xs">
+      <View
+        className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5"
+        style={shadows.compact}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
@@ -194,7 +198,8 @@ export default function StaffBookingDetailScreen() {
         {error ? (
           <TouchableOpacity
             onPress={clearError}
-            className="mx-5 mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm"
+            className="mx-5 mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            style={shadows.card}
           >
             <View className="flex-row items-center">
               <Feather name="alert-circle" size={16} color="#BE123C" />
@@ -205,7 +210,10 @@ export default function StaffBookingDetailScreen() {
         ) : null}
 
         {/* Hero status card */}
-        <View className="mx-5 mt-4 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
+        <View
+          className="mx-5 mt-4 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100"
+          style={shadows.card}
+        >
           <View className="flex-row items-start justify-between">
             <View className="flex-1 pr-3">
               <View

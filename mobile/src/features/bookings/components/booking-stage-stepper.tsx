@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
 import { STATUS_CONFIG, STEPS } from '../constants/booking-detail';
 
@@ -15,7 +16,10 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
   const currentStep = currentStatusConfig.step;
 
   return (
-    <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100">
+    <View
+      className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100"
+      style={shadows.card}
+    >
       <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">
         {booking.service_mode === 'self_service'
           ? 'Self-Service Tracking'

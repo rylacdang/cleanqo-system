@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/use-auth-store';
 
@@ -289,7 +290,10 @@ export default function StaffHomeScreen() {
 
               {/* Bottom: Customer Info */}
               <View className="flex-row items-center gap-2.5 mt-5 pt-3 border-t border-teal-900/10">
-                <View className="h-9 w-9 rounded-full bg-white items-center justify-center border border-teal-200 shadow-2xs">
+                <View
+                  className="h-9 w-9 rounded-full bg-white items-center justify-center border border-teal-200"
+                  style={shadows.compact}
+                >
                   <Text className="text-xs font-black text-teal-800">ER</Text>
                 </View>
                 <View>
@@ -319,7 +323,10 @@ export default function StaffHomeScreen() {
                   </View>
 
                   {/* Washer/Dryer Drum Graphic Element */}
-                  <View className="w-8 h-8 rounded-xl bg-sky-200/70 items-center justify-center shadow-2xs">
+                  <View
+                    className="w-8 h-8 rounded-xl bg-sky-200/70 items-center justify-center"
+                    style={shadows.compact}
+                  >
                     <Feather name="disc" size={16} color="#0284C7" />
                   </View>
                 </View>
@@ -455,9 +462,9 @@ const styles = StyleSheet.create({
     borderColor: '#BAE6FD',
     shadowColor: '#01B5E5',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
   settingsButton: {
     height: 48,
@@ -471,8 +478,8 @@ const styles = StyleSheet.create({
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowRadius: 3,
+    elevation: 1,
   },
   heroCard: {
     backgroundColor: '#01B5E5', // Pure Cleanqo primary brand color
@@ -483,10 +490,10 @@ const styles = StyleSheet.create({
     minHeight: 132,
     position: 'relative',
     shadowColor: '#01B5E5',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 2,
     justifyContent: 'center',
     overflow: 'visible',
   },
@@ -536,10 +543,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     shadowColor: '#020617',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   heroButtonText: {
     fontSize: 12,
@@ -563,9 +570,9 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOpacity: 0.02,
+    shadowRadius: 3,
+    elevation: 1,
   },
   leftBentoCard: {
     flex: 1,
@@ -576,10 +583,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#99F6E4',
     shadowColor: '#0D9488',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
   rightColumnContainer: {
     flex: 1,
@@ -607,10 +614,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#BAE6FD',
     shadowColor: '#0284C7',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   badgePillCool: {
     alignSelf: 'flex-start',
@@ -637,10 +644,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#DDD6FE',
     shadowColor: '#7C3AED',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   lavenderActionCircle: {
     width: 36,
@@ -652,7 +659,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     shadowColor: '#7C3AED',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
   },
@@ -667,8 +674,8 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
+    shadowOpacity: 0.02,
+    shadowRadius: 3,
     elevation: 1,
   },
   taskActionBtn: {

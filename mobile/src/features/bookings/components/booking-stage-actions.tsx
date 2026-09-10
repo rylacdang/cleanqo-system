@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
 import { NEXT_TRANSITIONS, STATUS_CONFIG } from '../constants/booking-detail';
@@ -105,7 +106,7 @@ export const BookingStageActions = React.memo(function BookingStageActions({
             />
           </View>
         ) : nextTransition ? (
-          <View className="rounded-[24px] bg-slate-900 p-4 shadow-md shadow-slate-900/10">
+          <View className="rounded-[24px] bg-slate-900 p-4" style={shadows.card}>
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-xs font-black uppercase tracking-[1.5px] text-sky-400">
                 Ready for Next Stage
@@ -164,7 +165,7 @@ export const BookingStageActions = React.memo(function BookingStageActions({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           className="flex-1 bg-black/60 items-center justify-center p-5"
         >
-          <View className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
+          <View className="w-full max-w-md rounded-[28px] bg-white p-6" style={shadows.modal}>
             <View className="flex-row items-center justify-between mb-3">
               <Text className="text-lg font-black text-slate-900">Advance Stage</Text>
               <TouchableOpacity

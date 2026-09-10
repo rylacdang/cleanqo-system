@@ -11,6 +11,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import {
   formatFullDate,
@@ -85,7 +86,10 @@ export default function StaffBookingAuditTrailScreen() {
       <StatusBar barStyle="dark-content" />
 
       {/* Top app bar */}
-      <View className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5 shadow-2xs">
+      <View
+        className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5"
+        style={shadows.compact}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
@@ -126,7 +130,10 @@ export default function StaffBookingAuditTrailScreen() {
         }
       >
         {/* Status history and audit trail */}
-        <View className="mx-5 mt-5 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
+        <View
+          className="mx-5 mt-5 rounded-[26px] bg-white p-5 border border-slate-100"
+          style={shadows.card}
+        >
           <View className="flex-row items-center justify-between mb-4">
             <View>
               <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">

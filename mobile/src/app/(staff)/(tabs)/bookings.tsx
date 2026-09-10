@@ -11,6 +11,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
@@ -154,7 +155,8 @@ export default function StaffBookingsScreen() {
             <TouchableOpacity
               onPress={() => setShowIntake(true)}
               activeOpacity={0.8}
-              className="h-12 w-12 items-center justify-center rounded-2xl bg-primary shadow-sm"
+              className="h-12 w-12 items-center justify-center rounded-2xl bg-primary"
+              style={shadows.compact}
             >
               <Feather name="plus" size={24} color="#FFFFFF" />
             </TouchableOpacity>

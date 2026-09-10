@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
 
 interface BookingCustomerCardProps {
@@ -13,7 +14,10 @@ export const BookingCustomerCard = React.memo(function BookingCustomerCard({
   onCallCustomer,
 }: BookingCustomerCardProps) {
   return (
-    <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
+    <View
+      className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100"
+      style={shadows.card}
+    >
       <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">
         Customer Profile
       </Text>

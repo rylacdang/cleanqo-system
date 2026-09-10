@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
 import { formatFullDate } from '../constants/booking-detail';
 
@@ -11,7 +12,10 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
   booking,
 }: BookingSpecsCardProps) {
   return (
-    <View className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100 shadow-sm">
+    <View
+      className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100"
+      style={shadows.card}
+    >
       <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">
         Booking Specifications
       </Text>

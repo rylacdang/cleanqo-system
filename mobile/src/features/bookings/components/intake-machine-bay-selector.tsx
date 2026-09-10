@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { BookingMachine } from '@/types/booking';
 
 export interface IntakeMachineBaySelectorProps {
@@ -41,7 +42,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
   );
 
   return (
-    <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+    <View className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3" style={shadows.card}>
       <View className="flex-row items-center justify-between mb-2.5">
         <View className="flex-row items-center">
           <Text className="text-xs font-bold text-slate-700">Assign Machine Bay</Text>
@@ -106,7 +107,10 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                 <Text className="text-[10px] font-bold text-slate-600">Queued</Text>
               </View>
             )}
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-white border border-slate-200 shadow-2xs">
+            <View
+              className="h-7 w-7 items-center justify-center rounded-full bg-white border border-slate-200"
+              style={shadows.compact}
+            >
               <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={14} color="#475569" />
             </View>
           </View>
@@ -115,8 +119,8 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
 
       {/* Expandable Dropdown Menu with Instant Pre-Mounted Transition */}
       <View
-        style={{ display: isOpen ? 'flex' : 'none' }}
-        className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm"
+        style={[{ display: isOpen ? 'flex' : 'none' }, shadows.card]}
+        className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2"
       >
         {/* Option: Queue / Assign Later */}
         <TouchableOpacity

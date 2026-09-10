@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
 import { nextStatus, statusCopy } from '../constants/bookings';
@@ -39,7 +40,7 @@ export const BookingCard = React.memo(function BookingCard({
   const isCancelled = booking.status === 'cancelled';
 
   return (
-    <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4 shadow-sm">
+    <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4" style={shadows.card}>
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center">
           <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">

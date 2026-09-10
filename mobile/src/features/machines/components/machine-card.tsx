@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { MachineItem } from '@/types/machine';
 import { useMachineTimer } from '../hooks/use-machine-timer';
 
@@ -150,6 +151,7 @@ export const MachineCard = React.memo(function MachineCard({
                 ? 'border-rose-300/80'
                 : 'border-slate-100'
       }`}
+      style={shadows.card}
     >
       {/* Top Header: Code, Name, Capacity & Status Badge */}
       <View>

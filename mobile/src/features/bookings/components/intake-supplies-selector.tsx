@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
 import { BookingSupplyOption } from '@/types/booking';
 
 export interface IntakeSuppliesSelectorProps {
@@ -49,7 +50,10 @@ const SupplyItemRow = React.memo(
         </View>
 
         {/* Stepper Controls */}
-        <View className="flex-row items-center rounded-xl bg-white border border-slate-200 p-0.5 shadow-2xs">
+        <View
+          className="flex-row items-center rounded-xl bg-white border border-slate-200 p-0.5"
+          style={shadows.compact}
+        >
           <TouchableOpacity
             activeOpacity={0.7}
             disabled={qty === 0}
@@ -130,7 +134,7 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
   }, [searchedSupplies, isFiltered, showAll]);
 
   return (
-    <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+    <View className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3" style={shadows.card}>
       {/* Header / Drawer Toggle */}
       <TouchableOpacity
         activeOpacity={0.7}

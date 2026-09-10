@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
 import { SERVICE_OPTIONS, WEIGHT_PRESETS } from '../constants/bookings';
@@ -95,8 +96,8 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               <TouchableOpacity
                 onPress={onClose}
                 activeOpacity={0.7}
-                className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200 shadow-xs"
-                style={{ width: 40, height: 40, borderRadius: 20 }}
+                className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
+                style={[{ width: 40, height: 40, borderRadius: 20 }, shadows.compact]}
               >
                 <Feather name="x" size={18} color="#475569" />
               </TouchableOpacity>
@@ -111,7 +112,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             showsVerticalScrollIndicator={false}
           >
             {/* Customer information card */}
-            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+            <View
+              className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+              style={shadows.card}
+            >
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Customer Information</Text>
               <Input
                 label="Customer full name"
@@ -134,7 +138,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             </View>
 
             {/* Service selection card */}
-            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+            <View
+              className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+              style={shadows.card}
+            >
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Select Service</Text>
               <View className="flex-row flex-wrap justify-between gap-y-2">
                 {SERVICE_OPTIONS.map((opt) => {
@@ -192,7 +199,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             />
 
             {/* Weight and machine capacity card */}
-            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+            <View
+              className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+              style={shadows.card}
+            >
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-xs font-bold text-slate-700">Laundry Weight (kg)</Text>
                 <View className="flex-row items-center rounded-full bg-slate-100 px-2 py-0.5">
@@ -259,7 +269,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             />
 
             {/* Payment setup card */}
-            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-3">
+            <View
+              className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+              style={shadows.card}
+            >
               <Text className="text-xs font-bold text-slate-700 mb-2.5">Payment Details</Text>
 
               {/* Payment Status Segmented Pills */}
@@ -365,7 +378,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             </View>
 
             {/* Special notes card */}
-            <View className="rounded-[22px] bg-white p-4 border border-slate-100 shadow-xs mb-2">
+            <View
+              className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
+              style={shadows.card}
+            >
               <Text className="text-xs font-bold text-slate-700 mb-2">Notes / Garment Care</Text>
               <TextInput
                 value={specialNotes}
@@ -379,7 +395,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
           </ScrollView>
 
           {/* Sticky Bottom Dock (Always visible, never cut off) */}
-          <View className="border-t border-slate-200/80 bg-white px-5 pt-3 pb-5 shadow-lg">
+          <View
+            className="border-t border-slate-200/80 bg-white px-5 pt-3 pb-5"
+            style={shadows.card}
+          >
             <View className="flex-row items-center justify-between mb-2.5">
               <View>
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
@@ -415,13 +434,15 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               disabled={isMutating}
               onPress={() => submitWalkIn(onClose)}
               activeOpacity={0.85}
-              className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary shadow-md shadow-sky-500/25"
-              style={{
-                height: 52,
-                backgroundColor: '#01B5E5',
-                borderRadius: 16,
-                elevation: 3,
-              }}
+              className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary"
+              style={[
+                {
+                  height: 52,
+                  backgroundColor: '#01B5E5',
+                  borderRadius: 16,
+                },
+                shadows.compact,
+              ]}
             >
               {isMutating ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
