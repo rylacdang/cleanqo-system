@@ -59,8 +59,12 @@ export const bookingsApi = {
    * Retrieve available machines for bay assignment.
    */
   async machines(): Promise<BookingMachine[]> {
-    const response = await apiClient.get<ApiResponse<BookingMachine[]>>('staff/machines');
-    return response.data.data;
+    const response =
+      await apiClient.get<ApiResponse<BookingMachine[] | { machines: BookingMachine[] }>>(
+        'staff/machines',
+      );
+    const payload = response.data.data;
+    return Array.isArray(payload) ? payload : (payload?.machines ?? []);
   },
 
   /**

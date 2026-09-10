@@ -63,7 +63,7 @@ class MachineController extends Controller
      */
     public function logs(Request $request): Response
     {
-        Gate::authorize('viewAny', Machine::class);
+        Gate::authorize('viewLogs', Machine::class);
 
         $machineId = $request->filled('machine_id') ? (int) $request->input('machine_id') : null;
         $action = $request->string('action')->toString() ?: null;

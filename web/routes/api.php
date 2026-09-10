@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
+use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -36,14 +37,22 @@ Route::prefix('v1')->group(function () {
             ]);
         });
 
+        // Real-time machine monitoring and operational status control (staff, admin, future customers)
+        Route::get('/machines', [MachineController::class, 'index']);
+        Route::get('/machines/{machine}', [MachineController::class, 'show']);
+        Route::patch('/machines/{machine}/status', [MachineController::class, 'updateStatus']);
+
         Route::prefix('staff')->middleware('staff')->group(function () {
             Route::get('/bookings', [StaffBookingController::class, 'index']);
             Route::post('/bookings', [StaffBookingController::class, 'store']);
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show']);
             Route::post('/bookings/{booking}/claim', [StaffBookingController::class, 'claim']);
             Route::patch('/bookings/{booking}/status', [StaffBookingController::class, 'updateStatus']);
-            Route::get('/machines', [StaffBookingController::class, 'machines']);
+
             Route::get('/supplies', [StaffBookingController::class, 'supplies']);
+
+            Route::get('/machines', [MachineController::class, 'index']);
+            Route::patch('/machines/{machine}/status', [MachineController::class, 'updateStatus']);
         });
 
     });

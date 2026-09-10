@@ -1,19 +1,289 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { toast } from '@/components/ui/sonner';
+import { useStaffMachineStore } from '@/store/use-staff-machine-store';
+import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
+import {
+  MachineCard,
+  MachineFilterTabs,
+  MachineMetricCard,
+  MachineStatusModal,
+} from '@/features/machines';
 
 export default function StaffMachinesScreen() {
-  return (
-    <SafeAreaView className="flex-1 bg-white items-center justify-center px-6" edges={['top']}>
-      <View className="h-16 w-16 rounded-3xl bg-primary/10 items-center justify-center mb-4 border border-primary/20">
-        <Feather name="disc" size={28} color="#01B5E5" />
-      </View>
+  const {
+    machines,
+    metrics,
+    filter,
+    searchQuery,
+    selectedMachine,
+    isStatusModalOpen,
+    isLoading,
+    isMutating,
+    error,
+    loadMachines,
+    updateStatus,
+    setFilter,
+    setSearchQuery,
+    openStatusModal,
+    closeStatusModal,
+    markCycleFinished,
+    clearError,
+  } = useStaffMachineStore();
 
-      <Text className="text-2xl font-bold text-slate-900 mb-1">This is Staff Machines Page</Text>
-      <Text className="text-sm text-slate-500 text-center">
-        Live telemetry for washer bays, dryer units, and maintenance status.
-      </Text>
+  const [localSearch, setLocalSearch] = useState(searchQuery);
+
+  // Poll machine monitor every 20 seconds while screen is actively focused
+  useFocusEffect(
+    useCallback(() => {
+      loadMachines().catch(() => undefined);
+
+      const interval = setInterval(() => {
+        loadMachines(true).catch(() => undefined);
+      }, 20000);
+
+      return () => clearInterval(interval);
+    }, [loadMachines]),
+  );
+
+  const attentionCount = useMemo(
+    () => metrics.completed + metrics.maintenance + metrics.out_of_order,
+    [metrics],
+  );
+
+  // Filter machines based on selected tab and search input
+  const filteredMachines = useMemo(() => {
+    const q = localSearch.trim().toLowerCase();
+
+    return machines.filter((machine) => {
+      // Filter by tab
+      if (filter === 'running' && machine.status !== 'running') return false;
+      if (filter === 'available' && machine.status !== 'available') return false;
+      if (filter === 'completed' && machine.status !== 'completed') return false;
+      if (
+        filter === 'issues' &&
+        machine.status !== 'maintenance' &&
+        machine.status !== 'out_of_order'
+      ) {
+        return false;
+      }
+      if (filter === 'reserved' && machine.status !== 'reserved') return false;
+
+      // Filter by search query
+      if (q) {
+        const matchCode = machine.code.toLowerCase().includes(q);
+        const matchName = machine.name.toLowerCase().includes(q);
+        const matchModel = (machine.model_number || '').toLowerCase().includes(q);
+        const matchCustomer = (machine.current_customer_name || '').toLowerCase().includes(q);
+        const matchOrder = (machine.current_order_reference || '').toLowerCase().includes(q);
+
+        return matchCode || matchName || matchModel || matchCustomer || matchOrder;
+      }
+
+      return true;
+    });
+  }, [machines, filter, localSearch]);
+
+  const handleStatusSubmit = async (id: number, payload: UpdateMachineStatusPayload) => {
+    try {
+      await updateStatus(id, payload);
+      toast.success('Machine Updated', {
+        description: `Status successfully adjusted to ${payload.status.replace(/_/g, ' ')}.`,
+      });
+    } catch {
+      toast.error('Update Failed', {
+        description: useStaffMachineStore.getState().error || 'Failed to adjust machine status.',
+      });
+    }
+  };
+
+  const handleQuickUnload = (machine: MachineItem) => {
+    handleStatusSubmit(machine.id, {
+      status: 'available',
+      notes: 'Unloaded and marked available for next customer.',
+    });
+  };
+
+  const handleCycleFinished = useCallback(
+    (machineId: number) => {
+      const target = machines.find((m) => m.id === machineId);
+      const name = target ? `${target.code} (${target.name})` : `Machine #${machineId}`;
+
+      toast.success('Cycle Completed', {
+        description: `${name} has finished its cycle and is ready for unload.`,
+      });
+
+      markCycleFinished(machineId);
+    },
+    [machines, markCycleFinished],
+  );
+
+  return (
+    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => loadMachines().catch(() => undefined)}
+            tintColor="#01B5E5"
+            colors={['#01B5E5']}
+          />
+        }
+      >
+        {/* Header Section */}
+        <View className="px-5 pb-2 pt-4">
+          <View>
+            <Text className="text-xs font-black uppercase tracking-[2px] text-primary">
+              Operational Telemetry
+            </Text>
+            <Text className="mt-1 text-[30px] font-black tracking-tight text-slate-900">
+              Machines
+            </Text>
+          </View>
+
+          <Text className="mt-1 text-sm font-semibold text-slate-500">
+            Real-time status, active countdowns, and bay controls.
+          </Text>
+
+          {/* Search Bar */}
+          <View className="mt-4 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
+            <Feather name="search" size={16} color="#94A3B8" />
+            <TextInput
+              value={localSearch}
+              onChangeText={(text) => {
+                setLocalSearch(text);
+                setSearchQuery(text);
+              }}
+              placeholder="Search bays, customers, orders..."
+              placeholderTextColor="#94A3B8"
+              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+            />
+            {localSearch ? (
+              <TouchableOpacity
+                onPress={() => {
+                  setLocalSearch('');
+                  setSearchQuery('');
+                }}
+                activeOpacity={0.7}
+                className="p-1"
+              >
+                <Feather name="x" size={14} color="#94A3B8" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Metric Summary Stat Cards */}
+        <View className="mx-5 mt-3 flex-row gap-2">
+          <MachineMetricCard label="In Cycle" value={metrics.running} icon="play" color="#01B5E5" />
+          <MachineMetricCard
+            label="Ready"
+            value={metrics.available}
+            icon="check-circle"
+            color="#10B981"
+          />
+          <MachineMetricCard
+            label="Attention"
+            value={attentionCount}
+            icon="alert-triangle"
+            color="#F59E0B"
+            subLabel={`${metrics.completed} done`}
+          />
+          <MachineMetricCard label="Total" value={metrics.total} icon="cpu" color="#64748B" />
+        </View>
+
+        {/* Status Filter Tabs */}
+        <MachineFilterTabs
+          filter={filter}
+          onSelectFilter={setFilter}
+          counts={{
+            all: metrics.total,
+            running: metrics.running,
+            available: metrics.available,
+            completed: metrics.completed,
+            issues: metrics.maintenance + metrics.out_of_order,
+          }}
+        />
+
+        {/* Machines List Section (2 Columns) */}
+        <View className="px-5 pt-5">
+          <View className="mb-3 flex-row items-end justify-between">
+            <View>
+              <Text className="text-lg font-black text-slate-900">Commercial Bays</Text>
+              <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+                Washing and drying bays
+              </Text>
+            </View>
+            <Text className="text-xs font-black text-primary">
+              {filteredMachines.length} of {machines.length} shown
+            </Text>
+          </View>
+
+          {/* Error Banner */}
+          {error ? (
+            <TouchableOpacity
+              onPress={clearError}
+              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            >
+              <Text className="text-sm font-bold text-rose-700">{error}</Text>
+              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to dismiss</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {/* Machines Cards (2-Column Grid) */}
+          {filteredMachines.length ? (
+            <View className="flex-row flex-wrap justify-between gap-y-3.5">
+              {filteredMachines.map((machine) => (
+                <View key={machine.id} style={{ width: '48.5%' }}>
+                  <MachineCard
+                    machine={machine}
+                    onAdjustStatus={openStatusModal}
+                    onQuickUnload={handleQuickUnload}
+                    onCycleFinished={handleCycleFinished}
+                    isMutating={isMutating}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
+              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+                <Feather name="disc" size={25} color="#01B5E5" />
+              </View>
+              <Text className="mt-4 text-base font-black text-slate-900">
+                No machines match filter
+              </Text>
+              <Text className="mt-1 text-center text-sm font-medium text-slate-400">
+                Try selecting a different filter tab or clearing your search.
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Adjust Status Modal */}
+      <MachineStatusModal
+        visible={isStatusModalOpen}
+        machine={selectedMachine}
+        onClose={closeStatusModal}
+        onSubmit={handleStatusSubmit}
+        isMutating={isMutating}
+      />
     </SafeAreaView>
   );
 }

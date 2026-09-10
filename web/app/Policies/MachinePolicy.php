@@ -12,7 +12,7 @@ class MachinePolicy extends BasePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return true;
     }
 
     /**
@@ -20,7 +20,7 @@ class MachinePolicy extends BasePolicy
      */
     public function view(User $user, Machine $machine): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return true;
     }
 
     /**
@@ -32,11 +32,27 @@ class MachinePolicy extends BasePolicy
     }
 
     /**
-     * Determine whether the user can update a machine.
+     * Determine whether the user can update a machine's specifications.
      */
     public function update(User $user, Machine $machine): bool
     {
+        return $user->isAdmin();
+    }
+
+    /**
+     * Determine whether the user can adjust machine operational status.
+     */
+    public function updateStatus(User $user, Machine $machine): bool
+    {
         return $user->isAdmin() || $user->isStaff();
+    }
+
+    /**
+     * Determine whether the user can view operational activity logs.
+     */
+    public function viewLogs(User $user): bool
+    {
+        return $user->isAdmin();
     }
 
     /**
