@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -55,6 +55,8 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
     setAssignedMachineId,
     machines,
     isLoadingMachines,
+    refreshMachines,
+    ensureInitialLoad,
     isLoadingSupplies,
     selectedSupplies,
     selectedSuppliesCount,
@@ -69,6 +71,30 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
     isMutating,
     submitWalkIn,
   } = useWalkInIntake();
+
+  const lastRefreshRef = useRef<number>(0);
+
+  // Only machine bay should lazy-load — form itself shows instantly.
+  // Defer fetch until after slide animation so "+" feels immediate, no whole-modal spinner.
+  useEffect(() => {
+    if (!visible) return;
+
+    const timer = setTimeout(() => {
+      if (machines.length === 0) {
+        ensureInitialLoad();
+        lastRefreshRef.current = Date.now();
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastRefreshRef.current < 2500) return;
+      lastRefreshRef.current = now;
+
+      refreshMachines({ silent: true });
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [visible, machines.length, ensureInitialLoad, refreshMachines]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -104,7 +130,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             </View>
           </View>
 
-          {/* Scrollable Form Content */}
+          {/* Scrollable Form Content — form shows instantly, only machine bay loader spins */}
           <ScrollView
             className="flex-1"
             contentContainerStyle={{ padding: 16, paddingBottom: 24 }}

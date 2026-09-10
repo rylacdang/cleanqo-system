@@ -25,7 +25,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
   );
 
   const availableMachineCount = useMemo(
-    () => machines.filter((machine) => machine.status === 'available').length,
+    () => machines.filter((machine) => machine.status?.toLowerCase().trim() === 'available').length,
     [machines],
   );
 
@@ -167,7 +167,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         ) : (
           machines.map((m) => {
             const isSelected = assignedMachineId === m.id;
-            const isAvailable = m.status === 'available';
+            const isAvailable = m.status?.toLowerCase().trim() === 'available';
 
             return (
               <TouchableOpacity

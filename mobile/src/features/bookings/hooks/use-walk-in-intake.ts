@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
 import { bookingService } from '@/services/booking';
@@ -17,58 +17,79 @@ export function useWalkInIntake() {
   const [specialNotes, setSpecialNotes] = useState('');
   const [assignedMachineId, setAssignedMachineId] = useState<number | null>(null);
   const [machines, setMachines] = useState<BookingMachine[]>([]);
-  const [isLoadingMachines, setIsLoadingMachines] = useState(true);
+  const [isLoadingMachines, setIsLoadingMachines] = useState(false);
 
   // Supplies & Detergent add-ons state
   const [supplies, setSupplies] = useState<BookingSupplyOption[]>([]);
-  const [isLoadingSupplies, setIsLoadingSupplies] = useState(true);
+  const [isLoadingSupplies, setIsLoadingSupplies] = useState(false);
   const [selectedSupplies, setSelectedSupplies] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  useEffect(() => {
-    let isMounted = true;
+  const isAvailableStatus = useCallback(
+    (status: string | undefined) => status?.toLowerCase().trim() === 'available',
+    [],
+  );
 
-    // Load available machines
-    bookingService
-      .getMachines()
-      .then((data) => {
-        if (isMounted) {
-          const availableMachines = (Array.isArray(data) ? data : []).filter(
-            (machine) => machine.status === 'available',
-          );
+  const hasFetchedRef = useRef(false);
 
-          setMachines(Array.isArray(data) ? data : []);
-          setAssignedMachineId(availableMachines[0]?.id ?? null);
-        }
-      })
-      .catch(() => {
+  const refreshMachines = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent ?? false;
+      // Don't flash loading spinner on silent background refresh when we already have data (keep open animation smooth).
+      const shouldShowLoading = !silent || machines.length === 0;
+      if (shouldShowLoading) setIsLoadingMachines(true);
+      try {
+        const data = await bookingService.getMachines();
+        const list = Array.isArray(data) ? data : [];
+        setMachines(list);
+
+        // Preserve user selection if still available; otherwise pick first available.
+        setAssignedMachineId((prev) => {
+          if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
+            return prev;
+          }
+          const firstAvailable = list.find((m) => isAvailableStatus(m.status));
+          return firstAvailable?.id ?? null;
+        });
+      } catch {
         // Fallback gracefully if endpoint is unreachable
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoadingMachines(false);
-        }
-      });
+      } finally {
+        if (shouldShowLoading) setIsLoadingMachines(false);
+      }
+    },
+    [isAvailableStatus, machines.length],
+  );
 
-    // Load available retail supplies / detergents
-    bookingService
-      .getSupplies()
-      .then((data) => {
-        if (isMounted) {
-          setSupplies(Array.isArray(data) ? data : []);
-        }
-      })
-      .catch(() => {
+  const refreshSupplies = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent ?? false;
+      const shouldShowLoading = !silent || supplies.length === 0;
+      if (shouldShowLoading) setIsLoadingSupplies(true);
+      try {
+        const data = await bookingService.getSupplies();
+        setSupplies(Array.isArray(data) ? data : []);
+      } catch {
         // Fallback gracefully
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoadingSupplies(false);
-        }
-      });
+      } finally {
+        if (shouldShowLoading) setIsLoadingSupplies(false);
+      }
+    },
+    [supplies.length],
+  );
 
+  // Lazy initial load — defer until first explicit refresh (modal open) to keep initial screen fast.
+  // If hook is used outside modal context, first call will still trigger load via refresh* below.
+  const ensureInitialLoad = useCallback(async () => {
+    if (hasFetchedRef.current) return;
+    hasFetchedRef.current = true;
+    await Promise.all([refreshMachines({ silent: false }), refreshSupplies({ silent: false })]);
+  }, [refreshMachines, refreshSupplies]);
+
+  useEffect(() => {
+    // Don't auto-fetch on mount — wait for modal to request data so "+" opens instantly.
+    // Keep effect for cleanup only; initial load now happens via ensureInitialLoad.
     return () => {
-      isMounted = false;
+      hasFetchedRef.current = false;
     };
   }, []);
 
@@ -128,7 +149,7 @@ export function useWalkInIntake() {
     return selectedService.price + suppliesTotal;
   }, [selectedService, suppliesTotal]);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setCustomerName('');
     setCustomerPhone('');
     setWeight('8');
@@ -136,10 +157,10 @@ export function useWalkInIntake() {
     setPaymentStatus('paid');
     setPaymentMethod('cash');
     setSpecialNotes('');
-    setAssignedMachineId(machines.find((machine) => machine.status === 'available')?.id ?? null);
+    setAssignedMachineId(machines.find((machine) => isAvailableStatus(machine.status))?.id ?? null);
     setSelectedSupplies({});
     setSelectedCategory('all');
-  };
+  }, [machines, isAvailableStatus]);
 
   const submitWalkIn = async (onSuccess: () => void) => {
     const trimmedName = customerName.trim();
@@ -169,7 +190,7 @@ export function useWalkInIntake() {
         weight_kg: parsedWeight,
         assigned_machine_id: assignedMachineId || undefined,
         has_available_slot: Boolean(
-          assignedMachineId || machines.some((m) => m.status === 'available'),
+          assignedMachineId || machines.some((m) => isAvailableStatus(m.status)),
         ),
         payment_status: paymentStatus,
         payment_method: paymentMethod,
@@ -209,6 +230,9 @@ export function useWalkInIntake() {
     setAssignedMachineId,
     machines,
     isLoadingMachines,
+    refreshMachines,
+    refreshSupplies,
+    ensureInitialLoad,
     supplies,
     isLoadingSupplies,
     selectedSupplies,
