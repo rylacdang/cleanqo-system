@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
+use App\Http\Controllers\Api\V1\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use App\Http\Resources\UserResource;
@@ -53,6 +54,15 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/machines', [MachineController::class, 'index']);
             Route::patch('/machines/{machine}/status', [MachineController::class, 'updateStatus']);
+        });
+
+        Route::prefix('customer')->group(function () {
+            Route::get('/bookings', [CustomerBookingController::class, 'index']);
+            Route::post('/bookings', [CustomerBookingController::class, 'store']);
+            Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show']);
+            Route::post('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel']);
+            Route::get('/supplies', [CustomerBookingController::class, 'supplies']);
+            Route::get('/machines', [MachineController::class, 'index']);
         });
 
     });

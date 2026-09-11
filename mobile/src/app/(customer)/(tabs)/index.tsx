@@ -1,20 +1,15 @@
-import React from 'react';
-import {
-  Alert,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { shadows } from '@/constants/shadows';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
+import { BookingServiceType } from '@/types/booking';
+import { CustomerBookingModal } from '@/features/customer-booking';
 
 const CLEANQO_LOGO = require('../../../../assets/images/cleanqo.avif');
 const CUSTOMER_MASCOT = require('../../../../assets/images/mascots/side-angle-pose.avif');
@@ -29,36 +24,48 @@ interface QuickLink {
   onPress: () => void;
 }
 
-const BOOKING_SERVICES = [
+const BOOKING_SERVICES: {
+  id: string;
+  label: string;
+  serviceType: BookingServiceType;
+  price: string;
+  icon: keyof typeof Feather.glyphMap;
+  color: string;
+  backgroundColor: string;
+}[] = [
   {
     id: 'wash',
     label: 'Wash',
+    serviceType: 'wash',
     price: '₱80 / load',
-    icon: 'droplet' as const,
+    icon: 'droplet',
     color: '#0284A8',
     backgroundColor: '#E0F7FC',
   },
   {
     id: 'dry',
     label: 'Dry',
+    serviceType: 'dry',
     price: '₱80 / load',
-    icon: 'wind' as const,
+    icon: 'wind',
     color: '#B45309',
     backgroundColor: '#FFF4D6',
   },
   {
     id: 'wash-dry',
     label: 'Wash & Dry',
+    serviceType: 'wash_and_dry',
     price: '₱160 / load',
-    icon: 'refresh-cw' as const,
+    icon: 'refresh-cw',
     color: '#0F766E',
     backgroundColor: '#DDF8EE',
   },
   {
     id: 'wash-dry-fold',
     label: 'Wash, Dry & Fold',
+    serviceType: 'wash_and_dry_and_fold',
     price: '₱275 / load',
-    icon: 'layers' as const,
+    icon: 'layers',
     color: '#6D28D9',
     backgroundColor: '#F1ECFF',
   },
@@ -67,7 +74,17 @@ const BOOKING_SERVICES = [
 export default function CustomerHomeScreen() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const { activeBooking, loadBookings } = useCustomerBookingStore();
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [selectedServiceType, setSelectedServiceType] =
+    useState<BookingServiceType>('wash_and_dry_and_fold');
   const firstName = user?.name?.split(' ')[0] || 'there';
+
+  useFocusEffect(
+    useCallback(() => {
+      loadBookings().catch(() => undefined);
+    }, [loadBookings]),
+  );
 
   const quickLinks: QuickLink[] = [
     {
@@ -90,11 +107,9 @@ export default function CustomerHomeScreen() {
     },
   ];
 
-  const handleBookingPress = (service?: string) => {
-    Alert.alert(
-      service ? `Book ${service}` : 'New booking',
-      'The booking flow will be available here soon.',
-    );
+  const handleBookingPress = (serviceType?: BookingServiceType) => {
+    setSelectedServiceType(serviceType ?? 'wash_and_dry_and_fold');
+    setIsBookingModalOpen(true);
   };
 
   return (
@@ -169,22 +184,58 @@ export default function CustomerHomeScreen() {
           </View>
         </View>
 
-        {/* Lightweight status cue */}
+        {/* Dynamic status card */}
         <View className="px-5 pt-5">
           <TouchableOpacity
             activeOpacity={0.82}
             onPress={() => router.push('/(customer)/(tabs)/laundry')}
             style={[styles.statusCard, shadows.card]}
           >
-            <View style={styles.statusIcon}>
-              <Feather name="check-circle" size={18} color="#0F9F78" />
-            </View>
-            <View className="flex-1 ml-3">
-              <Text className="text-sm font-extrabold text-slate-900">Nothing in progress</Text>
-              <Text className="text-xs font-medium text-slate-500 mt-0.5">
-                Your next clean load will show here.
-              </Text>
-            </View>
+            {activeBooking ? (
+              <>
+                <View
+                  style={[
+                    styles.statusIcon,
+                    {
+                      backgroundColor: activeBooking.status === 'pending' ? '#FEF3C7' : '#E0F2FE',
+                    },
+                  ]}
+                >
+                  <Feather
+                    name={activeBooking.status === 'pending' ? 'clock' : 'refresh-cw'}
+                    size={18}
+                    color={activeBooking.status === 'pending' ? '#D97706' : '#0284C7'}
+                  />
+                </View>
+                <View className="flex-1 ml-3">
+                  <View className="flex-row items-center gap-1.5">
+                    <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
+                      {activeBooking.service_type_label}
+                    </Text>
+                    <View className="rounded-full bg-cyan-50 px-2 py-0.5 border border-cyan-100 shrink-0">
+                      <Text className="text-[10px] font-extrabold text-cyan-800">
+                        {activeBooking.status_label}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="text-xs font-medium text-slate-500 mt-0.5" numberOfLines={1}>
+                    Order #{activeBooking.booking_code} • Tap to track progress
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.statusIcon}>
+                  <Feather name="check-circle" size={18} color="#0F9F78" />
+                </View>
+                <View className="flex-1 ml-3">
+                  <Text className="text-sm font-extrabold text-slate-900">Nothing in progress</Text>
+                  <Text className="text-xs font-medium text-slate-500 mt-0.5">
+                    Your next clean load will show here.
+                  </Text>
+                </View>
+              </>
+            )}
             <Feather name="chevron-right" size={18} color="#94A3B8" />
           </TouchableOpacity>
         </View>
@@ -200,7 +251,7 @@ export default function CustomerHomeScreen() {
             {BOOKING_SERVICES.map((service) => (
               <TouchableOpacity
                 key={service.id}
-                onPress={() => handleBookingPress(service.label)}
+                onPress={() => handleBookingPress(service.serviceType)}
                 activeOpacity={0.84}
                 style={[styles.serviceCard, shadows.card]}
               >
@@ -288,6 +339,13 @@ export default function CustomerHomeScreen() {
           <Feather name="chevron-right" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </ScrollView>
+
+      <CustomerBookingModal
+        visible={isBookingModalOpen}
+        initialServiceType={selectedServiceType}
+        onClose={() => setIsBookingModalOpen(false)}
+        onSuccess={() => router.push('/(customer)/(tabs)/laundry')}
+      />
     </SafeAreaView>
   );
 }

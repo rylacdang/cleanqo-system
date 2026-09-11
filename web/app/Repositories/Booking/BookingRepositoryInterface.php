@@ -57,6 +57,16 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     public function findForUpdate(int $id): ?Booking;
 
     /**
+     * Get paginated bookings belonging to a specific customer with optional status filtering.
+     */
+    public function paginateCustomerBookings(int $customerId, int $perPage = 15, ?string $statusFilter = null): LengthAwarePaginator;
+
+    /**
+     * Find a customer's specific booking with relationships.
+     */
+    public function findForCustomer(int $id, int $customerId): ?Booking;
+
+    /**
      * Persist an auditable booking status change.
      */
     public function recordStatusChange(

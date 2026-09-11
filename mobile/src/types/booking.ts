@@ -87,8 +87,11 @@ export interface Booking {
   payment_status: string;
   payment_method: string;
   dropped_off_at: string | null;
+  dropped_off_formatted?: string | null;
   estimated_pickup_at: string | null;
+  estimated_pickup_formatted?: string | null;
   completed_at: string | null;
+  completed_formatted?: string | null;
   claimed_at: string | null;
   accepted_at: string | null;
   special_notes: string | null;
@@ -96,6 +99,7 @@ export interface Booking {
   items?: BookingItem[];
   supplies_total?: number;
   created_at: string | null;
+  created_at_formatted?: string | null;
 }
 
 export interface StaffBookingCreatePayload {
@@ -126,4 +130,17 @@ export interface PaginatedBookings {
   last_page: number;
   per_page: number;
   total: number;
+}
+
+export interface CustomerBookingCreatePayload {
+  service_type: BookingServiceType;
+  service_mode?: BookingServiceMode;
+  weight_kg: number;
+  loads_count?: number;
+  assigned_machine_id?: number;
+  payment_method?: 'cash' | 'gcash' | 'maya';
+  special_notes?: string;
+  customer_name?: string;
+  customer_phone?: string;
+  items?: { supply_id: number; quantity: number }[];
 }

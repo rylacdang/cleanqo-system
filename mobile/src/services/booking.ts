@@ -3,6 +3,7 @@ import {
   Booking,
   BookingMachine,
   BookingSupplyOption,
+  CustomerBookingCreatePayload,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -56,5 +57,40 @@ export const bookingService = {
    */
   async getSupplies(): Promise<BookingSupplyOption[]> {
     return bookingsApi.supplies();
+  },
+
+  /**
+   * Load the customer's personal bookings.
+   */
+  async getCustomerBookings(perPage = 15, page = 1, status?: string): Promise<PaginatedBookings> {
+    return bookingsApi.listCustomer(perPage, page, status);
+  },
+
+  /**
+   * Load a customer-visible booking detail.
+   */
+  async getCustomerBooking(id: number): Promise<Booking> {
+    return bookingsApi.getCustomer(id);
+  },
+
+  /**
+   * Create a booking requested by the customer.
+   */
+  async createCustomerBooking(payload: CustomerBookingCreatePayload): Promise<Booking> {
+    return bookingsApi.createCustomer(payload);
+  },
+
+  /**
+   * Cancel a pending customer booking.
+   */
+  async cancelCustomerBooking(id: number): Promise<Booking> {
+    return bookingsApi.cancelCustomer(id);
+  },
+
+  /**
+   * Load available retail supplies for customer add-on selection.
+   */
+  async getCustomerSupplies(): Promise<BookingSupplyOption[]> {
+    return bookingsApi.customerSupplies();
   },
 };

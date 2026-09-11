@@ -7,17 +7,19 @@ import { STATUS_CONFIG, STEPS } from '../constants/booking-detail';
 
 interface BookingStageStepperProps {
   booking: Booking;
+  className?: string;
 }
 
 export const BookingStageStepper = React.memo(function BookingStageStepper({
   booking,
+  className,
 }: BookingStageStepperProps) {
   const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
   const currentStep = currentStatusConfig.step;
 
   return (
     <View
-      className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100"
+      className={className ?? 'mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100'}
       style={shadows.card}
     >
       <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-400">

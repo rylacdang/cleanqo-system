@@ -132,6 +132,40 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->find($id);
     }
 
+    public function findForCustomer(int $id, int $customerId): ?Booking
+    {
+        return $this->query()
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
+            ->where('customer_id', $customerId)
+            ->find($id);
+    }
+
+    public function paginateCustomerBookings(int $customerId, int $perPage = 15, ?string $statusFilter = null): LengthAwarePaginator
+    {
+        return $this->query()
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
+            ->where('customer_id', $customerId)
+            ->when($statusFilter && $statusFilter !== 'all', function (Builder $query) use ($statusFilter) {
+                if ($statusFilter === 'active') {
+                    $query->whereNotIn('status', [
+                        BookingStatus::COMPLETED->value,
+                        BookingStatus::CANCELLED->value,
+                    ]);
+                } elseif ($statusFilter === 'completed' || $statusFilter === 'history') {
+                    $query->whereIn('status', [
+                        BookingStatus::COMPLETED->value,
+                        BookingStatus::CANCELLED->value,
+                    ]);
+                } else {
+                    $query->where('status', $statusFilter);
+                }
+            })
+            ->orderByRaw("CASE WHEN status IN ('".BookingStatus::COMPLETED->value."', '".BookingStatus::CANCELLED->value."') THEN 1 ELSE 0 END ASC")
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
     public function findForUpdate(int $id): ?Booking
     {
         return $this->query()->lockForUpdate()->find($id);

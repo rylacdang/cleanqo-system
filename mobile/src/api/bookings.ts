@@ -4,6 +4,7 @@ import {
   Booking,
   BookingMachine,
   BookingSupplyOption,
+  CustomerBookingCreatePayload,
   PaginatedBookings,
   StaffBookingCreatePayload,
   StaffBookingStatusPayload,
@@ -61,7 +62,7 @@ export const bookingsApi = {
   async machines(): Promise<BookingMachine[]> {
     const response =
       await apiClient.get<ApiResponse<BookingMachine[] | { machines: BookingMachine[] }>>(
-        'staff/machines',
+        'machines',
       );
     const payload = response.data.data;
     return Array.isArray(payload) ? payload : (payload?.machines ?? []);
@@ -72,6 +73,48 @@ export const bookingsApi = {
    */
   async supplies(): Promise<BookingSupplyOption[]> {
     const response = await apiClient.get<ApiResponse<BookingSupplyOption[]>>('staff/supplies');
+    return response.data.data;
+  },
+
+  /**
+   * Retrieve the current customer's bookings.
+   */
+  async listCustomer(perPage = 15, page = 1, status?: string): Promise<PaginatedBookings> {
+    const response = await apiClient.get<ApiResponse<PaginatedBookings>>('customer/bookings', {
+      params: { per_page: perPage, page, status },
+    });
+    return response.data.data;
+  },
+
+  /**
+   * Retrieve one booking belonging to the customer.
+   */
+  async getCustomer(id: number): Promise<Booking> {
+    const response = await apiClient.get<ApiResponse<Booking>>(`customer/bookings/${id}`);
+    return response.data.data;
+  },
+
+  /**
+   * Create a booking for the authenticated customer.
+   */
+  async createCustomer(payload: CustomerBookingCreatePayload): Promise<Booking> {
+    const response = await apiClient.post<ApiResponse<Booking>>('customer/bookings', payload);
+    return response.data.data;
+  },
+
+  /**
+   * Cancel an unassigned/pending customer booking.
+   */
+  async cancelCustomer(id: number): Promise<Booking> {
+    const response = await apiClient.post<ApiResponse<Booking>>(`customer/bookings/${id}/cancel`);
+    return response.data.data;
+  },
+
+  /**
+   * Retrieve in-stock retail supplies for customer add-ons.
+   */
+  async customerSupplies(): Promise<BookingSupplyOption[]> {
+    const response = await apiClient.get<ApiResponse<BookingSupplyOption[]>>('customer/supplies');
     return response.data.data;
   },
 };
