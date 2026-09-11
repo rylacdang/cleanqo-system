@@ -1,8 +1,6 @@
 import { bookingsApi } from '@/api/bookings';
 import {
   Booking,
-  BookingMachine,
-  BookingSupplyOption,
   CustomerBookingCreatePayload,
   PaginatedBookings,
   StaffBookingCreatePayload,
@@ -14,49 +12,35 @@ export const bookingService = {
    * Load the staff queue from the backend.
    */
   async getStaffQueue(perPage = 15, page = 1): Promise<PaginatedBookings> {
-    return bookingsApi.list(perPage, page);
+    return bookingsApi.listStaff(perPage, page);
   },
 
   /**
    * Load one staff-visible booking.
    */
-  async getBooking(id: number): Promise<Booking> {
-    return bookingsApi.get(id);
+  async getStaffBooking(id: number): Promise<Booking> {
+    return bookingsApi.getStaff(id);
   },
 
   /**
    * Create a walk-in booking through the staff intake endpoint.
    */
-  async createWalkIn(payload: StaffBookingCreatePayload): Promise<Booking> {
-    return bookingsApi.create(payload);
+  async createStaffBooking(payload: StaffBookingCreatePayload): Promise<Booking> {
+    return bookingsApi.createStaff(payload);
   },
 
   /**
-   * Claim an available drop-off booking.
+   * Claim an available drop-off booking for staff.
    */
-  async claimBooking(id: number): Promise<Booking> {
-    return bookingsApi.claim(id);
+  async claimStaffBooking(id: number): Promise<Booking> {
+    return bookingsApi.claimStaff(id);
   },
 
   /**
-   * Update a booking's operational status.
+   * Update a booking's operational status by staff.
    */
-  async updateBookingStatus(id: number, payload: StaffBookingStatusPayload): Promise<Booking> {
-    return bookingsApi.updateStatus(id, payload);
-  },
-
-  /**
-   * Load machines for intake bay assignment.
-   */
-  async getMachines(): Promise<BookingMachine[]> {
-    return bookingsApi.machines();
-  },
-
-  /**
-   * Load retail inventory supplies for intake add-on selection.
-   */
-  async getSupplies(): Promise<BookingSupplyOption[]> {
-    return bookingsApi.supplies();
+  async updateStaffBookingStatus(id: number, payload: StaffBookingStatusPayload): Promise<Booking> {
+    return bookingsApi.updateStaffStatus(id, payload);
   },
 
   /**
@@ -85,12 +69,5 @@ export const bookingService = {
    */
   async cancelCustomerBooking(id: number): Promise<Booking> {
     return bookingsApi.cancelCustomer(id);
-  },
-
-  /**
-   * Load available retail supplies for customer add-on selection.
-   */
-  async getCustomerSupplies(): Promise<BookingSupplyOption[]> {
-    return bookingsApi.customerSupplies();
   },
 };

@@ -6,10 +6,8 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\CustomerStoreBookingRequest;
 use App\Http\Resources\BookingResource;
-use App\Http\Resources\SupplyResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
-use App\Repositories\Supply\SupplyRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +18,6 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
-        private readonly SupplyRepositoryInterface $supplyRepo,
     ) {}
 
     /**
@@ -104,20 +101,5 @@ class BookingController extends Controller
         $cancelled->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
 
         return $this->successResponse(new BookingResource($cancelled), 'Booking cancelled successfully.');
-    }
-
-    /**
-     * Return available retail supplies for customer add-ons.
-     */
-    public function supplies(): JsonResponse
-    {
-        Gate::authorize('create', Booking::class);
-
-        $supplies = $this->supplyRepo->getInStockSupplies();
-
-        return $this->successResponse(
-            SupplyResource::collection($supplies),
-            'Supplies retrieved successfully.'
-        );
     }
 }

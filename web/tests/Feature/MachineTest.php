@@ -175,7 +175,7 @@ test('staff can adjust machine status to maintenance with notes', function () {
 
     $this->actingAs($staff);
 
-    $response = $this->patchJson("/api/v1/machines/{$machine->id}/status", [
+    $response = $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", [
         'status' => MachineStatus::MAINTENANCE->value,
         'notes' => 'Scheduled lint cleaning and drum inspection.',
     ]);
@@ -210,7 +210,7 @@ test('staff can unload completed machine and return it to available', function (
 
     $this->actingAs($staff);
 
-    $response = $this->patchJson("/api/v1/machines/{$machine->id}/status", [
+    $response = $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", [
         'status' => MachineStatus::AVAILABLE->value,
         'notes' => 'Laundry unloaded and folded.',
     ]);
@@ -244,7 +244,7 @@ test('customer cannot adjust machine operational status', function () {
 
     $this->actingAs($customer);
 
-    $response = $this->patchJson("/api/v1/machines/{$machine->id}/status", [
+    $response = $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", [
         'status' => MachineStatus::MAINTENANCE->value,
     ]);
 

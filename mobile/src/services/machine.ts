@@ -10,6 +10,14 @@ export const machineService = {
   },
 
   /**
+   * Load list of machine bays directly for booking intake selection.
+   */
+  async getMachineList(): Promise<MachineItem[]> {
+    const response = await machinesApi.list();
+    return Array.isArray(response) ? response : (response?.machines ?? []);
+  },
+
+  /**
    * Load details for a single machine bay.
    */
   async getMachine(id: number): Promise<MachineItem> {

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/sonner';
-import { bookingService } from '@/services/booking';
+import { machineService } from '@/services/machine';
+import { supplyService } from '@/services/supply';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import {
@@ -59,8 +60,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       const shouldShowLoading = !silent || machines.length === 0;
       if (shouldShowLoading) setIsLoadingMachines(true);
       try {
-        const data = await bookingService.getMachines();
-        const list = Array.isArray(data) ? data : [];
+        const list = await machineService.getMachineList();
         setMachines(list);
 
         // Keep selection if still valid; otherwise pick first available machine bay
@@ -84,7 +84,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     const silent = opts?.silent ?? false;
     if (!silent) setIsLoadingSupplies(true);
     try {
-      const data = await bookingService.getCustomerSupplies();
+      const data = await supplyService.getSupplies();
       setSupplies(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Failed to load supplies:', err);

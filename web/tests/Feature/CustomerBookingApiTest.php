@@ -196,7 +196,7 @@ test('customer can retrieve in-stock supplies for add-on selection', function ()
     Supply::factory()->create(['name' => 'Empty Detergent', 'stock' => 0]);
 
     $response = $this->actingAs($this->customer)
-        ->getJson('/api/v1/customer/supplies');
+        ->getJson('/api/v1/supplies');
 
     $response->assertOk();
     $names = collect($response->json('data'))->pluck('name');
@@ -207,20 +207,6 @@ test('customer can retrieve in-stock supplies for add-on selection', function ()
 test('customer can retrieve machine list from machines endpoint', function () {
     $response = $this->actingAs($this->customer)
         ->getJson('/api/v1/machines');
-
-    $response->assertOk()
-        ->assertJsonStructure([
-            'data' => [
-                'machines' => [
-                    '*' => ['id', 'code', 'name', 'status', 'capacity_kg'],
-                ],
-            ],
-        ]);
-});
-
-test('customer can retrieve machine list from customer machines endpoint', function () {
-    $response = $this->actingAs($this->customer)
-        ->getJson('/api/v1/customer/machines');
 
     $response->assertOk()
         ->assertJsonStructure([

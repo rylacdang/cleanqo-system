@@ -45,20 +45,7 @@ export interface BookingItem {
   subtotal: number;
 }
 
-export interface BookingSupplyOption {
-  id: number;
-  name: string;
-  category: string;
-  category_label: string;
-  stock: number;
-  unit: string;
-  unit_price: number;
-  unit_price_formatted?: string;
-  is_low_stock?: boolean;
-  is_out_of_stock?: boolean;
-  status?: string;
-  status_label?: string;
-}
+export type { BookingSupplyOption } from './supply';
 
 export interface Booking {
   id: number;

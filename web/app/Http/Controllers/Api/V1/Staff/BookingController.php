@@ -9,12 +9,10 @@ use App\Http\Requests\Booking\StaffStoreBookingRequest;
 use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\MachineResource;
-use App\Http\Resources\SupplyResource;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Repositories\Supply\SupplyRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +24,6 @@ class BookingController extends Controller
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
         private readonly MachineRepositoryInterface $machineRepo,
-        private readonly SupplyRepositoryInterface $supplyRepo,
     ) {}
 
     /**
@@ -118,21 +115,6 @@ class BookingController extends Controller
         return $this->successResponse(
             MachineResource::collection($machines),
             'Machines retrieved successfully.'
-        );
-    }
-
-    /**
-     * Return available retail supplies/detergents for staff intake.
-     */
-    public function supplies(): JsonResponse
-    {
-        Gate::authorize('create', Booking::class);
-
-        $supplies = $this->supplyRepo->getInStockSupplies();
-
-        return $this->successResponse(
-            SupplyResource::collection($supplies),
-            'Supplies retrieved successfully.'
         );
     }
 }

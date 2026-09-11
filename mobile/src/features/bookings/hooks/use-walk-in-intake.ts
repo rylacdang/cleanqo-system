@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
-import { bookingService } from '@/services/booking';
+import { machineService } from '@/services/machine';
+import { supplyService } from '@/services/supply';
 import { BookingMachine, BookingServiceType, BookingSupplyOption } from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '../constants/bookings';
 
@@ -39,8 +40,7 @@ export function useWalkInIntake() {
       const shouldShowLoading = !silent || machines.length === 0;
       if (shouldShowLoading) setIsLoadingMachines(true);
       try {
-        const data = await bookingService.getMachines();
-        const list = Array.isArray(data) ? data : [];
+        const list = await machineService.getMachineList();
         setMachines(list);
 
         // Preserve user selection if still available; otherwise pick first available.
@@ -66,7 +66,7 @@ export function useWalkInIntake() {
       const shouldShowLoading = !silent || supplies.length === 0;
       if (shouldShowLoading) setIsLoadingSupplies(true);
       try {
-        const data = await bookingService.getSupplies();
+        const data = await supplyService.getSupplies();
         setSupplies(Array.isArray(data) ? data : []);
       } catch {
         // Fallback gracefully

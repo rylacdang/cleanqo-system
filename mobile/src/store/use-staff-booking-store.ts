@@ -138,7 +138,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
   loadBooking: async (id) => {
     set({ isLoading: true, error: null });
     try {
-      const booking = await bookingService.getBooking(id);
+      const booking = await bookingService.getStaffBooking(id);
       set((state) => ({
         selectedBooking: booking,
         queue: replaceBooking(state.queue, booking),
@@ -157,7 +157,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
   createWalkIn: async (payload) => {
     set({ isMutating: true, error: null });
     try {
-      const booking = await bookingService.createWalkIn(payload);
+      const booking = await bookingService.createStaffBooking(payload);
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -176,7 +176,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
   claimBooking: async (id) => {
     set({ isMutating: true, error: null });
     try {
-      const booking = await bookingService.claimBooking(id);
+      const booking = await bookingService.claimStaffBooking(id);
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -195,7 +195,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
   updateStatus: async (id, payload) => {
     set({ isMutating: true, error: null });
     try {
-      const booking = await bookingService.updateBookingStatus(id, payload);
+      const booking = await bookingService.updateStaffBookingStatus(id, payload);
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,

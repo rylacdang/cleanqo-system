@@ -12,19 +12,19 @@ export const machinesApi = {
   },
 
   /**
-   * Retrieve live monitoring details for a specific machine.
+   * Retrieve live monitoring details for a specific machine by staff.
    */
   async get(id: number): Promise<MachineItem> {
-    const response = await apiClient.get<ApiResponse<MachineItem>>(`machines/${id}`);
+    const response = await apiClient.get<ApiResponse<MachineItem>>(`staff/machines/${id}`);
     return response.data.data;
   },
 
   /**
-   * Update a machine's operational status (available, maintenance, out of order, etc.).
+   * Update a machine's operational status (available, maintenance, out of order, etc.) by staff.
    */
   async updateStatus(id: number, payload: UpdateMachineStatusPayload): Promise<MachineItem> {
     const response = await apiClient.patch<ApiResponse<MachineItem>>(
-      `machines/${id}/status`,
+      `staff/machines/${id}/status`,
       payload,
     );
     return response.data.data;
