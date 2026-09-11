@@ -16,7 +16,7 @@ import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
-import { BookingStageStepper } from '@/features/bookings';
+import { BookingStageStepper } from '@/features/shared-booking';
 import { CustomerBookingModal } from '@/features/customer-booking';
 
 export default function MyLaundryScreen() {

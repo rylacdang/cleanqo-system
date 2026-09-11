@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
-import { nextStatus, statusCopy } from '../constants/bookings';
+import { nextStatus, statusCopy } from '@/features/shared-booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
 export interface BookingCardProps {

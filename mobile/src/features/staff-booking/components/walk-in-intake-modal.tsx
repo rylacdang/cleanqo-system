@@ -15,10 +15,13 @@ import { Feather } from '@expo/vector-icons';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
-import { SERVICE_OPTIONS, WEIGHT_PRESETS } from '../constants/bookings';
+import {
+  IntakeMachineBaySelector,
+  IntakeSuppliesSelector,
+  SERVICE_OPTIONS,
+  WEIGHT_PRESETS,
+} from '@/features/shared-booking';
 import { useWalkInIntake } from '../hooks/use-walk-in-intake';
-import { IntakeMachineBaySelector } from './intake-machine-bay-selector';
-import { IntakeSuppliesSelector } from './intake-supplies-selector';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {
   wash_and_dry_and_fold: 'layers',

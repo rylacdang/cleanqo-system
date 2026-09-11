@@ -20,8 +20,9 @@ import {
   BookingSpecsCard,
   BookingStageActions,
   BookingStageStepper,
-} from '@/features/bookings';
-import { NEXT_TRANSITIONS, STATUS_CONFIG } from '@/features/bookings/constants/booking-detail';
+  STATUS_CONFIG,
+} from '@/features/staff-booking';
+import { NEXT_TRANSITIONS } from '@/features/staff-booking/constants/booking-detail';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 

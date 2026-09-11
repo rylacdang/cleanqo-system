@@ -4,7 +4,7 @@ import { toast } from '@/components/ui/sonner';
 import { machineService } from '@/services/machine';
 import { supplyService } from '@/services/supply';
 import { BookingMachine, BookingServiceType, BookingSupplyOption } from '@/types/booking';
-import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '../constants/bookings';
+import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared-booking';
 
 export function useWalkInIntake() {
   const { isMutating, createWalkIn } = useStaffBookingStore();

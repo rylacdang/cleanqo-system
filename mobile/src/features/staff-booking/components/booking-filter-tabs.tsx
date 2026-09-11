@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { FILTER_TABS, QueueFilter } from '../constants/bookings';
+import { FILTER_TABS, QueueFilter } from '@/features/shared-booking';
 
 export interface BookingFilterTabsProps {
   filter: QueueFilter;

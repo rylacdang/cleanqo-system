@@ -10,7 +10,7 @@ import {
   BookingServiceType,
   BookingSupplyOption,
 } from '@/types/booking';
-import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/bookings/constants/bookings';
+import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared-booking';
 
 interface UseCustomerBookingProps {
   initialServiceType?: BookingServiceType;

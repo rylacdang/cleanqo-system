@@ -12,7 +12,8 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
-import { NEXT_TRANSITIONS, STATUS_CONFIG } from '../constants/booking-detail';
+import { STATUS_CONFIG } from '@/features/shared-booking';
+import { NEXT_TRANSITIONS } from '../constants/booking-detail';
 
 interface BookingStageActionsProps {
   booking: Booking;

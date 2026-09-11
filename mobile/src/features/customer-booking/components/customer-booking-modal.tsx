@@ -15,9 +15,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
-import { SERVICE_OPTIONS, WEIGHT_PRESETS } from '@/features/bookings/constants/bookings';
-import { IntakeMachineBaySelector } from '@/features/bookings/components/intake-machine-bay-selector';
-import { IntakeSuppliesSelector } from '@/features/bookings/components/intake-supplies-selector';
+import {
+  IntakeMachineBaySelector,
+  IntakeSuppliesSelector,
+  SERVICE_OPTIONS,
+  WEIGHT_PRESETS,
+} from '@/features/shared-booking';
 import { useCustomerBooking } from '../hooks/use-customer-booking';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {

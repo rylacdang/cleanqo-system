@@ -22,7 +22,7 @@ import {
   WalkInIntakeModal,
   nextStatus,
   QueueFilter,
-} from '@/features/bookings';
+} from '@/features/staff-booking';
 
 export default function StaffBookingsScreen() {
   const router = useRouter();

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
-import { STATUS_CONFIG, STEPS } from '../constants/booking-detail';
+import { STATUS_CONFIG, STEPS } from '../constants/bookings';
 
 interface BookingStageStepperProps {
   booking: Booking;
