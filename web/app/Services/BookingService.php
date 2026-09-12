@@ -277,12 +277,26 @@ class BookingService
                 // Restore inventory stock for attached supplies if previously not cancelled
                 if ($booking->status !== BookingStatus::CANCELLED) {
                     $booking->loadMissing('items.supply');
+
+                    $restockBySupply = [];
                     foreach ($booking->items as $item) {
                         if ($item->supply_id && $item->supply) {
-                            $supply = $this->supplyRepo->findForUpdate($item->supply_id);
+                            $restockBySupply[$item->supply_id] = ($restockBySupply[$item->supply_id] ?? 0) + $item->quantity;
+                        }
+                    }
+
+                    if ($restockBySupply !== []) {
+                        $supplies = $this->supplyRepo->query()
+                            ->whereIn('id', array_keys($restockBySupply))
+                            ->lockForUpdate()
+                            ->get()
+                            ->keyBy('id');
+
+                        foreach ($restockBySupply as $supplyId => $quantity) {
+                            $supply = $supplies->get($supplyId);
                             if ($supply) {
                                 $this->supplyRepo->update($supply, [
-                                    'stock' => $supply->stock + $item->quantity,
+                                    'stock' => $supply->stock + $quantity,
                                 ]);
                             }
                         }

@@ -164,11 +164,11 @@ class BookingController extends Controller
     /**
      * Cancel or delete the specified booking.
      */
-    public function destroy(Booking $booking): RedirectResponse
+    public function destroy(Request $request, Booking $booking): RedirectResponse
     {
         Gate::authorize('delete', $booking);
 
-        $userId = request()->user()?->id ? (int) request()->user()->id : null;
+        $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
         $this->bookingService->updateStatus(
             $booking,

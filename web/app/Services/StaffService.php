@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\User;
 use App\Repositories\User\UserRepositoryInterface;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -20,15 +19,13 @@ class StaffService
      */
     public function createStaff(array $data): User
     {
-        return DB::transaction(function () use ($data) {
-            /** @var User */
-            return $this->userRepo->create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
-                'role' => Role::STAFF,
-            ]);
-        });
+        /** @var User */
+        return $this->userRepo->create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => Role::STAFF,
+        ]);
     }
 
     /**
@@ -39,25 +36,23 @@ class StaffService
         /** @var User $staff */
         $staff = $this->userRepo->findOrFail($id);
 
-        return DB::transaction(function () use ($staff, $data) {
-            $attributes = [];
+        $attributes = [];
 
-            if (isset($data['name'])) {
-                $attributes['name'] = $data['name'];
-            }
+        if (isset($data['name'])) {
+            $attributes['name'] = $data['name'];
+        }
 
-            if (isset($data['email'])) {
-                $attributes['email'] = $data['email'];
-            }
+        if (isset($data['email'])) {
+            $attributes['email'] = $data['email'];
+        }
 
-            if (! empty($data['password'])) {
-                $attributes['password'] = Hash::make($data['password']);
-            }
+        if (! empty($data['password'])) {
+            $attributes['password'] = Hash::make($data['password']);
+        }
 
-            $this->userRepo->update($staff, $attributes);
+        $this->userRepo->update($staff, $attributes);
 
-            return $staff->fresh();
-        });
+        return $staff;
     }
 
     /**

@@ -23,11 +23,9 @@ class MachineService
         /** @var Machine $machine */
         $machine = $this->machineRepo->findOrFail($id);
 
-        return DB::transaction(function () use ($machine, $data) {
-            $this->machineRepo->update($machine, $data);
+        $this->machineRepo->update($machine, $data);
 
-            return $machine->fresh();
-        });
+        return $machine;
     }
 
     /**
