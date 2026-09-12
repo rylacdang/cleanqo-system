@@ -4,14 +4,12 @@ namespace App\Providers;
 
 use App\Repositories\Booking\BookingRepository;
 use App\Repositories\Booking\BookingRepositoryInterface;
-use App\Repositories\Customer\CustomerRepository;
-use App\Repositories\Customer\CustomerRepositoryInterface;
 use App\Repositories\Machine\MachineRepository;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Repositories\Staff\StaffRepository;
-use App\Repositories\Staff\StaffRepositoryInterface;
 use App\Repositories\Supply\SupplyRepository;
 use App\Repositories\Supply\SupplyRepositoryInterface;
+use App\Repositories\User\UserRepository;
+use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
@@ -22,8 +20,7 @@ class RepositoryServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     public array $bindings = [
-        StaffRepositoryInterface::class => StaffRepository::class,
-        CustomerRepositoryInterface::class => CustomerRepository::class,
+        UserRepositoryInterface::class => UserRepository::class,
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
         BookingRepositoryInterface::class => BookingRepository::class,

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\CustomerResource;
-use App\Repositories\Customer\CustomerRepositoryInterface;
+use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,7 +11,7 @@ use Inertia\Response;
 class CustomerController extends Controller
 {
     public function __construct(
-        private readonly CustomerRepositoryInterface $customerRepo
+        private readonly UserRepositoryInterface $userRepo
     ) {}
 
     public function index(Request $request): Response
@@ -19,7 +19,7 @@ class CustomerController extends Controller
         $search = $request->string('search')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 10);
 
-        $customers = $this->customerRepo->paginateCustomers($perPage, $search);
+        $customers = $this->userRepo->paginateCustomers($perPage, $search);
 
         return Inertia::render('customers/index', [
             'customers' => CustomerResource::collection($customers),

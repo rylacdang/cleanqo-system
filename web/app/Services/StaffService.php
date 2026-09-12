@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Repositories\Staff\StaffRepositoryInterface;
+use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class StaffService
 {
     public function __construct(
-        private readonly StaffRepositoryInterface $staffRepo
+        private readonly UserRepositoryInterface $userRepo
     ) {}
 
     /**
@@ -22,7 +22,7 @@ class StaffService
     {
         return DB::transaction(function () use ($data) {
             /** @var User */
-            return $this->staffRepo->create([
+            return $this->userRepo->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
@@ -37,7 +37,7 @@ class StaffService
     public function updateStaff(int $id, array $data): User
     {
         /** @var User $staff */
-        $staff = $this->staffRepo->findOrFail($id);
+        $staff = $this->userRepo->findOrFail($id);
 
         return DB::transaction(function () use ($staff, $data) {
             $attributes = [];
@@ -54,7 +54,7 @@ class StaffService
                 $attributes['password'] = Hash::make($data['password']);
             }
 
-            $this->staffRepo->update($staff, $attributes);
+            $this->userRepo->update($staff, $attributes);
 
             return $staff->fresh();
         });
@@ -72,8 +72,8 @@ class StaffService
         }
 
         /** @var User $staff */
-        $staff = $this->staffRepo->findOrFail($id);
+        $staff = $this->userRepo->findOrFail($id);
 
-        return $this->staffRepo->delete($staff);
+        return $this->userRepo->delete($staff);
     }
 }

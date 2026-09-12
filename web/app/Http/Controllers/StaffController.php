@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Staff\StoreStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffRequest;
 use App\Http\Resources\StaffResource;
-use App\Repositories\Staff\StaffRepositoryInterface;
+use App\Repositories\User\UserRepositoryInterface;
 use App\Services\StaffService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ use Inertia\Response;
 class StaffController extends Controller
 {
     public function __construct(
-        private readonly StaffRepositoryInterface $staffRepo,
+        private readonly UserRepositoryInterface $userRepo,
         private readonly StaffService $staffService
     ) {}
 
@@ -24,7 +24,7 @@ class StaffController extends Controller
         $search = $request->string('search')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 10);
 
-        $staff = $this->staffRepo->paginateStaff($perPage, $search);
+        $staff = $this->userRepo->paginateStaff($perPage, $search);
 
         return Inertia::render('staff/index', [
             'staff' => StaffResource::collection($staff),
