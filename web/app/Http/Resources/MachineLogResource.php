@@ -21,18 +21,18 @@ class MachineLogResource extends JsonResource
         return [
             'id' => $this->id,
             'machine_id' => $this->machine_id,
-            'machine_name' => $this->machine?->name,
-            'machine_code' => $this->machine?->code,
+            'machine_name' => $this->whenLoaded('machine', fn () => $this->machine?->name, null),
+            'machine_code' => $this->whenLoaded('machine', fn () => $this->machine?->code, null),
             'action' => $this->action,
             'cycle_mode' => $this->cycle_mode?->value,
             'cycle_mode_label' => $this->cycle_mode?->label(),
             'duration_minutes' => $this->duration_minutes,
             'previous_status' => $this->previous_status,
             'new_status' => $this->new_status,
-            'triggered_by' => $this->triggeredBy ? [
+            'triggered_by' => $this->whenLoaded('triggeredBy', fn () => $this->triggeredBy ? [
                 'id' => $this->triggeredBy->id,
                 'name' => $this->triggeredBy->name,
-            ] : null,
+            ] : null, null),
             'customer_name' => $this->customer_name,
             'order_reference' => $this->order_reference,
             'notes' => $this->notes,

@@ -18,7 +18,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     public function paginate(int $perPage = 10, array $columns = ['*']): LengthAwarePaginator
     {
-        return $this->model->paginate($perPage, $columns);
+        return $this->model->paginate($this->normalizePerPage($perPage), $columns);
     }
 
     public function find(int|string $id, array $columns = ['*']): ?Model
@@ -53,5 +53,13 @@ abstract class BaseRepository implements BaseRepositoryInterface
     public function query(): Builder
     {
         return $this->model->query();
+    }
+
+    /**
+     * Keep list endpoints from requesting unbounded result sets.
+     */
+    protected function normalizePerPage(int $perPage): int
+    {
+        return min(max($perPage, 1), 100);
     }
 }

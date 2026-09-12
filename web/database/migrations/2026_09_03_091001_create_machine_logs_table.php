@@ -27,7 +27,7 @@ return new class extends Migration
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
-            $table->index(['machine_id', 'created_at']);
+            $table->index(['machine_id', 'id']);
             $table->index('action');
         });
     }

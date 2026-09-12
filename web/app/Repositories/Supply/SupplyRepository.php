@@ -21,6 +21,8 @@ class SupplyRepository extends BaseRepository implements SupplyRepositoryInterfa
         ?string $category = null,
         ?string $status = null
     ): LengthAwarePaginator {
+        $perPage = $this->normalizePerPage($perPage);
+
         return $this->query()
             ->when($search, function (Builder $query, string $term) {
                 $query->where('name', 'like', "%{$term}%");

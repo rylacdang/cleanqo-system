@@ -23,6 +23,9 @@ return new class extends Migration
             $table->string('provider_id')->nullable();
             $table->rememberToken();
             $table->timestamps();
+
+            $table->index(['role', 'id']);
+            $table->index(['provider_name', 'provider_id']);
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

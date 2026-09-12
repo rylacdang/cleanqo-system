@@ -52,8 +52,26 @@ class BookingService
             $laundryAmount = $loadsCount * $pricePerLoad;
             $suppliesAmount = 0.0;
             $itemsToCreate = [];
+            $lockedSupplies = collect();
 
             if (! empty($data['items']) && is_array($data['items'])) {
+                $supplyIds = collect($data['items'])
+                    ->map(fn (array $item): int => (int) ($item['supply_id'] ?? 0))
+                    ->filter(function (int $supplyId, int $index) use ($data): bool {
+                        return $supplyId > 0
+                            && (int) ($data['items'][$index]['quantity'] ?? 0) > 0;
+                    })
+                    ->unique()
+                    ->values();
+
+                if ($supplyIds->isNotEmpty()) {
+                    $lockedSupplies = $this->supplyRepo->query()
+                        ->whereIn('id', $supplyIds)
+                        ->lockForUpdate()
+                        ->get()
+                        ->keyBy('id');
+                }
+
                 foreach ($data['items'] as $itemData) {
                     $supplyId = (int) ($itemData['supply_id'] ?? 0);
                     $qty = (int) ($itemData['quantity'] ?? 0);
@@ -62,7 +80,7 @@ class BookingService
                         continue;
                     }
 
-                    $supply = $this->supplyRepo->findForUpdate($supplyId);
+                    $supply = $lockedSupplies->get($supplyId);
                     if (! $supply) {
                         continue;
                     }

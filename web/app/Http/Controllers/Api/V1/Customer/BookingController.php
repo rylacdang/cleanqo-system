@@ -59,7 +59,7 @@ class BookingController extends Controller
         $data['assigned_staff_id'] = null;
 
         $booking = $this->bookingService->createBooking($data, (int) $user->id);
-        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($booking), 'Booking created successfully.', 201);
     }
@@ -72,7 +72,7 @@ class BookingController extends Controller
         Gate::authorize('view', $booking);
 
         $loadedBooking = $this->bookingRepo->findForCustomer($booking->id, (int) $request->user()->id)
-            ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+            ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($loadedBooking), 'Booking retrieved.');
     }
@@ -98,7 +98,7 @@ class BookingController extends Controller
             'Cancelled by customer.',
             (int) $request->user()->id
         );
-        $cancelled->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $cancelled->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($cancelled), 'Booking cancelled successfully.');
     }

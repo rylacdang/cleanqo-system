@@ -35,7 +35,7 @@ class MachineController extends Controller
         $view = $request->string('view')->toString() ?: null;
 
         $machines = $this->machineRepo->getAllForMonitoring();
-        $metrics = $this->machineRepo->getMetrics();
+        $metrics = $this->machineRepo->getMetrics($machines);
 
         return Inertia::render('machines/index', [
             'machines' => MachineResource::collection($machines),

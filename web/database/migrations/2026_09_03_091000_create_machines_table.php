@@ -38,8 +38,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->index('status');
-            $table->index('current_cycle_ends_at');
+            $table->index(['status', 'current_cycle_ends_at']);
         });
     }
 

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['category', 'stock']);
+            $table->index('stock');
         });
     }
 

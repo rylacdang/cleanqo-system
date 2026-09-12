@@ -45,9 +45,12 @@ return new class extends Migration
             $table->index(['service_mode', 'created_at']);
             $table->index(['service_type', 'created_at']);
             $table->index(['assigned_machine_id', 'status']);
-            $table->index(['assigned_staff_id', 'status']);
+            $table->index(['assigned_staff_id', 'status', 'id']);
             $table->index(['service_mode', 'status', 'assigned_staff_id']);
-            $table->index(['accepted_at', 'claimed_at']);
+            $table->index('created_at');
+            $table->index(['customer_id', 'id']);
+            $table->index(['customer_id', 'status', 'id']);
+            $table->index(['assigned_staff_id', 'id']);
         });
     }
 

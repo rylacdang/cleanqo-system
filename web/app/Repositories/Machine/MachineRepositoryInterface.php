@@ -17,7 +17,7 @@ interface MachineRepositoryInterface extends BaseRepositoryInterface
     /**
      * Get current operational status metrics for machines.
      */
-    public function getMetrics(): array;
+    public function getMetrics(?Collection $machines = null): array;
 
     /**
      * Find a machine with its recent activity logs.

@@ -55,7 +55,7 @@ class BookingController extends Controller
         $data['assigned_staff_id'] = (int) $request->user()->id;
 
         $booking = $this->bookingService->createBooking($data, (int) $request->user()->id);
-        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($booking), 'Walk-in booking created.', 201);
     }
@@ -67,7 +67,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($booking), 'Booking retrieved.');
     }
@@ -80,7 +80,7 @@ class BookingController extends Controller
         Gate::authorize('claim', $booking);
 
         $claimed = $this->bookingService->claimBooking($booking, (int) $request->user()->id);
-        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($claimed), 'Booking claimed successfully.');
     }
@@ -98,7 +98,7 @@ class BookingController extends Controller
             $request->input('notes'),
             (int) $request->user()->id,
         );
-        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply']);
+        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($updated), 'Booking status updated.');
     }

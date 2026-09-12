@@ -17,6 +17,8 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
     public function paginateByRole(Role $role, int $perPage = 10, ?string $search = null): LengthAwarePaginator
     {
+        $perPage = $this->normalizePerPage($perPage);
+
         return $this->query()
             ->where('role', $role)
             ->when($search, function (Builder $query, string $term) {

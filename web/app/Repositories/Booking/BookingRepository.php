@@ -29,8 +29,10 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         ?int $staffId = null,
         ?string $search = null
     ): LengthAwarePaginator {
+        $perPage = $this->normalizePerPage($perPage);
+
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items.supply'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -65,32 +67,59 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function getMetrics(): array
     {
-        $today = Carbon::today();
+        $startOfToday = Carbon::today();
+        $startOfTomorrow = $startOfToday->copy()->addDay();
 
-        $todayQuery = $this->query()->whereDate('created_at', $today);
+        $metrics = $this->query()
+            ->selectRaw(
+                <<<'SQL'
+                SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS total_today,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS pending_queue,
+                SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) AS assigned_in_progress,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS ready_for_pickup,
+                SUM(CASE WHEN status = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS completed_today,
+                SUM(CASE WHEN service_mode = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS drop_off_count,
+                SUM(CASE WHEN service_mode = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS self_service_count,
+                SUM(CASE WHEN service_type = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS wash_count,
+                SUM(CASE WHEN service_type = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS dry_count,
+                SUM(CASE WHEN service_type = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS wash_and_dry_count,
+                SUM(CASE WHEN service_type = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS wash_dry_fold_count
+                SQL,
+                [
+                    $startOfToday, $startOfTomorrow,
+                    BookingStatus::PENDING->value,
+                    BookingStatus::ASSIGNED->value, BookingStatus::IN_PROGRESS->value,
+                    BookingStatus::READY_FOR_PICKUP->value,
+                    BookingStatus::COMPLETED->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceMode::DROP_OFF->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceMode::SELF_SERVICE->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceType::WASH->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceType::DRY->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceType::WASH_AND_DRY->value, $startOfToday, $startOfTomorrow,
+                    BookingServiceType::WASH_AND_DRY_AND_FOLD->value, $startOfToday, $startOfTomorrow,
+                ]
+            )
+            ->first();
 
-        return [
-            'total_today' => (clone $todayQuery)->count(),
-            'pending_queue' => $this->query()->where('status', BookingStatus::PENDING->value)->count(),
-            'assigned_in_progress' => $this->query()->whereIn('status', [
-                BookingStatus::ASSIGNED->value,
-                BookingStatus::IN_PROGRESS->value,
-            ])->count(),
-            'ready_for_pickup' => $this->query()->where('status', BookingStatus::READY_FOR_PICKUP->value)->count(),
-            'completed_today' => (clone $todayQuery)->where('status', BookingStatus::COMPLETED->value)->count(),
-            'drop_off_count' => (clone $todayQuery)->where('service_mode', BookingServiceMode::DROP_OFF)->count(),
-            'self_service_count' => (clone $todayQuery)->where('service_mode', BookingServiceMode::SELF_SERVICE)->count(),
-            'wash_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH)->count(),
-            'dry_count' => (clone $todayQuery)->where('service_type', BookingServiceType::DRY)->count(),
-            'wash_and_dry_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH_AND_DRY)->count(),
-            'wash_dry_fold_count' => (clone $todayQuery)->where('service_type', BookingServiceType::WASH_AND_DRY_AND_FOLD)->count(),
-        ];
+        return collect([
+            'total_today',
+            'pending_queue',
+            'assigned_in_progress',
+            'ready_for_pickup',
+            'completed_today',
+            'drop_off_count',
+            'self_service_count',
+            'wash_count',
+            'dry_count',
+            'wash_and_dry_count',
+            'wash_dry_fold_count',
+        ])->mapWithKeys(fn (string $metric): array => [$metric => (int) $metrics->{$metric}])->all();
     }
 
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items.supply'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items'])
             ->where('booking_code', $bookingCode)
             ->first();
     }
@@ -114,7 +143,9 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function paginateStaffQueue(int $staffId, int $perPage = 15): LengthAwarePaginator
     {
-        return $this->query()->with(['assignedStaff', 'assignedMachine', 'items.supply'])
+        $perPage = $this->normalizePerPage($perPage);
+
+        return $this->query()->with(['assignedStaff', 'assignedMachine', 'items'])
             ->where(function (Builder $query) use ($staffId) {
                 $query->whereNull('assigned_staff_id')
                     ->orWhere('assigned_staff_id', $staffId);
@@ -128,22 +159,24 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForStaff(int $id): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
             ->find($id);
     }
 
     public function findForCustomer(int $id, int $customerId): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->find($id);
     }
 
     public function paginateCustomerBookings(int $customerId, int $perPage = 15, ?string $statusFilter = null): LengthAwarePaginator
     {
+        $perPage = $this->normalizePerPage($perPage);
+
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items.supply'])
+            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->when($statusFilter && $statusFilter !== 'all', function (Builder $query) use ($statusFilter) {
                 if ($statusFilter === 'active') {

@@ -28,7 +28,7 @@ class MachineController extends Controller
         Gate::authorize('viewAny', Machine::class);
 
         $machines = $this->machineRepo->getAllForMonitoring();
-        $metrics = $this->machineRepo->getMetrics();
+        $metrics = $this->machineRepo->getMetrics($machines);
 
         return $this->successResponse([
             'machines' => MachineResource::collection($machines),

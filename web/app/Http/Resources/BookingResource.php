@@ -25,18 +25,18 @@ class BookingResource extends JsonResource
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,
             'assigned_staff_id' => $this->assigned_staff_id,
-            'assigned_staff' => $this->assignedStaff ? [
+            'assigned_staff' => $this->whenLoaded('assignedStaff', fn () => $this->assignedStaff ? [
                 'id' => $this->assignedStaff->id,
                 'name' => $this->assignedStaff->name,
                 'email' => $this->assignedStaff->email,
-            ] : null,
+            ] : null, null),
             'assigned_machine_id' => $this->assigned_machine_id,
-            'assigned_machine' => $this->assignedMachine ? [
+            'assigned_machine' => $this->whenLoaded('assignedMachine', fn () => $this->assignedMachine ? [
                 'id' => $this->assignedMachine->id,
                 'name' => $this->assignedMachine->name,
                 'code' => $this->assignedMachine->code,
                 'status' => $this->assignedMachine->status->value,
-            ] : null,
+            ] : null, null),
             'service_mode' => $this->service_mode->value,
             'service_mode_label' => $this->service_mode->label(),
             'is_drop_off' => $this->service_mode->isDropOff(),
