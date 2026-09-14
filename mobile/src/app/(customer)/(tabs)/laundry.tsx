@@ -19,11 +19,25 @@ import { Booking } from '@/types/booking';
 import { BookingStageStepper } from '@/features/shared-booking';
 import { CustomerBookingModal } from '@/features/customer-booking';
 
+const truncateSupplyName = (name: string, maxLen = 22) => {
+  if (!name) return '';
+  const trimmed = name.trim();
+  return trimmed.length > maxLen ? `${trimmed.slice(0, maxLen).trimEnd()}...` : trimmed;
+};
+
 export default function MyLaundryScreen() {
   const { bookings, isLoading, isMutating, error, loadBookings, cancelBooking, clearError } =
     useCustomerBookingStore();
 
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [expandedSupplies, setExpandedSupplies] = useState<Record<number, boolean>>({});
+
+  const toggleExpandSupplies = useCallback((bookingId: number) => {
+    setExpandedSupplies((prev) => ({
+      ...prev,
+      [bookingId]: !prev[bookingId],
+    }));
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -122,9 +136,21 @@ export default function MyLaundryScreen() {
         {/* Active bookings list */}
         <View className="px-5 pt-2">
           {activeBookings.length > 0 ? (
-            activeBookings.map((booking) => (
-              <View
-                key={booking.id}
+            activeBookings.map((booking) => {
+              const hasItems = Array.isArray(booking.items) && booking.items.length > 0;
+              const firstItem = hasItems ? booking.items![0] : null;
+              const remainingCount = hasItems ? booking.items!.length - 1 : 0;
+              const suppliesTotal = hasItems
+                ? Number(
+                    booking.supplies_total ??
+                      booking.items!.reduce((sum, item) => sum + Number(item.subtotal || 0), 0),
+                  )
+                : 0;
+              const isSuppliesExpanded = !!expandedSupplies[booking.id];
+
+              return (
+                <View
+                  key={booking.id}
                 className="mb-4 rounded-[26px] bg-white border border-slate-100 p-4"
                 style={shadows.card}
               >
@@ -219,24 +245,73 @@ export default function MyLaundryScreen() {
                     </View>
                   ) : null}
 
-                  {booking.items && booking.items.length > 0 ? (
+                  {hasItems && firstItem ? (
                     <View className="pt-2 border-t border-slate-200/60">
                       <Text className="text-[11px] font-bold text-slate-500 mb-1">
                         Add-on Supplies:
                       </Text>
-                      {booking.items.map((item) => (
-                        <View
-                          key={item.id}
-                          className="flex-row justify-between items-center py-0.5"
-                        >
-                          <Text className="text-xs text-slate-700 font-medium">
-                            • {item.supply_name} (x{item.quantity})
-                          </Text>
-                          <Text className="text-xs font-bold text-slate-800">
-                            ₱{item.subtotal.toFixed(2)}
+
+                      <TouchableOpacity
+                        activeOpacity={remainingCount > 0 ? 0.7 : 1}
+                        onPress={() => {
+                          if (remainingCount > 0) {
+                            toggleExpandSupplies(booking.id);
+                          }
+                        }}
+                      >
+                        <View className="flex-row items-center justify-between py-0.5">
+                          <View className="flex-row items-center flex-1 mr-2 min-w-0">
+                            <Text
+                              className="text-xs text-slate-700 font-medium truncate shrink max-w-[190px]"
+                              numberOfLines={1}
+                              ellipsizeMode="tail"
+                              style={{ flexShrink: 1, maxWidth: 190 }}
+                            >
+                              • {truncateSupplyName(firstItem.supply_name, 22)} (x{firstItem.quantity})
+                            </Text>
+                            {remainingCount > 0 && (
+                              <View className="ml-1.5 flex-row items-center rounded-full bg-cyan-50 px-1.5 py-0.5 border border-cyan-100 shrink-0">
+                                <Text className="text-[10px] font-extrabold text-cyan-800">
+                                  +{remainingCount}
+                                </Text>
+                                <Feather
+                                  name={isSuppliesExpanded ? 'chevron-up' : 'chevron-down'}
+                                  size={10}
+                                  color="#0e7490"
+                                  style={{ marginLeft: 2 }}
+                                />
+                              </View>
+                            )}
+                          </View>
+                          <Text className="text-xs font-bold text-slate-800 shrink-0">
+                            ₱
+                            {(isSuppliesExpanded
+                              ? Number(firstItem.subtotal)
+                              : suppliesTotal
+                            ).toFixed(2)}
                           </Text>
                         </View>
-                      ))}
+                      </TouchableOpacity>
+
+                      {isSuppliesExpanded &&
+                        booking.items!.slice(1).map((item) => (
+                          <View
+                            key={item.id}
+                            className="flex-row items-center justify-between py-0.5"
+                          >
+                            <Text
+                              className="text-xs text-slate-700 font-medium truncate flex-1 mr-2 max-w-[220px]"
+                              numberOfLines={1}
+                              ellipsizeMode="tail"
+                              style={{ flexShrink: 1, maxWidth: 220 }}
+                            >
+                              • {truncateSupplyName(item.supply_name, 26)} (x{item.quantity})
+                            </Text>
+                            <Text className="text-xs font-bold text-slate-800 shrink-0">
+                              ₱{Number(item.subtotal).toFixed(2)}
+                            </Text>
+                          </View>
+                        ))}
                     </View>
                   ) : null}
                 </View>
@@ -261,8 +336,9 @@ export default function MyLaundryScreen() {
                     </TouchableOpacity>
                   </View>
                 ) : null}
-              </View>
-            ))
+                </View>
+              );
+            })
           ) : (
             /* Empty State with prominent Booking Button */
             <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12">
