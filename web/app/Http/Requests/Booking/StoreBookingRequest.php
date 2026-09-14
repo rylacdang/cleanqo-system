@@ -35,7 +35,7 @@ class StoreBookingRequest extends FormRequest
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
             'assigned_staff_id' => ['nullable', 'integer', 'exists:users,id'],
             'payment_status' => ['nullable', 'string', 'in:unpaid,paid'],
-            'payment_method' => ['nullable', 'string', 'in:cash,gcash,maya,card,unpaid'],
+            'payment_method' => ['nullable', 'string', 'in:cash,gcash,unpaid'],
             'estimated_pickup_at' => ['nullable', 'date'],
             'special_notes' => ['nullable', 'string', 'max:1000'],
             'has_available_slot' => ['nullable', 'boolean'],

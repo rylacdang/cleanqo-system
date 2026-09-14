@@ -91,7 +91,7 @@ class BookingSeeder extends Seeder
             'price_per_load' => 80.00,
             'total_amount' => 80.00,
             'payment_status' => 'paid',
-            'payment_method' => 'maya',
+            'payment_method' => 'gcash',
             'dropped_off_at' => Carbon::now()->subMinutes(15),
             'estimated_pickup_at' => Carbon::now()->addMinutes(22),
             'special_notes' => 'Self-service quick wash cycle.',

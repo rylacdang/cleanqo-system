@@ -70,7 +70,7 @@ class BookingFactory extends Factory
             'price_per_load' => $pricePerLoad,
             'total_amount' => $totalAmount,
             'payment_status' => $status === BookingStatus::COMPLETED ? 'paid' : fake()->randomElement(['unpaid', 'paid']),
-            'payment_method' => fake()->randomElement(['cash', 'gcash', 'maya']),
+            'payment_method' => fake()->randomElement(['cash', 'gcash']),
             'dropped_off_at' => $droppedOffAt,
             'estimated_pickup_at' => $estimatedPickupAt,
             'completed_at' => in_array($status, [BookingStatus::READY_FOR_PICKUP, BookingStatus::COMPLETED]) ? Carbon::now() : null,

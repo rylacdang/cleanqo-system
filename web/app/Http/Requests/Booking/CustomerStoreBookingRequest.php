@@ -30,7 +30,7 @@ class CustomerStoreBookingRequest extends FormRequest
             'weight_kg' => ['required', 'numeric', 'min:0.5', 'max:100'],
             'loads_count' => ['nullable', 'integer', 'min:1', 'max:20'],
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
-            'payment_method' => ['nullable', 'string', 'in:cash,gcash,maya'],
+            'payment_method' => ['nullable', 'string', 'in:cash,gcash'],
             'special_notes' => ['nullable', 'string', 'max:1000'],
             'customer_name' => ['nullable', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:50'],
