@@ -21,7 +21,7 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
     }, []);
 
     return (
-        <header className="fixed inset-x-0 top-4 z-50 mx-auto w-[92%] max-w-5xl transition-all duration-300">
+        <header className="gsap-navbar fixed inset-x-0 top-4 z-50 mx-auto w-[92%] max-w-5xl">
             <div
                 className={`flex items-center justify-between rounded-full px-4 py-2.5 transition-all duration-300 sm:px-6 ${
                     isScrolled

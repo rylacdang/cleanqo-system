@@ -11,7 +11,7 @@ export function WelcomeApp() {
             <div className="rounded-3xl border border-slate-200 bg-slate-50/80 p-8 shadow-sm sm:p-14 dark:border-slate-800 dark:bg-slate-900/60">
                 <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
                     {/* Left Text Column */}
-                    <div className="flex flex-col items-start lg:col-span-6">
+                    <div className="gsap-app-content flex flex-col items-start lg:col-span-6">
                         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                             <Smartphone className="h-3.5 w-3.5 text-[#01B5E5]" />
                             <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
@@ -32,7 +32,7 @@ export function WelcomeApp() {
 
                         {/* Feature checklist */}
                         <div className="mb-8 w-full space-y-3.5">
-                            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <div className="gsap-app-item flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-[#01B5E5] dark:bg-cyan-950/40">
                                     <Zap className="h-4 w-4" />
                                 </div>
@@ -47,7 +47,7 @@ export function WelcomeApp() {
                                 </div>
                             </div>
 
-                            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <div className="gsap-app-item flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40">
                                     <Clock className="h-4 w-4" />
                                 </div>
@@ -62,7 +62,7 @@ export function WelcomeApp() {
                                 </div>
                             </div>
 
-                            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <div className="gsap-app-item flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
                                     <Package className="h-4 w-4" />
                                 </div>
@@ -88,7 +88,7 @@ export function WelcomeApp() {
                     </div>
 
                     {/* Right Dual Phone Mockup Display */}
-                    <div className="flex items-center justify-center lg:col-span-6">
+                    <div className="gsap-app-mockups flex items-center justify-center lg:col-span-6">
                         <div className="flex items-center justify-center gap-4 sm:gap-6">
                             <div className="w-[180px] drop-shadow-2xl transition-transform duration-500 hover:-translate-y-2 sm:w-[240px]">
                                 <img

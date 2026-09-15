@@ -16,7 +16,7 @@ export function WelcomeFeatures() {
             id="features"
             className="relative z-10 mx-auto max-w-7xl px-5 py-20 sm:py-28"
         >
-            <div className="mb-14 flex flex-col items-center text-center">
+            <div className="gsap-features-header mb-14 flex flex-col items-center text-center">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <Sparkles className="h-3.5 w-3.5 text-[#01B5E5]" />
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
@@ -36,7 +36,7 @@ export function WelcomeFeatures() {
             {/* Bento Grid - Clean Single-Layer Architecture */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
                 {/* Bento Tile 1: Live Stage Progression Tracker (Span 7) */}
-                <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8 md:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+                <div className="gsap-bento-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8 md:col-span-7 dark:border-slate-800 dark:bg-slate-900">
                     <div>
                         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-black text-[#01B5E5] dark:bg-sky-950/50">
                             <Clock className="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ export function WelcomeFeatures() {
                 </div>
 
                 {/* Bento Tile 2: Meet Bubble Buddy (Span 5) */}
-                <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8 md:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="gsap-bento-card relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8 md:col-span-5 dark:border-slate-800 dark:bg-slate-900">
                     <div>
                         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-cyan-100/80 px-2.5 py-1 text-xs font-black text-[#01B5E5] dark:bg-cyan-950/60">
                             <Sparkles className="h-3.5 w-3.5" />
@@ -169,7 +169,7 @@ export function WelcomeFeatures() {
                 </div>
 
                 {/* Bento Tile 3: Philippine Detergents & Add-ons (Span 4) */}
-                <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="gsap-bento-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
                     <div>
                         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-2xl border border-cyan-100 bg-cyan-50 text-[#01B5E5] dark:border-cyan-800/60 dark:bg-cyan-950/50">
                             <Droplets className="h-5 w-5" />
@@ -198,7 +198,7 @@ export function WelcomeFeatures() {
                 </div>
 
                 {/* Bento Tile 4: Dual Service Modes (Span 4) */}
-                <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="gsap-bento-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
                     <div>
                         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-2xl border border-amber-100 bg-amber-50 text-amber-600 dark:border-amber-800/60 dark:bg-amber-950/50">
                             <Zap className="h-5 w-5" />
@@ -219,7 +219,7 @@ export function WelcomeFeatures() {
                 </div>
 
                 {/* Bento Tile 5: Contactless Cash & E-Wallet (Span 4) */}
-                <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="gsap-bento-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
                     <div>
                         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-2xl border border-sky-100 bg-sky-50 text-[#01B5E5] dark:border-sky-800/60 dark:bg-sky-950/50">
                             <ShieldCheck className="h-5 w-5" />

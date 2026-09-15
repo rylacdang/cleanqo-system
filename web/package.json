@@ -11,6 +11,7 @@
         "types:check": "tsc --noEmit"
     },
     "dependencies": {
+        "@gsap/react": "^2.1.2",
         "@inertiajs/react": "^3.0.0",
         "@inertiajs/vite": "^3.0.0",
         "@laravel/passkeys": "^0.2.0",
@@ -36,6 +37,7 @@
         "concurrently": "^10.0.3",
         "framer-motion": "^13.2.0",
         "goey-toast": "^0.5.0",
+        "gsap": "^3.15.0",
         "input-otp": "^1.4.2",
         "laravel-vite-plugin": "^3.0.0",
         "lucide-react": "^0.475.0",

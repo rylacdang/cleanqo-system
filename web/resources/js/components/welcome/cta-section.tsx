@@ -4,8 +4,11 @@ import { login, register } from '@/routes';
 
 export function WelcomeCta() {
     return (
-        <section className="relative z-10 mx-auto max-w-6xl px-5 py-16">
-            <div className="relative flex flex-col items-center justify-between gap-8 overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 p-8 text-white shadow-xl sm:p-14 md:flex-row">
+        <section
+            id="cta"
+            className="relative z-10 mx-auto max-w-6xl px-5 py-16"
+        >
+            <div className="gsap-cta-card relative flex flex-col items-center justify-between gap-8 overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 p-8 text-white shadow-xl sm:p-14 md:flex-row">
                 {/* Subtle, soft ambient glow filter (light & thin) */}
                 <div className="pointer-events-none absolute -right-8 -bottom-8 h-80 w-80 rounded-full bg-[#01B5E5]/10 blur-3xl" />
 
@@ -39,7 +42,7 @@ export function WelcomeCta() {
                 </div>
 
                 {/* Running Action Mascot - Prominent & Dynamic */}
-                <div className="relative z-10 flex w-full shrink-0 items-center justify-center overflow-visible md:w-[360px] lg:w-[420px]">
+                <div className="gsap-cta-mascot relative z-10 flex w-full shrink-0 items-center justify-center overflow-visible md:w-[360px] lg:w-[420px]">
                     <img
                         src="/img/dynamic-pose-action.avif"
                         alt="Bubble Buddy carrying fresh folded laundry"

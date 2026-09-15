@@ -32,7 +32,7 @@ export function WelcomeFaq() {
             id="faq"
             className="relative z-10 mx-auto max-w-4xl px-5 py-20"
         >
-            <div className="mb-14 flex flex-col items-center text-center">
+            <div className="gsap-faq-header mb-14 flex flex-col items-center text-center">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
                         Got Questions?
@@ -49,7 +49,7 @@ export function WelcomeFaq() {
                     return (
                         <div
                             key={faq.q}
-                            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all dark:border-slate-800 dark:bg-slate-900"
+                            className="gsap-faq-item overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900"
                         >
                             <button
                                 type="button"

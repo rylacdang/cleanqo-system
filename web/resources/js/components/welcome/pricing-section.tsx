@@ -84,7 +84,7 @@ export function WelcomePricing() {
             id="services"
             className="relative z-10 mx-auto max-w-7xl px-5 py-20"
         >
-            <div className="mb-14 flex flex-col items-center text-center">
+            <div className="gsap-pricing-header mb-14 flex flex-col items-center text-center">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <Package className="h-3.5 w-3.5 text-[#01B5E5]" />
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
@@ -108,7 +108,7 @@ export function WelcomePricing() {
                     return (
                         <div
                             key={srv.id}
-                            className={`relative flex flex-col justify-between rounded-3xl bg-white p-6 transition-all duration-300 sm:p-7 dark:bg-slate-900 ${
+                            className={`gsap-pricing-card relative flex flex-col justify-between rounded-3xl bg-white p-6 transition-colors duration-200 sm:p-7 dark:bg-slate-900 ${
                                 srv.popular
                                     ? 'border-2 border-[#01B5E5] shadow-xl shadow-[#01B5E5]/10 lg:-translate-y-2'
                                     : 'border border-slate-200 shadow-sm hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'

@@ -27,7 +27,7 @@ export function WelcomeHowItWorks() {
             id="how-it-works"
             className="relative z-10 mx-auto max-w-7xl px-5 py-20"
         >
-            <div className="mb-14 flex flex-col items-center text-center">
+            <div className="gsap-steps-header mb-14 flex flex-col items-center text-center">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <Waves className="h-3.5 w-3.5 text-[#01B5E5]" />
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
@@ -43,7 +43,7 @@ export function WelcomeHowItWorks() {
                 {STEPS.map((item) => (
                     <div
                         key={item.step}
-                        className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                        className="gsap-step-card flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                     >
                         <div>
                             <div className="mb-6 flex items-center justify-between">
