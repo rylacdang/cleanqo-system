@@ -96,30 +96,19 @@ export default function MyLaundryScreen() {
         }
       >
         {/* Top Header */}
-        <View className="px-5 pb-3 pt-4">
+        <View className="px-5 pb-2 pt-3">
           <View className="flex-row items-center justify-between">
-            <View>
-              <Text className="text-xs font-black uppercase tracking-[2px] text-[#01B5E5]">
-                Active Cycle Tracker
-              </Text>
-              <Text className="mt-1 text-[28px] font-black tracking-tight text-slate-900">
-                My Laundry
-              </Text>
-            </View>
+            <Text className="text-[28px] font-black tracking-tight text-slate-900">My Laundry</Text>
 
-            {/* Booking Action Button in Header - Icon only like staff booking */}
             <TouchableOpacity
+              accessibilityLabel="New laundry booking"
               onPress={() => setIsBookingModalOpen(true)}
               activeOpacity={0.8}
-              className="h-12 w-12 items-center justify-center rounded-2xl bg-[#01B5E5]"
-              style={shadows.compact}
+              className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
             >
-              <Feather name="plus" size={24} color="#FFFFFF" />
+              <Feather name="plus" size={22} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
-          <Text className="mt-1 text-sm font-semibold text-slate-500">
-            Track your laundry loads, wash cycle timers, and pickup alerts.
-          </Text>
         </View>
 
         {/* Error notice if any */}
@@ -151,191 +140,195 @@ export default function MyLaundryScreen() {
               return (
                 <View
                   key={booking.id}
-                className="mb-4 rounded-[26px] bg-white border border-slate-100 p-4"
-                style={shadows.card}
-              >
-                {/* Booking Card Header */}
-                <View className="flex-row items-start justify-between pb-3 border-b border-slate-100">
-                  <View className="flex-1 pr-2">
-                    <View className="flex-row items-center gap-1.5 flex-wrap">
-                      <Text className="text-base font-black text-slate-900" numberOfLines={1}>
-                        {booking.service_type_label}
-                      </Text>
-                      <View className="rounded-full bg-cyan-50 px-2 py-0.5 border border-cyan-100">
-                        <Text className="text-[10px] font-extrabold text-cyan-800">
-                          {booking.status_label}
+                  className="mb-4 rounded-[26px] bg-white border border-slate-100 p-4"
+                  style={shadows.card}
+                >
+                  {/* Booking Card Header */}
+                  <View className="flex-row items-start justify-between pb-3 border-b border-slate-100">
+                    <View className="flex-1 pr-2">
+                      <View className="flex-row items-center gap-1.5 flex-wrap">
+                        <Text className="text-base font-black text-slate-900" numberOfLines={1}>
+                          {booking.service_type_label}
                         </Text>
-                      </View>
-                    </View>
-                    <Text className="text-xs font-bold text-slate-400 mt-1">
-                      Ref #{booking.booking_code} •{' '}
-                      {booking.is_drop_off ? 'Drop-off Service' : 'Self-Service'}
-                    </Text>
-                  </View>
-
-                  <View className="items-end">
-                    <Text className="text-base font-black text-[#01B5E5]">
-                      ₱{booking.total_amount.toFixed(2)}
-                    </Text>
-                    <Text className="text-[11px] font-bold text-slate-400 capitalize">
-                      {booking.payment_status}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Progress Stepper */}
-                <BookingStageStepper
-                  booking={booking}
-                  className="mt-3 w-full rounded-2xl bg-white p-4 border border-slate-100"
-                />
-
-                {/* Details specs */}
-                <View className="mt-3 rounded-2xl bg-slate-50 p-3 border border-slate-100 gap-2">
-                  <View className="flex-row justify-between items-center gap-2">
-                    <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
-                      Estimated Weight
-                    </Text>
-                    <Text
-                      className="text-xs font-black text-slate-800 text-right flex-1"
-                      numberOfLines={1}
-                    >
-                      {booking.weight_kg} kg • {booking.loads_count} Load
-                    </Text>
-                  </View>
-
-                  <View className="flex-row justify-between items-center gap-2">
-                    <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
-                      Assigned Station / Bay
-                    </Text>
-                    <Text
-                      className="text-xs font-black text-slate-800 text-right flex-1"
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                    >
-                      {booking.assigned_machine
-                        ? `Bay ${booking.assigned_machine.code}`
-                        : 'Pending bay allocation'}
-                    </Text>
-                  </View>
-
-                  <View className="flex-row justify-between items-center gap-2">
-                    <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
-                      Laundry Specialist
-                    </Text>
-                    <Text
-                      className="text-xs font-black text-slate-800 text-right flex-1"
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                    >
-                      {booking.assigned_staff?.name || 'Cleanqo intake queue'}
-                    </Text>
-                  </View>
-
-                  {booking.estimated_pickup_formatted ? (
-                    <View className="flex-row justify-between items-center gap-2">
-                      <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
-                        Target Pickup
-                      </Text>
-                      <Text
-                        className="text-xs font-black text-[#01B5E5] text-right flex-1"
-                        numberOfLines={1}
-                      >
-                        {booking.estimated_pickup_formatted}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {hasItems && firstItem ? (
-                    <View className="pt-2 border-t border-slate-200/60">
-                      <Text className="text-[11px] font-bold text-slate-500 mb-1">
-                        Add-on Supplies:
-                      </Text>
-
-                      <TouchableOpacity
-                        activeOpacity={remainingCount > 0 ? 0.7 : 1}
-                        onPress={() => {
-                          if (remainingCount > 0) {
-                            toggleExpandSupplies(booking.id);
-                          }
-                        }}
-                      >
-                        <View className="flex-row items-center justify-between py-0.5">
-                          <View className="flex-row items-center flex-1 mr-2 min-w-0">
-                            <Text
-                              className="text-xs text-slate-700 font-medium truncate shrink max-w-[190px]"
-                              numberOfLines={1}
-                              ellipsizeMode="tail"
-                              style={{ flexShrink: 1, maxWidth: 190 }}
-                            >
-                              • {truncateSupplyName(firstItem.supply_name, 22)} (x{firstItem.quantity})
-                            </Text>
-                            {remainingCount > 0 && (
-                              <View className="ml-1.5 flex-row items-center rounded-full bg-cyan-50 px-1.5 py-0.5 border border-cyan-100 shrink-0">
-                                <Text className="text-[10px] font-extrabold text-cyan-800">
-                                  +{remainingCount}
-                                </Text>
-                                <Feather
-                                  name={isSuppliesExpanded ? 'chevron-up' : 'chevron-down'}
-                                  size={10}
-                                  color="#0e7490"
-                                  style={{ marginLeft: 2 }}
-                                />
-                              </View>
-                            )}
-                          </View>
-                          <Text className="text-xs font-bold text-slate-800 shrink-0">
-                            ₱
-                            {(isSuppliesExpanded
-                              ? Number(firstItem.subtotal)
-                              : suppliesTotal
-                            ).toFixed(2)}
+                        <View className="rounded-full bg-cyan-50 px-2 py-0.5 border border-cyan-100">
+                          <Text className="text-[10px] font-extrabold text-cyan-800">
+                            {booking.status_label}
                           </Text>
                         </View>
-                      </TouchableOpacity>
-
-                      {isSuppliesExpanded &&
-                        booking.items!.slice(1).map((item) => (
-                          <View
-                            key={item.id}
-                            className="flex-row items-center justify-between py-0.5"
-                          >
-                            <Text
-                              className="text-xs text-slate-700 font-medium truncate flex-1 mr-2 max-w-[220px]"
-                              numberOfLines={1}
-                              ellipsizeMode="tail"
-                              style={{ flexShrink: 1, maxWidth: 220 }}
-                            >
-                              • {truncateSupplyName(item.supply_name, 26)} (x{item.quantity})
-                            </Text>
-                            <Text className="text-xs font-bold text-slate-800 shrink-0">
-                              ₱{Number(item.subtotal).toFixed(2)}
-                            </Text>
-                          </View>
-                        ))}
-                    </View>
-                  ) : null}
-                </View>
-
-                {/* Actions: Cancel if still pending */}
-                {booking.status === 'pending' ? (
-                  <View className="mt-3.5 pt-3 border-t border-slate-100 flex-row items-center justify-between">
-                    <View className="flex-row items-center">
-                      <Feather name="clock" size={13} color="#F59E0B" />
-                      <Text className="ml-1.5 text-xs font-bold text-amber-700">
-                        Drop off items at counter anytime
+                      </View>
+                      <Text className="text-xs font-bold text-slate-400 mt-1">
+                        Ref #{booking.booking_code} •{' '}
+                        {booking.is_drop_off ? 'Drop-off Service' : 'Self-Service'}
                       </Text>
                     </View>
 
-                    <TouchableOpacity
-                      disabled={isMutating}
-                      onPress={() => handleCancel(booking)}
-                      activeOpacity={0.7}
-                      className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50"
-                    >
-                      <Text className="text-xs font-extrabold text-rose-700">Cancel</Text>
-                    </TouchableOpacity>
+                    <View className="items-end">
+                      <Text className="text-base font-black text-[#01B5E5]">
+                        ₱{booking.total_amount.toFixed(2)}
+                      </Text>
+                      <Text className="text-[11px] font-bold text-slate-400 capitalize">
+                        {booking.payment_status}
+                      </Text>
+                    </View>
                   </View>
-                ) : null}
+
+                  {/* Progress Stepper */}
+                  <BookingStageStepper
+                    booking={booking}
+                    className="mt-3 w-full rounded-2xl bg-white p-4 border border-slate-100"
+                  />
+
+                  {/* Details specs */}
+                  <View className="mt-3 rounded-2xl bg-slate-50 p-3 border border-slate-100 gap-2">
+                    <View className="flex-row justify-between items-center gap-2">
+                      <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
+                        Estimated Weight
+                      </Text>
+                      <Text
+                        className="text-xs font-black text-slate-800 text-right flex-1"
+                        numberOfLines={1}
+                      >
+                        {booking.weight_kg} kg • {booking.loads_count} Load
+                      </Text>
+                    </View>
+
+                    <View className="flex-row justify-between items-center gap-2">
+                      <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
+                        Assigned Station / Bay
+                      </Text>
+                      <Text
+                        className="text-xs font-black text-slate-800 text-right flex-1"
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        {booking.assigned_machine
+                          ? `Bay ${booking.assigned_machine.code}`
+                          : 'Pending bay allocation'}
+                      </Text>
+                    </View>
+
+                    <View className="flex-row justify-between items-center gap-2">
+                      <Text className="text-xs font-bold text-slate-500 shrink-0" numberOfLines={1}>
+                        Laundry Specialist
+                      </Text>
+                      <Text
+                        className="text-xs font-black text-slate-800 text-right flex-1"
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        {booking.assigned_staff?.name || 'Cleanqo intake queue'}
+                      </Text>
+                    </View>
+
+                    {booking.estimated_pickup_formatted ? (
+                      <View className="flex-row justify-between items-center gap-2">
+                        <Text
+                          className="text-xs font-bold text-slate-500 shrink-0"
+                          numberOfLines={1}
+                        >
+                          Target Pickup
+                        </Text>
+                        <Text
+                          className="text-xs font-black text-[#01B5E5] text-right flex-1"
+                          numberOfLines={1}
+                        >
+                          {booking.estimated_pickup_formatted}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {hasItems && firstItem ? (
+                      <View className="pt-2 border-t border-slate-200/60">
+                        <Text className="text-[11px] font-bold text-slate-500 mb-1">
+                          Add-on Supplies:
+                        </Text>
+
+                        <TouchableOpacity
+                          activeOpacity={remainingCount > 0 ? 0.7 : 1}
+                          onPress={() => {
+                            if (remainingCount > 0) {
+                              toggleExpandSupplies(booking.id);
+                            }
+                          }}
+                        >
+                          <View className="flex-row items-center justify-between py-0.5">
+                            <View className="flex-row items-center flex-1 mr-2 min-w-0">
+                              <Text
+                                className="text-xs text-slate-700 font-medium truncate shrink max-w-[190px]"
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                                style={{ flexShrink: 1, maxWidth: 190 }}
+                              >
+                                • {truncateSupplyName(firstItem.supply_name, 22)} (x
+                                {firstItem.quantity})
+                              </Text>
+                              {remainingCount > 0 && (
+                                <View className="ml-1.5 flex-row items-center rounded-full bg-cyan-50 px-1.5 py-0.5 border border-cyan-100 shrink-0">
+                                  <Text className="text-[10px] font-extrabold text-cyan-800">
+                                    +{remainingCount}
+                                  </Text>
+                                  <Feather
+                                    name={isSuppliesExpanded ? 'chevron-up' : 'chevron-down'}
+                                    size={10}
+                                    color="#0e7490"
+                                    style={{ marginLeft: 2 }}
+                                  />
+                                </View>
+                              )}
+                            </View>
+                            <Text className="text-xs font-bold text-slate-800 shrink-0">
+                              ₱
+                              {(isSuppliesExpanded
+                                ? Number(firstItem.subtotal)
+                                : suppliesTotal
+                              ).toFixed(2)}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+
+                        {isSuppliesExpanded &&
+                          booking.items!.slice(1).map((item) => (
+                            <View
+                              key={item.id}
+                              className="flex-row items-center justify-between py-0.5"
+                            >
+                              <Text
+                                className="text-xs text-slate-700 font-medium truncate flex-1 mr-2 max-w-[220px]"
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                                style={{ flexShrink: 1, maxWidth: 220 }}
+                              >
+                                • {truncateSupplyName(item.supply_name, 26)} (x{item.quantity})
+                              </Text>
+                              <Text className="text-xs font-bold text-slate-800 shrink-0">
+                                ₱{Number(item.subtotal).toFixed(2)}
+                              </Text>
+                            </View>
+                          ))}
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* Actions: Cancel if still pending */}
+                  {booking.status === 'pending' ? (
+                    <View className="mt-3.5 pt-3 border-t border-slate-100 flex-row items-center justify-between">
+                      <View className="flex-row items-center">
+                        <Feather name="clock" size={13} color="#F59E0B" />
+                        <Text className="ml-1.5 text-xs font-bold text-amber-700">
+                          Drop off items at counter anytime
+                        </Text>
+                      </View>
+
+                      <TouchableOpacity
+                        disabled={isMutating}
+                        onPress={() => handleCancel(booking)}
+                        activeOpacity={0.7}
+                        className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50"
+                      >
+                        <Text className="text-xs font-extrabold text-rose-700">Cancel</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
                 </View>
               );
             })

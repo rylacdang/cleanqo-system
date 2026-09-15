@@ -51,16 +51,10 @@ export default function OrderHistoryScreen() {
           />
         }
       >
-        {/* Header */}
-        <View className="px-5 pb-3 pt-4">
-          <Text className="text-xs font-black uppercase tracking-[2px] text-[#01B5E5]">
-            Past receipts
-          </Text>
-          <Text className="mt-1 text-[28px] font-black tracking-tight text-slate-900">
+        {/* Top Header */}
+        <View className="px-5 pb-2 pt-3">
+          <Text className="text-[28px] font-black tracking-tight text-slate-900">
             Order History
-          </Text>
-          <Text className="mt-1 text-sm font-semibold text-slate-500">
-            View your completed laundry receipts and past drop-offs.
           </Text>
         </View>
 

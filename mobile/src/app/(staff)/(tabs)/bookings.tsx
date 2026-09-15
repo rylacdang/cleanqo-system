@@ -11,7 +11,6 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
-import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
@@ -142,28 +141,20 @@ export default function StaffBookingsScreen() {
           />
         }
       >
-        <View className="px-5 pb-3 pt-4">
+        {/* Top Header */}
+        <View className="px-5 pb-2 pt-3">
           <View className="flex-row items-center justify-between">
-            <View>
-              <Text className="text-xs font-black uppercase tracking-[2px] text-primary">
-                Operations ledger
-              </Text>
-              <Text className="mt-1 text-[30px] font-black tracking-tight text-slate-900">
-                Bookings
-              </Text>
-            </View>
+            <Text className="text-[28px] font-black tracking-tight text-slate-900">Bookings</Text>
+
             <TouchableOpacity
+              accessibilityLabel="New walk-in intake"
               onPress={() => setShowIntake(true)}
               activeOpacity={0.8}
-              className="h-12 w-12 items-center justify-center rounded-2xl bg-primary"
-              style={shadows.compact}
+              className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
             >
-              <Feather name="plus" size={24} color="#FFFFFF" />
+              <Feather name="plus" size={22} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
-          <Text className="mt-1 text-sm font-semibold text-slate-500">
-            Keep the intake line moving, one ticket at a time.
-          </Text>
         </View>
 
         <View className="mx-5 mt-3 flex-row gap-2.5">

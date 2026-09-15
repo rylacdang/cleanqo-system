@@ -16,7 +16,6 @@ import { shadows } from '@/constants/shadows';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/use-auth-store';
 
-const CLEANQO_LOGO = require('../../../../assets/images/cleanqo.avif');
 const MASCOT_FRONTAL = require('../../../../assets/images/mascots/frontal-standing-post.avif');
 
 interface BayStatusItem {
@@ -130,6 +129,29 @@ export default function StaffHomeScreen() {
   const staffName = user?.name || 'Sandra Alex';
   const firstName = staffName.split(' ')[0];
 
+  const getInitials = (name?: string | null) => {
+    if (!name) return 'SA';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const getGreeting = () => {
+    const currentHour = new Date().getHours();
+    if (currentHour < 12) {
+      return 'Good morning';
+    }
+    if (currentHour < 18) {
+      return 'Good afternoon';
+    }
+    return 'Good evening';
+  };
+
+  const initials = getInitials(staffName);
+  const greeting = getGreeting();
+
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
       <StatusBar barStyle="dark-content" />
@@ -147,35 +169,41 @@ export default function StaffHomeScreen() {
           />
         }
       >
-        {/* Top header: logo, staff name, branch, and search */}
+        {/* Top header: avatar + greeting + name on left; search and notification bell on right (matching sogon.png) */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-          {/* Left: Cleanqo Logo */}
-          <View style={styles.logoContainer}>
-            <Image source={CLEANQO_LOGO} style={{ width: 32, height: 32 }} contentFit="contain" />
+          {/* Left: Avatar + Greeting & Name */}
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity
+              accessibilityLabel="Open staff profile"
+              onPress={() => router.push('/(staff)/(tabs)/profile')}
+              activeOpacity={0.8}
+              style={styles.headerAvatar}
+            >
+              <Text style={styles.headerAvatarText}>{initials}</Text>
+            </TouchableOpacity>
+
+            <View className="justify-center">
+              <Text style={styles.headerGreetingText}>{greeting}</Text>
+              <Text style={styles.headerNameText}>{firstName}</Text>
+            </View>
           </View>
 
-          {/* Center: Staff Name & Branch */}
-          <View className="items-center">
-            <Text className="text-base font-extrabold text-slate-900 tracking-tight">
-              Hello, {firstName} 👋
-            </Text>
-            <Text className="text-xs font-semibold text-slate-400 mt-0.5">
-              Cleanqo • Holy Spirit
-            </Text>
-          </View>
-
-          {/* Right: Settings / Controls Action Button */}
+          {/* Right: Notification Action Button */}
           <TouchableOpacity
+            accessibilityLabel="Station notifications"
             onPress={() =>
               Alert.alert(
-                'Station Settings',
-                'Branch operations, active bay presets, and notification preferences.',
+                'Notifications',
+                'You have 4 active updates across station washers and intake queues.',
               )
             }
             activeOpacity={0.8}
-            style={styles.settingsButton}
+            style={styles.headerActionButton}
           >
-            <Feather name="sliders" size={20} color="#334155" />
+            <Feather name="bell" size={19} color="#475569" />
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>4</Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -451,25 +479,38 @@ export default function StaffHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  logoContainer: {
-    height: 48,
-    width: 48,
-    borderRadius: 24,
+  headerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: '#E0F2FE',
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#BAE6FD',
-    shadowColor: '#01B5E5',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  settingsButton: {
-    height: 48,
-    width: 48,
-    borderRadius: 24,
+  headerAvatarText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0284C7',
+    letterSpacing: 0.5,
+  },
+  headerGreetingText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginBottom: 1,
+  },
+  headerNameText: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+  },
+  headerActionButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -480,6 +521,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 3,
     elevation: 1,
+    position: 'relative',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: '#01B5E5',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  notificationBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+    lineHeight: 11,
   },
   heroCard: {
     backgroundColor: '#01B5E5', // Pure Cleanqo primary brand color

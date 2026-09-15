@@ -1,5 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,7 +19,6 @@ import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { BookingServiceType } from '@/types/booking';
 import { CustomerBookingModal } from '@/features/customer-booking';
 
-const CLEANQO_LOGO = require('../../../../assets/images/cleanqo.avif');
 const CUSTOMER_MASCOT = require('../../../../assets/images/mascots/side-angle-pose.avif');
 
 interface QuickLink {
@@ -78,7 +85,31 @@ export default function CustomerHomeScreen() {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedServiceType, setSelectedServiceType] =
     useState<BookingServiceType>('wash_and_dry_and_fold');
-  const firstName = user?.name?.split(' ')[0] || 'there';
+  const customerName = user?.name || 'Jeno';
+  const firstName = customerName.split(' ')[0];
+
+  const getInitials = (name?: string | null) => {
+    if (!name) return 'JE';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const getGreeting = () => {
+    const currentHour = new Date().getHours();
+    if (currentHour < 12) {
+      return 'Good morning';
+    }
+    if (currentHour < 18) {
+      return 'Good afternoon';
+    }
+    return 'Good evening';
+  };
+
+  const initials = getInitials(customerName);
+  const greeting = getGreeting();
 
   useFocusEffect(
     useCallback(() => {
@@ -121,28 +152,41 @@ export default function CustomerHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header: brand, greeting, and profile shortcut */}
+        {/* Top header: avatar + greeting + name on left; search and notification bell on right (matching sogon.png) */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-          <View style={styles.logoContainer}>
-            <Image source={CLEANQO_LOGO} style={styles.logo} contentFit="contain" />
+          {/* Left: Avatar + Greeting & Name */}
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity
+              accessibilityLabel="Open profile"
+              onPress={() => router.push('/(customer)/(tabs)/profile')}
+              activeOpacity={0.8}
+              style={styles.headerAvatar}
+            >
+              <Text style={styles.headerAvatarText}>{initials}</Text>
+            </TouchableOpacity>
+
+            <View className="justify-center">
+              <Text style={styles.headerGreetingText}>{greeting}</Text>
+              <Text style={styles.headerNameText}>{firstName}</Text>
+            </View>
           </View>
 
-          <View className="items-center">
-            <Text className="text-base font-extrabold text-slate-900 tracking-tight">
-              Hello, {firstName}
-            </Text>
-            <Text className="text-xs font-semibold text-slate-400 mt-0.5">
-              Fresh clothes, less effort
-            </Text>
-          </View>
-
+          {/* Right: Notification Action Button */}
           <TouchableOpacity
-            accessibilityLabel="Open profile"
-            onPress={() => router.push('/(customer)/(tabs)/profile')}
+            accessibilityLabel="Notifications"
+            onPress={() =>
+              Alert.alert(
+                'Notifications',
+                'You have 4 updates on your recent and in-progress laundry orders.',
+              )
+            }
             activeOpacity={0.8}
-            style={styles.profileButton}
+            style={styles.headerActionButton}
           >
-            <Feather name="user" size={19} color="#334155" />
+            <Feather name="bell" size={19} color="#475569" />
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>4</Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -354,29 +398,69 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 120,
   },
-  logoContainer: {
-    height: 48,
-    width: 48,
-    borderRadius: 24,
+  headerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: '#E0F2FE',
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#BAE6FD',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  logo: {
-    width: 32,
-    height: 32,
+  headerAvatarText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0284C7',
+    letterSpacing: 0.5,
   },
-  profileButton: {
-    height: 48,
-    width: 48,
-    borderRadius: 24,
+  headerGreetingText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginBottom: 1,
+  },
+  headerNameText: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+  },
+  headerActionButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
+    position: 'relative',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: '#01B5E5',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  notificationBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+    lineHeight: 11,
   },
   heroCard: {
     backgroundColor: '#01B5E5',

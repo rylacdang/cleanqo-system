@@ -145,23 +145,12 @@ export default function StaffMachinesScreen() {
           />
         }
       >
-        {/* Header Section */}
-        <View className="px-5 pb-2 pt-4">
-          <View>
-            <Text className="text-xs font-black uppercase tracking-[2px] text-primary">
-              Operational Telemetry
-            </Text>
-            <Text className="mt-1 text-[30px] font-black tracking-tight text-slate-900">
-              Machines
-            </Text>
-          </View>
-
-          <Text className="mt-1 text-sm font-semibold text-slate-500">
-            Real-time status, active countdowns, and bay controls.
-          </Text>
+        {/* Top Header */}
+        <View className="px-5 pb-2 pt-3">
+          <Text className="text-[28px] font-black tracking-tight text-slate-900">Machines</Text>
 
           {/* Search Bar */}
-          <View className="mt-4 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
+          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
             <Feather name="search" size={16} color="#94A3B8" />
             <TextInput
               value={localSearch}
