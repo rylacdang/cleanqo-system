@@ -11,12 +11,14 @@ import {
     Phone,
     Plus,
     Scale,
+    Search,
     Sparkles,
     Sun,
     User,
     UserCheck,
     Waves,
     Wind,
+    X,
     Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -24,6 +26,7 @@ import { store } from '@/routes/bookings';
 import BaseModal from '@/components/base-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -141,6 +144,7 @@ export default function NewBookingModal({
         Record<number, number>
     >({});
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
+    const [suppliesSearchQuery, setSuppliesSearchQuery] = useState('');
     const [isSuppliesExpanded, setIsSuppliesExpanded] = useState(false);
     const [isAllocationExpanded, setIsAllocationExpanded] = useState(true);
     const [isNotesExpanded, setIsNotesExpanded] = useState(false);
@@ -232,6 +236,21 @@ export default function NewBookingModal({
         );
     }, [machines, form.data.assigned_machine_id]);
 
+    const staffOptions = useMemo(() => {
+        return [
+            {
+                value: '',
+                label: 'Assign Later / Counter Staff',
+                description: 'Default intake queue',
+            },
+            ...staff.map((s) => ({
+                value: String(s.id),
+                label: s.name,
+                description: s.email,
+            })),
+        ];
+    }, [staff]);
+
     const currentWeight = parseFloat(form.data.weight_kg) || 8.0;
     const computedLoads = Math.max(1, Math.ceil(currentWeight / 8.0));
     const selectedTier =
@@ -274,12 +293,16 @@ export default function NewBookingModal({
 
     const filteredSupplies = useMemo(() => {
         if (!availableSupplies) return [];
+        const query = suppliesSearchQuery.toLowerCase().trim();
         return availableSupplies.filter((item) => {
-            return (
-                selectedCategory === 'all' || item.category === selectedCategory
-            );
+            const matchesCategory =
+                selectedCategory === 'all' ||
+                item.category === selectedCategory;
+            const matchesSearch =
+                !query || item.name.toLowerCase().includes(query);
+            return matchesCategory && matchesSearch;
         });
-    }, [availableSupplies, selectedCategory]);
+    }, [availableSupplies, selectedCategory, suppliesSearchQuery]);
 
     const handleSupplyQuantityChange = (
         supplyId: number,
@@ -382,6 +405,7 @@ export default function NewBookingModal({
         form.clearErrors();
         setSelectedSupplies({});
         setSelectedCategory('all');
+        setSuppliesSearchQuery('');
         setIsSuppliesExpanded(false);
         setIsAllocationExpanded(true);
         setIsNotesExpanded(false);
@@ -808,7 +832,35 @@ export default function NewBookingModal({
                         </button>
 
                         {isSuppliesExpanded && (
-                            <div className="space-y-2 border-t border-slate-200/80 p-3 pt-2.5 dark:border-slate-800">
+                            <div className="space-y-2.5 border-t border-slate-200/80 p-3 pt-2.5 dark:border-slate-800">
+                                {/* Quick Search Input */}
+                                <div className="relative">
+                                    <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#01B5E5]" />
+                                    <Input
+                                        type="text"
+                                        value={suppliesSearchQuery}
+                                        onChange={(e) =>
+                                            setSuppliesSearchQuery(
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Search detergent, softener, bleach..."
+                                        className="h-9 w-full rounded-2xl border-slate-200 bg-white pr-8 pl-9 text-xs font-medium placeholder:text-slate-400 focus-visible:border-[#01B5E5] focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+                                    />
+                                    {suppliesSearchQuery && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setSuppliesSearchQuery('')
+                                            }
+                                            className="absolute top-1/2 right-2.5 flex size-4.5 -translate-y-1/2 items-center justify-center rounded-full bg-slate-200 text-slate-500 transition-colors hover:bg-slate-300 hover:text-slate-700 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600 dark:hover:text-slate-200"
+                                            aria-label="Clear search"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
+                                    )}
+                                </div>
+
                                 {/* Category filter pills */}
                                 {categories.length > 2 && (
                                     <div className="flex flex-wrap items-center gap-1">
@@ -832,100 +884,111 @@ export default function NewBookingModal({
                                 )}
 
                                 {/* Supplies Grid */}
-                                <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                                    {filteredSupplies.map((supply) => {
-                                        const qty =
-                                            selectedSupplies[supply.id] || 0;
-                                        const isSelected = qty > 0;
-                                        const isOutOfStock = supply.stock <= 0;
+                                {filteredSupplies.length === 0 ? (
+                                    <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+                                        {suppliesSearchQuery
+                                            ? 'No matching supplies found.'
+                                            : 'No supplies in this category.'}
+                                    </div>
+                                ) : (
+                                    <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                                        {filteredSupplies.map((supply) => {
+                                            const qty =
+                                                selectedSupplies[supply.id] ||
+                                                0;
+                                            const isSelected = qty > 0;
+                                            const isOutOfStock =
+                                                supply.stock <= 0;
 
-                                        return (
-                                            <div
-                                                key={supply.id}
-                                                className={`flex items-center justify-between rounded-xl border p-2 transition-all ${
-                                                    isSelected
-                                                        ? 'border-[#01B5E5]/80 bg-sky-50/60 dark:border-sky-500/60 dark:bg-sky-950/30'
-                                                        : 'border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900'
-                                                }`}
-                                            >
-                                                <div className="min-w-0 flex-1 pr-2">
-                                                    <div className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                        {supply.name}
+                                            return (
+                                                <div
+                                                    key={supply.id}
+                                                    className={`flex items-center justify-between rounded-xl border p-2 transition-all ${
+                                                        isSelected
+                                                            ? 'border-[#01B5E5]/80 bg-sky-50/60 dark:border-sky-500/60 dark:bg-sky-950/30'
+                                                            : 'border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900'
+                                                    }`}
+                                                >
+                                                    <div className="min-w-0 flex-1 pr-2">
+                                                        <div className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                            {supply.name}
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 pt-0.5 text-[10px]">
+                                                            <span className="font-black text-[#01B5E5]">
+                                                                ₱
+                                                                {supply.unit_price.toFixed(
+                                                                    2,
+                                                                )}
+                                                            </span>
+                                                            <span className="text-slate-400">
+                                                                •
+                                                            </span>
+                                                            <span
+                                                                className={
+                                                                    isOutOfStock
+                                                                        ? 'font-bold text-rose-500'
+                                                                        : supply.stock <=
+                                                                            5
+                                                                          ? 'font-bold text-amber-600 dark:text-amber-400'
+                                                                          : 'text-slate-500 dark:text-slate-400'
+                                                                }
+                                                            >
+                                                                {isOutOfStock
+                                                                    ? 'Out of stock'
+                                                                    : `${supply.stock} left`}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div className="flex items-center gap-1.5 pt-0.5 text-[10px]">
-                                                        <span className="font-black text-[#01B5E5]">
-                                                            ₱
-                                                            {supply.unit_price.toFixed(
-                                                                2,
-                                                            )}
-                                                        </span>
-                                                        <span className="text-slate-400">
-                                                            •
-                                                        </span>
-                                                        <span
-                                                            className={
-                                                                isOutOfStock
-                                                                    ? 'font-bold text-rose-500'
-                                                                    : supply.stock <=
-                                                                        5
-                                                                      ? 'font-bold text-amber-600 dark:text-amber-400'
-                                                                      : 'text-slate-500 dark:text-slate-400'
+
+                                                    {/* Stepper Controls */}
+                                                    <div className="flex items-center gap-1">
+                                                        <button
+                                                            type="button"
+                                                            disabled={qty <= 0}
+                                                            onClick={() =>
+                                                                handleSupplyQuantityChange(
+                                                                    supply.id,
+                                                                    -1,
+                                                                    supply.stock,
+                                                                )
                                                             }
+                                                            className="flex size-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                                                         >
-                                                            {isOutOfStock
-                                                                ? 'Out of stock'
-                                                                : `${supply.stock} left`}
+                                                            <Minus className="size-3" />
+                                                        </button>
+                                                        <span
+                                                            className={`w-5 text-center text-xs font-black ${
+                                                                isSelected
+                                                                    ? 'text-[#01B5E5]'
+                                                                    : 'text-slate-400'
+                                                            }`}
+                                                        >
+                                                            {qty}
                                                         </span>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                isOutOfStock ||
+                                                                qty >=
+                                                                    supply.stock
+                                                            }
+                                                            onClick={() =>
+                                                                handleSupplyQuantityChange(
+                                                                    supply.id,
+                                                                    1,
+                                                                    supply.stock,
+                                                                )
+                                                            }
+                                                            className="flex size-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                        >
+                                                            <Plus className="size-3" />
+                                                        </button>
                                                     </div>
                                                 </div>
-
-                                                {/* Stepper Controls */}
-                                                <div className="flex items-center gap-1">
-                                                    <button
-                                                        type="button"
-                                                        disabled={qty <= 0}
-                                                        onClick={() =>
-                                                            handleSupplyQuantityChange(
-                                                                supply.id,
-                                                                -1,
-                                                                supply.stock,
-                                                            )
-                                                        }
-                                                        className="flex size-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                                    >
-                                                        <Minus className="size-3" />
-                                                    </button>
-                                                    <span
-                                                        className={`w-5 text-center text-xs font-black ${
-                                                            isSelected
-                                                                ? 'text-[#01B5E5]'
-                                                                : 'text-slate-400'
-                                                        }`}
-                                                    >
-                                                        {qty}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        disabled={
-                                                            isOutOfStock ||
-                                                            qty >= supply.stock
-                                                        }
-                                                        onClick={() =>
-                                                            handleSupplyQuantityChange(
-                                                                supply.id,
-                                                                1,
-                                                                supply.stock,
-                                                            )
-                                                        }
-                                                        className="flex size-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                                    >
-                                                        <Plus className="size-3" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                                 {form.errors &&
                                     (form.errors.items ||
                                         (form.errors as Record<string, string>)[
@@ -1080,47 +1143,38 @@ export default function NewBookingModal({
                                         </span>
                                     )}
                                 </div>
-                                <div className="relative">
-                                    <UserCheck className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
-                                    <select
-                                        id="assigned_staff"
-                                        value={form.data.assigned_staff_id}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'assigned_staff_id',
-                                                e.target.value,
-                                            )
-                                        }
-                                        disabled={
-                                            serviceMode === 'self_service'
-                                        }
-                                        className={`h-9.5 w-full rounded-2xl border border-slate-200 pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 ${
-                                            serviceMode === 'self_service'
-                                                ? 'cursor-not-allowed bg-slate-100 text-slate-400 opacity-60 dark:bg-slate-800'
-                                                : 'bg-white dark:bg-slate-900 dark:text-white'
-                                        }`}
-                                    >
-                                        {serviceMode === 'self_service' ? (
-                                            <option value="">
-                                                Self-Service (Customer Operated)
-                                            </option>
-                                        ) : (
-                                            <>
-                                                <option value="">
-                                                    Assign Later / Counter Staff
-                                                </option>
-                                                {staff.map((staffMember) => (
-                                                    <option
-                                                        key={staffMember.id}
-                                                        value={staffMember.id}
-                                                    >
-                                                        {staffMember.name}
-                                                    </option>
-                                                ))}
-                                            </>
-                                        )}
-                                    </select>
-                                </div>
+                                <Combobox
+                                    id="assigned_staff"
+                                    options={
+                                        serviceMode === 'self_service'
+                                            ? [
+                                                  {
+                                                      value: '',
+                                                      label: 'Self-Service (Customer Operated)',
+                                                      description:
+                                                          'Customer handles own cycle',
+                                                  },
+                                              ]
+                                            : staffOptions
+                                    }
+                                    value={
+                                        serviceMode === 'self_service'
+                                            ? ''
+                                            : form.data.assigned_staff_id
+                                    }
+                                    onValueChange={(val) =>
+                                        form.setData('assigned_staff_id', val)
+                                    }
+                                    disabled={serviceMode === 'self_service'}
+                                    placeholder={
+                                        serviceMode === 'self_service'
+                                            ? 'Self-Service (Customer Operated)'
+                                            : 'Assign Later / Counter Staff'
+                                    }
+                                    searchPlaceholder="Search staff name or email..."
+                                    emptyText="No staff member found."
+                                    icon={UserCheck}
+                                />
                             </div>
                         </div>
                     )}
