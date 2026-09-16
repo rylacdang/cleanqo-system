@@ -69,7 +69,7 @@ export default function EditMachineModal({
             icon={Pencil}
             title={`Edit Specifications - ${machine?.code || ''}`}
             description={`Update machine metadata, model info, and default cycle presets.`}
-            maxWidth="md"
+            maxWidth="lg"
         >
             <form onSubmit={handleSubmit} className="space-y-4 pt-2">
                 <div className="space-y-1.5">
