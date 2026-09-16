@@ -2,7 +2,6 @@ import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
     CalendarCheck,
-    CheckCircle2,
     Clock,
     Cpu,
     Eye,
@@ -46,9 +45,12 @@ import NewBookingModal, {
     type MachineOption,
     type SupplyOption,
 } from './partials/new-booking-modal';
-import UpdateStatusModal, {
-    type StatusOption,
-} from './partials/update-status-modal';
+
+export interface StatusOption {
+    value: string;
+    label: string;
+    badge?: string;
+}
 
 export interface ServiceTypeOption {
     value: string;
@@ -111,7 +113,6 @@ export default function BookingsIndex({
     customers,
     machines,
     filters,
-    statuses,
     available_supplies = [],
 }: Props) {
     const [selectedTab, setSelectedTab] = useState<string>(
@@ -136,7 +137,6 @@ export default function BookingsIndex({
         null,
     );
     const [isAssignOpen, setIsAssignOpen] = useState(false);
-    const [isStatusOpen, setIsStatusOpen] = useState(false);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [preselectedMachineId, setPreselectedMachineId] = useState<
         number | null
@@ -290,14 +290,6 @@ export default function BookingsIndex({
         setIsAssignOpen(true);
     };
 
-    const handleOpenStatus = (booking: BookingItem) => {
-        if (booking.status === 'completed') {
-            return;
-        }
-        setSelectedBooking(booking);
-        setIsStatusOpen(true);
-    };
-
     const handleOpenDetail = (booking: BookingItem) => {
         setSelectedBooking(booking);
         setIsDetailOpen(true);
@@ -305,7 +297,7 @@ export default function BookingsIndex({
 
     const handleCancelBooking = (bookingId: number) => {
         const target = bookings.data.find((b) => b.id === bookingId);
-        if (target?.status === 'completed') {
+        if (!target || target.status !== 'pending') {
             return;
         }
         if (confirm('Are you sure you want to cancel this booking?')) {
@@ -876,12 +868,14 @@ export default function BookingsIndex({
                                                 </button>
 
                                                 {booking.status ===
-                                                'completed' ? (
+                                                    'completed' ||
+                                                booking.status ===
+                                                    'cancelled' ? (
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
                                                         disabled
-                                                        title="No actions available for completed booking"
+                                                        title="No actions available for this booking"
                                                         className="size-8 cursor-not-allowed rounded-xl text-slate-300 opacity-40 hover:bg-transparent dark:text-slate-600"
                                                     >
                                                         <MoreVertical className="size-4" />
@@ -924,29 +918,36 @@ export default function BookingsIndex({
                                                                         Bay
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                            <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    handleOpenStatus(
-                                                                        booking,
-                                                                    )
-                                                                }
-                                                                className="cursor-pointer text-xs font-semibold"
-                                                            >
-                                                                <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
-                                                                Update Status
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    handleCancelBooking(
-                                                                        booking.id,
-                                                                    )
-                                                                }
-                                                                className="cursor-pointer text-xs font-semibold text-rose-600 focus:text-rose-600"
-                                                            >
-                                                                <Trash2 className="mr-2 size-3.5" />
-                                                                Cancel Booking
-                                                            </DropdownMenuItem>
+                                                            {!booking.is_self_service &&
+                                                                booking.service_mode !==
+                                                                    'self_service' && (
+                                                                    <DropdownMenuSeparator />
+                                                                )}
+                                                            {booking.status ===
+                                                            'pending' ? (
+                                                                <DropdownMenuItem
+                                                                    onClick={() =>
+                                                                        handleCancelBooking(
+                                                                            booking.id,
+                                                                        )
+                                                                    }
+                                                                    className="cursor-pointer text-xs font-semibold text-rose-600 focus:text-rose-600"
+                                                                >
+                                                                    <Trash2 className="mr-2 size-3.5" />
+                                                                    Cancel
+                                                                    Booking
+                                                                </DropdownMenuItem>
+                                                            ) : (
+                                                                <DropdownMenuItem
+                                                                    disabled
+                                                                    title="Cannot cancel booking once assigned or in progress"
+                                                                    className="cursor-not-allowed text-xs font-semibold text-slate-400 opacity-40 focus:bg-transparent"
+                                                                >
+                                                                    <Trash2 className="mr-2 size-3.5" />
+                                                                    Cancel
+                                                                    Booking
+                                                                </DropdownMenuItem>
+                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 )}
@@ -993,19 +994,11 @@ export default function BookingsIndex({
                 machines={machineList}
             />
 
-            <UpdateStatusModal
-                booking={selectedBooking}
-                open={isStatusOpen}
-                onOpenChange={setIsStatusOpen}
-                statuses={statuses}
-            />
-
             <BookingDetailModal
                 booking={selectedBooking}
                 open={isDetailOpen}
                 onOpenChange={setIsDetailOpen}
                 onOpenAssign={handleOpenAssign}
-                onOpenStatus={handleOpenStatus}
             />
         </>
     );

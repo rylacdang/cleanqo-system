@@ -2,11 +2,25 @@
 
 namespace App\Policies;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
 
 class BookingPolicy extends BasePolicy
 {
+    /**
+     * Perform pre-authorization checks before any other policy methods.
+     */
+    public function before(User $user, string $ability): ?bool
+    {
+        // Prevent admin auto-grant for update and delete abilities.
+        if (in_array($ability, ['update', 'delete'])) {
+            return null;
+        }
+
+        return parent::before($user, $ability);
+    }
+
     /**
      * Determine whether the user can view the list of bookings.
      */
@@ -44,18 +58,10 @@ class BookingPolicy extends BasePolicy
     }
 
     /**
-     * Determine whether the user can update a booking.
+     * Determine whether the user can update a booking status via office portal.
      */
     public function update(User $user, Booking $booking): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if ($user->isStaff()) {
-            return $booking->assigned_staff_id === null || $booking->assigned_staff_id === $user->id;
-        }
-
         return false;
     }
 
@@ -64,7 +70,11 @@ class BookingPolicy extends BasePolicy
      */
     public function delete(User $user, Booking $booking): bool
     {
-        return $user->isAdmin();
+        if (! $user->isAdmin()) {
+            return false;
+        }
+
+        return $booking->status === BookingStatus::PENDING;
     }
 
     /**

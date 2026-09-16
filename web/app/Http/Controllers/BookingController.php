@@ -162,7 +162,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Cancel or delete the specified booking.
+     * Cancel or delete the specified booking (only permitted while pending).
      */
     public function destroy(Request $request, Booking $booking): RedirectResponse
     {
@@ -170,9 +170,8 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->updateStatus(
+        $this->bookingService->cancelBooking(
             $booking,
-            BookingStatus::CANCELLED,
             'Cancelled by administrator.',
             $userId
         );

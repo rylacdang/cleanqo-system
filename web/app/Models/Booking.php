@@ -136,6 +136,14 @@ class Booking extends Model
     }
 
     /**
+     * Determine whether this booking can be cancelled (only while pending).
+     */
+    public function canBeCancelled(): bool
+    {
+        return $this->status === BookingStatus::PENDING;
+    }
+
+    /**
      * Generate a unique standardized booking reference code: BKG-YYYYMMDD-XXXX
      */
     public static function generateBookingCode(): string

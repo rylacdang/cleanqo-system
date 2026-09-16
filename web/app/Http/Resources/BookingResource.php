@@ -51,6 +51,7 @@ class BookingResource extends JsonResource
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'status_badge' => $this->status->badgeClass(),
+            'can_cancel' => $this->canBeCancelled(),
             'weight_kg' => (float) $this->weight_kg,
             'loads_count' => $this->loads_count,
             'price_per_load' => (float) $this->price_per_load,

@@ -194,7 +194,7 @@ test('admin can assign staff and machine to pending booking', function () {
         ->and($booking->status)->toBe(BookingStatus::ASSIGNED);
 });
 
-test('can progress booking lifecycle to completed', function () {
+test('admin cannot manually update booking status', function () {
     $booking = Booking::factory()->create([
         'status' => BookingStatus::IN_PROGRESS,
     ]);
@@ -205,12 +205,27 @@ test('can progress booking lifecycle to completed', function () {
             'notes' => 'Folded in bag 5',
         ]);
 
-    $response->assertRedirect();
+    $response->assertForbidden();
+});
+
+test('assigned staff can progress booking lifecycle to completed via staff API', function () {
+    $booking = Booking::factory()->create([
+        'status' => BookingStatus::IN_PROGRESS,
+        'assigned_staff_id' => $this->staff->id,
+    ]);
+
+    $response = $this->actingAs($this->staff)
+        ->patchJson("/api/v1/staff/bookings/{$booking->id}/status", [
+            'status' => BookingStatus::READY_FOR_PICKUP->value,
+            'notes' => 'Folded in bag 5',
+        ]);
+
+    $response->assertOk();
     $booking->refresh();
     expect($booking->status)->toBe(BookingStatus::READY_FOR_PICKUP);
 
-    $this->actingAs($this->admin)
-        ->put(route('bookings.update-status', $booking), [
+    $this->actingAs($this->staff)
+        ->patchJson("/api/v1/staff/bookings/{$booking->id}/status", [
             'status' => BookingStatus::COMPLETED->value,
         ]);
 
@@ -219,6 +234,26 @@ test('can progress booking lifecycle to completed', function () {
         ->and($booking->claimed_at)->not->toBeNull()
         ->and($booking->payment_status)->toBe('paid');
 });
+
+test('admin cannot cancel booking once assigned or in progress', function (BookingStatus $status) {
+    $booking = Booking::factory()->create([
+        'status' => $status,
+        'assigned_staff_id' => $this->staff->id,
+        'assigned_machine_id' => $this->machine1->id,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->delete(route('bookings.destroy', $booking));
+
+    $response->assertForbidden();
+
+    $booking->refresh();
+    expect($booking->status)->toBe($status);
+})->with([
+    BookingStatus::ASSIGNED,
+    BookingStatus::IN_PROGRESS,
+    BookingStatus::READY_FOR_PICKUP,
+]);
 
 test('can filter bookings by status and search query', function () {
     Booking::factory()->create([

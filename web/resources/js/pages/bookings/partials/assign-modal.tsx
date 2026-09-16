@@ -45,6 +45,7 @@ export interface BookingItem {
     status: string;
     status_label: string;
     status_badge: string;
+    can_cancel?: boolean;
     weight_kg: number;
     loads_count: number;
     price_per_load: number;

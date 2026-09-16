@@ -8,7 +8,6 @@ interface BookingDetailModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onOpenAssign: (booking: BookingItem) => void;
-    onOpenStatus: (booking: BookingItem) => void;
     onStartCycle?: (booking: BookingItem) => void;
 }
 
@@ -17,7 +16,6 @@ export default function BookingDetailModal({
     open,
     onOpenChange,
     onOpenAssign,
-    onOpenStatus,
 }: BookingDetailModalProps) {
     if (!booking) return null;
 
@@ -306,19 +304,6 @@ export default function BookingDetailModal({
                                     <span>Assign Staff / Bay</span>
                                 </Button>
                             )}
-                        {booking.status !== 'completed' && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                    onOpenChange(false);
-                                    onOpenStatus(booking);
-                                }}
-                                className="h-9 rounded-xl text-xs font-bold"
-                            >
-                                <span>Change Status</span>
-                            </Button>
-                        )}
                     </div>
 
                     <Button

@@ -332,6 +332,21 @@ class BookingService
     }
 
     /**
+     * Cancel a pending booking, release any reserved machines, and restock supplies.
+     */
+    public function cancelBooking(
+        Booking $booking,
+        string $reason = 'Cancelled',
+        ?int $actorUserId = null
+    ): Booking {
+        if ($booking->status !== BookingStatus::PENDING) {
+            abort(422, 'Cannot cancel a booking that is already assigned or in progress.');
+        }
+
+        return $this->updateStatus($booking, BookingStatus::CANCELLED, $reason, $actorUserId);
+    }
+
+    /**
      * Atomically claim an unassigned drop-off booking for a staff member.
      */
     public function claimBooking(Booking $booking, int $staffId): Booking
@@ -483,9 +498,9 @@ class BookingService
 
         $allowed = match ($current) {
             BookingStatus::PENDING => [BookingStatus::ASSIGNED, BookingStatus::CANCELLED],
-            BookingStatus::ASSIGNED => [BookingStatus::IN_PROGRESS, BookingStatus::CANCELLED],
-            BookingStatus::IN_PROGRESS => [BookingStatus::READY_FOR_PICKUP, BookingStatus::CANCELLED],
-            BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED, BookingStatus::CANCELLED],
+            BookingStatus::ASSIGNED => [BookingStatus::IN_PROGRESS],
+            BookingStatus::IN_PROGRESS => [BookingStatus::READY_FOR_PICKUP],
+            BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED],
             BookingStatus::COMPLETED, BookingStatus::CANCELLED => [],
         };
 
