@@ -14,16 +14,9 @@ import {
 import Filterable from '@/components/filterable';
 import Pagination, { type PaginationLink } from '@/components/pagination';
 
-export interface CustomerItem {
-    id: number;
-    name: string;
-    email: string;
-    role: string;
-    role_label: string;
-    initials: string;
-    created_at: string;
-    created_at_formatted: string;
-}
+import type { CustomerItem } from '@/types/customer';
+
+export type { CustomerItem };
 
 interface Props {
     customers: {

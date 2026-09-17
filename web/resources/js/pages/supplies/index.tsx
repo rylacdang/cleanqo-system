@@ -23,14 +23,15 @@ import {
 import Filterable from '@/components/filterable';
 import Pagination, { type PaginationLink } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
+import type {
+    SupplyCategoryOption as CategoryOption,
+    SupplyItem,
+} from '@/types/supply';
 import Create from './partials/create';
 import Delete from './partials/delete';
-import Edit, { type SupplyItem } from './partials/edit';
+import Edit from './partials/edit';
 
-interface CategoryOption {
-    value: string;
-    label: string;
-}
+export type { CategoryOption, SupplyItem };
 
 interface Props {
     supplies: {

@@ -18,62 +18,21 @@ import AnimatedMachineUnit from './components/animated-machine-unit';
 import CompactMachineCard from './components/compact-machine-card';
 import EditMachineModal from './partials/edit';
 
-export interface MachineItem {
-    id: number;
-    name: string;
-    code: string;
-    status:
-        | 'available'
-        | 'reserved'
-        | 'running'
-        | 'completed'
-        | 'maintenance'
-        | 'out_of_order';
-    status_label: string;
-    status_badge: string;
-    capacity_kg: number;
-    capacity_formatted: string;
-    model_number: string | null;
-    serial_number: string | null;
-    wash_duration_minutes: number;
-    dry_duration_minutes: number;
-    current_customer_name?: string | null;
-    current_order_reference?: string | null;
-    current_cycle: {
-        mode: 'wash' | 'dry' | 'wash_and_dry';
-        mode_label: string;
-        customer_name: string | null;
-        order_reference: string | null;
-        notes: string | null;
-        started_at: string | null;
-        started_at_formatted: string | null;
-        ends_at: string | null;
-        ends_at_formatted: string | null;
-        duration_minutes: number;
-        remaining_seconds: number;
-        remaining_minutes: number;
-        remaining_formatted: string;
-        progress_percentage: number;
-    } | null;
-    total_cycles_count: number;
-    last_maintenance_at: string | null;
-    last_maintenance_formatted: string | null;
-    notes: string | null;
-    created_at: string;
-    updated_at: string;
-}
+import type {
+    CycleModeOption,
+    MachineCycle,
+    MachineItem,
+    MachineStatus,
+    MachineStatusOption as StatusOption,
+} from '@/types/machine';
 
-export interface StatusOption {
-    value: string;
-    label: string;
-    badge: string;
-}
-
-export interface CycleModeOption {
-    value: string;
-    label: string;
-    default_minutes: number;
-}
+export type {
+    CycleModeOption,
+    MachineCycle,
+    MachineItem,
+    MachineStatus,
+    StatusOption,
+};
 
 interface Props {
     machines: {

@@ -9,17 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import type { StaffItem } from '@/types/staff';
 
-export interface StaffItem {
-    id: number;
-    name: string;
-    email: string;
-    role: string;
-    role_label: string;
-    initials: string;
-    created_at: string;
-    created_at_formatted: string;
-}
+export type { StaffItem };
 
 interface EditStaffProps {
     staff: StaffItem | null;

@@ -22,37 +22,9 @@ import {
 import Filterable from '@/components/filterable';
 import Pagination, { type PaginationLink } from '@/components/pagination';
 
-export interface MachineLogItem {
-    id: number;
-    machine_id: number;
-    machine_name: string | null;
-    machine_code: string | null;
-    action: string;
-    cycle_mode: string | null;
-    cycle_mode_label: string | null;
-    duration_minutes: number | null;
-    previous_status: string | null;
-    new_status: string | null;
-    triggered_by: {
-        id: number;
-        name: string;
-    } | null;
-    customer_name: string | null;
-    order_reference: string | null;
-    notes: string | null;
-    started_at: string | null;
-    started_at_formatted: string | null;
-    completed_at: string | null;
-    completed_at_formatted: string | null;
-    created_at: string;
-    created_at_formatted: string;
-}
+import type { MachineLogItem, MachineOption } from '@/types/machine';
 
-interface MachineOption {
-    id: number;
-    name: string;
-    code: string;
-}
+export type { MachineLogItem };
 
 interface Props {
     logs: {

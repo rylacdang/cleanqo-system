@@ -1,7 +1,7 @@
 import { Clock, Cpu, Package, Scale, UserCheck } from 'lucide-react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
-import type { BookingItem } from './assign-modal';
+import type { BookingItem } from '@/types/booking';
 
 interface BookingDetailModalProps {
     booking: BookingItem | null;

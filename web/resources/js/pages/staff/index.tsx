@@ -14,9 +14,12 @@ import {
 import Filterable from '@/components/filterable';
 import Pagination, { type PaginationLink } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
+import type { StaffItem } from '@/types/staff';
 import Create from './partials/create';
 import Delete from './partials/delete';
-import Edit, { type StaffItem } from './partials/edit';
+import Edit from './partials/edit';
+
+export type { StaffItem };
 
 interface Props {
     staff: {
