@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\MachineController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SupplyController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::post('supplies', [SupplyController::class, 'store'])->name('supplies.store');
     Route::put('supplies/{supply}', [SupplyController::class, 'update'])->name('supplies.update');
     Route::delete('supplies/{supply}', [SupplyController::class, 'destroy'])->name('supplies.destroy');
+
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
 });
 
 require __DIR__.'/settings.php';

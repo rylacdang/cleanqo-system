@@ -6,6 +6,8 @@ use App\Repositories\Booking\BookingRepository;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepository;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Repositories\Report\ReportRepository;
+use App\Repositories\Report\ReportRepositoryInterface;
 use App\Repositories\Supply\SupplyRepository;
 use App\Repositories\Supply\SupplyRepositoryInterface;
 use App\Repositories\User\UserRepository;
@@ -24,6 +26,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
         BookingRepositoryInterface::class => BookingRepository::class,
+        ReportRepositoryInterface::class => ReportRepository::class,
     ];
 
     /**

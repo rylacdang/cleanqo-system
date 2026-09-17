@@ -19,6 +19,7 @@ import { index as staffIndex } from '@/routes/staff';
 import { edit as editProfile } from '@/routes/profile';
 import { index as suppliesIndex } from '@/routes/supplies';
 import { index as machinesIndex } from '@/routes/machines';
+import { index as reportsIndex } from '@/routes/reports';
 import AppLogo from '@/components/app-logo';
 import {
     Sidebar,
@@ -57,6 +58,7 @@ export function AppSidebar() {
     const isCustomersActive = url.startsWith('/customers');
     const isMachinesActive = url.startsWith('/machines');
     const isSuppliesActive = url.startsWith('/supplies');
+    const isReportsActive = url.startsWith('/reports');
     const isSettingsActive = url.startsWith('/settings');
 
     return (
@@ -185,13 +187,20 @@ export function AppSidebar() {
                                 <span>Customer</span>
                             </Link>
 
-                            <a
-                                href="#reports"
-                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            <Link
+                                href={reportsIndex()}
+                                prefetch
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isReportsActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
                             >
-                                <BarChart3 className="size-4 text-slate-400" />
+                                <BarChart3
+                                    className={`size-4 ${isReportsActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
                                 <span>Reports & Analytics</span>
-                            </a>
+                            </Link>
 
                             <a
                                 href="#feedback"
