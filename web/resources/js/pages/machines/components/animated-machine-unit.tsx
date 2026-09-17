@@ -57,7 +57,7 @@ function AnimatedMachineUnit({
 
     return (
         <div
-            className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border bg-white p-4 shadow-xs transition-all duration-300 hover:shadow-lg dark:bg-slate-900 ${
+            className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white p-2.5 shadow-xs transition-all duration-300 hover:shadow-lg sm:rounded-3xl sm:p-4 dark:bg-slate-900 ${
                 isRunning
                     ? 'border-sky-300/80 ring-2 ring-sky-400/20 dark:border-sky-800'
                     : isReserved
@@ -73,16 +73,16 @@ function AnimatedMachineUnit({
         >
             {/* Top Bar: Code, Name, Capacity & Action Menu */}
             <div>
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-[#01B5E5] px-2.5 text-[11px] font-black tracking-wide whitespace-nowrap text-white shadow-xs">
+                <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                        <span className="flex h-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] px-1.5 text-[10px] font-black tracking-wide whitespace-nowrap text-white shadow-xs sm:h-7 sm:rounded-xl sm:px-2.5 sm:text-[11px]">
                             {machine.code}
                         </span>
-                        <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="truncate text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                            <span className="hidden truncate text-xs font-extrabold text-slate-800 sm:inline-block dark:text-slate-100">
                                 {machine.name}
                             </span>
-                            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-extrabold whitespace-nowrap text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-extrabold whitespace-nowrap text-slate-600 sm:text-[9px] dark:bg-slate-800 dark:text-slate-300">
                                 {machine.capacity_formatted}
                             </span>
                         </div>
@@ -93,19 +93,19 @@ function AnimatedMachineUnit({
                         size="icon"
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
-                        className="size-7 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="size-6 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-7 dark:hover:text-slate-200"
                     >
-                        <Pencil className="size-3.5" />
+                        <Pencil className="size-3 sm:size-3.5" />
                     </Button>
                 </div>
 
                 {/* Status Strip */}
-                <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800/60">
-                    <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5 sm:mt-2.5 sm:pt-2 dark:border-slate-800/60">
+                    <span className="text-[9px] font-bold tracking-wider text-slate-400 uppercase sm:text-[10px]">
                         STATUS
                     </span>
                     <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide whitespace-nowrap uppercase ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold tracking-wide whitespace-nowrap uppercase sm:px-2.5 sm:text-[10px] ${
                             isRunning
                                 ? 'border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400'
                                 : isReserved
@@ -141,22 +141,22 @@ function AnimatedMachineUnit({
             </div>
 
             {/* 3D Animated Washing Machine Body (GPU-Accelerated) */}
-            <div className="relative my-3 flex flex-col items-center justify-center">
+            <div className="relative my-2 flex flex-col items-center justify-center sm:my-3">
                 {/* Physical Machine Housing SVG & Layers */}
-                <div className="dark:to-slate-850 relative flex h-[242px] w-[196px] flex-col justify-between rounded-3xl border-2 border-slate-200/90 bg-gradient-to-b from-slate-50 to-slate-100 p-2.5 shadow-inner select-none dark:border-slate-700 dark:from-slate-800">
+                <div className="dark:to-slate-850 relative flex h-[195px] w-[148px] flex-col justify-between rounded-2xl border-2 border-slate-200/90 bg-gradient-to-b from-slate-50 to-slate-100 p-2 shadow-inner select-none sm:h-[242px] sm:w-[196px] sm:rounded-3xl sm:p-2.5 dark:border-slate-700 dark:from-slate-800">
                     {/* Top Control Panel */}
-                    <div className="dark:border-slate-750 dark:from-slate-850 dark:to-slate-850 relative flex h-11 w-full items-center justify-between rounded-2xl border border-slate-200/70 bg-gradient-to-r from-slate-100 via-slate-50 to-slate-200 px-2.5 shadow-xs dark:via-slate-800">
+                    <div className="dark:border-slate-750 dark:from-slate-850 dark:to-slate-850 relative flex h-9 w-full items-center justify-between rounded-xl border border-slate-200/70 bg-gradient-to-r from-slate-100 via-slate-50 to-slate-200 px-1.5 shadow-xs sm:h-11 sm:rounded-2xl sm:px-2.5 dark:via-slate-800">
                         {/* Detergent Tray Handle */}
-                        <div className="dark:bg-slate-750 flex h-6 w-9 flex-col justify-center rounded-lg border border-slate-300/80 bg-slate-200/60 px-1 dark:border-slate-700">
-                            <div className="dark:bg-slate-650 h-1 w-full rounded-full bg-slate-300" />
-                            <span className="mt-0.5 text-[5.5px] font-extrabold text-slate-400 uppercase">
+                        <div className="dark:bg-slate-750 flex h-5 w-7 flex-col justify-center rounded-md border border-slate-300/80 bg-slate-200/60 px-0.5 sm:h-6 sm:w-9 sm:rounded-lg sm:px-1 dark:border-slate-700">
+                            <div className="dark:bg-slate-650 h-0.5 w-full rounded-full bg-slate-300 sm:h-1" />
+                            <span className="mt-0.5 text-[4.5px] font-extrabold text-slate-400 uppercase sm:text-[5.5px]">
                                 TRAY
                             </span>
                         </div>
 
                         {/* Rotary Knob */}
-                        <div className="relative flex size-6 items-center justify-center rounded-full border border-slate-300 bg-gradient-to-tr from-slate-300 to-white shadow-xs dark:border-slate-600 dark:from-slate-700 dark:to-slate-600">
-                            <div className="size-3.5 rounded-full border border-slate-400/50 bg-slate-100 dark:border-slate-500 dark:bg-slate-800" />
+                        <div className="relative flex size-5 items-center justify-center rounded-full border border-slate-300 bg-gradient-to-tr from-slate-300 to-white shadow-xs sm:size-6 dark:border-slate-600 dark:from-slate-700 dark:to-slate-600">
+                            <div className="size-3 rounded-full border border-slate-400/50 bg-slate-100 sm:size-3.5 dark:border-slate-500 dark:bg-slate-800" />
                             <div
                                 className={`absolute top-0.5 size-1 rounded-full ${
                                     isRunning ? 'bg-[#01B5E5]' : 'bg-slate-400'
@@ -165,10 +165,10 @@ function AnimatedMachineUnit({
                         </div>
 
                         {/* Digital LED Screen with Live Countdown */}
-                        <div className="flex h-7 min-w-[70px] flex-col items-center justify-center rounded-xl border border-sky-950/40 bg-slate-900 px-1.5 shadow-inner">
+                        <div className="flex h-6 min-w-[56px] flex-col items-center justify-center rounded-lg border border-sky-950/40 bg-slate-900 px-1 shadow-inner sm:h-7 sm:min-w-[70px] sm:rounded-xl sm:px-1.5">
                             <span
                                 suppressHydrationWarning
-                                className="font-mono text-[9.5px] leading-none font-black tracking-widest text-[#01B5E5]"
+                                className="font-mono text-[8px] leading-none font-black tracking-widest text-[#01B5E5] sm:text-[9.5px]"
                             >
                                 {isRunning
                                     ? timer.formattedTime
@@ -180,7 +180,7 @@ function AnimatedMachineUnit({
                                           ? 'ERR'
                                           : 'READY'}
                             </span>
-                            <span className="mt-0.5 max-w-full truncate text-[5.5px] leading-none font-bold tracking-wider whitespace-nowrap text-slate-400 uppercase">
+                            <span className="mt-0.5 max-w-full truncate text-[4.5px] leading-none font-bold tracking-wider whitespace-nowrap text-slate-400 uppercase sm:text-[5.5px]">
                                 {isRunning
                                     ? machine.current_cycle?.mode_label ||
                                       'ACTIVE'
@@ -194,7 +194,7 @@ function AnimatedMachineUnit({
                     </div>
 
                     {/* Circular Drum & Glass Porthole Window */}
-                    <div className="bg-slate-850 dark:border-slate-650 relative mx-auto my-1 flex size-32 items-center justify-center rounded-full border-4 border-slate-300 p-1.5 shadow-md dark:bg-slate-950">
+                    <div className="bg-slate-850 dark:border-slate-650 relative mx-auto my-1 flex size-24 items-center justify-center rounded-full border-3 border-slate-300 p-1 shadow-md sm:size-32 sm:border-4 sm:p-1.5 dark:bg-slate-950">
                         {/* Chrome Outer Ring Bezel */}
                         <div className="relative flex size-full items-center justify-center overflow-hidden rounded-full border-2 border-slate-400/80 bg-slate-900">
                             {/* Inner Stainless Steel Drum Texture */}
@@ -213,20 +213,20 @@ function AnimatedMachineUnit({
                             {/* Rotating Drum / Tumbling Clothes Animation (GPU CSS) */}
                             {isRunning && (
                                 <div
-                                    className={`relative flex size-20 items-center justify-center ${
+                                    className={`relative flex size-14 items-center justify-center sm:size-20 ${
                                         isDry
                                             ? 'animate-washer-dry'
                                             : 'animate-washer-wash'
                                     }`}
                                 >
                                     {/* Swirling Laundry Garments */}
-                                    <div className="absolute -top-1 left-2 size-5 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 opacity-90 shadow-xs" />
-                                    <div className="absolute top-3 right-1.5 size-4 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 opacity-90 shadow-xs" />
-                                    <div className="absolute -bottom-1 left-4 size-6 rounded-lg bg-gradient-to-br from-purple-400 to-indigo-600 opacity-90 shadow-xs" />
-                                    <div className="absolute bottom-3 -left-1 size-4 rounded-full bg-white opacity-85 shadow-xs" />
+                                    <div className="absolute -top-1 left-1.5 size-3.5 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 opacity-90 shadow-xs sm:left-2 sm:size-5" />
+                                    <div className="absolute top-2 right-1 size-3 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 opacity-90 shadow-xs sm:top-3 sm:right-1.5 sm:size-4" />
+                                    <div className="absolute -bottom-1 left-2.5 size-4.5 rounded-lg bg-gradient-to-br from-purple-400 to-indigo-600 opacity-90 shadow-xs sm:left-4 sm:size-6" />
+                                    <div className="absolute bottom-2 -left-1 size-3 rounded-full bg-white opacity-85 shadow-xs sm:bottom-3 sm:size-4" />
 
                                     {/* Central Drum Spinner Fin */}
-                                    <div className="size-3.5 rounded-full border border-white/40 bg-slate-300/40 backdrop-blur-xs" />
+                                    <div className="size-2.5 rounded-full border border-white/40 bg-slate-300/40 backdrop-blur-xs sm:size-3.5" />
                                 </div>
                             )}
 
@@ -313,33 +313,50 @@ function AnimatedMachineUnit({
                 </div>
 
                 {/* Rubber Vibration Feet */}
-                <div className="flex w-40 items-center justify-between px-3">
-                    <div className="h-1.5 w-3 rounded-b-md bg-slate-700 dark:bg-slate-900" />
-                    <div className="h-1.5 w-3 rounded-b-md bg-slate-700 dark:bg-slate-900" />
+                <div className="flex w-[124px] items-center justify-between px-2 sm:w-40 sm:px-3">
+                    <div className="h-1.5 w-2.5 rounded-b-md bg-slate-700 sm:w-3 dark:bg-slate-900" />
+                    <div className="h-1.5 w-2.5 rounded-b-md bg-slate-700 sm:w-3 dark:bg-slate-900" />
                 </div>
             </div>
 
-            {/* Cycle Meta & Live Progress Bar (Consistent 72px height across all machine states) */}
-            <div className="space-y-2">
+            {/* Cycle Meta & Live Progress Bar */}
+            <div className="space-y-1.5 sm:space-y-2">
                 {machine.current_cycle ? (
-                    <div className="flex h-[72px] flex-col justify-between rounded-2xl bg-slate-50/80 p-2.5 dark:bg-slate-800/60">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                    <div className="flex min-h-[66px] flex-col justify-between rounded-xl bg-slate-50/80 p-2 sm:h-[72px] sm:rounded-2xl sm:p-2.5 dark:bg-slate-800/60">
+                        <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                            <span className="inline-flex min-w-0 items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
                                 {machine.current_cycle.mode === 'wash' && (
-                                    <Waves className="size-3 text-sky-500" />
+                                    <Waves className="size-3 shrink-0 text-sky-500" />
                                 )}
                                 {machine.current_cycle.mode === 'dry' && (
-                                    <Wind className="size-3 text-sky-500" />
+                                    <Wind className="size-3 shrink-0 text-sky-500" />
                                 )}
                                 {machine.current_cycle.mode ===
                                     'wash_and_dry' && (
-                                    <Zap className="size-3 text-sky-500" />
+                                    <Zap className="size-3 shrink-0 text-sky-500" />
                                 )}
-                                {machine.current_cycle.mode_label}
+                                <span className="truncate text-[10px] sm:text-xs">
+                                    {machine.current_cycle.mode ===
+                                    'wash_and_dry' ? (
+                                        <>
+                                            <span className="sm:hidden">
+                                                Wash/Dry
+                                            </span>
+                                            <span className="hidden sm:inline">
+                                                {
+                                                    machine.current_cycle
+                                                        .mode_label
+                                                }
+                                            </span>
+                                        </>
+                                    ) : (
+                                        machine.current_cycle.mode_label
+                                    )}
+                                </span>
                             </span>
                             <span
                                 suppressHydrationWarning
-                                className={`font-extrabold whitespace-nowrap ${
+                                className={`shrink-0 text-[10px] font-extrabold whitespace-nowrap sm:text-xs ${
                                     isCompleted
                                         ? 'text-amber-600 dark:text-amber-400'
                                         : 'text-[#01B5E5]'
@@ -366,56 +383,89 @@ function AnimatedMachineUnit({
                         </div>
 
                         {/* Customer / Order Details */}
-                        <div className="flex items-center justify-between text-[10px] text-slate-500">
-                            <span className="truncate font-semibold text-slate-700 dark:text-slate-300">
+                        <div className="flex items-center justify-between text-[9.5px] text-slate-500 sm:text-[10px]">
+                            <span className="max-w-[70px] truncate font-semibold text-slate-700 sm:max-w-none dark:text-slate-300">
                                 {machine.current_cycle.customer_name ||
-                                    'Walk-in Customer'}
+                                    'Walk-in'}
                             </span>
-                            <span className="font-mono text-[9px] font-bold whitespace-nowrap text-slate-400">
-                                {machine.current_cycle.order_reference ||
-                                    'In-store'}
+                            <span className="shrink-0 font-mono text-[8.5px] font-bold whitespace-nowrap text-slate-400 sm:text-[9px]">
+                                {machine.current_cycle.order_reference ? (
+                                    <>
+                                        <span className="sm:hidden">
+                                            #
+                                            {machine.current_cycle.order_reference
+                                                .split('-')
+                                                .pop()}
+                                        </span>
+                                        <span className="hidden sm:inline">
+                                            {
+                                                machine.current_cycle
+                                                    .order_reference
+                                            }
+                                        </span>
+                                    </>
+                                ) : (
+                                    'In-store'
+                                )}
                             </span>
                         </div>
                     </div>
                 ) : isReserved ? (
-                    <div className="flex h-[72px] flex-col justify-between rounded-2xl border border-blue-200/80 bg-blue-50/50 p-2.5 dark:border-blue-900/40 dark:bg-blue-950/30">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-300">
-                                <Clock className="size-3 text-blue-500" />
-                                Reserved Bay
+                    <div className="flex min-h-[66px] flex-col justify-between rounded-xl border border-blue-200/80 bg-blue-50/50 p-2 sm:h-[72px] sm:rounded-2xl sm:p-2.5 dark:border-blue-900/40 dark:bg-blue-950/30">
+                        <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                            <span className="inline-flex items-center gap-1 font-bold whitespace-nowrap text-blue-700 dark:text-blue-300">
+                                <Clock className="size-3 shrink-0 text-blue-500" />
+                                <span className="sm:hidden">Reserved</span>
+                                <span className="hidden sm:inline">
+                                    Reserved Bay
+                                </span>
                             </span>
-                            <span className="font-extrabold text-blue-600 dark:text-blue-400">
-                                Ready to Start
+                            <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold whitespace-nowrap text-blue-600 sm:text-[10px] dark:bg-blue-900/50 dark:text-blue-300">
+                                Ready
                             </span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-500">
-                            <span className="truncate font-bold text-slate-800 dark:text-slate-200">
-                                {machine.current_customer_name ||
-                                    'Booked Customer'}
+                        <div className="h-1 w-full rounded-full bg-blue-200/60 dark:bg-blue-800/40" />
+                        <div className="flex items-center justify-between text-[9.5px] text-slate-500 sm:text-[10px]">
+                            <span className="max-w-[70px] truncate font-bold text-slate-800 sm:max-w-none dark:text-slate-200">
+                                {machine.current_customer_name || 'Booked'}
                             </span>
-                            <span className="font-mono text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                                {machine.current_order_reference || 'Booking'}
+                            <span className="shrink-0 font-mono text-[8.5px] font-bold whitespace-nowrap text-blue-600 sm:text-[9px] dark:text-blue-400">
+                                {machine.current_order_reference ? (
+                                    <>
+                                        <span className="sm:hidden">
+                                            #
+                                            {machine.current_order_reference
+                                                .split('-')
+                                                .pop()}
+                                        </span>
+                                        <span className="hidden sm:inline">
+                                            {machine.current_order_reference}
+                                        </span>
+                                    </>
+                                ) : (
+                                    'Booking'
+                                )}
                             </span>
                         </div>
                     </div>
                 ) : isAvailable ? (
-                    <div className="flex h-[72px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/40 p-2 text-center dark:border-slate-800 dark:bg-slate-800/30">
-                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="flex min-h-[66px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/40 p-2 text-center sm:h-[72px] sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/30">
+                        <span className="text-[10.5px] font-bold whitespace-nowrap text-emerald-600 sm:text-[11px] dark:text-emerald-400">
                             Sanitized & Standby
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[9.5px] whitespace-nowrap text-slate-400 sm:text-[10px]">
                             Ready for next load
                         </span>
                     </div>
                 ) : (
-                    <div className="flex h-[72px] flex-col justify-center rounded-2xl border border-dashed border-purple-200 bg-purple-50/30 p-2 text-center dark:border-slate-800 dark:bg-slate-800/30">
-                        <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400">
+                    <div className="flex min-h-[66px] flex-col justify-center rounded-xl border border-dashed border-purple-200 bg-purple-50/30 p-2 text-center sm:h-[72px] sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/30">
+                        <span className="text-[10.5px] font-bold whitespace-nowrap text-purple-600 sm:text-[11px] dark:text-purple-400">
                             {isMaintenance
                                 ? 'Under Maintenance'
                                 : 'Out of Order'}
                         </span>
-                        <span className="truncate text-[10px] text-slate-500 dark:text-slate-400">
-                            {machine.notes || 'Service technician scheduled'}
+                        <span className="truncate text-[9.5px] text-slate-500 sm:text-[10px] dark:text-slate-400">
+                            {machine.notes || 'Service scheduled'}
                         </span>
                     </div>
                 )}

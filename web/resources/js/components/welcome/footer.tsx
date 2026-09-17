@@ -3,10 +3,10 @@ import { MapPin } from 'lucide-react';
 
 export function WelcomeFooter() {
     return (
-        <footer className="relative z-10 border-t border-slate-200 bg-white px-5 pt-14 pb-10 dark:border-slate-800 dark:bg-slate-950">
-            <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 border-b border-slate-200 pb-10 md:grid-cols-12 dark:border-slate-800">
+        <footer className="relative z-10 border-t border-slate-200 bg-white px-4 pt-10 pb-8 sm:px-5 sm:pt-14 sm:pb-10 dark:border-slate-800 dark:bg-slate-950">
+            <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 border-b border-slate-200 pb-8 sm:pb-10 md:grid-cols-12 dark:border-slate-800">
                 {/* Brand Column */}
-                <div className="flex flex-col items-start md:col-span-4">
+                <div className="col-span-2 flex flex-col items-start md:col-span-4">
                     <Link
                         href="/"
                         className="group mb-4 flex items-center gap-2.5"
@@ -32,7 +32,7 @@ export function WelcomeFooter() {
                 </div>
 
                 {/* Services Links */}
-                <div className="col-span-6 sm:col-span-4 md:col-span-2">
+                <div className="col-span-1 md:col-span-2">
                     <h4 className="mb-3 text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
                         Services
                     </h4>
@@ -73,7 +73,7 @@ export function WelcomeFooter() {
                 </div>
 
                 {/* Navigation Links */}
-                <div className="col-span-6 sm:col-span-4 md:col-span-2">
+                <div className="col-span-1 md:col-span-2">
                     <h4 className="mb-3 text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
                         Platform
                     </h4>
@@ -114,7 +114,7 @@ export function WelcomeFooter() {
                 </div>
 
                 {/* Operating Schedule */}
-                <div className="col-span-12 sm:col-span-4 md:col-span-4">
+                <div className="col-span-2 md:col-span-4">
                     <h4 className="mb-3 text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
                         Operating Schedule
                     </h4>
@@ -134,7 +134,7 @@ export function WelcomeFooter() {
             </div>
 
             {/* Bottom Row */}
-            <div className="mx-auto flex max-w-7xl flex-col items-center justify-center pt-6 text-xs text-slate-400 sm:flex-row">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-center pt-6 text-center text-xs text-slate-400 sm:flex-row sm:text-left">
                 <p>
                     © {new Date().getFullYear()} Cleanqo Laundromat Systems. All
                     rights reserved.

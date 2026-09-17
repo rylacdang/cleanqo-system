@@ -24,7 +24,6 @@ import {
     Wind,
 } from 'lucide-react';
 import { useState } from 'react';
-import { SidebarTrigger } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 
 interface EquipmentBay {
@@ -230,52 +229,48 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-12">
                     {/* Center main column */}
                     <div className="space-y-5 lg:space-y-6 xl:col-span-8">
-                        {/* Top search and utility row */}
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            {/* Mobile Hamburger + Pill Search */}
-                            <div className="flex flex-1 items-center gap-2">
-                                <SidebarTrigger className="flex size-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs md:hidden dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300" />
-
-                                <div className="relative max-w-xl flex-1">
-                                    <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
-                                    <input
-                                        type="text"
-                                        placeholder="Search ticket #, customer, machines..."
-                                        value={searchQuery}
-                                        onChange={(e) =>
-                                            setSearchQuery(e.target.value)
-                                        }
-                                        className="w-full rounded-full border border-slate-200/80 bg-white py-2.5 pr-4 pl-10 text-xs font-medium text-slate-800 shadow-xs transition-colors outline-none placeholder:text-slate-400 focus:border-[#01B5E5] dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-                                    />
-                                </div>
+                        {/* Top search and utility row (Single row on all screens) */}
+                        <div className="flex items-center justify-between gap-2 sm:gap-4">
+                            {/* Pill Search */}
+                            <div className="relative max-w-xl min-w-0 flex-1">
+                                <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:size-4" />
+                                <input
+                                    type="text"
+                                    placeholder="Search ticket #, customer, machines..."
+                                    value={searchQuery}
+                                    onChange={(e) =>
+                                        setSearchQuery(e.target.value)
+                                    }
+                                    className="w-full rounded-full border border-slate-200/80 bg-white py-2 pr-3 pl-8.5 text-xs font-medium text-slate-800 shadow-xs transition-colors outline-none placeholder:truncate placeholder:text-slate-400 focus:border-[#01B5E5] sm:py-2.5 sm:pr-4 sm:pl-10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+                                />
                             </div>
 
                             {/* Utility Buttons: Mail, Bell, Profile */}
-                            <div className="flex items-center justify-end gap-2.5 sm:gap-3">
+                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
                                 <button
                                     type="button"
                                     aria-label="Messages"
-                                    className="flex size-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:text-[#01B5E5] sm:size-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                                    className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:text-[#01B5E5] sm:size-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                                 >
-                                    <Mail className="size-4" />
+                                    <Mail className="size-3.5 sm:size-4" />
                                 </button>
 
                                 <button
                                     type="button"
                                     aria-label="Notifications"
-                                    className="relative flex size-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:text-[#01B5E5] sm:size-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                                    className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:text-[#01B5E5] sm:size-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                                 >
-                                    <Bell className="size-4" />
-                                    <span className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
+                                    <Bell className="size-3.5 sm:size-4" />
+                                    <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-500 ring-2 ring-white sm:top-2 sm:right-2 sm:size-2 dark:ring-slate-900" />
                                 </button>
 
                                 {/* User Profile Pill */}
-                                <div className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pr-3 pl-1 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                                    <div className="flex size-7 items-center justify-center rounded-full bg-[#01B5E5]/15 p-1 sm:size-8">
+                                <div className="flex shrink-0 items-center gap-2 rounded-full border border-slate-200/80 bg-white p-0.5 shadow-xs sm:py-1 sm:pr-3 sm:pl-1 dark:border-slate-800 dark:bg-slate-900">
+                                    <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/15 p-1 sm:size-8">
                                         <img
                                             src="/img/cleanqo.avif"
                                             alt="Cleanqo Avatar"
-                                            className="size-5 object-contain"
+                                            className="size-4.5 object-contain sm:size-5"
                                         />
                                     </div>
                                     <span className="hidden text-xs font-bold text-slate-800 sm:inline dark:text-slate-200">
@@ -286,7 +281,7 @@ export default function Dashboard() {
                         </div>
 
                         {/* Hero banner */}
-                        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#01B5E5] via-[#009BC4] to-[#007EA7] p-5 text-white shadow-md sm:rounded-3xl sm:p-7 lg:p-8">
+                        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#01B5E5] via-[#009BC4] to-[#007EA7] p-4 text-white shadow-md sm:rounded-3xl sm:p-7 lg:p-8">
                             {/* Decorative Sparkle Stars */}
                             <div className="pointer-events-none absolute top-4 right-10 text-white/30 sm:right-16">
                                 <Sparkles className="size-10 stroke-1 sm:size-14" />
@@ -310,11 +305,11 @@ export default function Dashboard() {
                                     <span>•</span>
                                     <span>HOLY SPIRIT BRANCH</span>
                                 </div>
-                                <h1 className="text-xl leading-snug font-black tracking-tight text-white sm:text-2xl lg:text-3xl">
+                                <h1 className="text-lg leading-snug font-black tracking-tight text-white sm:text-2xl lg:text-3xl">
                                     Effortless Laundry Care & Daily Branch
                                     Operations
                                 </h1>
-                                <p className="text-xs font-medium text-white/90">
+                                <p className="text-[11px] font-medium text-white/90 sm:text-xs">
                                     Live tracking of garment intake,
                                     washer/dryer cycles, and customer pickups.
                                 </p>

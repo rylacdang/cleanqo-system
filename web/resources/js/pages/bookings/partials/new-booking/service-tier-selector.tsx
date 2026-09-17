@@ -73,7 +73,7 @@ export default function ServiceTierSelector({
                     <button
                         type="button"
                         onClick={() => onModeChange('drop_off')}
-                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition-all ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-black transition-all sm:gap-2 sm:px-3 sm:py-2 sm:text-xs ${
                             serviceMode === 'drop_off'
                                 ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
                                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -85,7 +85,7 @@ export default function ServiceTierSelector({
                     <button
                         type="button"
                         onClick={() => onModeChange('self_service')}
-                        className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition-all ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-black transition-all sm:gap-2 sm:px-3 sm:py-2 sm:text-xs ${
                             serviceMode === 'self_service'
                                 ? 'bg-white text-[#01B5E5] shadow-sm dark:bg-slate-900 dark:text-sky-300'
                                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -99,14 +99,14 @@ export default function ServiceTierSelector({
 
             {/* Service tier and cycle package */}
             <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                         {serviceMode === 'drop_off'
                             ? 'Drop-off Service Package'
                             : 'Machine Cycle Option'}{' '}
                         <span className="text-rose-500">*</span>
                     </Label>
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 sm:text-[11px] dark:text-slate-400">
                         <TurnaroundIcon
                             className={`size-3.5 ${turnaroundDisplay.iconColor}`}
                         />
@@ -116,7 +116,7 @@ export default function ServiceTierSelector({
                 <div
                     className={
                         serviceMode === 'drop_off'
-                            ? 'grid grid-cols-2 gap-2'
+                            ? 'grid grid-cols-1 gap-2 sm:grid-cols-2'
                             : 'grid grid-cols-1 gap-2 sm:grid-cols-3'
                     }
                 >
@@ -133,7 +133,7 @@ export default function ServiceTierSelector({
                                 key={tier.key}
                                 type="button"
                                 onClick={() => onServiceTypeChange(tier.key)}
-                                className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 text-left transition-all ${
+                                className={`flex items-center justify-between gap-2 rounded-xl border p-2 text-left transition-all sm:rounded-2xl sm:p-2.5 ${
                                     isSelected
                                         ? 'border-[#01B5E5] bg-sky-500/5 shadow-xs ring-2 ring-[#01B5E5]/20'
                                         : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/60 dark:border-slate-800 dark:bg-slate-800/60'
@@ -155,7 +155,7 @@ export default function ServiceTierSelector({
                                     </div>
                                 </div>
                                 <span
-                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${tier.badgeBg} ${tier.badgeText}`}
+                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black sm:text-[11px] ${tier.badgeBg} ${tier.badgeText}`}
                                 >
                                     ₱{tier.price.toFixed(0)}
                                 </span>

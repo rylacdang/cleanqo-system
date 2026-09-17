@@ -2,12 +2,12 @@ import { Download } from 'lucide-react';
 
 export function MobileAppQrPanel() {
     return (
-        <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center sm:p-12 lg:p-14">
+        <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center sm:p-10 lg:p-14">
             {/* Centered Compact QR Code Box matching sogon.png */}
-            <div className="relative rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-white">
+            <div className="relative rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-white">
                 <svg
                     viewBox="0 0 160 160"
-                    className="h-40 w-40 select-none sm:h-48 sm:w-48"
+                    className="size-32 select-none sm:size-44 md:size-48"
                     aria-label="Scan QR code to install Cleanqo mobile application"
                 >
                     {/* Top-Left Finder */}
@@ -174,10 +174,10 @@ export function MobileAppQrPanel() {
             </div>
 
             {/* Minimalist Heading & Subtext */}
-            <h2 className="mt-6 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+            <h2 className="mt-4 text-lg font-bold tracking-tight text-slate-900 sm:mt-6 sm:text-xl md:text-2xl dark:text-white">
                 Scan to access mobile app
             </h2>
-            <p className="mt-1.5 max-w-xs text-xs text-slate-500 sm:text-sm dark:text-slate-400">
+            <p className="mt-1 max-w-xs text-xs text-slate-500 sm:mt-1.5 sm:text-sm dark:text-slate-400">
                 Scan this with our App to log in or install instantly
             </p>
 
@@ -190,7 +190,7 @@ export function MobileAppQrPanel() {
                         'Cleanqo Test Build APK download will start once linked to your test storage!',
                     );
                 }}
-                className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-[#01B5E5] hover:text-[#01B5E5] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-[#01B5E5]"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-[#01B5E5] hover:text-[#01B5E5] sm:mt-3.5 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-[#01B5E5]"
             >
                 <Download className="h-3 w-3 text-[#01B5E5]" />
                 <span>Download APK for Testing</span>

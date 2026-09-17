@@ -23,18 +23,18 @@ export default function Login({ status, canResetPassword }: Props) {
             <Head title="Log in" />
 
             {/* Roomy Minimalist Heading */}
-            <div className="mb-8 text-center">
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+            <div className="mb-6 text-center sm:mb-8">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl dark:text-white">
                     Welcome back
                 </h1>
-                <p className="mt-2 text-sm text-slate-500 sm:text-base dark:text-slate-400">
+                <p className="mt-1.5 text-xs text-slate-500 sm:text-sm md:text-base dark:text-slate-400">
                     We're so excited to see you again!
                 </p>
             </div>
 
             {/* Status Notice */}
             {status && (
-                <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-center text-xs font-medium text-emerald-700 sm:mb-5 sm:p-3 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                     {status}
                 </div>
             )}
@@ -42,11 +42,11 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-3.5 sm:gap-4"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="space-y-4">
+                        <div className="space-y-3.5 sm:space-y-4">
                             {/* Email Input */}
                             <div>
                                 <Input
@@ -58,11 +58,11 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="Email"
-                                    className="h-12 rounded-xl border-slate-200 bg-slate-50/50 px-4 text-sm placeholder:text-slate-400 focus:border-[#01B5E5] focus:bg-white focus:ring-[#01B5E5]/20 sm:text-base dark:border-slate-800 dark:bg-slate-950/50 dark:focus:bg-slate-950"
+                                    className="h-11 rounded-xl border-slate-200 bg-slate-50/50 px-3.5 text-sm placeholder:text-slate-400 focus:border-[#01B5E5] focus:bg-white focus:ring-[#01B5E5]/20 sm:h-12 sm:px-4 sm:text-base dark:border-slate-800 dark:bg-slate-950/50 dark:focus:bg-slate-950"
                                 />
                                 <InputError
                                     message={errors.email}
-                                    className="mt-1"
+                                    className="mt-1 text-xs sm:text-sm"
                                 />
                             </div>
 
@@ -75,22 +75,22 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
-                                    className="h-12 rounded-xl border-slate-200 bg-slate-50/50 px-4 text-sm placeholder:text-slate-400 focus:border-[#01B5E5] focus:bg-white focus:ring-[#01B5E5]/20 sm:text-base dark:border-slate-800 dark:bg-slate-950/50 dark:focus:bg-slate-950"
+                                    className="h-11 rounded-xl border-slate-200 bg-slate-50/50 px-3.5 text-sm placeholder:text-slate-400 focus:border-[#01B5E5] focus:bg-white focus:ring-[#01B5E5]/20 sm:h-12 sm:px-4 sm:text-base dark:border-slate-800 dark:bg-slate-950/50 dark:focus:bg-slate-950"
                                 />
                                 <InputError
                                     message={errors.password}
-                                    className="mt-1"
+                                    className="mt-1 text-xs sm:text-sm"
                                 />
                             </div>
 
                             {/* Row directly under password: Remember me on left, Forgot password on right */}
-                            <div className="flex items-center justify-between pt-0.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                 <div className="flex items-center space-x-2">
                                     <Checkbox
                                         id="remember"
                                         name="remember"
                                         tabIndex={3}
-                                        className="data-[state=checked]:border-[#01B5E5] data-[state=checked]:bg-[#01B5E5]"
+                                        className="size-4 rounded data-[state=checked]:border-[#01B5E5] data-[state=checked]:bg-[#01B5E5]"
                                     />
                                     <Label
                                         htmlFor="remember"
@@ -114,7 +114,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             {/* Primary Log in Button */}
                             <Button
                                 type="submit"
-                                className="mt-2 h-12 w-full rounded-xl bg-[#01B5E5] text-base font-bold text-white shadow-md shadow-[#01B5E5]/20 transition-all hover:bg-[#0284C7] active:scale-[0.98] disabled:opacity-50"
+                                className="mt-1 h-11 w-full rounded-xl bg-[#01B5E5] text-sm font-bold text-white shadow-md shadow-[#01B5E5]/20 transition-all hover:bg-[#0284C7] active:scale-[0.98] disabled:opacity-50 sm:mt-2 sm:h-12 sm:text-base"
                                 tabIndex={5}
                                 disabled={processing}
                                 data-test="login-button"
@@ -130,7 +130,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div> */}
 
                         {/* Don't have an account footer */}
-                        <div className="pt-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                        <div className="pt-3 text-center text-xs text-slate-500 sm:pt-4 sm:text-sm dark:text-slate-400">
                             Don't have an account?{' '}
                             <TextLink
                                 href={register()}

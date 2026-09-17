@@ -185,7 +185,7 @@ export default function BookingsIndex({
         <>
             <Head title="Laundry Bookings & Dispatch" />
 
-            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+            <div className="space-y-6 p-3 sm:p-6 lg:p-8">
                 {/* Header Section */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -204,14 +204,14 @@ export default function BookingsIndex({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex w-full items-center gap-3 sm:w-auto">
                         <Button
                             type="button"
                             onClick={() => {
                                 setPreselectedMachineId(null);
                                 setIsNewBookingOpen(true);
                             }}
-                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:w-auto"
                         >
                             <Plus className="size-4" />
                             <span>New Booking Intake</span>
@@ -232,123 +232,168 @@ export default function BookingsIndex({
                 {/* Unified Table Container */}
                 <div className="rounded-3xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
                     {/* Filter Tabs & Search Header */}
-                    <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
-                        {/* Status Filter Tabs */}
-                        <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto">
-                            <button
-                                type="button"
-                                onClick={() => handleTabChange('all')}
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'all'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
+                    <div className="flex flex-col gap-2 border-b border-slate-100 p-3 sm:p-4 dark:border-slate-800">
+                        {/* Search Input — top on mobile, right on desktop */}
+                        <div className="flex items-center gap-2 sm:hidden">
+                            <form
+                                onSubmit={handleSearchSubmit}
+                                className="relative flex-1"
                             >
-                                All Bookings
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleTabChange('pending')}
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'pending'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                Pending Queue ({metrics.pending_queue})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleTabChange('assigned')}
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'assigned'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                Assigned
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleTabChange('in_progress')}
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'in_progress'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                In Progress
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleTabChange('ready_for_pickup')
-                                }
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'ready_for_pickup'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                Ready for Pickup ({metrics.ready_for_pickup})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleTabChange('completed')}
-                                className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                                    selectedTab === 'completed'
-                                        ? 'bg-[#01B5E5] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                Completed ({metrics.completed_today})
-                            </button>
+                                <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400" />
+                                <Input
+                                    type="text"
+                                    value={searchInput}
+                                    onChange={(e) =>
+                                        handleSearchChange(e.target.value)
+                                    }
+                                    placeholder="Search by code, customer, phone..."
+                                    className="h-8.5 w-full rounded-xl border-slate-200 bg-slate-50/50 pr-8 pl-8.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
+                                />
+                                {searchInput && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearSearch}
+                                        className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                    >
+                                        <X className="size-3.5" />
+                                    </button>
+                                )}
+                            </form>
                         </div>
 
-                        {/* Search Input with Full Width */}
-                        <form
-                            onSubmit={handleSearchSubmit}
-                            className="relative w-full shrink-0 sm:w-72 lg:w-80"
-                        >
-                            <Search className="absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-slate-400" />
-                            <Input
-                                type="text"
-                                value={searchInput}
-                                onChange={(e) =>
-                                    handleSearchChange(e.target.value)
-                                }
-                                placeholder="Search by code, customer, phone..."
-                                className="h-9 w-full rounded-2xl border-slate-200 bg-slate-50/50 pr-8 pl-9 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
-                            />
-                            {searchInput && (
+                        {/* Bottom row: filter pills (mobile) / full row (desktop) */}
+                        <div className="flex items-center justify-between gap-3">
+                            {/* Status Filter Pills */}
+                            <div className="flex min-w-0 flex-1 scrollbar-none items-center gap-1 overflow-x-auto sm:gap-1.5">
                                 <button
                                     type="button"
-                                    onClick={handleClearSearch}
-                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                    onClick={() => handleTabChange('all')}
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'all'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
                                 >
-                                    <X className="size-3.5" />
+                                    All
                                 </button>
-                            )}
-                        </form>
+                                <button
+                                    type="button"
+                                    onClick={() => handleTabChange('pending')}
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'pending'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    Pending ({metrics.pending_queue})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleTabChange('assigned')}
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'assigned'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    Assigned
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleTabChange('in_progress')
+                                    }
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'in_progress'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    In Progress
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleTabChange('ready_for_pickup')
+                                    }
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'ready_for_pickup'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    Ready ({metrics.ready_for_pickup})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleTabChange('completed')}
+                                    className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                                        selectedTab === 'completed'
+                                            ? 'bg-[#01B5E5] text-white shadow-xs'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    Done ({metrics.completed_today})
+                                </button>
+                            </div>
+
+                            {/* Search — hidden on mobile (shown above), visible on sm+ */}
+                            <form
+                                onSubmit={handleSearchSubmit}
+                                className="relative hidden w-72 shrink-0 sm:block lg:w-80"
+                            >
+                                <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400" />
+                                <Input
+                                    type="text"
+                                    value={searchInput}
+                                    onChange={(e) =>
+                                        handleSearchChange(e.target.value)
+                                    }
+                                    placeholder="Search by code, customer, phone..."
+                                    className="h-9 w-full rounded-2xl border-slate-200 bg-slate-50/50 pr-8 pl-9 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
+                                />
+                                {searchInput && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearSearch}
+                                        className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                    >
+                                        <X className="size-3.5" />
+                                    </button>
+                                )}
+                            </form>
+                        </div>
                     </div>
 
                     {/* Cleanqo DataTable */}
-                    <DataTable>
+                    <DataTable className="min-w-[860px]">
                         <DataTableHeader>
                             <DataTableRow>
-                                <DataTableHead className="pl-6">
+                                <DataTableHead className="pl-4 text-[10px] whitespace-nowrap sm:pl-6 sm:text-[11px]">
                                     Booking Ref
                                 </DataTableHead>
-                                <DataTableHead>Customer</DataTableHead>
-                                <DataTableHead>Service & Mode</DataTableHead>
-                                <DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Customer
+                                </DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Service & Mode
+                                </DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
                                     Turnaround Schedule
                                 </DataTableHead>
-                                <DataTableHead>Machine Bay</DataTableHead>
-                                <DataTableHead>Staff Handler</DataTableHead>
-                                <DataTableHead>Status</DataTableHead>
-                                <DataTableHead>Total</DataTableHead>
-                                <DataTableHead className="pr-6 text-right">
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Machine Bay
+                                </DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Staff Handler
+                                </DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Status
+                                </DataTableHead>
+                                <DataTableHead className="text-[10px] whitespace-nowrap sm:text-[11px]">
+                                    Total
+                                </DataTableHead>
+                                <DataTableHead className="pr-4 text-right text-[10px] whitespace-nowrap sm:pr-6 sm:text-[11px]">
                                     Actions
                                 </DataTableHead>
                             </DataTableRow>
@@ -376,16 +421,13 @@ export default function BookingsIndex({
 
                     {/* Pagination */}
                     {paginationLinks.length > 3 && (
-                        <div className="border-t border-slate-100 p-4 dark:border-slate-800">
-                            <Pagination
-                                links={paginationLinks}
-                                total={
-                                    bookings.meta?.total ?? bookings.total ?? 0
-                                }
-                                from={bookings.meta?.from ?? bookings.from ?? 0}
-                                to={bookings.meta?.to ?? bookings.to ?? 0}
-                            />
-                        </div>
+                        <Pagination
+                            links={paginationLinks}
+                            total={bookings.meta?.total ?? bookings.total ?? 0}
+                            from={bookings.meta?.from ?? bookings.from ?? 0}
+                            to={bookings.meta?.to ?? bookings.to ?? 0}
+                            itemLabel="bookings"
+                        />
                     )}
                 </div>
             </div>

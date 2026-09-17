@@ -29,39 +29,39 @@ export default function BookingDetailModal({
         >
             <div className="space-y-5">
                 {/* Header Status Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:gap-3 sm:rounded-2xl sm:p-4 dark:border-slate-800 dark:bg-slate-800/40">
                     <div>
-                        <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                        <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-[11px]">
                             Customer
                         </span>
-                        <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                        <div className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
                             {booking.customer_name}
                         </div>
                         {booking.customer_phone && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                            <div className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
                                 {booking.customer_phone}
                             </div>
                         )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         {booking.is_self_service ||
                         booking.service_mode === 'self_service' ? (
-                            <span className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-extrabold text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
+                            <span className="rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-extrabold text-purple-700 sm:px-2.5 sm:py-1 sm:text-xs dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
                                 Self-Service (DIY)
                             </span>
                         ) : (
-                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-extrabold text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-700 sm:px-2.5 sm:py-1 sm:text-xs dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
                                 Drop-off
                             </span>
                         )}
                         <span
-                            className={`rounded-full border px-3 py-1 text-xs font-extrabold ${booking.service_type_badge}`}
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold sm:px-2.5 sm:py-1 sm:text-xs ${booking.service_type_badge}`}
                         >
                             {booking.service_type_label}
                         </span>
                         <span
-                            className={`rounded-full border px-3 py-1 text-xs font-extrabold ${booking.status_badge}`}
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold sm:px-2.5 sm:py-1 sm:text-xs ${booking.status_badge}`}
                         >
                             {booking.status_label}
                         </span>
@@ -69,14 +69,14 @@ export default function BookingDetailModal({
                 </div>
 
                 {/* Grid Info Details */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                     {/* Weight & Financials */}
-                    <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                        <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400 uppercase">
+                    <div className="rounded-xl border border-slate-100 bg-white p-3 shadow-xs sm:rounded-2xl sm:p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
                             <Scale className="size-3.5 text-[#01B5E5]" />
                             <span>Laundry Specifications</span>
                         </span>
-                        <div className="mt-2 space-y-1.5 text-xs">
+                        <div className="mt-2 space-y-1.5 text-[11px] sm:text-xs">
                             <div className="flex justify-between">
                                 <span className="text-slate-500">
                                     Total Weight:
@@ -136,12 +136,12 @@ export default function BookingDetailModal({
                     </div>
 
                     {/* Machine & Staff Allocations */}
-                    <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                        <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400 uppercase">
+                    <div className="rounded-xl border border-slate-100 bg-white p-3 shadow-xs sm:rounded-2xl sm:p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
                             <Cpu className="size-3.5 text-[#01B5E5]" />
                             <span>Allocated Resources</span>
                         </span>
-                        <div className="mt-2 space-y-1.5 text-xs">
+                        <div className="mt-2 space-y-1.5 text-[11px] sm:text-xs">
                             <div className="flex items-center justify-between">
                                 <span className="text-slate-500">
                                     Machine Bay:
@@ -199,9 +199,9 @@ export default function BookingDetailModal({
 
                 {/* Add-on Detergents & Supplies List */}
                 {booking.items && booking.items.length > 0 && (
-                    <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                    <div className="rounded-xl border border-slate-100 bg-white p-3 shadow-xs sm:rounded-2xl sm:p-3.5 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-                            <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400 uppercase">
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
                                 <Package className="size-3.5 text-[#01B5E5]" />
                                 <span>Add-on Detergents & Supplies</span>
                             </span>
@@ -210,7 +210,7 @@ export default function BookingDetailModal({
                                 {booking.items.length > 1 ? 's' : ''}
                             </span>
                         </div>
-                        <div className="mt-2 divide-y divide-slate-100 text-xs dark:divide-slate-800/60">
+                        <div className="mt-2 divide-y divide-slate-100 text-[11px] sm:text-xs dark:divide-slate-800/60">
                             {booking.items.map((item) => (
                                 <div
                                     key={item.id}
@@ -220,12 +220,12 @@ export default function BookingDetailModal({
                                         <span className="font-bold text-slate-800 dark:text-slate-200">
                                             {item.supply_name}
                                         </span>
-                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 sm:text-[10px] dark:bg-slate-800 dark:text-slate-400">
                                             x{item.quantity}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-[11px] text-slate-400">
+                                    <div className="flex items-center gap-2 sm:gap-3">
+                                        <span className="text-[10px] text-slate-400 sm:text-[11px]">
                                             ₱{item.unit_price.toFixed(2)} each
                                         </span>
                                         <span className="font-black text-slate-900 dark:text-white">
@@ -239,14 +239,14 @@ export default function BookingDetailModal({
                 )}
 
                 {/* Turnaround Timeline */}
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[11px] sm:rounded-2xl sm:p-4 sm:text-xs dark:border-slate-800 dark:bg-slate-800/40">
                     <span className="flex items-center gap-1.5 font-bold tracking-wider text-slate-700 uppercase dark:text-slate-300">
                         <Clock className="size-3.5 text-[#01B5E5]" />
                         <span>Turnaround Schedule</span>
                     </span>
                     <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[10px] text-slate-400 sm:text-[11px]">
                                 Intake / Dropped Off
                             </div>
                             <div className="font-bold text-slate-900 dark:text-white">
@@ -255,7 +255,7 @@ export default function BookingDetailModal({
                             </div>
                         </div>
                         <div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[10px] text-slate-400 sm:text-[11px]">
                                 Promised Ready Time
                             </div>
                             <div className="font-black text-[#01B5E5]">
@@ -264,7 +264,7 @@ export default function BookingDetailModal({
                             </div>
                         </div>
                         <div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[10px] text-slate-400 sm:text-[11px]">
                                 Completed / Claimed
                             </div>
                             <div className="font-bold text-slate-900 dark:text-white">
@@ -279,7 +279,7 @@ export default function BookingDetailModal({
 
                 {/* Special Instructions */}
                 {booking.special_notes && (
-                    <div className="rounded-2xl border border-amber-200/60 bg-amber-50/50 p-3.5 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+                    <div className="rounded-xl border border-amber-200/60 bg-amber-50/50 p-3 text-[11px] text-amber-900 sm:rounded-2xl sm:p-3.5 sm:text-xs dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
                         <span className="font-bold">Special Instructions:</span>
                         <p className="mt-0.5">{booking.special_notes}</p>
                     </div>
@@ -298,7 +298,7 @@ export default function BookingDetailModal({
                                         onOpenChange(false);
                                         onOpenAssign(booking);
                                     }}
-                                    className="h-9 rounded-xl text-xs font-bold"
+                                    className="h-8.5 rounded-xl text-xs font-bold sm:h-9"
                                 >
                                     <UserCheck className="mr-1 size-3.5 text-[#01B5E5]" />
                                     <span>Assign Staff / Bay</span>
@@ -310,7 +310,7 @@ export default function BookingDetailModal({
                         type="button"
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
-                        className="h-9 rounded-xl text-xs font-bold text-slate-600"
+                        className="h-8.5 rounded-xl text-xs font-bold text-slate-600 sm:h-9"
                     >
                         Close
                     </Button>

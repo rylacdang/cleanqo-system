@@ -53,25 +53,25 @@ export default function ReportsTimelineChart({
     }, [timeline, timelineMetric]);
 
     return (
-        <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs sm:rounded-3xl sm:p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="flex size-6 items-center justify-center rounded-lg bg-sky-500/10 text-[#01B5E5]">
-                            <TrendingUp className="size-3.5" />
+                        <span className="flex size-6 items-center justify-center rounded-lg bg-sky-500/10 text-[#01B5E5] sm:size-7 sm:rounded-xl">
+                            <TrendingUp className="size-3.5 sm:size-4" />
                         </span>
-                        <h2 className="text-base font-black text-slate-900 dark:text-white">
+                        <h2 className="text-sm font-black text-slate-900 sm:text-base dark:text-white">
                             Operations Timeline
                         </h2>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
                         Continuous daily distribution over the selected
                         analytical window.
                     </p>
                 </div>
 
                 {/* Metric Toggle Tabs */}
-                <div className="inline-flex rounded-xl border border-slate-200/80 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800/60">
+                <div className="inline-flex w-full justify-between rounded-xl border border-slate-200/80 bg-slate-50 p-0.5 sm:w-auto sm:justify-start dark:border-slate-800 dark:bg-slate-800/60">
                     {(
                         [
                             { key: 'revenue', label: 'Revenue (₱)' },
@@ -83,7 +83,7 @@ export default function ReportsTimelineChart({
                             key={t.key}
                             type="button"
                             onClick={() => setTimelineMetric(t.key)}
-                            className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                            className={`flex-1 cursor-pointer rounded-lg px-2 py-1 text-center text-[11px] font-bold transition-all sm:flex-initial sm:px-2.5 sm:text-xs ${
                                 timelineMetric === t.key
                                     ? 'bg-white text-[#01B5E5] shadow-xs dark:bg-slate-900 dark:text-white'
                                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -96,17 +96,17 @@ export default function ReportsTimelineChart({
             </div>
 
             {/* SVG Bar Chart */}
-            <div className="mt-6">
+            <div className="mt-4 sm:mt-6">
                 {timeline.length === 0 ? (
-                    <div className="flex h-56 items-center justify-center text-xs text-slate-400">
+                    <div className="flex h-48 items-center justify-center text-xs text-slate-400 sm:h-56">
                         No records found for this timeframe.
                     </div>
                 ) : (
                     <div className="relative">
                         {/* Benchmark summary cards */}
-                        <div className="mb-4 flex flex-wrap items-center gap-4 text-xs">
-                            <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-800/50">
-                                <span className="text-slate-400">
+                        <div className="mb-4 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3 sm:gap-3">
+                            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-1.5 sm:block sm:py-2 dark:bg-slate-800/50">
+                                <span className="text-[11px] text-slate-400 sm:text-xs">
                                     Period Total:{' '}
                                 </span>
                                 <span className="font-bold text-slate-900 dark:text-white">
@@ -117,8 +117,8 @@ export default function ReportsTimelineChart({
                                           : `${timelineStats.total} orders`}
                                 </span>
                             </div>
-                            <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-800/50">
-                                <span className="text-slate-400">
+                            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-1.5 sm:block sm:py-2 dark:bg-slate-800/50">
+                                <span className="text-[11px] text-slate-400 sm:text-xs">
                                     Daily Average:{' '}
                                 </span>
                                 <span className="font-bold text-slate-900 dark:text-white">
@@ -129,8 +129,8 @@ export default function ReportsTimelineChart({
                                           : `${timelineStats.avg.toFixed(1)} orders`}
                                 </span>
                             </div>
-                            <div className="rounded-xl bg-sky-50/70 px-3 py-1.5 dark:bg-sky-950/30">
-                                <span className="text-[#01B5E5]">
+                            <div className="flex items-center justify-between rounded-xl bg-sky-50/70 px-3 py-1.5 sm:block sm:py-2 dark:bg-sky-950/30">
+                                <span className="text-[11px] text-[#01B5E5] sm:text-xs">
                                     Peak Day:{' '}
                                 </span>
                                 <span className="font-bold text-[#01B5E5]">
@@ -146,7 +146,7 @@ export default function ReportsTimelineChart({
                         </div>
 
                         {/* Bars Container */}
-                        <div className="flex h-52 items-end gap-1.5 pt-6 sm:gap-2">
+                        <div className="flex h-44 scrollbar-none items-end gap-1 overflow-x-auto pt-4 pb-1 sm:h-52 sm:gap-2 sm:pt-6">
                             {timeline.map((point, idx) => {
                                 const val =
                                     timelineMetric === 'revenue'
@@ -208,7 +208,7 @@ export default function ReportsTimelineChart({
                                         </div>
 
                                         {/* Bottom Date Label */}
-                                        <span className="mt-2 max-w-full truncate text-[10px] font-bold text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white">
+                                        <span className="mt-1.5 max-w-full truncate text-[9px] font-bold text-slate-400 group-hover:text-slate-900 sm:mt-2 sm:text-[10px] dark:group-hover:text-white">
                                             {point.label}
                                         </span>
                                     </div>

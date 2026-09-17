@@ -69,11 +69,11 @@ export default function SuppliesDrawer({
     }
 
     return (
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 transition-all dark:border-slate-800 dark:bg-slate-800/30">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 transition-all sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/30">
             <button
                 type="button"
                 onClick={() => setIsSuppliesExpanded(!isSuppliesExpanded)}
-                className="flex w-full items-center justify-between p-3 text-left transition-colors hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+                className="flex w-full items-center justify-between p-2.5 text-left transition-colors hover:bg-slate-100/50 sm:p-3 dark:hover:bg-slate-800/50"
             >
                 <div className="flex items-center gap-2.5">
                     <div className="flex size-7 items-center justify-center rounded-xl bg-sky-500/10 text-[#01B5E5]">
@@ -81,7 +81,7 @@ export default function SuppliesDrawer({
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                            <span className="text-[11px] font-bold text-slate-800 sm:text-xs dark:text-slate-200">
                                 Detergents & In-Store Supplies
                             </span>
                             {selectedSuppliesCount > 0 ? (
@@ -95,15 +95,15 @@ export default function SuppliesDrawer({
                                 </span>
                             )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[10px] text-slate-500 sm:text-[11px] dark:text-slate-400">
                             {selectedSuppliesCount > 0
                                 ? 'Click to adjust items or add more'
                                 : 'Offer customer single-use soap, fabcon, or bleach'}
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
-                    <span className="text-[11px]">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 sm:text-xs dark:text-slate-400">
+                    <span className="text-[10px] sm:text-[11px]">
                         {isSuppliesExpanded
                             ? 'Hide'
                             : selectedSuppliesCount > 0
@@ -119,7 +119,7 @@ export default function SuppliesDrawer({
             </button>
 
             {isSuppliesExpanded && (
-                <div className="space-y-2.5 border-t border-slate-200/80 p-3 pt-2.5 dark:border-slate-800">
+                <div className="space-y-2.5 border-t border-slate-200/80 p-2.5 pt-2.5 sm:p-3 dark:border-slate-800">
                     {/* Quick Search Input */}
                     <div className="relative">
                         <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-[#01B5E5]" />
@@ -130,7 +130,7 @@ export default function SuppliesDrawer({
                                 setSuppliesSearchQuery(e.target.value)
                             }
                             placeholder="Search detergent, softener, bleach..."
-                            className="h-9 w-full rounded-2xl border-slate-200 bg-white pr-8 pl-9 text-xs font-medium placeholder:text-slate-400 focus-visible:border-[#01B5E5] focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+                            className="h-8.5 w-full rounded-xl border-slate-200 bg-white pr-8 pl-9 text-xs font-medium placeholder:text-slate-400 focus-visible:border-[#01B5E5] focus-visible:ring-[#01B5E5] sm:h-9 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
                         />
                         {suppliesSearchQuery && (
                             <button

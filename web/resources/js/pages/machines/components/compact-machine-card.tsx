@@ -41,7 +41,7 @@ function CompactMachineCard({
 
     return (
         <div
-            className={`flex h-full flex-col justify-between rounded-3xl border p-5 shadow-xs transition-all hover:shadow-md ${
+            className={`flex h-full flex-col justify-between rounded-2xl border p-3 shadow-xs transition-all hover:shadow-md sm:rounded-3xl sm:p-5 ${
                 isRunning
                     ? 'border-sky-200 bg-white ring-2 ring-sky-400/20 dark:border-sky-900/50 dark:bg-slate-900'
                     : isReserved
@@ -57,21 +57,21 @@ function CompactMachineCard({
         >
             {/* Top Header Info */}
             <div>
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-[#01B5E5] px-2.5 text-xs font-black whitespace-nowrap text-white shadow-xs">
+                <div className="flex items-start justify-between gap-1.5 sm:gap-3">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+                        <div className="flex h-6.5 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] px-1.5 text-[10px] font-black whitespace-nowrap text-white shadow-xs sm:h-8 sm:rounded-xl sm:px-2.5 sm:text-xs">
                             {machine.code}
                         </div>
                         <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <h3 className="truncate font-extrabold text-slate-900 dark:text-white">
+                            <div className="flex items-center gap-1 sm:gap-2">
+                                <h3 className="hidden truncate text-xs font-extrabold text-slate-900 sm:block sm:text-sm dark:text-white">
                                     {machine.name}
                                 </h3>
-                                <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-bold whitespace-nowrap text-slate-600 sm:px-1.5 sm:text-[10px] dark:bg-slate-800 dark:text-slate-300">
                                     {machine.capacity_formatted}
                                 </span>
                             </div>
-                            <p className="truncate text-[11px] text-slate-400">
+                            <p className="hidden truncate text-[11px] text-slate-400 sm:block">
                                 {machine.model_number ||
                                     'Cleanqo Commercial Combo Pro'}
                             </p>
@@ -83,16 +83,16 @@ function CompactMachineCard({
                         size="icon"
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
-                        className="size-8 shrink-0 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="size-6.5 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-8 sm:rounded-xl dark:hover:text-slate-200"
                     >
-                        <Pencil className="size-4" />
+                        <Pencil className="size-3 sm:size-4" />
                     </Button>
                 </div>
 
                 {/* Status Badge */}
-                <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800/60">
+                <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 sm:mt-3.5 sm:pt-2.5 dark:border-slate-800/60">
                     <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide whitespace-nowrap uppercase ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold tracking-wide whitespace-nowrap uppercase sm:gap-1.5 sm:px-2.5 sm:text-[11px] ${
                             isRunning
                                 ? 'border border-sky-500/20 bg-sky-500/10 text-sky-600'
                                 : isReserved
@@ -125,31 +125,33 @@ function CompactMachineCard({
                                     : 'Out of Order'}
                     </span>
 
-                    <span className="text-[11px] font-medium whitespace-nowrap text-slate-400">
+                    <span className="text-[9.5px] font-medium whitespace-nowrap text-slate-400 sm:text-[11px]">
                         {machine.total_cycles_count} cycles
                     </span>
                 </div>
 
                 {/* Active or Completed Cycle Progress Card (Consistent 88px height across all states) */}
                 {machine.current_cycle ? (
-                    <div className="mt-4 flex h-[88px] flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                    <div className="mt-2.5 flex h-[78px] flex-col justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 sm:mt-4 sm:h-[88px] sm:rounded-2xl sm:p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                         <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-700 sm:gap-1.5 sm:text-xs dark:text-slate-200">
                                 {machine.current_cycle.mode === 'wash' && (
-                                    <Waves className="size-3.5 text-sky-500" />
+                                    <Waves className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
                                 )}
                                 {machine.current_cycle.mode === 'dry' && (
-                                    <Wind className="size-3.5 text-sky-500" />
+                                    <Wind className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
                                 )}
                                 {machine.current_cycle.mode ===
                                     'wash_and_dry' && (
-                                    <Zap className="size-3.5 text-sky-500" />
+                                    <Zap className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
                                 )}
-                                {machine.current_cycle.mode_label}
+                                <span className="max-w-[65px] truncate sm:max-w-none">
+                                    {machine.current_cycle.mode_label}
+                                </span>
                             </span>
                             <span
                                 suppressHydrationWarning
-                                className={`text-xs font-extrabold ${
+                                className={`text-[10.5px] font-extrabold whitespace-nowrap sm:text-xs ${
                                     isCompleted
                                         ? 'text-amber-600 dark:text-amber-400'
                                         : 'text-[#01B5E5]'
@@ -176,61 +178,93 @@ function CompactMachineCard({
                         </div>
 
                         {/* Customer and Order metadata */}
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                            <div className="flex items-center gap-1.5 truncate">
-                                <User className="size-3 text-slate-400" />
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 sm:text-[11px] dark:text-slate-400">
+                            <div className="flex max-w-[70px] items-center gap-1.5 truncate sm:max-w-none">
+                                <User className="size-3 shrink-0 text-slate-400" />
+                                <span className="truncate font-semibold text-slate-700 dark:text-slate-300">
                                     {machine.current_cycle.customer_name ||
-                                        'Walk-in Customer'}
+                                        'Walk-in'}
                                 </span>
                             </div>
-                            <span className="font-mono text-[10px] font-bold text-slate-400">
-                                {machine.current_cycle.order_reference ||
-                                    'In-store'}
+                            <span className="shrink-0 font-mono text-[8.5px] font-bold whitespace-nowrap text-slate-400 sm:text-[10px]">
+                                {machine.current_cycle.order_reference ? (
+                                    <>
+                                        <span className="sm:hidden">
+                                            #
+                                            {machine.current_cycle.order_reference
+                                                .split('-')
+                                                .pop()}
+                                        </span>
+                                        <span className="hidden sm:inline">
+                                            {
+                                                machine.current_cycle
+                                                    .order_reference
+                                            }
+                                        </span>
+                                    </>
+                                ) : (
+                                    'In-store'
+                                )}
                             </span>
                         </div>
                     </div>
                 ) : isReserved ? (
-                    <div className="mt-4 flex h-[88px] flex-col justify-between rounded-2xl border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1.5 font-bold text-blue-700 dark:text-blue-300">
-                                <Clock className="size-3.5 text-blue-500" />
-                                Reserved Bay
+                    <div className="mt-2.5 flex h-[78px] flex-col justify-between rounded-xl border border-blue-200 bg-blue-50/50 p-2.5 sm:mt-4 sm:h-[88px] sm:rounded-2xl sm:p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
+                        <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                            <span className="inline-flex items-center gap-1 font-bold whitespace-nowrap text-blue-700 sm:gap-1.5 dark:text-blue-300">
+                                <Clock className="size-3 shrink-0 text-blue-500 sm:size-3.5" />
+                                <span className="sm:hidden">Reserved</span>
+                                <span className="hidden sm:inline">
+                                    Reserved Bay
+                                </span>
                             </span>
-                            <span className="font-extrabold text-blue-600 dark:text-blue-400">
-                                Ready to Start
+                            <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold whitespace-nowrap text-blue-600 sm:text-xs dark:bg-blue-900/50 dark:text-blue-300">
+                                Ready
                             </span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-slate-500">
-                            <div className="flex items-center gap-1.5 truncate">
-                                <User className="size-3 text-blue-500" />
-                                <span className="font-bold text-slate-800 dark:text-slate-200">
-                                    {machine.current_customer_name ||
-                                        'Booked Customer'}
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 sm:text-[11px]">
+                            <div className="flex max-w-[70px] items-center gap-1.5 truncate sm:max-w-none">
+                                <User className="size-3 shrink-0 text-blue-500" />
+                                <span className="truncate font-bold text-slate-800 dark:text-slate-200">
+                                    {machine.current_customer_name || 'Booked'}
                                 </span>
                             </div>
-                            <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                                {machine.current_order_reference || 'Booking'}
+                            <span className="shrink-0 font-mono text-[8.5px] font-bold whitespace-nowrap text-blue-600 sm:text-[10px] dark:text-blue-400">
+                                {machine.current_order_reference ? (
+                                    <>
+                                        <span className="sm:hidden">
+                                            #
+                                            {machine.current_order_reference
+                                                .split('-')
+                                                .pop()}
+                                        </span>
+                                        <span className="hidden sm:inline">
+                                            {machine.current_order_reference}
+                                        </span>
+                                    </>
+                                ) : (
+                                    'Booking'
+                                )}
                             </span>
                         </div>
                     </div>
                 ) : isAvailable ? (
-                    <div className="mt-4 flex h-[88px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-3 text-center text-xs dark:border-slate-800 dark:bg-slate-800/30">
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="mt-2.5 flex h-[78px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-2 text-center text-[10.5px] sm:mt-4 sm:h-[88px] sm:rounded-2xl sm:p-3 sm:text-xs dark:border-slate-800 dark:bg-slate-800/30">
+                        <span className="font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                             Sanitized & Standby
                         </span>
-                        <span className="mt-0.5 text-[11px] text-slate-400">
-                            Ready for new customer laundry load
+                        <span className="mt-0.5 line-clamp-1 text-[9.5px] text-slate-400 sm:text-[11px]">
+                            Ready for laundry load
                         </span>
                     </div>
                 ) : (
-                    <div className="mt-4 flex h-[88px] flex-col justify-center rounded-2xl border border-dashed border-purple-200 bg-purple-50/30 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/30">
-                        <span className="font-bold text-purple-700 dark:text-purple-300">
+                    <div className="mt-2.5 flex h-[78px] flex-col justify-center rounded-xl border border-dashed border-purple-200 bg-purple-50/30 p-2 text-[10.5px] sm:mt-4 sm:h-[88px] sm:rounded-2xl sm:p-3 sm:text-xs dark:border-slate-800 dark:bg-slate-800/30">
+                        <span className="font-bold whitespace-nowrap text-purple-700 dark:text-purple-300">
                             {isMaintenance
-                                ? 'Under Routine Maintenance'
-                                : 'Equipment Issue Log'}
+                                ? 'Under Maintenance'
+                                : 'Equipment Issue'}
                         </span>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 line-clamp-1 text-[9.5px] text-slate-500 sm:line-clamp-2 sm:text-[11px] dark:text-slate-400">
                             {machine.notes ||
                                 'Service technician inspection required.'}
                         </p>

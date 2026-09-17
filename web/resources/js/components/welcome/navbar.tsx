@@ -21,22 +21,25 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
     }, []);
 
     return (
-        <header className="gsap-navbar fixed inset-x-0 top-4 z-50 mx-auto w-[92%] max-w-5xl">
+        <header className="gsap-navbar fixed inset-x-0 top-3 z-50 mx-auto w-[94%] max-w-5xl sm:top-4 sm:w-[92%]">
             <div
-                className={`flex items-center justify-between rounded-full px-4 py-2.5 transition-all duration-300 sm:px-6 ${
+                className={`flex items-center justify-between rounded-full px-3.5 py-2 transition-all duration-300 sm:px-6 sm:py-2.5 ${
                     isScrolled
                         ? 'border border-slate-200/80 bg-white/90 shadow-lg shadow-slate-900/5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/30'
                         : 'border border-slate-200/60 bg-white/80 shadow-xs backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/80'
                 }`}
             >
                 {/* Brand Logo - Clean with no background on icon */}
-                <Link href="/" className="group flex items-center gap-2.5">
+                <Link
+                    href="/"
+                    className="group flex items-center gap-2 sm:gap-2.5"
+                >
                     <img
                         src="/img/cleanqo.avif"
                         alt="Cleanqo Logo"
-                        className="size-8 object-contain transition-transform duration-200 group-hover:scale-105"
+                        className="size-7 object-contain transition-transform duration-200 group-hover:scale-105 sm:size-8"
                     />
-                    <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">
                         Cleanqo
                     </span>
                 </Link>
@@ -80,7 +83,7 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
                     {auth.user ? (
                         <Link
                             href={dashboard()}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-slate-800 active:scale-[0.98] dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                            className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-all hover:bg-slate-800 active:scale-[0.98] sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                         >
                             <span>Dashboard</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -95,7 +98,7 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
                             </Link>
                             <Link
                                 href={register()}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-[#01B5E5] px-4 py-2 text-xs font-bold text-white shadow-md shadow-[#01B5E5]/20 transition-all hover:bg-[#0284C7] active:scale-[0.98]"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#01B5E5] px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-[#01B5E5]/20 transition-all hover:bg-[#0284C7] active:scale-[0.98] sm:px-4 sm:py-2 sm:text-xs"
                             >
                                 <span>Start Laundry</span>
                                 <ArrowRight className="h-3.5 w-3.5" />

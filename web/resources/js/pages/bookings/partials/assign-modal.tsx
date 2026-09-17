@@ -70,7 +70,7 @@ export default function AssignModal({
         >
             <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Summary Info */}
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[11px] sm:rounded-2xl sm:p-3.5 sm:text-xs dark:border-slate-800 dark:bg-slate-800/40">
                     <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-500 dark:text-slate-400">
                             Service Type:
@@ -105,7 +105,7 @@ export default function AssignModal({
                         onChange={(e) =>
                             form.setData('assigned_staff_id', e.target.value)
                         }
-                        className="mt-1 block h-10 w-full rounded-2xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="mt-1 block h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none sm:h-10 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     >
                         <option value="">No Staff Assigned</option>
                         {staff.map((staffMember) => (
@@ -131,7 +131,7 @@ export default function AssignModal({
                         onChange={(e) =>
                             form.setData('assigned_machine_id', e.target.value)
                         }
-                        className="mt-1 block h-10 w-full rounded-2xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="mt-1 block h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none sm:h-10 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     >
                         <option value="">
                             No Machine Slot Allocated (Queue)
@@ -161,14 +161,14 @@ export default function AssignModal({
                         type="button"
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
-                        className="h-10 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                        className="h-9 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 sm:h-10 sm:rounded-2xl dark:text-slate-400 dark:hover:bg-slate-800"
                     >
                         Cancel
                     </Button>
                     <Button
                         type="submit"
                         disabled={form.processing}
-                        className="flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-xs hover:bg-[#0196be] disabled:opacity-50"
+                        className="flex h-9 items-center gap-2 rounded-xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-xs hover:bg-[#0196be] disabled:opacity-50 sm:h-10 sm:rounded-2xl sm:px-5"
                     >
                         {form.processing && (
                             <Spinner className="size-3.5 text-white" />

@@ -36,19 +36,19 @@ export default function AssignmentSection({
     const [isAllocationExpanded, setIsAllocationExpanded] = useState(true);
 
     return (
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 transition-all dark:border-slate-800 dark:bg-slate-800/30">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 transition-all sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/30">
             <button
                 type="button"
                 onClick={() => setIsAllocationExpanded(!isAllocationExpanded)}
-                className="flex w-full items-center justify-between p-3 text-left transition-colors hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+                className="flex w-full items-center justify-between p-2.5 text-left transition-colors hover:bg-slate-100/50 sm:p-3 dark:hover:bg-slate-800/50"
             >
                 <div className="flex items-center gap-2.5">
                     <div className="flex size-7 items-center justify-center rounded-xl bg-slate-200/60 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                         <Cpu className="size-4" />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-slate-800 sm:text-xs dark:text-slate-200">
                                 Machine Bay & Staff Assignment
                             </span>
                             {assignedMachineId ? (
@@ -59,11 +59,11 @@ export default function AssignmentSection({
                                 </span>
                             ) : (
                                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                                    Queued (No Bay Available)
+                                    Queued
                                 </span>
                             )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[10px] text-slate-500 sm:text-[11px] dark:text-slate-400">
                             {assignedMachineId
                                 ? selectedMachine
                                     ? `${selectedMachine.name} (${selectedMachine.code}) ready • ${selectedMachine.capacity_kg}kg capacity`
@@ -72,8 +72,8 @@ export default function AssignmentSection({
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
-                    <span className="text-[11px]">
+                <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 sm:text-xs dark:text-slate-400">
+                    <span className="text-[10px] sm:text-[11px]">
                         {isAllocationExpanded ? 'Hide' : 'Configure'}
                     </span>
                     {isAllocationExpanded ? (
@@ -85,7 +85,7 @@ export default function AssignmentSection({
             </button>
 
             {isAllocationExpanded && (
-                <div className="grid grid-cols-1 gap-2.5 border-t border-slate-200/80 p-3 pt-2.5 sm:grid-cols-2 dark:border-slate-800">
+                <div className="grid grid-cols-1 gap-2.5 border-t border-slate-200/80 p-2.5 pt-2.5 sm:grid-cols-2 sm:p-3 dark:border-slate-800">
                     {/* Machine Bay Selector */}
                     <div className="space-y-1">
                         <div className="flex items-center justify-between">
@@ -117,7 +117,7 @@ export default function AssignmentSection({
                                 onChange={(e) =>
                                     onMachineChange(e.target.value)
                                 }
-                                className="h-9.5 w-full rounded-2xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                             >
                                 <option value="">
                                     {availableMachines.length > 0

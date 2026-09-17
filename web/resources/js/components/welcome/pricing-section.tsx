@@ -82,19 +82,19 @@ export function WelcomePricing() {
     return (
         <section
             id="services"
-            className="relative z-10 mx-auto max-w-7xl px-5 py-20"
+            className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-5 sm:py-20"
         >
-            <div className="gsap-pricing-header mb-14 flex flex-col items-center text-center">
+            <div className="gsap-pricing-header mb-10 flex flex-col items-center text-center sm:mb-14">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <Package className="h-3.5 w-3.5 text-[#01B5E5]" />
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
                         Transparent Rates
                     </span>
                 </div>
-                <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
+                <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
                     Simple, honest laundromat pricing.
                 </h2>
-                <p className="mt-3 max-w-xl text-base font-medium text-slate-600 dark:text-slate-400">
+                <p className="mt-2.5 max-w-xl text-sm font-medium text-slate-600 sm:mt-3 sm:text-base dark:text-slate-400">
                     No hidden surcharges. Standard 8.0 kg capacity per
                     commercial machine load.
                 </p>
@@ -108,7 +108,7 @@ export function WelcomePricing() {
                     return (
                         <div
                             key={srv.id}
-                            className={`gsap-pricing-card relative flex flex-col justify-between rounded-3xl bg-white p-6 transition-colors duration-200 sm:p-7 dark:bg-slate-900 ${
+                            className={`gsap-pricing-card relative flex flex-col justify-between rounded-3xl bg-white p-5 transition-colors duration-200 sm:p-7 dark:bg-slate-900 ${
                                 srv.popular
                                     ? 'border-2 border-[#01B5E5] shadow-xl shadow-[#01B5E5]/10 lg:-translate-y-2'
                                     : 'border border-slate-200 shadow-sm hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
@@ -144,7 +144,7 @@ export function WelcomePricing() {
                                 </p>
 
                                 <div className="mb-4 flex items-baseline gap-1 border-b border-slate-100 pb-4 dark:border-slate-800">
-                                    <span className="text-3xl font-black text-slate-950 dark:text-white">
+                                    <span className="text-2xl font-black text-slate-950 sm:text-3xl dark:text-white">
                                         {srv.price}
                                     </span>
                                     <span className="text-xs font-semibold text-slate-500">

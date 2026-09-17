@@ -39,16 +39,16 @@ export default function CustomerIntakeSection({
     errors,
 }: CustomerIntakeSectionProps) {
     return (
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+        <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 sm:rounded-2xl sm:p-3 dark:border-slate-800 dark:bg-slate-800/30">
             <div className="flex items-center justify-between pb-2">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Customer Details <span className="text-rose-500">*</span>
                 </span>
-                <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-[10px] font-bold sm:text-[11px] dark:border-slate-700 dark:bg-slate-900">
                     <button
                         type="button"
                         onClick={() => onCustomerModeChange('guest')}
-                        className={`rounded-lg px-2.5 py-0.5 transition-all ${
+                        className={`rounded-lg px-2 py-0.5 transition-all sm:px-2.5 ${
                             customerMode === 'guest'
                                 ? 'bg-[#01B5E5] text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -59,7 +59,7 @@ export default function CustomerIntakeSection({
                     <button
                         type="button"
                         onClick={() => onCustomerModeChange('registered')}
-                        className={`rounded-lg px-2.5 py-0.5 transition-all ${
+                        className={`rounded-lg px-2 py-0.5 transition-all sm:px-2.5 ${
                             customerMode === 'registered'
                                 ? 'bg-[#01B5E5] text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -113,7 +113,7 @@ export default function CustomerIntakeSection({
                                     onCustomerNameChange(e.target.value)
                                 }
                                 placeholder="e.g. Juan Dela Cruz"
-                                className="h-9.5 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
+                                className="h-9 rounded-xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900"
                                 required
                             />
                         </div>
@@ -137,7 +137,7 @@ export default function CustomerIntakeSection({
                                     onCustomerPhoneChange(e.target.value)
                                 }
                                 placeholder="+63 9XX XXX XXXX"
-                                className="h-9.5 rounded-2xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-900"
+                                className="h-9 rounded-xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900"
                             />
                         </div>
                     </div>

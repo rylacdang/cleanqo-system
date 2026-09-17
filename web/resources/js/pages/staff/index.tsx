@@ -95,14 +95,14 @@ export default function StaffIndex({ staff, filters }: Props) {
         <>
             <Head title="Staff Management" />
 
-            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-4 p-3 sm:space-y-6 sm:p-6 lg:p-8">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div>
                         <div className="flex items-center gap-2">
                             <span className="flex size-7 items-center justify-center rounded-lg bg-sky-500/10 text-[#01B5E5]">
                                 <Users className="size-4" />
                             </span>
-                            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+                            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
                                 Staff Management
                             </h1>
                         </div>
@@ -112,10 +112,10 @@ export default function StaffIndex({ staff, filters }: Props) {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex w-full items-center gap-3 sm:w-auto">
                         <Button
                             onClick={() => setIsCreateOpen(true)}
-                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
+                            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-3.5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:h-10 sm:w-auto sm:rounded-2xl sm:px-4"
                         >
                             <Plus className="size-4" />
                             <span>New Staff</span>
@@ -123,7 +123,7 @@ export default function StaffIndex({ staff, filters }: Props) {
                     </div>
                 </div>
 
-                <div className="rounded-3xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="rounded-2xl border border-slate-100 bg-white shadow-xs sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900">
                     <Filterable
                         title="All Staff"
                         total={totalCount}
@@ -133,19 +133,26 @@ export default function StaffIndex({ staff, filters }: Props) {
                             onSubmit: handleSearchSubmit,
                             onClear: handleClearSearch,
                             placeholder: 'Search by name or email...',
+                            className: 'w-full sm:w-72',
                         }}
                     />
 
-                    <DataTable>
+                    <DataTable className="min-w-[700px]">
                         <DataTableHeader>
                             <DataTableRow>
-                                <DataTableHead className="pl-6">
+                                <DataTableHead className="pl-4 whitespace-nowrap sm:pl-6">
                                     Staff
                                 </DataTableHead>
-                                <DataTableHead>Role</DataTableHead>
-                                <DataTableHead>Branch</DataTableHead>
-                                <DataTableHead>Date Created</DataTableHead>
-                                <DataTableHead className="pr-6 text-right">
+                                <DataTableHead className="whitespace-nowrap">
+                                    Role
+                                </DataTableHead>
+                                <DataTableHead className="whitespace-nowrap">
+                                    Branch
+                                </DataTableHead>
+                                <DataTableHead className="whitespace-nowrap">
+                                    Date Created
+                                </DataTableHead>
+                                <DataTableHead className="pr-4 text-right whitespace-nowrap sm:pr-6">
                                     Actions
                                 </DataTableHead>
                             </DataTableRow>
@@ -160,48 +167,48 @@ export default function StaffIndex({ staff, filters }: Props) {
                             ) : (
                                 staff.data.map((staff) => (
                                     <DataTableRow key={staff.id}>
-                                        <DataTableCell className="pl-6">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-[#01B5E5] text-xs font-black text-white shadow-xs">
+                                        <DataTableCell className="py-2.5 pl-4 whitespace-nowrap sm:py-3 sm:pl-6">
+                                            <div className="flex items-center gap-2 sm:gap-2.5">
+                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] text-[10px] font-black text-white shadow-xs sm:size-8 sm:rounded-xl sm:text-[11px]">
                                                     {staff.initials}
                                                 </div>
                                                 <div>
-                                                    <div className="font-bold text-slate-900 dark:text-white">
+                                                    <div className="text-xs font-bold text-slate-900 dark:text-white">
                                                         {staff.name}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-400">
+                                                    <div className="text-[10.5px] text-slate-400">
                                                         {staff.email}
                                                     </div>
                                                 </div>
                                             </div>
                                         </DataTableCell>
 
-                                        <DataTableCell>
-                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-[#01B5E5] dark:bg-sky-950/60 dark:text-sky-300">
+                                        <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#01B5E5] dark:bg-sky-950/60 dark:text-sky-300">
                                                 <UserCheck className="size-3" />
                                                 <span>{staff.role_label}</span>
                                             </span>
                                         </DataTableCell>
 
-                                        <DataTableCell>
+                                        <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
                                             <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                                                 Holy Spirit Branch
                                             </span>
                                         </DataTableCell>
 
-                                        <DataTableCell className="text-slate-500 dark:text-slate-400">
+                                        <DataTableCell className="py-2.5 text-xs whitespace-nowrap text-slate-500 sm:py-3 dark:text-slate-400">
                                             {staff.created_at_formatted ||
                                                 'Recently'}
                                         </DataTableCell>
 
-                                        <DataTableCell className="pr-6 text-right">
+                                        <DataTableCell className="py-2.5 pr-4 text-right whitespace-nowrap sm:py-3 sm:pr-6">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         setEditingStaff(staff)
                                                     }
-                                                    className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                                                    className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] sm:size-8 sm:rounded-xl dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
                                                     title="Edit staff"
                                                 >
                                                     <Pencil className="size-3.5" />
@@ -211,7 +218,7 @@ export default function StaffIndex({ staff, filters }: Props) {
                                                     onClick={() =>
                                                         setDeletingStaff(staff)
                                                     }
-                                                    className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                                                    className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 sm:size-8 sm:rounded-xl dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                                                     title="Delete staff"
                                                 >
                                                     <Trash2 className="size-3.5" />

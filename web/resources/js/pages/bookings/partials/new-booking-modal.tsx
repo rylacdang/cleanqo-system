@@ -277,7 +277,7 @@ export default function NewBookingModal({
             description="Record walk-in or drop-off laundry, select package, and calculate loads."
             maxWidth="2xl"
             onSubmit={handleSubmit}
-            footerClassName="w-full sm:justify-between py-3 px-6"
+            footerClassName="w-full sm:justify-between px-4 py-3 sm:px-6 sm:py-3.5"
             footer={
                 <div className="flex w-full flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center">
                     {/* Left: Total Bill Display */}
@@ -287,10 +287,10 @@ export default function NewBookingModal({
                                 Total Bill
                             </span>
                             <div className="flex items-baseline gap-1.5">
-                                <span className="text-xl font-black text-[#01B5E5]">
+                                <span className="text-lg font-black text-[#01B5E5] sm:text-xl">
                                     ₱{computedTotal.toFixed(2)}
                                 </span>
-                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                <span className="text-[10px] font-medium text-slate-500 sm:text-[11px] dark:text-slate-400">
                                     ({computedLoads} load
                                     {computedLoads > 1 ? 's' : ''}
                                     {suppliesTotal > 0
@@ -308,14 +308,14 @@ export default function NewBookingModal({
                             type="button"
                             variant="ghost"
                             onClick={handleClose}
-                            className="h-9.5 rounded-2xl px-4 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                            className="h-9 rounded-xl px-3.5 text-xs font-bold text-slate-600 hover:bg-slate-100 sm:h-9.5 sm:rounded-2xl sm:px-4 dark:text-slate-400 dark:hover:bg-slate-800"
                         >
                             Cancel
                         </Button>
                         <Button
                             type="submit"
                             disabled={form.processing}
-                            className="inline-flex h-9.5 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50"
+                            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50 sm:h-9.5 sm:rounded-2xl sm:px-5"
                         >
                             {form.processing && (
                                 <Spinner className="size-3.5 text-white" />

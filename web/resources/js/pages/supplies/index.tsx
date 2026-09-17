@@ -20,7 +20,10 @@ import {
     DataTableHeader,
     DataTableRow,
 } from '@/components/data-table';
-import Filterable from '@/components/filterable';
+import Filterable, {
+    FilterableSearch,
+    FilterableSelect,
+} from '@/components/filterable';
 import Pagination, { type PaginationLink } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import type {
@@ -146,14 +149,14 @@ export default function SuppliesIndex({
         <>
             <Head title="Supplies & Inventory" />
 
-            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-4 p-3 sm:space-y-6 sm:p-6 lg:p-8">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div>
                         <div className="flex items-center gap-2">
                             <span className="flex size-7 items-center justify-center rounded-lg bg-sky-500/10 text-[#01B5E5]">
                                 <Boxes className="size-4" />
                             </span>
-                            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+                            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
                                 Supplies & Detergents Inventory
                             </h1>
                         </div>
@@ -163,10 +166,10 @@ export default function SuppliesIndex({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex w-full items-center gap-3 sm:w-auto">
                         <Button
                             onClick={() => setIsCreateOpen(true)}
-                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
+                            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-3.5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:h-10 sm:w-auto sm:rounded-2xl sm:px-4"
                         >
                             <Plus className="size-4" />
                             <span>Add Supply Item</span>
@@ -174,102 +177,128 @@ export default function SuppliesIndex({
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-[#01B5E5]">
-                            <Package className="size-5" />
+                {/* Metric Summary Stat Cards */}
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-[#01B5E5] sm:size-11 sm:rounded-2xl">
+                            <Package className="size-4 sm:size-5" />
                         </div>
                         <div>
-                            <span className="text-[11px] font-bold text-slate-400 uppercase">
-                                Total Catalog Items
+                            <span className="text-[10px] font-bold text-slate-400 uppercase sm:text-[11px]">
+                                Total Catalog
                             </span>
-                            <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                            <div className="text-lg font-extrabold text-slate-900 sm:text-xl dark:text-white">
                                 {totalCount ?? 0}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500">
-                            <AlertTriangle className="size-5" />
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs sm:gap-4 sm:rounded-3xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 sm:size-11 sm:rounded-2xl">
+                            <AlertTriangle className="size-4 sm:size-5" />
                         </div>
                         <div>
-                            <span className="text-[11px] font-bold text-slate-400 uppercase">
-                                Low Stock Items
+                            <span className="text-[10px] font-bold text-slate-400 uppercase sm:text-[11px]">
+                                Low Stock
                             </span>
-                            <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400">
+                            <div className="text-lg font-extrabold text-amber-600 sm:text-xl dark:text-amber-400">
                                 {metrics.low_stock_count}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500">
-                            <AlertCircle className="size-5" />
+                    <div className="col-span-2 flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xs sm:col-span-1 sm:gap-4 sm:rounded-3xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 sm:size-11 sm:rounded-2xl">
+                            <AlertCircle className="size-4 sm:size-5" />
                         </div>
                         <div>
-                            <span className="text-[11px] font-bold text-slate-400 uppercase">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase sm:text-[11px]">
                                 Out of Stock
                             </span>
-                            <div className="text-xl font-extrabold text-rose-600 dark:text-rose-400">
+                            <div className="text-lg font-extrabold text-rose-600 sm:text-xl dark:text-rose-400">
                                 {metrics.out_of_stock_count}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="rounded-3xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                    <Filterable
-                        title="Inventory Catalog"
-                        total={totalCount}
-                        search={{
-                            value: searchTerm,
-                            onChange: handleSearchChange,
-                            onSubmit: handleSearchSubmit,
-                            onClear: handleClearSearch,
-                            placeholder: 'Search supply item...',
-                        }}
-                        selects={[
-                            {
-                                value: selectedCategory,
-                                onValueChange: handleCategoryChange,
-                                placeholder: 'All Categories',
-                                options: [
-                                    { label: 'All Categories', value: 'all' },
-                                    ...categories.map((c) => ({
-                                        label: c.label,
-                                        value: c.value,
-                                    })),
-                                ],
-                            },
-                            {
-                                value: selectedStatus,
-                                onValueChange: handleStatusChange,
-                                placeholder: 'All Statuses',
-                                options: [
-                                    { label: 'All Statuses', value: 'all' },
-                                    { label: 'In Stock', value: 'in_stock' },
-                                    { label: 'Low Stock', value: 'low_stock' },
-                                    {
-                                        label: 'Out of Stock',
-                                        value: 'out_of_stock',
-                                    },
-                                ],
-                            },
-                        ]}
-                    />
+                <div className="rounded-2xl border border-slate-100 bg-white shadow-xs sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900">
+                    <Filterable title="Inventory Catalog" total={totalCount}>
+                        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+                            {/* Search on top on mobile, right on desktop */}
+                            <div className="order-1 w-full sm:order-2 sm:w-64">
+                                <FilterableSearch
+                                    value={searchTerm}
+                                    onChange={handleSearchChange}
+                                    onSubmit={handleSearchSubmit}
+                                    onClear={handleClearSearch}
+                                    placeholder="Search supply item..."
+                                    className="w-full sm:w-64"
+                                />
+                            </div>
 
-                    <DataTable>
+                            {/* Filters on bottom on mobile, left on desktop */}
+                            <div className="order-2 grid w-full grid-cols-2 gap-2 sm:order-1 sm:flex sm:w-auto sm:items-center sm:gap-2.5">
+                                <FilterableSelect
+                                    value={selectedCategory}
+                                    onValueChange={handleCategoryChange}
+                                    placeholder="All Categories"
+                                    className="w-full sm:w-40"
+                                    options={[
+                                        {
+                                            label: 'All Categories',
+                                            value: 'all',
+                                        },
+                                        ...categories.map((c) => ({
+                                            label: c.label,
+                                            value: c.value,
+                                        })),
+                                    ]}
+                                />
+                                <FilterableSelect
+                                    value={selectedStatus}
+                                    onValueChange={handleStatusChange}
+                                    placeholder="All Statuses"
+                                    className="w-full sm:w-36"
+                                    options={[
+                                        { label: 'All Statuses', value: 'all' },
+                                        {
+                                            label: 'In Stock',
+                                            value: 'in_stock',
+                                        },
+                                        {
+                                            label: 'Low Stock',
+                                            value: 'low_stock',
+                                        },
+                                        {
+                                            label: 'Out of Stock',
+                                            value: 'out_of_stock',
+                                        },
+                                    ]}
+                                />
+                            </div>
+                        </div>
+                    </Filterable>
+
+                    <DataTable className="min-w-[760px]">
                         <DataTableHeader>
                             <DataTableRow>
-                                <DataTableHead className="pl-6">
+                                <DataTableHead className="pl-4 whitespace-nowrap sm:pl-6">
                                     Item & Category
                                 </DataTableHead>
-                                <DataTableHead>Current Stock</DataTableHead>
-                                <DataTableHead>Min Alert</DataTableHead>
-                                <DataTableHead>Unit Price</DataTableHead>
-                                <DataTableHead>Status</DataTableHead>
-                                <DataTableHead className="pr-6 text-right">
+                                <DataTableHead className="whitespace-nowrap">
+                                    Current Stock
+                                </DataTableHead>
+                                <DataTableHead className="whitespace-nowrap">
+                                    Min Alert
+                                </DataTableHead>
+                                <DataTableHead className="whitespace-nowrap">
+                                    Unit Price
+                                </DataTableHead>
+                                <DataTableHead className="whitespace-nowrap">
+                                    Status
+                                </DataTableHead>
+                                <DataTableHead className="pr-4 text-right whitespace-nowrap sm:pr-6">
                                     Actions
                                 </DataTableHead>
                             </DataTableRow>
@@ -284,9 +313,12 @@ export default function SuppliesIndex({
                             ) : (
                                 supplies.data.map((item) => (
                                     <DataTableRow key={item.id}>
-                                        <DataTableCell className="pl-6">
-                                            <div>
-                                                <div className="font-bold text-slate-900 dark:text-white">
+                                        <DataTableCell className="py-2.5 pl-4 whitespace-nowrap sm:py-3 sm:pl-6">
+                                            <div className="max-w-[200px] sm:max-w-[260px] lg:max-w-[320px]">
+                                                <div
+                                                    className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                                                    title={item.name}
+                                                >
                                                     {item.name}
                                                 </div>
                                                 <div className="mt-0.5 inline-flex items-center text-[10px] font-bold text-slate-400">
@@ -295,7 +327,7 @@ export default function SuppliesIndex({
                                             </div>
                                         </DataTableCell>
 
-                                        <DataTableCell>
+                                        <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
                                             <div className="flex items-center gap-2">
                                                 <span
                                                     className={`size-2 shrink-0 rounded-full ${
@@ -315,17 +347,17 @@ export default function SuppliesIndex({
                                             </div>
                                         </DataTableCell>
 
-                                        <DataTableCell className="text-xs text-slate-500 dark:text-slate-400">
+                                        <DataTableCell className="py-2.5 text-xs whitespace-nowrap text-slate-500 sm:py-3 dark:text-slate-400">
                                             {item.min_stock_alert} {item.unit}
                                         </DataTableCell>
 
-                                        <DataTableCell className="font-bold text-slate-800 dark:text-slate-200">
+                                        <DataTableCell className="py-2.5 text-xs font-bold whitespace-nowrap text-slate-800 sm:py-3 dark:text-slate-200">
                                             {item.unit_price_formatted}
                                         </DataTableCell>
 
-                                        <DataTableCell>
+                                        <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
                                             <span
-                                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
                                                     item.is_out_of_stock
                                                         ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
                                                         : item.is_low_stock
@@ -344,14 +376,14 @@ export default function SuppliesIndex({
                                             </span>
                                         </DataTableCell>
 
-                                        <DataTableCell className="pr-6 text-right">
+                                        <DataTableCell className="py-2.5 pr-4 text-right whitespace-nowrap sm:py-3 sm:pr-6">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         setEditingSupply(item)
                                                     }
-                                                    className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                                                    className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] sm:size-8 sm:rounded-xl dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
                                                     title="Edit supply item"
                                                 >
                                                     <Pencil className="size-3.5" />
@@ -361,7 +393,7 @@ export default function SuppliesIndex({
                                                     onClick={() =>
                                                         setDeletingSupply(item)
                                                     }
-                                                    className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                                                    className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 sm:size-8 sm:rounded-xl dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                                                     title="Delete supply item"
                                                 >
                                                     <Trash2 className="size-3.5" />

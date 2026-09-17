@@ -41,7 +41,7 @@ export default function WeightLoadCalculator({
                                 onWeightChange(e.target.value);
                             }
                         }}
-                        className="h-9.5 rounded-2xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
+                        className="h-9 rounded-xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-800/60"
                         required
                     />
                 </div>
@@ -51,7 +51,7 @@ export default function WeightLoadCalculator({
                 <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Calculated Loads & Rate
                 </Label>
-                <div className="flex h-9.5 items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800">
+                <div className="flex h-9 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-800">
                     <span className="font-extrabold text-slate-800 dark:text-slate-200">
                         {computedLoads} Load
                         {computedLoads > 1 ? 's' : ''} (8kg max)

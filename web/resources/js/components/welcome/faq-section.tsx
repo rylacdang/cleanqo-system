@@ -30,20 +30,20 @@ export function WelcomeFaq() {
     return (
         <section
             id="faq"
-            className="relative z-10 mx-auto max-w-4xl px-5 py-20"
+            className="relative z-10 mx-auto max-w-4xl px-4 py-14 sm:px-5 sm:py-20"
         >
-            <div className="gsap-faq-header mb-14 flex flex-col items-center text-center">
+            <div className="gsap-faq-header mb-10 flex flex-col items-center text-center sm:mb-14">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
                         Got Questions?
                     </span>
                 </div>
-                <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+                <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-4xl dark:text-white">
                     Frequently Asked Questions
                 </h2>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-3 sm:space-y-3.5">
                 {FAQS.map((faq, idx) => {
                     const isOpen = faqOpenIndex === idx;
                     return (
@@ -56,7 +56,7 @@ export function WelcomeFaq() {
                                 onClick={() =>
                                     setFaqOpenIndex(isOpen ? null : idx)
                                 }
-                                className="flex w-full cursor-pointer items-center justify-between p-5 text-left text-sm font-bold text-slate-900 transition-colors hover:text-[#01B5E5] dark:text-white"
+                                className="flex w-full cursor-pointer items-center justify-between p-4 text-left text-xs font-bold text-slate-900 transition-colors hover:text-[#01B5E5] sm:p-5 sm:text-sm dark:text-white"
                             >
                                 <span>{faq.q}</span>
                                 <ChevronDown
@@ -68,7 +68,7 @@ export function WelcomeFaq() {
                                 />
                             </button>
                             {isOpen && (
-                                <div className="border-t border-slate-100 px-5 pt-3 pb-5 text-xs leading-relaxed font-medium text-slate-600 dark:border-slate-800/60 dark:text-slate-400">
+                                <div className="border-t border-slate-100 px-4 pt-2.5 pb-4 text-xs leading-relaxed font-medium text-slate-600 sm:px-5 sm:pb-5 dark:border-slate-800/60 dark:text-slate-400">
                                     {faq.a}
                                 </div>
                             )}

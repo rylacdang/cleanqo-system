@@ -8,7 +8,6 @@ import {
     LogOut,
     MessageSquareQuote,
     Settings,
-    Tags,
     UserCheck,
     UserPlus,
 } from 'lucide-react';
@@ -26,6 +25,7 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
+    useSidebar,
 } from '@/components/ui/sidebar';
 
 const ON_DUTY_STAFF = [
@@ -51,6 +51,7 @@ const ON_DUTY_STAFF = [
 
 export function AppSidebar() {
     const { url } = usePage();
+    const { isMobile, setOpenMobile } = useSidebar();
 
     const isDashboardActive = url === '/dashboard' || url === '/';
     const isBookingsActive = url.startsWith('/bookings');
@@ -61,6 +62,12 @@ export function AppSidebar() {
     const isReportsActive = url.startsWith('/reports');
     const isSettingsActive = url.startsWith('/settings');
 
+    const handleNavigate = () => {
+        if (isMobile) {
+            setOpenMobile(false);
+        }
+    };
+
     return (
         <Sidebar
             collapsible="offcanvas"
@@ -70,13 +77,14 @@ export function AppSidebar() {
                 <Link
                     href={dashboard()}
                     prefetch
+                    onClick={handleNavigate}
                     className="flex items-center gap-3"
                 >
                     <AppLogo />
                 </Link>
             </SidebarHeader>
 
-            <SidebarContent className="mt-6 flex flex-1 scrollbar-none flex-col justify-between overflow-y-auto px-0.5">
+            <SidebarContent className="mt-5 flex flex-1 scrollbar-none flex-col justify-between overflow-y-auto px-0.5 sm:mt-6">
                 <div className="space-y-6">
                     <div>
                         <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
@@ -85,6 +93,7 @@ export function AppSidebar() {
                         <div className="mt-2 space-y-1">
                             <Link
                                 href={dashboard()}
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isDashboardActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -100,6 +109,7 @@ export function AppSidebar() {
                             <Link
                                 href={bookingsIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isBookingsActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -115,6 +125,7 @@ export function AppSidebar() {
                             <Link
                                 href={machinesIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isMachinesActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -130,6 +141,7 @@ export function AppSidebar() {
                             <Link
                                 href={suppliesIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isSuppliesActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -141,14 +153,6 @@ export function AppSidebar() {
                                 />
                                 <span>Supplies Inventory</span>
                             </Link>
-
-                            <a
-                                href="#services-pricing"
-                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                            >
-                                <Tags className="size-4 text-slate-400" />
-                                <span>Services & Pricing</span>
-                            </a>
                         </div>
                     </div>
 
@@ -160,6 +164,7 @@ export function AppSidebar() {
                             <Link
                                 href={staffIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isStaffActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -175,6 +180,7 @@ export function AppSidebar() {
                             <Link
                                 href={customersIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isCustomersActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -190,6 +196,7 @@ export function AppSidebar() {
                             <Link
                                 href={reportsIndex()}
                                 prefetch
+                                onClick={handleNavigate}
                                 className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                     isReportsActive
                                         ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -204,6 +211,7 @@ export function AppSidebar() {
 
                             <a
                                 href="#feedback"
+                                onClick={handleNavigate}
                                 className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                             >
                                 <MessageSquareQuote className="size-4 text-slate-400" />
@@ -249,6 +257,7 @@ export function AppSidebar() {
                         <Link
                             href={editProfile()}
                             prefetch
+                            onClick={handleNavigate}
                             className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
                                 isSettingsActive
                                     ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
@@ -265,6 +274,7 @@ export function AppSidebar() {
                             href={logout()}
                             method="post"
                             as="button"
+                            onClick={handleNavigate}
                             className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-rose-600 outline-hidden transition-colors hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-500/50 focus-visible:ring-inset dark:hover:bg-rose-950/40"
                         >
                             <LogOut className="size-4" />
