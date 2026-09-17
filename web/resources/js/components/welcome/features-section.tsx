@@ -55,13 +55,15 @@ export function WelcomeFeatures() {
                         {/* Interactive Stage Stepper Demo */}
                         <div className="dark:border-slate-850 mb-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:bg-slate-950/50">
                             <div className="relative mb-2 flex items-center justify-between">
-                                <div className="absolute top-1/2 right-0 left-0 z-0 h-1 -translate-y-1/2 bg-slate-200 dark:bg-slate-800" />
-                                <div
-                                    className="absolute top-1/2 left-0 z-0 h-1 -translate-y-1/2 bg-[#01B5E5] transition-all duration-500"
-                                    style={{
-                                        width: `${((activeStage - 1) / 4) * 100}%`,
-                                    }}
-                                />
+                                <div className="absolute top-4 right-4 left-4 z-0 -translate-y-1/2">
+                                    <div className="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800" />
+                                    <div
+                                        className="absolute top-0 left-0 h-1 rounded-full bg-[#01B5E5] transition-all duration-500"
+                                        style={{
+                                            width: `${((activeStage - 1) / 4) * 100}%`,
+                                        }}
+                                    />
+                                </div>
 
                                 {[
                                     'Intake',
