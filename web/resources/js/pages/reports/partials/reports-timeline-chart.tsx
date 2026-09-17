@@ -146,7 +146,7 @@ export default function ReportsTimelineChart({
                         </div>
 
                         {/* Bars Container */}
-                        <div className="flex h-44 scrollbar-none items-end gap-1 overflow-x-auto pt-4 pb-1 sm:h-52 sm:gap-2 sm:pt-6">
+                        <div className="relative flex h-52 scrollbar-none items-end gap-1 overflow-x-auto pt-14 pb-1 sm:h-60 sm:gap-2 sm:pt-16">
                             {timeline.map((point, idx) => {
                                 const val =
                                     timelineMetric === 'revenue'
@@ -174,12 +174,21 @@ export default function ReportsTimelineChart({
                                     >
                                         {/* Tooltip on hover */}
                                         {isHovered && (
-                                            <div className="pointer-events-none absolute -top-14 z-20 rounded-xl bg-slate-900 px-2.5 py-1.5 text-center text-[10px] whitespace-nowrap text-white shadow-lg dark:bg-slate-800">
-                                                <div className="font-bold">
+                                            <div
+                                                className={`pointer-events-none absolute top-1 z-30 rounded-xl bg-slate-900 px-3 py-1.5 text-center text-[10.5px] whitespace-nowrap text-white shadow-xl ring-1 ring-white/10 dark:bg-slate-800 ${
+                                                    idx === 0
+                                                        ? 'left-0'
+                                                        : idx >=
+                                                            timeline.length - 2
+                                                          ? 'right-0'
+                                                          : 'left-1/2 -translate-x-1/2'
+                                                }`}
+                                            >
+                                                <div className="font-extrabold text-white">
                                                     {point.label} (
                                                     {point.day_name})
                                                 </div>
-                                                <div className="text-sky-300">
+                                                <div className="mt-0.5 font-bold text-sky-300">
                                                     ₱
                                                     {point.revenue.toLocaleString(
                                                         'en-PH',
@@ -187,14 +196,20 @@ export default function ReportsTimelineChart({
                                                             minimumFractionDigits: 2,
                                                         },
                                                     )}{' '}
-                                                    • {point.weight_kg} kg •{' '}
+                                                    <span className="font-normal text-slate-400">
+                                                        •
+                                                    </span>{' '}
+                                                    {point.weight_kg} kg{' '}
+                                                    <span className="font-normal text-slate-400">
+                                                        •
+                                                    </span>{' '}
                                                     {point.orders} orders
                                                 </div>
                                             </div>
                                         )}
 
                                         {/* Bar Column */}
-                                        <div className="flex h-full w-full items-end justify-center">
+                                        <div className="flex h-[calc(100%-46px)] w-full items-end justify-center">
                                             <div
                                                 style={{
                                                     height: `${heightPercent}%`,
