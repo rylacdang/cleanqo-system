@@ -251,6 +251,14 @@ export default function NewBookingModal({
         ];
     }, [staff]);
 
+    const customerOptions = useMemo(() => {
+        return customers.map((c) => ({
+            value: String(c.id),
+            label: c.name,
+            description: c.email,
+        }));
+    }, [customers]);
+
     const currentWeight = parseFloat(form.data.weight_kg) || 8.0;
     const computedLoads = Math.max(1, Math.ceil(currentWeight / 8.0));
     const selectedTier =
@@ -389,15 +397,21 @@ export default function NewBookingModal({
     }, [serviceMode, form.data.service_type, isMorningIntake]);
 
     const handleCustomerSelect = (customerIdStr: string) => {
-        const custId = parseInt(customerIdStr, 10);
-        form.setData((prev) => {
-            const found = customers.find((c) => c.id === custId);
-            return {
+        if (!customerIdStr) {
+            form.setData((prev) => ({
                 ...prev,
-                customer_id: custId,
-                customer_name: found ? found.name : prev.customer_name,
-            };
-        });
+                customer_id: '',
+                customer_name: '',
+            }));
+            return;
+        }
+        const custId = parseInt(customerIdStr, 10);
+        const found = customers.find((c) => c.id === custId);
+        form.setData((prev) => ({
+            ...prev,
+            customer_id: isNaN(custId) ? '' : custId,
+            customer_name: found ? found.name : prev.customer_name,
+        }));
     };
 
     const handleClose = () => {
@@ -614,7 +628,13 @@ export default function NewBookingModal({
                         <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-900">
                             <button
                                 type="button"
-                                onClick={() => setCustomerMode('guest')}
+                                onClick={() => {
+                                    setCustomerMode('guest');
+                                    form.setData((prev) => ({
+                                        ...prev,
+                                        customer_id: '',
+                                    }));
+                                }}
                                 className={`rounded-lg px-2.5 py-0.5 transition-all ${
                                     customerMode === 'guest'
                                         ? 'bg-[#01B5E5] text-white shadow-xs'
@@ -646,26 +666,26 @@ export default function NewBookingModal({
                                 Select Customer Account{' '}
                                 <span className="text-rose-500">*</span>
                             </Label>
-                            <div className="relative">
-                                <User className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
-                                <select
-                                    id="registered_cust"
-                                    value={form.data.customer_id}
-                                    onChange={(e) =>
-                                        handleCustomerSelect(e.target.value)
-                                    }
-                                    className="h-9.5 w-full rounded-2xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                >
-                                    <option value="">
-                                        Choose registered customer
-                                    </option>
-                                    {customers.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name} ({c.email})
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            <Combobox
+                                id="registered_cust"
+                                options={customerOptions}
+                                value={
+                                    form.data.customer_id
+                                        ? String(form.data.customer_id)
+                                        : ''
+                                }
+                                onValueChange={handleCustomerSelect}
+                                placeholder="Choose registered customer..."
+                                searchPlaceholder="Search customer name or email..."
+                                emptyText="No registered customer found."
+                                icon={User}
+                            />
+                            <InputError
+                                message={
+                                    form.errors.customer_id ||
+                                    form.errors.customer_name
+                                }
+                            />
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

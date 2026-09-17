@@ -313,7 +313,7 @@ export default function BookingsIndex({
 
     return (
         <>
-            <Head title="Laundry Bookings & Dispatch - Cleanqo" />
+            <Head title="Laundry Bookings & Dispatch" />
 
             <div className="space-y-6 p-4 sm:p-6 lg:p-8">
                 {/* Header Section */}

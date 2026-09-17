@@ -166,7 +166,7 @@ export default function MachineLogsIndex({
 
     return (
         <>
-            <Head title="Machine Operational Logs - Cleanqo" />
+            <Head title="Machine Operational Logs" />
 
             <div className="space-y-6 p-4 sm:p-6 lg:p-8">
                 {/* Header */}

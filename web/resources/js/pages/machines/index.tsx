@@ -289,7 +289,7 @@ export default function MachineMonitorIndex({
 
     return (
         <>
-            <Head title="Machine Monitor - Cleanqo" />
+            <Head title="Machine Monitor" />
 
             <div className="space-y-6 p-4 sm:p-6 lg:p-8">
                 {/* Header Section */}
