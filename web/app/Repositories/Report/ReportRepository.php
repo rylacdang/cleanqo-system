@@ -12,8 +12,8 @@ use App\Models\Machine;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 
 class ReportRepository implements ReportRepositoryInterface
 {
@@ -111,15 +111,23 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getOperationalMetrics(Carbon $start, Carbon $end): array
     {
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $turnaroundExpr = $isSqlite
+            ? "AVG(CASE WHEN status = 'completed' AND completed_at IS NOT NULL THEN (strftime('%s', completed_at) - strftime('%s', created_at)) / 60.0 END)"
+            : 'AVG(CASE WHEN status = \'completed\' AND completed_at IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, created_at, completed_at) END)';
+
         $metrics = Booking::query()
             ->whereBetween('created_at', [$start, $end])
-            ->selectRaw(<<<'SQL'
+            ->selectRaw(
+                <<<SQL
                 COUNT(*) AS total_bookings,
                 COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_count,
                 COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled_count,
                 COALESCE(SUM(CASE WHEN status != 'cancelled' THEN weight_kg ELSE 0 END), 0) AS total_weight_kg,
-                COALESCE(SUM(CASE WHEN status != 'cancelled' THEN loads_count ELSE 0 END), 0) AS total_loads
-            SQL)
+                COALESCE(SUM(CASE WHEN status != 'cancelled' THEN loads_count ELSE 0 END), 0) AS total_loads,
+                {$turnaroundExpr} AS avg_turnaround_minutes
+                SQL
+            )
             ->first();
 
         $totalBookings = (int) ($metrics->total_bookings ?? 0);
@@ -128,22 +136,9 @@ class ReportRepository implements ReportRepositoryInterface
         $totalWeight = round((float) ($metrics->total_weight_kg ?? 0), 1);
         $totalLoads = (int) ($metrics->total_loads ?? 0);
         $completionRate = $totalBookings > 0 ? round(($completedCount / $totalBookings) * 100, 1) : 0.0;
-
-        // Calculate avg turnaround in minutes for completed bookings
-        $completedRecords = Booking::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->where('status', BookingStatus::COMPLETED->value)
-            ->whereNotNull('completed_at')
-            ->select(['created_at', 'completed_at'])
-            ->get();
-
-        $avgTurnaround = null;
-        if ($completedRecords->isNotEmpty()) {
-            $totalMinutes = $completedRecords->sum(function (Booking $b) {
-                return Carbon::parse($b->created_at)->diffInMinutes(Carbon::parse($b->completed_at));
-            });
-            $avgTurnaround = round($totalMinutes / $completedRecords->count());
-        }
+        $avgTurnaround = $metrics->avg_turnaround_minutes !== null
+            ? (int) round((float) $metrics->avg_turnaround_minutes)
+            : null;
 
         return [
             'total_bookings' => $totalBookings,
@@ -241,7 +236,7 @@ class ReportRepository implements ReportRepositoryInterface
         $isSqlite = DB::connection()->getDriverName() === 'sqlite';
         $hourExpr = $isSqlite
             ? "CAST(strftime('%H', created_at) AS INTEGER)"
-            : "HOUR(created_at)";
+            : 'HOUR(created_at)';
 
         $rows = Booking::query()
             ->whereBetween('created_at', [$start, $end])
@@ -312,6 +307,11 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getStaffPerformance(Carbon $start, Carbon $end): array
     {
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $turnaroundExpr = $isSqlite
+            ? "AVG(CASE WHEN status = 'completed' AND completed_at IS NOT NULL THEN (strftime('%s', completed_at) - strftime('%s', created_at)) / 60.0 END)"
+            : 'AVG(CASE WHEN status = \'completed\' AND completed_at IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, created_at, completed_at) END)';
+
         $staffRows = Booking::query()
             ->whereBetween('created_at', [$start, $end])
             ->whereNotNull('assigned_staff_id')
@@ -319,7 +319,8 @@ class ReportRepository implements ReportRepositoryInterface
                 assigned_staff_id,
                 COUNT(*) as assigned_count,
                 COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) as completed_count,
-                COALESCE(SUM(CASE WHEN status != 'cancelled' THEN weight_kg ELSE 0 END), 0) as total_kg
+                COALESCE(SUM(CASE WHEN status != 'cancelled' THEN weight_kg ELSE 0 END), 0) as total_kg,
+                {$turnaroundExpr} as avg_turnaround_minutes
             ")
             ->groupBy('assigned_staff_id')
             ->get()
@@ -327,23 +328,8 @@ class ReportRepository implements ReportRepositoryInterface
 
         $staffUsers = User::where('role', Role::STAFF)->select(['id', 'name', 'email'])->get();
 
-        return $staffUsers->map(function (User $staff) use ($staffRows, $start, $end) {
+        return $staffUsers->map(function (User $staff) use ($staffRows) {
             $perf = $staffRows->get($staff->id);
-
-            // Compute avg turnaround for this staff
-            $completedByStaff = Booking::query()
-                ->where('assigned_staff_id', $staff->id)
-                ->whereBetween('created_at', [$start, $end])
-                ->where('status', BookingStatus::COMPLETED->value)
-                ->whereNotNull('completed_at')
-                ->select(['created_at', 'completed_at'])
-                ->get();
-
-            $avgSpeed = null;
-            if ($completedByStaff->isNotEmpty()) {
-                $totalMinutes = $completedByStaff->sum(fn (Booking $b) => Carbon::parse($b->created_at)->diffInMinutes(Carbon::parse($b->completed_at)));
-                $avgSpeed = round($totalMinutes / $completedByStaff->count());
-            }
 
             return [
                 'id' => $staff->id,
@@ -352,12 +338,14 @@ class ReportRepository implements ReportRepositoryInterface
                 'assigned_count' => (int) ($perf->assigned_count ?? 0),
                 'completed_count' => (int) ($perf->completed_count ?? 0),
                 'total_kg' => round((float) ($perf->total_kg ?? 0), 1),
-                'avg_turnaround_minutes' => $avgSpeed,
+                'avg_turnaround_minutes' => $perf->avg_turnaround_minutes !== null
+                    ? (int) round((float) $perf->avg_turnaround_minutes)
+                    : null,
             ];
         })
-        ->sortByDesc('completed_count')
-        ->values()
-        ->all();
+            ->sortByDesc('completed_count')
+            ->values()
+            ->all();
     }
 
     public function getTopSuppliesSold(Carbon $start, Carbon $end, int $limit = 6): array
@@ -392,7 +380,7 @@ class ReportRepository implements ReportRepositoryInterface
             ->all();
     }
 
-    public function getExportBookings(Carbon $start, Carbon $end): Collection
+    public function getExportBookings(Carbon $start, Carbon $end): LazyCollection
     {
         return Booking::query()
             ->with([
@@ -403,6 +391,7 @@ class ReportRepository implements ReportRepositoryInterface
             ])
             ->whereBetween('created_at', [$start, $end])
             ->orderByDesc('created_at')
-            ->get();
+            ->orderByDesc('id')
+            ->lazy(500);
     }
 }

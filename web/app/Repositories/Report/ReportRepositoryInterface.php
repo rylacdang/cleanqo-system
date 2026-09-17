@@ -3,7 +3,7 @@
 namespace App\Repositories\Report;
 
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 interface ReportRepositoryInterface
 {
@@ -53,7 +53,7 @@ interface ReportRepositoryInterface
     public function getTopSuppliesSold(Carbon $start, Carbon $end, int $limit = 6): array;
 
     /**
-     * Get raw row collection for streaming CSV export.
+     * Get lazy row stream for CSV export (constant memory via chunked eager loads).
      */
-    public function getExportBookings(Carbon $start, Carbon $end): Collection;
+    public function getExportBookings(Carbon $start, Carbon $end): LazyCollection;
 }
