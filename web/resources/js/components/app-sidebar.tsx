@@ -78,9 +78,14 @@ export function AppSidebar() {
                     href={dashboard()}
                     prefetch
                     onClick={handleNavigate}
-                    className="flex items-center gap-3"
+                    className="flex items-center gap-2.5 py-1 outline-hidden transition-opacity hover:opacity-90"
                 >
-                    <AppLogo />
+                    <AppLogo
+                        className="flex items-center gap-2.5"
+                        iconClassName="size-8.5 sm:size-9 object-contain"
+                        textClassName="text-lg sm:text-[19px] font-black tracking-tight text-slate-900 dark:text-white"
+                        showBg={false}
+                    />
                 </Link>
             </SidebarHeader>
 
