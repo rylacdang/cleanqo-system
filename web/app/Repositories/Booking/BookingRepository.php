@@ -32,7 +32,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items', 'statusHistory.actor'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -128,7 +128,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items', 'statusHistory.actor'])
             ->where('booking_code', $bookingCode)
             ->first();
     }

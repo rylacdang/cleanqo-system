@@ -86,6 +86,26 @@ export interface ServiceTypeOption {
     badge: string;
 }
 
+export interface BookingStatusHistoryItem {
+    id: number;
+    previous_status?: string | null;
+    previous_status_label?: string | null;
+    previous_status_badge?: string | null;
+    new_status: string;
+    new_status_label?: string;
+    new_status_badge?: string;
+    action: string;
+    action_label?: string;
+    notes?: string | null;
+    actor?: {
+        id: number;
+        name: string;
+    } | null;
+    created_at?: string;
+    created_at_formatted?: string;
+    created_at_human?: string;
+}
+
 export interface BookingSupplyLineItem {
     id: number;
     supply_id: number;
@@ -141,6 +161,7 @@ export interface BookingItem {
     special_notes?: string;
     items?: BookingSupplyLineItem[];
     supplies_total?: number;
+    status_history?: BookingStatusHistoryItem[];
     created_at?: string;
     created_at_formatted?: string;
 }

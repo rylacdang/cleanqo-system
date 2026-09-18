@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -70,16 +71,30 @@ class BookingResource extends JsonResource
             'status_history' => $this->whenLoaded('statusHistory', fn () => $this->statusHistory->map(fn ($history) => [
                 'id' => $history->id,
                 'previous_status' => $history->previous_status,
+                'previous_status_label' => $history->previous_status ? (BookingStatus::tryFrom($history->previous_status)?->label() ?? ucfirst(str_replace('_', ' ', $history->previous_status))) : null,
+                'previous_status_badge' => $history->previous_status ? (BookingStatus::tryFrom($history->previous_status)?->badgeClass() ?? '') : null,
                 'new_status' => $history->new_status,
+                'new_status_label' => BookingStatus::tryFrom($history->new_status)?->label() ?? ucfirst(str_replace('_', ' ', $history->new_status)),
+                'new_status_badge' => BookingStatus::tryFrom($history->new_status)?->badgeClass() ?? '',
                 'action' => $history->action === 'created' && $history->actor?->isStaff()
                     ? 'staff_created'
                     : $history->action,
+                'action_label' => match ($history->action) {
+                    'created' => ($history->actor?->isStaff() || !$this->customer_id) ? 'Walk-in Intake by Staff' : 'Online Booking Received',
+                    'staff_created' => 'Walk-in Intake by Staff',
+                    'staff_claimed' => 'Claimed by Staff',
+                    'admin_assignment' => 'Assigned by Manager',
+                    'status_updated' => 'Status Advanced',
+                    default => ucfirst(str_replace('_', ' ', $history->action)),
+                },
                 'notes' => $history->notes,
                 'actor' => $history->actor ? [
                     'id' => $history->actor->id,
                     'name' => $history->actor->name,
                 ] : null,
                 'created_at' => $history->created_at?->toISOString(),
+                'created_at_formatted' => $history->created_at?->format('M j, Y g:i A'),
+                'created_at_human' => $history->created_at?->diffForHumans(),
             ])),
             'special_notes' => $this->special_notes,
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [

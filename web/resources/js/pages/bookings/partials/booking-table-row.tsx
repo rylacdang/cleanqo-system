@@ -2,6 +2,7 @@ import {
     Clock,
     Cpu,
     Eye,
+    History,
     MoreVertical,
     Plus,
     Trash2,
@@ -22,7 +23,10 @@ import type { BookingItem } from '@/types/booking';
 
 interface BookingTableRowProps {
     booking: BookingItem;
-    onOpenDetail: (booking: BookingItem) => void;
+    onOpenDetail: (
+        booking: BookingItem,
+        initialTab?: 'details' | 'audit',
+    ) => void;
     onOpenAssign: (booking: BookingItem) => void;
     onCancelBooking: (bookingId: number) => void;
 }
@@ -205,38 +209,37 @@ export default function BookingTableRow({
                         <Eye className="size-3.5" />
                     </button>
 
-                    {booking.status === 'completed' ||
-                    booking.status === 'cancelled' ? (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled
-                            title="No actions available for this booking"
-                            className="size-8 cursor-not-allowed rounded-xl text-slate-300 opacity-40 hover:bg-transparent dark:text-slate-600"
-                        >
-                            <MoreVertical className="size-4" />
-                        </Button>
-                    ) : (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                                >
-                                    <MoreVertical className="size-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align="end"
-                                className="w-48 rounded-2xl"
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                             >
-                                <DropdownMenuLabel className="text-xs">
-                                    Booking Actions
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {!booking.is_self_service &&
-                                    booking.service_mode !== 'self_service' && (
+                                <MoreVertical className="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-48 rounded-2xl"
+                        >
+                            <DropdownMenuLabel className="text-xs">
+                                Booking Actions
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onClick={() => onOpenDetail(booking, 'audit')}
+                                className="cursor-pointer text-xs font-semibold"
+                            >
+                                <History className="mr-2 size-3.5 text-[#01B5E5]" />
+                                View Audit Trail
+                            </DropdownMenuItem>
+                            {!booking.is_self_service &&
+                                booking.service_mode !== 'self_service' &&
+                                booking.status !== 'completed' &&
+                                booking.status !== 'cancelled' && (
+                                    <>
+                                        <DropdownMenuSeparator />
                                         <DropdownMenuItem
                                             onClick={() =>
                                                 onOpenAssign(booking)
@@ -246,12 +249,11 @@ export default function BookingTableRow({
                                             <UserCheck className="mr-2 size-3.5 text-[#01B5E5]" />
                                             Assign Staff / Bay
                                         </DropdownMenuItem>
-                                    )}
-                                {!booking.is_self_service &&
-                                    booking.service_mode !== 'self_service' && (
-                                        <DropdownMenuSeparator />
-                                    )}
-                                {booking.status === 'pending' ? (
+                                    </>
+                                )}
+                            {booking.status === 'pending' && (
+                                <>
+                                    <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                         onClick={() =>
                                             onCancelBooking(booking.id)
@@ -261,19 +263,10 @@ export default function BookingTableRow({
                                         <Trash2 className="mr-2 size-3.5" />
                                         Cancel Booking
                                     </DropdownMenuItem>
-                                ) : (
-                                    <DropdownMenuItem
-                                        disabled
-                                        title="Cannot cancel booking once assigned or in progress"
-                                        className="cursor-not-allowed text-xs font-semibold text-slate-400 opacity-40 focus:bg-transparent"
-                                    >
-                                        <Trash2 className="mr-2 size-3.5" />
-                                        Cancel Booking
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
+                                </>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </DataTableCell>
         </DataTableRow>

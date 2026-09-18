@@ -167,18 +167,7 @@ export default function StaffBookingDetailScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={() =>
-            router.push({
-              pathname: '/(staff)/booking/audit-trail',
-              params: { id: String(booking.id) },
-            })
-          }
-          activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
-        >
-          <Feather name="clock" size={18} color="#0F172A" />
-        </TouchableOpacity>
+        <View className="h-10 w-10" />
       </View>
 
       <ScrollView

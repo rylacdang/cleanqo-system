@@ -124,6 +124,9 @@ export default function BookingsIndex({
     );
     const [isAssignOpen, setIsAssignOpen] = useState(false);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [detailInitialTab, setDetailInitialTab] = useState<
+        'details' | 'audit'
+    >('details');
     const [preselectedMachineId, setPreselectedMachineId] = useState<
         number | null
     >(null);
@@ -163,8 +166,12 @@ export default function BookingsIndex({
         setIsAssignOpen(true);
     };
 
-    const handleOpenDetail = (booking: BookingItem) => {
+    const handleOpenDetail = (
+        booking: BookingItem,
+        initialTab: 'details' | 'audit' = 'details',
+    ) => {
         setSelectedBooking(booking);
+        setDetailInitialTab(initialTab);
         setIsDetailOpen(true);
     };
 
@@ -463,6 +470,7 @@ export default function BookingsIndex({
                 open={isDetailOpen}
                 onOpenChange={setIsDetailOpen}
                 onOpenAssign={handleOpenAssign}
+                initialTab={detailInitialTab}
             />
         </>
     );
