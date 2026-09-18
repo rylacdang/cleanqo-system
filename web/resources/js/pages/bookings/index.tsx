@@ -63,8 +63,11 @@ interface Props {
     metrics: {
         total_today: number;
         pending_queue: number;
+        assigned?: number;
+        in_progress?: number;
         assigned_in_progress: number;
         ready_for_pickup: number;
+        completed?: number;
         completed_today: number;
         drop_off_count: number;
         self_service_count: number;
@@ -296,7 +299,7 @@ export default function BookingsIndex({
                                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                                     }`}
                                 >
-                                    Assigned
+                                    Assigned ({metrics.assigned ?? 0})
                                 </button>
                                 <button
                                     type="button"
@@ -309,7 +312,7 @@ export default function BookingsIndex({
                                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                                     }`}
                                 >
-                                    In Progress
+                                    In Progress ({metrics.in_progress ?? 0})
                                 </button>
                                 <button
                                     type="button"
@@ -333,7 +336,11 @@ export default function BookingsIndex({
                                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                                     }`}
                                 >
-                                    Done ({metrics.completed_today})
+                                    Done (
+                                    {metrics.completed ??
+                                        metrics.completed_today ??
+                                        0}
+                                    )
                                 </button>
                             </div>
 

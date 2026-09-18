@@ -5,6 +5,7 @@ import {
   ScrollView,
   StatusBar,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -39,6 +40,7 @@ export default function StaffBookingsScreen() {
   } = useStaffBookingStore();
 
   const [filter, setFilter] = useState<QueueFilter>('all');
+  const [search, setSearch] = useState('');
   const [showIntake, setShowIntake] = useState(false);
 
   useFocusEffect(
@@ -75,20 +77,53 @@ export default function StaffBookingsScreen() {
     [safeQueue],
   );
 
+  const filterCounts = useMemo<Record<QueueFilter, number>>(
+    () => ({
+      all: safeQueue.length,
+      unassigned: unassignedCount,
+      mine: mineCount,
+      completed: safeQueue.filter((booking) => booking.status === 'completed').length,
+    }),
+    [safeQueue, unassignedCount, mineCount],
+  );
+
   const filteredQueue = useMemo(() => {
+    const q = search.trim().toLowerCase();
+
     return safeQueue.filter((booking) => {
-      if (filter === 'unassigned') {
-        return booking.status === 'pending' && !booking.assigned_staff_id;
+      // Tab filter
+      if (
+        filter === 'unassigned' &&
+        !(booking.status === 'pending' && !booking.assigned_staff_id)
+      ) {
+        return false;
       }
-      if (filter === 'mine') {
-        return booking.assigned_staff_id !== null;
+      if (filter === 'mine' && booking.assigned_staff_id === null) {
+        return false;
       }
-      if (filter === 'completed') {
-        return booking.status === 'completed';
+      if (filter === 'completed' && booking.status !== 'completed') {
+        return false;
       }
+
+      // Search filter
+      if (q) {
+        const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
+        const matchCustomer = (booking.customer_name || '').toLowerCase().includes(q);
+        const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
+        const matchMachine =
+          (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
+          (booking.assigned_machine?.name || '').toLowerCase().includes(q);
+        const matchPhone = (booking.customer_phone || '').toLowerCase().includes(q);
+        const matchStatus = (booking.status_label || '').toLowerCase().includes(q);
+
+        return (
+          matchCode || matchCustomer || matchService || matchMachine || matchPhone || matchStatus
+        );
+      }
+
       return true;
     });
-  }, [filter, safeQueue]);
+  }, [filter, safeQueue, search]);
 
   const handleError = async (operation: () => Promise<unknown>, successMessage?: string) => {
     try {
@@ -154,6 +189,24 @@ export default function StaffBookingsScreen() {
               <Feather name="plus" size={22} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
+
+          {/* Search Bar */}
+          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
+            <Feather name="search" size={16} color="#94A3B8" />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search code, customer, service..."
+              placeholderTextColor="#94A3B8"
+              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+              clearButtonMode="while-editing"
+            />
+            {search ? (
+              <TouchableOpacity onPress={() => setSearch('')} activeOpacity={0.7}>
+                <Feather name="x" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
 
         <View className="mx-5 mt-3 flex-row gap-2.5">
@@ -167,7 +220,7 @@ export default function StaffBookingsScreen() {
           <BookingMetricCard label="Assigned" value={mineCount} icon="user-check" color="#10B981" />
         </View>
 
-        <BookingFilterTabs filter={filter} onSelectFilter={setFilter} />
+        <BookingFilterTabs filter={filter} onSelectFilter={setFilter} counts={filterCounts} />
 
         <View className="px-5 pt-5">
           <View className="mb-3 flex-row items-end justify-between">
@@ -211,17 +264,19 @@ export default function StaffBookingsScreen() {
           ) : (
             <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
               <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-                <Feather name="inbox" size={25} color="#01B5E5" />
+                <Feather name={search ? 'search' : 'inbox'} size={25} color="#01B5E5" />
               </View>
               <Text
                 className="mt-4 text-base font-black text-slate-900"
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                This is clear
+                {search ? 'No matching bookings' : 'This is clear'}
               </Text>
               <Text className="mt-1 text-center text-sm font-medium text-slate-400">
-                New drop-offs will appear here when they are ready.
+                {search
+                  ? `No bookings match "${search}". Try another keyword.`
+                  : 'New drop-offs will appear here when they are ready.'}
               </Text>
             </View>
           )}
