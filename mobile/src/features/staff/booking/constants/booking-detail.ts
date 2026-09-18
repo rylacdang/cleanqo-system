@@ -29,8 +29,8 @@ export const NEXT_TRANSITIONS: Partial<
   },
   in_progress: {
     nextStatus: 'ready_for_pickup',
-    actionTitle: 'Mark Ready for Pickup',
-    buttonLabel: 'Mark Ready for Pickup',
+    actionTitle: 'Set Ready for Pickup',
+    buttonLabel: 'Set Ready',
     promptMessage: 'Wash and fold completed. Packaged and stored on shelf.',
     icon: 'package',
   },

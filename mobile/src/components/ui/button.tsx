@@ -67,7 +67,12 @@ export function Button({
       ) : (
         <>
           {leftIcon && <View className="mr-2.5">{leftIcon}</View>}
-          <Text className={textStyles}>{label}</Text>
+          <Text
+            className={`${textStyles} text-center leading-none`}
+            style={{ textAlignVertical: 'center', includeFontPadding: false }}
+          >
+            {label}
+          </Text>
           {rightIcon && <View className="ml-2.5">{rightIcon}</View>}
         </>
       )}

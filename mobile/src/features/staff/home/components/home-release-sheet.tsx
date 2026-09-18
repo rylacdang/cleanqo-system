@@ -91,7 +91,7 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
                         color="#FFFFFF"
                       />
                       <Text style={styles.releaseActionText}>
-                        {isReadyStage ? 'Complete' : 'Mark Ready'}
+                        {isReadyStage ? 'Complete' : 'Set Ready'}
                       </Text>
                     </>
                   )}

@@ -32,9 +32,9 @@ export const BookingCard = React.memo(function BookingCard({
     actionStatus === 'assigned'
       ? 'Assign'
       : actionStatus === 'in_progress'
-        ? 'Start work'
+        ? 'Start'
         : actionStatus === 'ready_for_pickup'
-          ? 'Mark ready'
+          ? 'Set Ready'
           : 'Complete';
   const isCompleted = booking.status === 'completed';
   const isCancelled = booking.status === 'cancelled';

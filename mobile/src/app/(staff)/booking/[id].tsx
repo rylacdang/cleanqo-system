@@ -223,15 +223,19 @@ export default function StaffBookingDetailScreen() {
                   borderColor: currentStatusConfig.borderColor,
                 }}
               >
-                <View className="flex-row items-center">
+                <View className="flex-row items-center flex-nowrap" style={{ flexShrink: 0 }}>
                   <Feather
                     name={currentStatusConfig.icon}
                     size={12}
                     color={currentStatusConfig.color}
                   />
                   <Text
-                    className="ml-1.5 text-xs font-black uppercase tracking-wider"
-                    style={{ color: currentStatusConfig.color }}
+                    numberOfLines={1}
+                    className="ml-1.5 text-[11px] font-black uppercase"
+                    style={{
+                      color: currentStatusConfig.color,
+                      includeFontPadding: false,
+                    }}
                   >
                     {booking.status_label || currentStatusConfig.label}
                   </Text>
