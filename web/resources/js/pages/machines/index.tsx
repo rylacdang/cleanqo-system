@@ -146,15 +146,74 @@ export default function MachineMonitorIndex({
         syncUrl(selectedTab, '', viewMode);
     };
 
-    // Live Server Telemetry Polling (every 20s)
+    // Set of recently toasted machine IDs to prevent duplicate toasts between local timer and server polling
+    const recentlyToastedRef = useRef<Set<number>>(new Set());
+
+    // Unified notification helper for machine cycle completions
+    const notifyCycleCompleted = useCallback(
+        (machine: { id: number; code?: string; name?: string }) => {
+            if (recentlyToastedRef.current.has(machine.id)) {
+                return;
+            }
+            recentlyToastedRef.current.add(machine.id);
+            setTimeout(() => {
+                recentlyToastedRef.current.delete(machine.id);
+            }, 8000);
+
+            const unitName = machine.code
+                ? `${machine.code} (${machine.name})`
+                : `Machine #${machine.id}`;
+
+            gooeyToast.success('Cycle Completed', {
+                description: `${unitName} has finished its cycle and is ready for unload.`,
+            });
+        },
+        [],
+    );
+
+    // Track previous machine statuses to detect remote updates from mobile
+    const prevMachineStatusRef = useRef<Map<number, string>>(new Map());
+    const isFirstMountRef = useRef(true);
+
     useEffect(() => {
+        if (isFirstMountRef.current) {
+            isFirstMountRef.current = false;
+            const initialMap = new Map<number, string>();
+            machines.data.forEach((m) => {
+                initialMap.set(m.id, m.status);
+            });
+            prevMachineStatusRef.current = initialMap;
+            return;
+        }
+
+        machines.data.forEach((m) => {
+            const prevStatus = prevMachineStatusRef.current.get(m.id);
+            if (
+                prevStatus &&
+                prevStatus !== 'completed' &&
+                m.status === 'completed'
+            ) {
+                notifyCycleCompleted(m);
+            }
+        });
+
+        const updatedMap = new Map<number, string>();
+        machines.data.forEach((m) => {
+            updatedMap.set(m.id, m.status);
+        });
+        prevMachineStatusRef.current = updatedMap;
+    }, [machines.data, notifyCycleCompleted]);
+
+    // Live Server Telemetry Polling (every 5s when machines running, 10s otherwise)
+    useEffect(() => {
+        const pollInterval = metrics.running > 0 ? 5000 : 10000;
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 router.reload({
                     only: ['machines', 'metrics'],
                 });
             }
-        }, 20000);
+        }, pollInterval);
 
         return () => clearInterval(interval);
     }, [metrics.running]);
@@ -168,13 +227,13 @@ export default function MachineMonitorIndex({
     const handleCycleFinished = useCallback(
         (machineId: number) => {
             const targetMachine = machines.data.find((m) => m.id === machineId);
-            const unitName = targetMachine
-                ? `${targetMachine.code} (${targetMachine.name})`
-                : `Machine #${machineId}`;
-
-            gooeyToast.success('Cycle Completed', {
-                description: `${unitName} has finished its cycle and is ready for unload.`,
-            });
+            notifyCycleCompleted(
+                targetMachine || {
+                    id: machineId,
+                    code: `Machine #${machineId}`,
+                    name: '',
+                },
+            );
 
             // Debounce silent partial reload to prevent network collision if multiple units finish together
             if (reloadDebounceRef.current) {
@@ -187,7 +246,7 @@ export default function MachineMonitorIndex({
                 });
             }, 1200);
         },
-        [machines.data],
+        [machines.data, notifyCycleCompleted],
     );
 
     const handleOpenEdit = useCallback((machine: MachineItem) => {

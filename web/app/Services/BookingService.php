@@ -271,9 +271,9 @@ class BookingService
                 }
             } elseif ($newStatus === BookingStatus::READY_FOR_PICKUP) {
                 $updates['completed_at'] = Carbon::now();
-                // Release machine back to available
+                // Mark machine as completed; cycle finished but laundry is awaiting unload
                 if ($booking->assigned_machine_id) {
-                    $this->releaseMachine($booking->assigned_machine_id, $booking->booking_code);
+                    $this->completeMachineCycle($booking->assigned_machine_id, $booking->booking_code);
                 }
             } elseif ($newStatus === BookingStatus::COMPLETED) {
                 if (! $booking->completed_at) {
@@ -467,6 +467,21 @@ class BookingService
     }
 
     /**
+     * Mark machine as completed when cycle finishes and booking is ready for pickup.
+     */
+    private function completeMachineCycle(int $machineId, string $bookingCode): void
+    {
+        /** @var Machine|null $machine */
+        $machine = $this->machineRepo->findForUpdate($machineId);
+        if ($machine && $machine->current_order_reference === $bookingCode) {
+            $this->machineRepo->update($machine, [
+                'status' => MachineStatus::COMPLETED,
+                'current_cycle_ends_at' => Carbon::now(),
+            ]);
+        }
+    }
+
+    /**
      * Release a machine back to available status when booking completes or cycle finishes.
      */
     private function releaseMachine(int $machineId, string $bookingCode): void
@@ -474,7 +489,7 @@ class BookingService
         /** @var Machine|null $machine */
         $machine = $this->machineRepo->findForUpdate($machineId);
         if ($machine && $machine->current_order_reference === $bookingCode) {
-            $this->machineRepo->update($machineId, [
+            $this->machineRepo->update($machine, [
                 'status' => MachineStatus::AVAILABLE,
                 'current_cycle_mode' => null,
                 'current_cycle_started_at' => null,
