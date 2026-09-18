@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   RefreshControl,
   ScrollView,
   StatusBar,
@@ -13,118 +15,175 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/use-auth-store';
+import { toast } from '@/components/ui/sonner';
+import { useStaffBookingStore } from '@/store/use-staff-booking-store';
+import { useStaffMachineStore } from '@/store/use-staff-machine-store';
+import { Booking, BookingStatus } from '@/types/booking';
+import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
+import { WalkInIntakeModal } from '@/features/staff-booking';
+import { MachineStatusModal } from '@/features/machines';
+import { STATUS_CONFIG, nextStatus } from '@/features/shared-booking';
 
 const MASCOT_FRONTAL = require('../../../../assets/images/mascots/frontal-standing-post.avif');
 
-interface BayStatusItem {
-  id: string;
-  label: string;
-  count: string;
-  sub: string;
-  icon: keyof typeof Feather.glyphMap;
-  color: string;
-  bgColor: string;
-  borderColor: string;
-}
-
-interface StaffTaskItem {
-  id: string;
-  ticketNo: string;
-  title: string;
-  customer: string;
-  serviceType: string;
-  weightOrPieces: string;
-  bay: string;
-  status: 'In Wash' | 'Drying' | 'Ready for Pickup';
-  statusColor: string;
-  bgColor: string;
-}
-
-const BAY_STATUSES: BayStatusItem[] = [
-  {
-    id: 'washers',
-    label: 'Washers',
-    count: '4/6',
-    sub: 'Running',
-    icon: 'disc',
-    color: '#0284C7',
-    bgColor: '#E0F2FE',
-    borderColor: '#BAE6FD',
-  },
-  {
-    id: 'dryers',
-    label: 'Dryers',
-    count: '3/4',
-    sub: 'Active',
-    icon: 'wind',
-    color: '#D97706',
-    bgColor: '#FEF3C7',
-    borderColor: '#FDE68A',
-  },
-  {
-    id: 'folding',
-    label: 'Folding',
-    count: '5 Done',
-    sub: 'Ready',
-    icon: 'check-circle',
-    color: '#10B981',
-    bgColor: '#D1FAE5',
-    borderColor: '#A7F3D0',
-  },
-];
-
-const RECENT_BATCHES: StaffTaskItem[] = [
-  {
-    id: 'b1',
-    ticketNo: 'CQ-1081',
-    title: 'Wash, Dry & Fold Intake',
-    customer: 'Elena Rostova',
-    serviceType: 'Wash & Fold',
-    weightOrPieces: '8.4 KG Garments',
-    bay: 'Washer Bay 01',
-    status: 'In Wash',
-    statusColor: '#0284C7',
-    bgColor: '#E0F2FE',
-  },
-  {
-    id: 'b2',
-    ticketNo: 'CQ-1082',
-    title: 'Dry Cleaning & Steam Press',
-    customer: 'Marcus Vance',
-    serviceType: 'Dry Cleaning',
-    weightOrPieces: '3 Pcs Business Suits',
-    bay: 'Dryer Bay 01',
-    status: 'Drying',
-    statusColor: '#D97706',
-    bgColor: '#FEF3C7',
-  },
-  {
-    id: 'b3',
-    ticketNo: 'CQ-1083',
-    title: 'Comforter & Linens Sanitizing',
-    customer: 'Gabriel Santos',
-    serviceType: 'Heavy Wash',
-    weightOrPieces: '12.0 KG Beddings',
-    bay: 'Folding Station',
-    status: 'Ready for Pickup',
-    statusColor: '#10B981',
-    bgColor: '#D1FAE5',
-  },
-];
+const TURNOVER_PRIORITY: Record<BookingStatus, number> = {
+  in_progress: 0,
+  assigned: 1,
+  pending: 2,
+  ready_for_pickup: 3,
+  completed: 4,
+  cancelled: 5,
+};
 
 export default function StaffHomeScreen() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 600);
-  };
+  const {
+    queue,
+    pagination,
+    isLoading: isBookingsLoading,
+    isMutating: isBookingMutating,
+    error: bookingError,
+    loadQueue,
+    updateStatus: updateBookingStatus,
+    clearError: clearBookingError,
+  } = useStaffBookingStore();
+
+  const {
+    machines,
+    metrics,
+    isLoading: isMachinesLoading,
+    isMutating: isMachineMutating,
+    error: machineError,
+    loadMachines,
+    updateStatus: updateMachineStatus,
+    setFilter: setMachineFilter,
+    selectedMachine,
+    isStatusModalOpen,
+    openStatusModal,
+    closeStatusModal,
+    clearError: clearMachineError,
+  } = useStaffMachineStore();
+
+  const [showIntake, setShowIntake] = useState(false);
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showReleaseSheet, setShowReleaseSheet] = useState(false);
+  const [releaseActingId, setReleaseActingId] = useState<number | null>(null);
+
+  // Lightweight summary load: first page of queue + machine monitor, on focus only.
+  useFocusEffect(
+    useCallback(() => {
+      loadQueue(15).catch(() => undefined);
+      loadMachines().catch(() => undefined);
+    }, [loadQueue, loadMachines]),
+  );
+
+  const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+  const safeMachines = useMemo(() => (Array.isArray(machines) ? machines : []), [machines]);
+
+  const displayTotal = pagination?.total ?? safeQueue.length;
+
+  const totalKg = useMemo(
+    () => safeQueue.reduce((sum, b) => sum + (Number(b.weight_kg) || 0), 0),
+    [safeQueue],
+  );
+
+  const unassignedBookings = useMemo(
+    () => safeQueue.filter((b) => b.status === 'pending' && !b.assigned_staff_id),
+    [safeQueue],
+  );
+
+  const readyBookings = useMemo(
+    () => safeQueue.filter((b) => b.status === 'ready_for_pickup'),
+    [safeQueue],
+  );
+
+  const turnoverList = useMemo(() => {
+    const active = safeQueue.filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
+    return [...active]
+      .sort((a, b) => {
+        const pa = TURNOVER_PRIORITY[a.status] ?? 9;
+        const pb = TURNOVER_PRIORITY[b.status] ?? 9;
+        if (pa !== pb) return pa - pb;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      })
+      .slice(0, 5);
+  }, [safeQueue]);
+
+  const nextUp: Booking | null = useMemo(() => {
+    if (unassignedBookings.length) {
+      return [...unassignedBookings].sort((a, b) => {
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      })[0];
+    }
+    return turnoverList[0] ?? null;
+  }, [unassignedBookings, turnoverList]);
+
+  const startableMachines = useMemo(
+    () => safeMachines.filter((m) => m.status === 'available' || m.status === 'reserved'),
+    [safeMachines],
+  );
+
+  const releaseQueue = useMemo(() => {
+    return safeQueue
+      .filter((b) => b.status === 'in_progress' || b.status === 'ready_for_pickup')
+      .sort((a, b) => {
+        // in_progress first (needs packing), then ready_for_pickup (needs handover)
+        if (a.status !== b.status) return a.status === 'in_progress' ? -1 : 1;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      });
+  }, [safeQueue]);
+
+  const attentionCount = unassignedBookings.length + readyBookings.length + metrics.completed;
+
+  const bayCapsules = useMemo(
+    () => [
+      {
+        id: 'available' as const,
+        label: 'Available',
+        count: String(metrics.available),
+        sub: 'Ready bays',
+        icon: 'check-circle' as const,
+        color: '#10B981',
+        bgColor: '#D1FAE5',
+      },
+      {
+        id: 'running' as const,
+        label: 'In Cycle',
+        count: String(metrics.running),
+        sub: 'Running',
+        icon: 'play' as const,
+        color: '#0284C7',
+        bgColor: '#E0F2FE',
+      },
+      {
+        id: 'completed' as const,
+        label: 'Ready',
+        count: String(metrics.completed),
+        sub: 'To unload',
+        icon: 'package' as const,
+        color: '#D97706',
+        bgColor: '#FEF3C7',
+      },
+    ],
+    [metrics],
+  );
+
+  const isRefreshing = isBookingsLoading || isMachinesLoading;
+
+  const onRefresh = useCallback(() => {
+    loadQueue(15).catch(() => undefined);
+    loadMachines().catch(() => undefined);
+  }, [loadQueue, loadMachines]);
 
   const staffName = user?.name || 'Sandra Alex';
   const firstName = staffName.split(' ')[0];
@@ -152,6 +211,72 @@ export default function StaffHomeScreen() {
   const initials = getInitials(staffName);
   const greeting = getGreeting();
 
+  const goToBookingDetail = (id: number) => {
+    router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(id) } });
+  };
+
+  const goToMachines = (filter?: 'available' | 'running' | 'completed' | 'all') => {
+    if (filter) {
+      setMachineFilter(filter);
+    }
+    router.push('/(staff)/(tabs)/machines');
+  };
+
+  const handleMachineStatusSubmit = async (id: number, payload: UpdateMachineStatusPayload) => {
+    try {
+      await updateMachineStatus(id, payload);
+      toast.success('Machine updated', {
+        description: `Bay status set to ${payload.status.replace(/_/g, ' ')}.`,
+      });
+    } catch {
+      toast.error('Machine update failed', {
+        description: useStaffMachineStore.getState().error || 'Could not update bay status.',
+      });
+    }
+  };
+
+  const handleReleaseBooking = async (booking: Booking) => {
+    const target: BookingStatus | undefined =
+      booking.status === 'in_progress'
+        ? 'ready_for_pickup'
+        : booking.status === 'ready_for_pickup'
+          ? 'completed'
+          : nextStatus[booking.status];
+    if (!target) return;
+    setReleaseActingId(booking.id);
+    try {
+      await updateBookingStatus(booking.id, { status: target });
+      toast.success(
+        target === 'ready_for_pickup' ? 'Marked ready for pickup' : 'Handover completed',
+        {
+          description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
+        },
+      );
+    } catch {
+      toast.error('Release failed', {
+        description:
+          useStaffBookingStore.getState().error || 'Could not update this booking right now.',
+      });
+    } finally {
+      setReleaseActingId(null);
+    }
+  };
+
+  const handlePickStartMachine = (machine: MachineItem) => {
+    setShowStartPicker(false);
+    // Small delay so the picker dismiss animation finishes before the status modal opens.
+    setTimeout(() => openStatusModal(machine), 150);
+  };
+
+  const heroSubtitle =
+    isRefreshing && !safeQueue.length
+      ? 'Loading today’s queue…'
+      : `${displayTotal} booking${displayTotal === 1 ? '' : 's'} • ${totalKg.toFixed(1)} KG in queue`;
+
+  const nextUpConfig = nextUp ? STATUS_CONFIG[nextUp.status] : null;
+  const nextUpBay = nextUp?.assigned_machine?.code ?? 'Unassigned bay';
+  const nextUpWhen = nextUp?.estimated_pickup_formatted ?? nextUp?.created_at_formatted ?? 'Today';
+
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
       <StatusBar barStyle="dark-content" />
@@ -162,16 +287,15 @@ export default function StaffHomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={isRefreshing}
             onRefresh={onRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
           />
         }
       >
-        {/* Top header: avatar + greeting + name on left; search and notification bell on right (matching sogon.png) */}
+        {/* Top header: avatar + greeting + name on left; notification bell on right */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-          {/* Left: Avatar + Greeting & Name */}
           <View className="flex-row items-center gap-3">
             <TouchableOpacity
               accessibilityLabel="Open staff profile"
@@ -188,31 +312,32 @@ export default function StaffHomeScreen() {
             </View>
           </View>
 
-          {/* Right: Notification Action Button */}
           <TouchableOpacity
             accessibilityLabel="Station notifications"
             onPress={() =>
               Alert.alert(
-                'Notifications',
-                'You have 4 active updates across station washers and intake queues.',
+                'Station updates',
+                `${unassignedBookings.length} unassigned booking(s)\n${readyBookings.length} ready for pickup\n${metrics.completed} machine(s) finished and waiting to unload.`,
               )
             }
             activeOpacity={0.8}
             style={styles.headerActionButton}
           >
             <Feather name="bell" size={19} color="#475569" />
-            <View style={styles.notificationBadge}>
-              <Text style={styles.notificationBadgeText}>4</Text>
-            </View>
+            {attentionCount > 0 ? (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>
+                  {attentionCount > 99 ? '99+' : String(attentionCount)}
+                </Text>
+              </View>
+            ) : null}
           </TouchableOpacity>
         </View>
 
         {/* Hero banner card */}
         <View className="px-5 pt-8">
           <View style={styles.heroCard}>
-            {/* Left: Prominent 3D Mascot Illustration */}
             <View style={styles.heroMascotPopout}>
-              {/* Keep the body inside the card while allowing the head to break past its top edge. */}
               <View style={styles.heroMascotBodyClip} pointerEvents="none">
                 <Image
                   source={MASCOT_FRONTAL}
@@ -223,18 +348,14 @@ export default function StaffHomeScreen() {
               </View>
             </View>
 
-            {/* Right: Operational Details & "See Bookings" Button */}
             <View style={styles.heroContentRight}>
               <Text className="text-[17px] font-black text-white leading-tight">
                 {"Today's Booking Queue"}
               </Text>
-              <Text className="text-xs font-semibold text-white/90 mt-1">
-                18 bookings • 184.5 KG processed
-              </Text>
+              <Text className="text-xs font-semibold text-white/90 mt-1">{heroSubtitle}</Text>
 
-              {/* Action Button (Matching Web Dashboard Hero CTA) */}
               <TouchableOpacity
-                onPress={() => router.push('/bookings')}
+                onPress={() => router.push('/(staff)/(tabs)/bookings')}
                 activeOpacity={0.85}
                 style={styles.heroButton}
               >
@@ -247,22 +368,41 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* Machine bay status capsules */}
+        {/* Live error banners */}
+        {bookingError ? (
+          <View className="px-5 pt-3">
+            <TouchableOpacity
+              onPress={clearBookingError}
+              className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
+              activeOpacity={0.8}
+            >
+              <Text className="text-xs font-bold text-rose-700">{bookingError}</Text>
+              <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
+                Tap to dismiss, pull to retry
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        {machineError ? (
+          <View className="px-5 pt-2">
+            <TouchableOpacity
+              onPress={clearMachineError}
+              className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
+              activeOpacity={0.8}
+            >
+              <Text className="text-xs font-bold text-rose-700">{machineError}</Text>
+              <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
+                Tap to dismiss, pull to retry
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {/* Machine bay statistics cards (live metrics, non-interactive) */}
         <View className="px-5 pt-4">
           <View className="flex-row gap-2.5">
-            {BAY_STATUSES.map((bay) => (
-              <TouchableOpacity
-                key={bay.id}
-                onPress={() =>
-                  Alert.alert(
-                    bay.label,
-                    `${bay.count} (${bay.sub}) currently at Holy Spirit Branch.`,
-                  )
-                }
-                activeOpacity={0.8}
-                style={styles.bayStatusCard}
-              >
-                {/* Top-Left Icon Badge */}
+            {bayCapsules.map((bay) => (
+              <View key={bay.id} style={styles.bayStatusCard}>
                 <View
                   className="h-8 w-8 rounded-xl items-center justify-center"
                   style={{ backgroundColor: bay.bgColor }}
@@ -270,87 +410,109 @@ export default function StaffHomeScreen() {
                   <Feather name={bay.icon} size={16} color={bay.color} />
                 </View>
 
-                {/* Big Metric Number */}
                 <Text className="text-[19px] font-black text-slate-900 tracking-tight mt-3 mb-0.5">
-                  {bay.count}
+                  {isMachinesLoading && !safeMachines.length ? '–' : bay.count}
                 </Text>
 
-                {/* Subtitle Label */}
                 <Text className="text-xs font-semibold text-slate-400">{bay.label}</Text>
-              </TouchableOpacity>
+                <Text className="text-[10px] font-semibold text-slate-300">{bay.sub}</Text>
+              </View>
             ))}
           </View>
         </View>
 
-        {/* Operations bento group header */}
+        {/* Operations hub header */}
         <View className="px-5 pt-5 pb-2">
           <Text className="text-xl font-black text-slate-900 tracking-tight">Operations Hub</Text>
+          <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+            Next ticket, bay availability and quick station actions
+          </Text>
         </View>
 
         {/* Operations bento grid */}
         <View className="px-5 pt-1.5">
           <View className="flex-row gap-3">
-            {/* Left column: heavy wash cycle card */}
+            {/* Left column: next-up ticket card (live) */}
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={() =>
-                Alert.alert(
-                  'Heavy Eco Rinse & High Spin',
-                  'Ticket: CQ-1081\nCustomer: Elena Rostova\nSchedule: 25 Nov. • 14:00-15:00\nBay: Washer Bay 01 (15 KG)\nCycle: 40°C Warm • 8.4 KG Garments',
-                )
+                nextUp ? goToBookingDetail(nextUp.id) : router.push('/(staff)/(tabs)/bookings')
               }
               style={styles.leftBentoCard}
             >
-              {/* Badge Pill */}
               <View style={styles.badgePillMint}>
-                <Text style={styles.badgePillMintText}>Wash & Rinse</Text>
+                <Text style={styles.badgePillMintText}>{nextUpConfig?.label ?? 'Next ticket'}</Text>
               </View>
 
-              {/* Title & Laundry Details */}
               <View className="mt-3.5">
-                <Text className="text-lg font-black text-teal-950 leading-tight">
-                  Heavy Eco{'\n'}Rinse & Spin
-                </Text>
-                <Text className="text-xs font-semibold text-teal-800/80 mt-2">25 Nov.</Text>
-                <Text className="text-xs font-semibold text-teal-800/80 mt-0.5">14:00-15:00</Text>
-                <Text className="text-xs font-bold text-teal-950 mt-1">Washer Bay 01</Text>
+                {nextUp ? (
+                  <>
+                    <Text
+                      className="text-lg font-black text-teal-950 leading-tight"
+                      numberOfLines={2}
+                    >
+                      {nextUp.service_type_label}
+                    </Text>
+                    <Text className="text-xs font-semibold text-teal-800/80 mt-2" numberOfLines={1}>
+                      {nextUpWhen}
+                    </Text>
+                    <Text
+                      className="text-xs font-semibold text-teal-800/80 mt-0.5"
+                      numberOfLines={1}
+                    >
+                      {Number(nextUp.weight_kg || 0).toFixed(1)} KG • {nextUp.loads_count || 1} load
+                    </Text>
+                    <Text className="text-xs font-bold text-teal-950 mt-1" numberOfLines={1}>
+                      {nextUpBay}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text className="text-lg font-black text-teal-950 leading-tight">
+                      Queue is{'\n'}clear
+                    </Text>
+                    <Text className="text-xs font-semibold text-teal-800/80 mt-2">
+                      No active tickets right now.
+                    </Text>
+                    <Text className="text-xs font-bold text-teal-950 mt-1">
+                      Tap to open bookings
+                    </Text>
+                  </>
+                )}
               </View>
 
-              {/* Bottom: Customer Info */}
               <View className="flex-row items-center gap-2.5 mt-5 pt-3 border-t border-teal-900/10">
                 <View
                   className="h-9 w-9 rounded-full bg-white items-center justify-center border border-teal-200"
                   style={shadows.compact}
                 >
-                  <Text className="text-xs font-black text-teal-800">ER</Text>
+                  <Text className="text-xs font-black text-teal-800">
+                    {nextUp ? getInitials(nextUp.customer_name) : 'CQ'}
+                  </Text>
                 </View>
-                <View>
-                  <Text className="text-[10px] font-semibold text-teal-700">Customer</Text>
-                  <Text className="text-xs font-black text-teal-950">Elena Rostova</Text>
+                <View className="flex-1">
+                  <Text className="text-[10px] font-semibold text-teal-700">
+                    {nextUp ? nextUp.booking_code : 'Customer'}
+                  </Text>
+                  <Text className="text-xs font-black text-teal-950" numberOfLines={1}>
+                    {nextUp ? nextUp.customer_name : 'No one waiting'}
+                  </Text>
                 </View>
               </View>
             </TouchableOpacity>
 
-            {/* Right column: stacked machine availability and quick action cards */}
+            {/* Right column: live availability + quick actions */}
             <View style={styles.rightColumnContainer}>
-              {/* Top Right Card: Pastel Sky Blue (Live 10 Combo Machines Availability) */}
               <TouchableOpacity
                 activeOpacity={0.9}
-                onPress={() =>
-                  Alert.alert(
-                    'Machine Bay Availability',
-                    'Branch: Holy Spirit Branch\nTotal: 10 Combo (Wash & Dry) Units\n\n• 4 Bays Available (Ready for intake)\n• 6 Bays In-Use (Wash & Dry cycle)\n• 0 Under Maintenance',
-                  )
-                }
+                onPress={() => goToMachines('all')}
                 style={styles.topRightBentoCard}
               >
                 <View className="flex-row items-center justify-between mb-2">
-                  {/* Badge Pill */}
                   <View style={styles.badgePillCool}>
-                    <Text style={styles.badgePillCoolText}>10 Combo Bays</Text>
+                    <Text style={styles.badgePillCoolText}>{metrics.total} Combo Bays</Text>
                   </View>
 
-                  {/* Washer/Dryer Drum Graphic Element */}
                   <View
                     className="w-8 h-8 rounded-xl bg-sky-200/70 items-center justify-center"
                     style={shadows.compact}
@@ -359,49 +521,45 @@ export default function StaffHomeScreen() {
                   </View>
                 </View>
 
-                {/* Title & Timing */}
                 <Text className="text-base font-black text-slate-900 leading-tight">
-                  4 Available{'\n'}Bays
+                  {metrics.available} Available{'\n'}Bays
                 </Text>
                 <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
-                  6 In-Use (Wash & Dry)
+                  {metrics.running} In-Use (Wash & Dry)
                 </Text>
-                <Text className="text-[11px] font-semibold text-slate-800/80">10 Units Total</Text>
-                <Text className="text-[11px] font-bold text-slate-900 mt-0.5">Ready for Load</Text>
+                <Text className="text-[11px] font-semibold text-slate-800/80">
+                  {metrics.total} Units Total
+                </Text>
+                <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
+                  {metrics.completed > 0
+                    ? `${metrics.completed} finished • ready to unload`
+                    : 'Ready for load'}
+                </Text>
               </TouchableOpacity>
 
-              {/* Bottom Right Card: Soft Lavender 3-Action Circular Button Strip */}
+              {/* Quick actions: intake / start cycle / release */}
               <View style={styles.bottomRightBentoCard}>
-                {/* Action 1: New Intake / Drop-off */}
                 <TouchableOpacity
-                  onPress={() =>
-                    Alert.alert('New Drop-off', 'Open new customer intake & weighing form')
-                  }
+                  accessibilityLabel="New walk-in booking"
+                  onPress={() => setShowIntake(true)}
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
                   <Feather name="plus" size={18} color="#6D28D9" />
                 </TouchableOpacity>
 
-                {/* Action 2: Start Machine Cycle */}
                 <TouchableOpacity
-                  onPress={() =>
-                    Alert.alert('Start Cycle', 'Start wash or dry cycle on selected bay')
-                  }
+                  accessibilityLabel="Start machine cycle"
+                  onPress={() => setShowStartPicker(true)}
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
                   <Feather name="play" size={17} color="#6D28D9" />
                 </TouchableOpacity>
 
-                {/* Action 3: Release / Ready for Pickup Handover (Replaces Barcode Scanner) */}
                 <TouchableOpacity
-                  onPress={() =>
-                    Alert.alert(
-                      'Release Handover',
-                      'Look up ticket and hand over laundry to customer',
-                    )
-                  }
+                  accessibilityLabel="Mark booking ready or complete"
+                  onPress={() => setShowReleaseSheet(true)}
                   activeOpacity={0.7}
                   style={styles.lavenderActionCircle}
                 >
@@ -412,18 +570,21 @@ export default function StaffHomeScreen() {
           </View>
         </View>
 
-        {/* Active bay turnover */}
+        {/* Active turnover (live queue) */}
         <View className="px-5 pt-5">
           <View className="flex-row items-center justify-between mb-3">
-            <Text
-              numberOfLines={1}
-              className="text-base font-extrabold text-slate-900"
-              style={{ flexShrink: 0 }}
-            >
-              Active Bay Turnover
-            </Text>
+            <View className="flex-1 pr-2">
+              <Text numberOfLines={1} className="text-base font-extrabold text-slate-900">
+                Active Turnover
+              </Text>
+              <Text className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                {turnoverList.length
+                  ? `${turnoverList.length} ticket${turnoverList.length === 1 ? '' : 's'} needing action`
+                  : 'Nothing in progress'}
+              </Text>
+            </View>
             <TouchableOpacity
-              onPress={() => Alert.alert('All Batches', 'Opening complete branch batches queue...')}
+              onPress={() => router.push('/(staff)/(tabs)/bookings')}
               activeOpacity={0.7}
             >
               <Text className="text-xs font-bold text-primary">View all</Text>
@@ -431,49 +592,298 @@ export default function StaffHomeScreen() {
           </View>
 
           <View className="gap-2.5">
-            {RECENT_BATCHES.map((batch) => (
-              <View key={batch.id} style={styles.taskCard}>
-                <View className="flex-1 pr-2">
-                  <Text className="text-sm font-extrabold text-slate-900">{batch.title}</Text>
-                  <View className="flex-row items-center gap-1.5 mt-1">
-                    <Text className="text-xs font-semibold text-slate-600">{batch.customer}</Text>
-                    <Text className="text-xs text-slate-400">•</Text>
-                    <Text className="text-xs text-slate-400">{batch.weightOrPieces}</Text>
-                  </View>
-                </View>
-
-                {/* Right Badge & Quick Action */}
-                <View className="flex-row items-center gap-2">
-                  <View
-                    className="rounded-full px-2.5 py-1"
-                    style={{ backgroundColor: batch.bgColor }}
-                  >
-                    <Text
-                      className="text-[11px] font-extrabold"
-                      style={{ color: batch.statusColor }}
-                    >
-                      {batch.bay}
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={() =>
-                      Alert.alert(
-                        `${batch.ticketNo} - ${batch.customer}`,
-                        `Service: ${batch.serviceType}\nWeight: ${batch.weightOrPieces}\nStation: ${batch.bay}\nStatus: ${batch.status}`,
-                      )
-                    }
-                    activeOpacity={0.7}
-                    style={styles.taskActionBtn}
-                  >
-                    <Feather name="arrow-right" size={14} color="#334155" />
-                  </TouchableOpacity>
-                </View>
+            {isBookingsLoading && !turnoverList.length ? (
+              <View style={styles.taskCard} className="justify-center">
+                <ActivityIndicator size="small" color="#01B5E5" />
+                <Text className="ml-2.5 text-xs font-semibold text-slate-400">
+                  Loading live queue…
+                </Text>
               </View>
-            ))}
+            ) : turnoverList.length ? (
+              turnoverList.map((booking) => {
+                const config = STATUS_CONFIG[booking.status];
+                return (
+                  <View key={booking.id} style={styles.taskCard}>
+                    <View className="flex-1 pr-2">
+                      <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
+                        {booking.booking_code} · {booking.service_type_label}
+                      </Text>
+                      <View className="flex-row items-center gap-1.5 mt-1">
+                        <Text className="text-xs font-semibold text-slate-600" numberOfLines={1}>
+                          {booking.customer_name}
+                        </Text>
+                        <Text className="text-xs text-slate-400">•</Text>
+                        <Text className="text-xs text-slate-400">
+                          {Number(booking.weight_kg || 0).toFixed(1)} KG
+                        </Text>
+                        <Text className="text-xs text-slate-400">•</Text>
+                        <Text className="text-xs text-slate-400" numberOfLines={1}>
+                          {booking.assigned_machine?.code ?? 'Unassigned'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className="flex-row items-center gap-2">
+                      <View
+                        className="rounded-full px-2.5 py-1"
+                        style={{ backgroundColor: config?.background ?? '#F1F5F9', maxWidth: 120 }}
+                      >
+                        <Text
+                          className="text-[11px] font-extrabold"
+                          style={{ color: config?.color ?? '#475569' }}
+                          numberOfLines={1}
+                        >
+                          {config?.label ?? booking.status_label}
+                        </Text>
+                      </View>
+
+                      <TouchableOpacity
+                        onPress={() => goToBookingDetail(booking.id)}
+                        activeOpacity={0.7}
+                        style={styles.taskActionBtn}
+                      >
+                        <Feather name="arrow-right" size={14} color="#334155" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <View className="items-center rounded-[20px] border border-dashed border-slate-200 bg-white px-6 py-8">
+                <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
+                  <Feather name="inbox" size={22} color="#01B5E5" />
+                </View>
+                <Text className="mt-3 text-sm font-black text-slate-900">Queue is clear</Text>
+                <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+                  New drop-offs will appear here. Tap + to create a walk-in ticket.
+                </Text>
+              </View>
+            )}
           </View>
         </View>
       </ScrollView>
+
+      {/* Quick action 1: walk-in booking form */}
+      <WalkInIntakeModal
+        visible={showIntake}
+        onClose={() => {
+          setShowIntake(false);
+          loadMachines(true).catch(() => undefined);
+        }}
+      />
+
+      {/* Quick action 2: pick a startable bay, then adjust its status */}
+      <Modal
+        visible={showStartPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowStartPicker(false)}
+      >
+        <View style={styles.sheetOverlay}>
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setShowStartPicker(false)}
+            style={{ flex: 1 }}
+          />
+          <View style={styles.sheetContainer}>
+            <View className="items-center mb-3">
+              <View style={styles.sheetHandle} />
+            </View>
+            <View className="flex-row items-center justify-between mb-1">
+              <View>
+                <Text className="text-base font-black text-slate-900">Start a machine</Text>
+                <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+                  {startableMachines.length
+                    ? `${startableMachines.length} bay(s) available or reserved`
+                    : 'No bays ready to start'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowStartPicker(false)}
+                activeOpacity={0.7}
+                className="h-8 w-8 items-center justify-center rounded-full bg-slate-100"
+              >
+                <Feather name="x" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingVertical: 12, gap: 8 }}
+              style={{ maxHeight: 340 }}
+            >
+              {startableMachines.length ? (
+                startableMachines.map((machine) => (
+                  <TouchableOpacity
+                    key={machine.id}
+                    onPress={() => handlePickStartMachine(machine)}
+                    activeOpacity={0.8}
+                    style={styles.pickerRow}
+                  >
+                    <View style={styles.pickerCodeBadge}>
+                      <Text style={styles.pickerCodeText}>{machine.code}</Text>
+                    </View>
+                    <View className="flex-1 px-2.5">
+                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                        {machine.name}
+                      </Text>
+                      <Text
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        numberOfLines={1}
+                      >
+                        {machine.capacity_formatted} •{' '}
+                        {machine.status === 'reserved' ? 'Reserved' : 'Available'}
+                      </Text>
+                    </View>
+                    <View style={styles.pickerPlayBtn}>
+                      <Feather name="play" size={13} color="#FFFFFF" />
+                    </View>
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
+                  <Feather name="disc" size={22} color="#94A3B8" />
+                  <Text className="mt-2 text-sm font-black text-slate-700">All bays are busy</Text>
+                  <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+                    Check the Machines tab for running cycles or completed loads to unload.
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setShowStartPicker(false);
+                      goToMachines('all');
+                    }}
+                    activeOpacity={0.8}
+                    className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5"
+                  >
+                    <Text className="text-xs font-bold text-white">Open Machines</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <MachineStatusModal
+        visible={isStatusModalOpen}
+        machine={selectedMachine}
+        onClose={closeStatusModal}
+        onSubmit={handleMachineStatusSubmit}
+        isMutating={isMachineMutating}
+      />
+
+      {/* Quick action 3: mark bookings ready / complete handover */}
+      <Modal
+        visible={showReleaseSheet}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReleaseSheet(false)}
+      >
+        <View style={styles.sheetOverlay}>
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setShowReleaseSheet(false)}
+            style={{ flex: 1 }}
+          />
+          <View style={styles.sheetContainer}>
+            <View className="items-center mb-3">
+              <View style={styles.sheetHandle} />
+            </View>
+            <View className="flex-row items-center justify-between mb-1">
+              <View className="flex-1 pr-2">
+                <Text className="text-base font-black text-slate-900">Ready for release</Text>
+                <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+                  {releaseQueue.length
+                    ? 'Mark washed loads ready, then complete pickup handover'
+                    : 'No loads waiting for release'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowReleaseSheet(false)}
+                activeOpacity={0.7}
+                className="h-8 w-8 items-center justify-center rounded-full bg-slate-100"
+              >
+                <Feather name="x" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingVertical: 12, gap: 8 }}
+              style={{ maxHeight: 380 }}
+            >
+              {releaseQueue.length ? (
+                releaseQueue.map((booking) => {
+                  const isReadyStage = booking.status === 'ready_for_pickup';
+                  const acting = releaseActingId === booking.id;
+                  const busy = isBookingMutating && acting;
+                  return (
+                    <View key={booking.id} style={styles.pickerRow}>
+                      <View className="flex-1 pr-2">
+                        <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                          {booking.booking_code} · {booking.customer_name}
+                        </Text>
+                        <Text
+                          className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                          numberOfLines={1}
+                        >
+                          {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)}{' '}
+                          KG • {booking.assigned_machine?.code ?? 'No bay'}
+                        </Text>
+                        <View
+                          className="self-start rounded-full px-2 py-0.5 mt-1.5"
+                          style={{
+                            backgroundColor: STATUS_CONFIG[booking.status]?.background ?? '#F1F5F9',
+                          }}
+                        >
+                          <Text
+                            className="text-[10px] font-extrabold"
+                            style={{ color: STATUS_CONFIG[booking.status]?.color ?? '#475569' }}
+                          >
+                            {STATUS_CONFIG[booking.status]?.label ?? booking.status_label}
+                          </Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity
+                        disabled={isBookingMutating}
+                        onPress={() => handleReleaseBooking(booking)}
+                        activeOpacity={0.8}
+                        style={[
+                          styles.releaseActionBtn,
+                          { backgroundColor: isReadyStage ? '#047857' : '#6D28D9' },
+                        ]}
+                      >
+                        {busy ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <Feather
+                              name={isReadyStage ? 'check' : 'package'}
+                              size={13}
+                              color="#FFFFFF"
+                            />
+                            <Text style={styles.releaseActionText}>
+                              {isReadyStage ? 'Complete' : 'Mark Ready'}
+                            </Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })
+              ) : (
+                <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
+                  <Feather name="package" size={22} color="#94A3B8" />
+                  <Text className="mt-2 text-sm font-black text-slate-700">Nothing to release</Text>
+                  <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+                    Loads in progress will show up here once washing finishes.
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -544,7 +954,7 @@ const styles = StyleSheet.create({
     lineHeight: 11,
   },
   heroCard: {
-    backgroundColor: '#01B5E5', // Pure Cleanqo primary brand color
+    backgroundColor: '#01B5E5',
     borderRadius: 26,
     paddingTop: 14,
     paddingBottom: 8,
@@ -571,7 +981,6 @@ const styles = StyleSheet.create({
   },
   heroMascotBodyClip: {
     position: 'absolute',
-    // The mascot itself is offset left, but its visible crop must start at the card edge.
     left: 48,
     right: 0,
     top: 0,
@@ -594,7 +1003,7 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   heroButton: {
-    backgroundColor: '#020617', // Slate 950 matching web dashboard CTA
+    backgroundColor: '#020617',
     paddingLeft: 14,
     paddingRight: 6,
     paddingVertical: 6,
@@ -638,7 +1047,7 @@ const styles = StyleSheet.create({
   },
   leftBentoCard: {
     flex: 1,
-    backgroundColor: '#CCFBF1', // Fresh Aqua-Mint complementing primary #01B5E5
+    backgroundColor: '#CCFBF1',
     borderRadius: 26,
     padding: 16,
     justifyContent: 'space-between',
@@ -670,7 +1079,7 @@ const styles = StyleSheet.create({
     color: '#0F766E',
   },
   topRightBentoCard: {
-    backgroundColor: '#E0F2FE', // Soft Sky Blue (Primary Tint)
+    backgroundColor: '#E0F2FE',
     borderRadius: 24,
     padding: 14,
     borderWidth: 1,
@@ -696,7 +1105,7 @@ const styles = StyleSheet.create({
     color: '#0369A1',
   },
   bottomRightBentoCard: {
-    backgroundColor: '#EDE9FE', // Soft Lavender (Fresh Softener Fragrance vibe)
+    backgroundColor: '#EDE9FE',
     borderRadius: 24,
     paddingHorizontal: 12,
     paddingVertical: 12,
@@ -747,5 +1156,71 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sheetOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 26,
+    maxHeight: '80%',
+  },
+  sheetHandle: {
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#E2E8F0',
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    borderRadius: 18,
+    padding: 12,
+  },
+  pickerCodeBadge: {
+    backgroundColor: '#01B5E5',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    minWidth: 52,
+    alignItems: 'center',
+  },
+  pickerCodeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 0.4,
+  },
+  pickerPlayBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#01B5E5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  releaseActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minWidth: 104,
+    justifyContent: 'center',
+  },
+  releaseActionText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#FFFFFF',
   },
 });
