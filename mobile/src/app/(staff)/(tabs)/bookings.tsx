@@ -19,9 +19,8 @@ import {
   BookingFilterTabs,
   BookingMetricCard,
   WalkInIntakeModal,
-  nextStatus,
-  QueueFilter,
-} from '@/features/staff-booking';
+} from '@/features/staff/booking';
+import { nextStatus, QueueFilter } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
   const router = useRouter();

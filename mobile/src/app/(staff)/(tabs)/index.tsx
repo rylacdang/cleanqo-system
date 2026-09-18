@@ -1,8 +1,8 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { WalkInIntakeModal } from '@/features/staff-booking';
-import { MachineStatusModal } from '@/features/machines';
+import { WalkInIntakeModal } from '@/features/staff/booking';
+import { MachineStatusModal } from '@/features/staff/machines';
 import {
   StaffHomeBento,
   StaffHomeHeader,
@@ -14,7 +14,7 @@ import {
   StaffHomeTurnover,
   getInitials,
   useStaffHomeData,
-} from '@/features/staff-home';
+} from '@/features/staff/home';
 
 export default function StaffHomeScreen() {
   const home = useStaffHomeData();

@@ -13,12 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
-import { STATUS_CONFIG } from '@/features/staff-booking';
+import { STATUS_CONFIG } from '@/features/shared/booking';
 import {
   formatFullDate,
   formatRelativeTime,
   getActionLabel,
-} from '@/features/staff-booking/constants/booking-detail';
+} from '@/features/staff/booking/constants/booking-detail';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 

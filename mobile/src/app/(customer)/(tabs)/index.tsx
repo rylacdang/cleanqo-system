@@ -17,7 +17,7 @@ import { shadows } from '@/constants/shadows';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { BookingServiceType } from '@/types/booking';
-import { CustomerBookingModal } from '@/features/customer-booking';
+import { CustomerBookingModal } from '@/features/customer/booking';
 
 const CUSTOMER_MASCOT = require('../../../../assets/images/mascots/side-angle-pose.avif');
 

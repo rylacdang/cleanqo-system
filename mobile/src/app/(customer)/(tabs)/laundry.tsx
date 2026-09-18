@@ -16,8 +16,8 @@ import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
-import { BookingStageStepper } from '@/features/shared-booking';
-import { CustomerBookingModal } from '@/features/customer-booking';
+import { BookingStageStepper } from '@/features/shared/booking';
+import { CustomerBookingModal } from '@/features/customer/booking';
 
 const truncateSupplyName = (name: string, maxLen = 22) => {
   if (!name) return '';

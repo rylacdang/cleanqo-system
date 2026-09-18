@@ -19,7 +19,7 @@ import {
   MachineFilterTabs,
   MachineMetricCard,
   MachineStatusModal,
-} from '@/features/machines';
+} from '@/features/staff/machines';
 
 export default function StaffMachinesScreen() {
   const {

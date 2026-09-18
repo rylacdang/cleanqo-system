@@ -19,10 +19,9 @@ import {
   BookingCustomerCard,
   BookingSpecsCard,
   BookingStageActions,
-  BookingStageStepper,
-  STATUS_CONFIG,
-} from '@/features/staff-booking';
-import { NEXT_TRANSITIONS } from '@/features/staff-booking/constants/booking-detail';
+} from '@/features/staff/booking';
+import { BookingStageStepper, STATUS_CONFIG } from '@/features/shared/booking';
+import { NEXT_TRANSITIONS } from '@/features/staff/booking/constants/booking-detail';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 

@@ -1,0 +1,108 @@
+import React from 'react';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { Booking } from '@/types/booking';
+import { STATUS_CONFIG } from '@/features/shared/booking';
+import { staffHomeStyles as styles } from './home-styles';
+
+interface StaffHomeTurnoverProps {
+  items: Booking[];
+  isLoading: boolean;
+  onOpenBooking: (id: number) => void;
+  onViewAll: () => void;
+}
+
+export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
+  items,
+  isLoading,
+  onOpenBooking,
+  onViewAll,
+}: StaffHomeTurnoverProps) {
+  return (
+    <View className="px-5 pt-5">
+      <View className="flex-row items-center justify-between mb-3">
+        <View className="flex-1 pr-2">
+          <Text numberOfLines={1} className="text-base font-extrabold text-slate-900">
+            Active Turnover
+          </Text>
+          <Text className="text-[11px] font-semibold text-slate-400 mt-0.5">
+            {items.length
+              ? `${items.length} ticket${items.length === 1 ? '' : 's'} needing action`
+              : 'Nothing in progress'}
+          </Text>
+        </View>
+        <TouchableOpacity onPress={onViewAll} activeOpacity={0.7}>
+          <Text className="text-xs font-bold text-primary">View all</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View className="gap-2.5">
+        {isLoading && !items.length ? (
+          <View style={styles.taskCard} className="justify-center">
+            <ActivityIndicator size="small" color="#01B5E5" />
+            <Text className="ml-2.5 text-xs font-semibold text-slate-400">Loading live queue…</Text>
+          </View>
+        ) : items.length ? (
+          items.map((booking) => {
+            const config = STATUS_CONFIG[booking.status];
+            return (
+              <View key={booking.id} style={styles.taskCard}>
+                <View className="flex-1 pr-2">
+                  <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
+                    {booking.booking_code} · {booking.service_type_label}
+                  </Text>
+                  <View className="flex-row items-center gap-1.5 mt-1">
+                    <Text className="text-xs font-semibold text-slate-600" numberOfLines={1}>
+                      {booking.customer_name}
+                    </Text>
+                    <Text className="text-xs text-slate-400">•</Text>
+                    <Text className="text-xs text-slate-400">
+                      {Number(booking.weight_kg || 0).toFixed(1)} KG
+                    </Text>
+                    <Text className="text-xs text-slate-400">•</Text>
+                    <Text className="text-xs text-slate-400" numberOfLines={1}>
+                      {booking.assigned_machine?.code ?? 'Unassigned'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="flex-row items-center gap-2">
+                  <View
+                    className="rounded-full px-2.5 py-1"
+                    style={{ backgroundColor: config?.background ?? '#F1F5F9', maxWidth: 120 }}
+                  >
+                    <Text
+                      className="text-[11px] font-extrabold"
+                      style={{ color: config?.color ?? '#475569' }}
+                      numberOfLines={1}
+                    >
+                      {config?.label ?? booking.status_label}
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() => onOpenBooking(booking.id)}
+                    activeOpacity={0.7}
+                    style={styles.taskActionBtn}
+                  >
+                    <Feather name="arrow-right" size={14} color="#334155" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          })
+        ) : (
+          <View className="items-center rounded-[20px] border border-dashed border-slate-200 bg-white px-6 py-8">
+            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
+              <Feather name="inbox" size={22} color="#01B5E5" />
+            </View>
+            <Text className="mt-3 text-sm font-black text-slate-900">Queue is clear</Text>
+            <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+              New drop-offs will appear here. Tap + to create a walk-in ticket.
+            </Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+});
