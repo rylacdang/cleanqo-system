@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { BaseModal } from '@/components/ui/modal';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
@@ -156,71 +149,55 @@ export const BookingStageActions = React.memo(function BookingStageActions({
       </View>
 
       {/* Advance status confirmation modal */}
-      <Modal
+      <BaseModal
         visible={showStatusModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowStatusModal(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          className="flex-1 bg-black/60 items-center justify-center p-5"
-        >
-          <View className="w-full max-w-md rounded-[28px] bg-white p-6" style={shadows.modal}>
-            <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-lg font-black text-slate-900">Advance Stage</Text>
-              <TouchableOpacity
-                onPress={() => setShowStatusModal(false)}
-                className="h-9 w-9 items-center justify-center rounded-full bg-slate-100"
-              >
-                <Feather name="x" size={18} color="#475569" />
-              </TouchableOpacity>
-            </View>
-
-            <Text className="text-xs font-medium text-slate-500 leading-5">
-              Confirm moving booking{' '}
-              <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
-              <Text className="font-bold text-primary">
-                {nextTransition?.nextStatus ? STATUS_CONFIG[nextTransition.nextStatus]?.label : ''}
-              </Text>
-              .
-            </Text>
-
-            <View className="mt-4">
-              <Text className="mb-1.5 text-xs font-bold text-slate-700">
-                Operational Notes (Optional)
-              </Text>
-              <TextInput
-                value={statusNotes}
-                onChangeText={setStatusNotes}
-                placeholder="e.g., Wash cycle complete, packaged in bag #2"
-                placeholderTextColor="#94A3B8"
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-                className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"
-              />
-            </View>
-
-            <View className="mt-5 flex-row gap-2.5">
-              <Button
-                label="Cancel"
-                variant="outline"
-                size="md"
-                className="flex-1"
-                onPress={() => setShowStatusModal(false)}
-              />
-              <Button
-                label="Confirm & Advance"
-                size="md"
-                loading={isMutating}
-                className="flex-1"
-                onPress={handleConfirmAdvance}
-              />
-            </View>
+        onClose={() => setShowStatusModal(false)}
+        variant="dialog"
+        title="Advance Stage"
+        footer={
+          <View className="mt-5 flex-row gap-2.5">
+            <Button
+              label="Cancel"
+              variant="outline"
+              size="md"
+              className="flex-1"
+              onPress={() => setShowStatusModal(false)}
+            />
+            <Button
+              label="Confirm & Advance"
+              size="md"
+              loading={isMutating}
+              className="flex-1"
+              onPress={handleConfirmAdvance}
+            />
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        }
+      >
+        <Text className="text-xs font-medium text-slate-500 leading-5">
+          Confirm moving booking{' '}
+          <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
+          <Text className="font-bold text-primary">
+            {nextTransition?.nextStatus ? STATUS_CONFIG[nextTransition.nextStatus]?.label : ''}
+          </Text>
+          .
+        </Text>
+
+        <View className="mt-4">
+          <Text className="mb-1.5 text-xs font-bold text-slate-700">
+            Operational Notes (Optional)
+          </Text>
+          <TextInput
+            value={statusNotes}
+            onChangeText={setStatusNotes}
+            placeholder="e.g., Wash cycle complete, packaged in bag #2"
+            placeholderTextColor="#94A3B8"
+            multiline
+            numberOfLines={3}
+            textAlignVertical="top"
+            className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"
+          />
+        </View>
+      </BaseModal>
     </>
   );
 });
