@@ -1,6 +1,7 @@
 export type * from './auth';
 export type * from './booking';
 export type * from './customer';
+export type * from './dashboard';
 export type * from './machine';
 export type * from './navigation';
 export type * from './report';

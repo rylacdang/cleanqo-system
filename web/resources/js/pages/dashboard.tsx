@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
@@ -23,203 +23,76 @@ import {
     UserCheck,
     Wind,
 } from 'lucide-react';
-import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo, useState } from 'react';
 import { dashboard } from '@/routes';
+import { index as bookingsIndex } from '@/routes/bookings';
+import { index as machinesIndex } from '@/routes/machines';
+import { index as reportsIndex } from '@/routes/reports';
+import { index as staffIndex } from '@/routes/staff';
+import { index as suppliesIndex } from '@/routes/supplies';
+import type { DashboardProps, EquipmentBay } from '@/types';
 
-interface EquipmentBay {
-    id: string;
-    name: string;
-    type: 'washer' | 'dryer';
-    capacity: string;
-    tag: string;
-    tagColor: string;
-    title: string;
-    operator: string;
-    operatorInitials: string;
-    operatorBadgeColor: string;
-    progress: number;
-    timeRemaining: string;
-    temp: string;
-    status: 'Running' | 'Idle' | 'Completed';
-}
-
-interface LaundryQueueItem {
-    id: string;
-    ticketNo: string;
-    customer: string;
-    operator: string;
-    operatorInitials: string;
-    operatorBadgeColor: string;
-    date: string;
-    serviceTag: string;
-    serviceColor: string;
-    weightOrPieces: string;
-    status: 'In Wash' | 'Drying' | 'Ready for Pickup';
-}
-
-interface SupplyItem {
-    id: string;
-    name: string;
-    category: string;
-    level: number;
-    amount: string;
-    status: 'Good' | 'Low Stock' | 'Optimal';
-    color: string;
-}
-
-const EQUIPMENT_BAYS: EquipmentBay[] = [
-    {
-        id: 'W-01',
-        name: 'Washer Bay 01',
-        type: 'washer',
-        capacity: '15 KG',
-        tag: 'WASH & RINSE',
-        tagColor:
-            'bg-[#01B5E5]/10 text-[#01B5E5] dark:bg-[#01B5E5]/20 dark:text-sky-300',
-        title: 'Heavy Eco Rinse & High Spin Cycle',
-        operator: 'Maria Santos',
-        operatorInitials: 'MS',
-        operatorBadgeColor: 'bg-[#01B5E5] text-white',
-        progress: 76,
-        timeRemaining: '14 mins left',
-        temp: '40°C Warm',
-        status: 'Running',
-    },
-    {
-        id: 'D-01',
-        name: 'Turbo Dryer 01',
-        type: 'dryer',
-        capacity: '15 KG',
-        tag: 'HIGH HEAT DRY',
-        tagColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-        title: 'Anti-Crease High Heat Tumble',
-        operator: 'Aris Cruz',
-        operatorInitials: 'AC',
-        operatorBadgeColor: 'bg-sky-600 text-white',
-        progress: 88,
-        timeRemaining: '8 mins left',
-        temp: '65°C High',
-        status: 'Running',
-    },
-    {
-        id: 'W-02',
-        name: 'Washer Bay 02',
-        type: 'washer',
-        capacity: '20 KG',
-        tag: 'DELICATES & SOAK',
-        tagColor:
-            'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-        title: 'Fabric Softener Enzyme Deep Soak',
-        operator: 'Maria Santos',
-        operatorInitials: 'MS',
-        operatorBadgeColor: 'bg-[#01B5E5] text-white',
-        progress: 42,
-        timeRemaining: '24 mins left',
-        temp: '30°C Mild',
-        status: 'Running',
-    },
-];
-
-const RECENT_BATCHES: LaundryQueueItem[] = [
-    {
-        id: '1',
-        ticketNo: 'CQ-1081',
-        customer: 'Elena Rostova',
-        operator: 'Maria Santos',
-        operatorInitials: 'MS',
-        operatorBadgeColor: 'bg-[#01B5E5] text-white',
-        date: 'Today, 2:30 PM',
-        serviceTag: 'WASH, DRY & FOLD',
-        serviceColor: 'bg-[#01B5E5]/10 text-[#01B5E5]',
-        weightOrPieces: '8.4 KG Garments',
-        status: 'In Wash',
-    },
-    {
-        id: '2',
-        ticketNo: 'CQ-1082',
-        customer: 'Marcus Vance',
-        operator: 'Aris Cruz',
-        operatorInitials: 'AC',
-        operatorBadgeColor: 'bg-sky-600 text-white',
-        date: 'Today, 3:15 PM',
-        serviceTag: 'DRY CLEANING',
-        serviceColor:
-            'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-        weightOrPieces: '3 Pcs Business Suits',
-        status: 'Drying',
-    },
-    {
-        id: '3',
-        ticketNo: 'CQ-1083',
-        customer: 'Gabriel Santos',
-        operator: 'John Doe',
-        operatorInitials: 'JD',
-        operatorBadgeColor: 'bg-slate-700 text-white',
-        date: 'Today, 1:40 PM',
-        serviceTag: 'COMFORTER & LINENS',
-        serviceColor:
-            'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-        weightOrPieces: '12.0 KG Heavy Comforter',
-        status: 'Ready for Pickup',
-    },
-];
-
-const SUPPLY_ITEMS: SupplyItem[] = [
-    {
-        id: '1',
-        name: 'Eco-Surfactant Liquid Detergent',
-        category: 'Main Wash Liquid',
-        level: 78,
-        amount: '39L / 50L',
-        status: 'Good',
-        color: 'bg-[#01B5E5]',
-    },
-    {
-        id: '2',
-        name: 'Lavender Fabric Conditioner',
-        category: 'Softener & Fragrance',
-        level: 24,
-        amount: '12L / 50L',
-        status: 'Low Stock',
-        color: 'bg-amber-500',
-    },
-    {
-        id: '3',
-        name: 'Oxygen Color-Safe Brightener',
-        category: 'Stain & Brightening',
-        level: 92,
-        amount: '46L / 50L',
-        status: 'Optimal',
-        color: 'bg-emerald-500',
-    },
-];
-
-const ON_DUTY_OPERATORS = [
-    {
-        name: 'Maria Santos',
-        role: 'Master Washer Lead',
-        initials: 'MS',
-        badgeColor: 'bg-[#01B5E5] text-white',
-    },
-    {
-        name: 'Aris Cruz',
-        role: 'Dryer Specialist',
-        initials: 'AC',
-        badgeColor: 'bg-sky-600 text-white',
-    },
-    {
-        name: 'John Doe',
-        role: 'Logistics & Packaging',
-        initials: 'JD',
-        badgeColor: 'bg-slate-700 text-white',
-    },
-];
-
-export default function Dashboard() {
+export default function Dashboard({
+    dashboard: dashboardData,
+}: DashboardProps) {
     const page = usePage();
     const { auth } = page.props;
     const userName = auth.user?.name || 'Cleanqo Admin';
     const [searchQuery, setSearchQuery] = useState('');
+    const [bayIndex, setBayIndex] = useState(0);
+    const [bayDirection, setBayDirection] = useState<'left' | 'right'>('right');
+
+    const stats = dashboardData?.stats;
+    const branchStats = dashboardData?.branch_statistics;
+
+    const equipmentBays = dashboardData?.equipment_bays ?? [];
+    const recentBatches = dashboardData?.recent_batches ?? [];
+    const supplyItems = dashboardData?.supply_items ?? [];
+    const onDutyOperators = dashboardData?.on_duty_operators ?? [];
+    const weeklyIntake = branchStats?.weekly_intake ?? [];
+
+    // Carousel slice for equipment bays
+    const visibleBays = useMemo(() => {
+        if (equipmentBays.length === 0) return [];
+        if (equipmentBays.length <= 3) return equipmentBays;
+        const start = bayIndex % equipmentBays.length;
+        const bays: EquipmentBay[] = [];
+        for (let i = 0; i < 3; i++) {
+            bays.push(equipmentBays[(start + i) % equipmentBays.length]);
+        }
+        return bays;
+    }, [equipmentBays, bayIndex]);
+
+    const handleNextBay = () => {
+        if (equipmentBays.length <= 3) return;
+        setBayDirection('right');
+        setBayIndex((prev) => (prev + 1) % equipmentBays.length);
+    };
+
+    const handlePrevBay = () => {
+        if (equipmentBays.length <= 3) return;
+        setBayDirection('left');
+        setBayIndex(
+            (prev) => (prev - 1 + equipmentBays.length) % equipmentBays.length,
+        );
+    };
+
+    // Client-side search for recent batches
+    const filteredBatches = useMemo(() => {
+        if (!searchQuery.trim()) return recentBatches;
+        const q = searchQuery.toLowerCase();
+        return recentBatches.filter(
+            (b) =>
+                b.ticketNo.toLowerCase().includes(q) ||
+                b.customer.toLowerCase().includes(q) ||
+                b.serviceTag.toLowerCase().includes(q) ||
+                b.operator.toLowerCase().includes(q) ||
+                b.status.toLowerCase().includes(q),
+        );
+    }, [recentBatches, searchQuery]);
+
+    const capacityPercentage = branchStats?.capacity_percentage ?? 0;
 
     return (
         <>
@@ -315,15 +188,15 @@ export default function Dashboard() {
                                 </p>
 
                                 <div className="pt-2">
-                                    <button
-                                        type="button"
+                                    <Link
+                                        href={bookingsIndex()}
                                         className="inline-flex items-center gap-3 rounded-full bg-slate-950 px-5 py-2.5 text-xs font-bold text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
                                     >
                                         <span>New Batch Intake</span>
                                         <span className="flex size-5 items-center justify-center rounded-full bg-white text-slate-950">
                                             <ArrowRight className="size-3 stroke-[3]" />
                                         </span>
-                                    </button>
+                                    </Link>
                                 </div>
                             </div>
                         </div>
@@ -338,23 +211,24 @@ export default function Dashboard() {
                                     </div>
                                     <div>
                                         <span className="text-[10px] font-semibold text-slate-400">
-                                            184.5 KG / 250 KG Goal
+                                            {stats?.intake_label ??
+                                                '0.0 KG / 250 KG Goal'}
                                         </span>
                                         <h4 className="text-xs font-black text-slate-800 dark:text-slate-200">
                                             Daily Load Intake
                                         </h4>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    aria-label="Options"
-                                    className="text-slate-400 hover:text-slate-600"
+                                <Link
+                                    href={bookingsIndex()}
+                                    aria-label="View bookings"
+                                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                 >
                                     <MoreVertical className="size-4" />
-                                </button>
+                                </Link>
                             </div>
 
-                            {/* Card 2: 10 Total Machines Status */}
+                            {/* Card 2: Total Machines Status */}
                             <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                                 <div className="flex items-center gap-3">
                                     <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400">
@@ -362,20 +236,21 @@ export default function Dashboard() {
                                     </div>
                                     <div>
                                         <span className="text-[10px] font-semibold text-slate-400">
-                                            8 / 10 Active Units
+                                            {stats?.machines_label ??
+                                                '0 / 0 Active Units'}
                                         </span>
                                         <h4 className="text-xs font-black text-slate-800 dark:text-slate-200">
                                             Machines Running
                                         </h4>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    aria-label="Options"
-                                    className="text-slate-400 hover:text-slate-600"
+                                <Link
+                                    href={machinesIndex()}
+                                    aria-label="View machines"
+                                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                 >
                                     <MoreVertical className="size-4" />
-                                </button>
+                                </Link>
                             </div>
 
                             {/* Card 3: Today's Revenue */}
@@ -386,20 +261,22 @@ export default function Dashboard() {
                                     </div>
                                     <div>
                                         <span className="text-[10px] font-semibold text-slate-400">
-                                            82 Invoiced Batches
+                                            {stats?.orders_label ??
+                                                '0 Invoiced Batches'}
                                         </span>
                                         <h4 className="text-xs font-black text-slate-800 dark:text-slate-200">
-                                            ₱24,650.00 Sales
+                                            {stats?.gross_revenue_formatted ??
+                                                '₱0.00 Sales'}
                                         </h4>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    aria-label="Options"
-                                    className="text-slate-400 hover:text-slate-600"
+                                <Link
+                                    href={reportsIndex()}
+                                    aria-label="View reports"
+                                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                 >
                                     <MoreVertical className="size-4" />
-                                </button>
+                                </Link>
                             </div>
                         </div>
 
@@ -418,99 +295,188 @@ export default function Dashboard() {
                                 <div className="flex items-center gap-1.5 sm:gap-2">
                                     <button
                                         type="button"
-                                        aria-label="Previous"
-                                        className="flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-xs transition-colors hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                                        onClick={handlePrevBay}
+                                        disabled={equipmentBays.length <= 3}
+                                        aria-label="Previous Machine Bays"
+                                        className="flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-all hover:border-[#01B5E5] hover:bg-[#01B5E5] hover:text-white active:scale-90 disabled:pointer-events-none disabled:opacity-30 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-[#01B5E5] dark:hover:bg-[#01B5E5] dark:hover:text-white"
                                     >
                                         <ChevronLeft className="size-4" />
                                     </button>
                                     <button
                                         type="button"
-                                        aria-label="Next"
-                                        className="flex size-7 items-center justify-center rounded-full bg-[#01B5E5] text-white shadow-xs transition-colors hover:bg-[#009BC4]"
+                                        onClick={handleNextBay}
+                                        disabled={equipmentBays.length <= 3}
+                                        aria-label="Next Machine Bays"
+                                        className="flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition-all hover:border-[#01B5E5] hover:bg-[#01B5E5] hover:text-white active:scale-90 disabled:pointer-events-none disabled:opacity-30 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-[#01B5E5] dark:hover:bg-[#01B5E5] dark:hover:text-white"
                                     >
                                         <ChevronRight className="size-4" />
                                     </button>
                                 </div>
                             </div>
 
-                            {/* 3 Visual Machine Cards */}
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {EQUIPMENT_BAYS.map((bay) => (
-                                    <div
-                                        key={bay.id}
-                                        className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-xs transition-all hover:border-[#01B5E5]/30 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-                                    >
-                                        {/* Machine Header */}
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <div className="flex size-9 items-center justify-center rounded-xl bg-[#01B5E5]/10 text-[#01B5E5]">
-                                                    {bay.type === 'washer' ? (
-                                                        <RefreshCw className="size-4 animate-spin [animation-duration:8s]" />
-                                                    ) : (
-                                                        <Wind className="size-4 animate-pulse" />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                        {bay.name}
-                                                    </h3>
-                                                    <span className="text-[10px] text-slate-400">
-                                                        Capacity: {bay.capacity}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                                                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-                                                {bay.status}
-                                            </span>
-                                        </div>
-
-                                        {/* Cycle Description */}
-                                        <div className="mt-3 space-y-1">
-                                            <span
-                                                className={`inline-block rounded-md px-2 py-0.5 text-[9px] font-extrabold tracking-wider uppercase ${bay.tagColor}`}
-                                            >
-                                                {bay.tag}
-                                            </span>
-                                            <p className="line-clamp-1 text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                {bay.title}
-                                            </p>
-                                        </div>
-
-                                        {/* Progress Bar & Timer */}
-                                        <div className="mt-3 space-y-1.5">
-                                            <div className="flex justify-between text-[11px]">
-                                                <span className="font-semibold text-slate-500">
-                                                    Progress
-                                                </span>
-                                                <span className="font-bold text-[#01B5E5]">
-                                                    {bay.progress}%
-                                                </span>
-                                            </div>
-                                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                                                <div
-                                                    className="h-full rounded-full bg-[#01B5E5] transition-all duration-500"
-                                                    style={{
-                                                        width: `${bay.progress}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Footer: Operator & Temp */}
-                                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
-                                            <div className="flex items-center gap-1.5 text-slate-500">
-                                                <Clock className="size-3 text-slate-400" />
-                                                <span>{bay.timeRemaining}</span>
-                                            </div>
-                                            <div className="flex items-center gap-1 text-slate-500">
-                                                <Thermometer className="size-3 text-[#01B5E5]" />
-                                                <span>{bay.temp}</span>
-                                            </div>
-                                        </div>
+                            {/* 3 Visual Machine Cards with Animated Navigation */}
+                            <div className="overflow-hidden">
+                                {visibleBays.length === 0 ? (
+                                    <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-400 dark:border-slate-800">
+                                        No active machine bays found.
                                     </div>
-                                ))}
+                                ) : (
+                                    <AnimatePresence
+                                        mode="wait"
+                                        initial={false}
+                                    >
+                                        <motion.div
+                                            key={bayIndex}
+                                            initial={{
+                                                opacity: 0,
+                                                x:
+                                                    bayDirection === 'right'
+                                                        ? 36
+                                                        : -36,
+                                            }}
+                                            animate={{
+                                                opacity: 1,
+                                                x: 0,
+                                                transition: {
+                                                    duration: 0.28,
+                                                    ease: [0.16, 1, 0.3, 1],
+                                                },
+                                            }}
+                                            exit={{
+                                                opacity: 0,
+                                                x:
+                                                    bayDirection === 'right'
+                                                        ? -36
+                                                        : 36,
+                                                transition: {
+                                                    duration: 0.18,
+                                                    ease: [0.16, 1, 0.3, 1],
+                                                },
+                                            }}
+                                            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                                        >
+                                            {visibleBays.map((bay, idx) => (
+                                                <motion.div
+                                                    key={bay.id}
+                                                    initial={{
+                                                        opacity: 0,
+                                                        y: 8,
+                                                    }}
+                                                    animate={{
+                                                        opacity: 1,
+                                                        y: 0,
+                                                        transition: {
+                                                            delay: idx * 0.04,
+                                                            duration: 0.22,
+                                                            ease: 'easeOut',
+                                                        },
+                                                    }}
+                                                    className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-xs transition-all hover:border-[#01B5E5]/30 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                                                >
+                                                    {/* Machine Header */}
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="flex size-9 items-center justify-center rounded-xl bg-[#01B5E5]/10 text-[#01B5E5]">
+                                                                {bay.type ===
+                                                                'washer' ? (
+                                                                    <RefreshCw className="size-4 animate-spin [animation-duration:8s]" />
+                                                                ) : (
+                                                                    <Wind className="size-4 animate-pulse" />
+                                                                )}
+                                                            </div>
+                                                            <div>
+                                                                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                    {bay.name}
+                                                                </h3>
+                                                                <span className="text-[10px] text-slate-400">
+                                                                    Capacity:{' '}
+                                                                    {
+                                                                        bay.capacity
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <span
+                                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                bay.status ===
+                                                                'Running'
+                                                                    ? 'bg-sky-500/10 text-[#01B5E5] dark:text-sky-300'
+                                                                    : bay.status ===
+                                                                        'Completed'
+                                                                      ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300'
+                                                                      : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`size-1.5 rounded-full ${
+                                                                    bay.status ===
+                                                                    'Running'
+                                                                        ? 'animate-pulse bg-[#01B5E5]'
+                                                                        : bay.status ===
+                                                                            'Completed'
+                                                                          ? 'bg-purple-500'
+                                                                          : 'bg-emerald-500'
+                                                                }`}
+                                                            />
+                                                            {bay.status}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Cycle Description */}
+                                                    <div className="mt-3 space-y-1">
+                                                        <span
+                                                            className={`inline-block rounded-md px-2 py-0.5 text-[9px] font-extrabold tracking-wider uppercase ${bay.tagColor}`}
+                                                        >
+                                                            {bay.tag}
+                                                        </span>
+                                                        <p className="line-clamp-1 text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                            {bay.title}
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Progress Bar & Timer */}
+                                                    <div className="mt-3 space-y-1.5">
+                                                        <div className="flex justify-between text-[11px]">
+                                                            <span className="font-semibold text-slate-500">
+                                                                Progress
+                                                            </span>
+                                                            <span className="font-bold text-[#01B5E5]">
+                                                                {bay.progress}%
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                                            <div
+                                                                className="h-full rounded-full bg-[#01B5E5] transition-all duration-500"
+                                                                style={{
+                                                                    width: `${bay.progress}%`,
+                                                                }}
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Footer: Operator & Temp */}
+                                                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
+                                                        <div className="flex items-center gap-1.5 text-slate-500">
+                                                            <Clock className="size-3 text-slate-400" />
+                                                            <span>
+                                                                {
+                                                                    bay.timeRemaining
+                                                                }
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1 text-slate-500">
+                                                            <Thermometer className="size-3 text-[#01B5E5]" />
+                                                            <span>
+                                                                {bay.temp}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            ))}
+                                        </motion.div>
+                                    </AnimatePresence>
+                                )}
                             </div>
                         </div>
 
@@ -526,12 +492,12 @@ export default function Dashboard() {
                                         Spirit branch.
                                     </p>
                                 </div>
-                                <a
-                                    href="#all-batches"
+                                <Link
+                                    href={bookingsIndex()}
                                     className="text-xs font-bold text-[#01B5E5] hover:underline"
                                 >
                                     See all batches
-                                </a>
+                                </Link>
                             </div>
 
                             {/* Batches Table Container (Smooth Horizontal Scroll on Mobile) */}
@@ -556,84 +522,103 @@ export default function Dashboard() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                            {RECENT_BATCHES.map((batch) => (
-                                                <tr
-                                                    key={batch.id}
-                                                    className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                                                >
-                                                    {/* Customer Cell */}
-                                                    <td className="py-3 pl-2">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <div
-                                                                className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${batch.operatorBadgeColor}`}
-                                                            >
-                                                                {
-                                                                    batch.operatorInitials
-                                                                }
-                                                            </div>
-                                                            <div className="flex flex-col">
-                                                                <span className="font-bold text-slate-800 dark:text-slate-200">
-                                                                    {
-                                                                        batch.customer
-                                                                    }
-                                                                </span>
-                                                                <span className="text-[10px] font-semibold text-[#01B5E5]">
-                                                                    {
-                                                                        batch.ticketNo
-                                                                    }{' '}
-                                                                    •{' '}
-                                                                    {batch.date}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Service Type Tag */}
-                                                    <td className="py-3">
-                                                        <span
-                                                            className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${batch.serviceColor}`}
-                                                        >
-                                                            {batch.serviceTag}
-                                                        </span>
-                                                    </td>
-
-                                                    {/* Description */}
-                                                    <td className="py-3 font-semibold text-slate-700 dark:text-slate-300">
-                                                        {batch.weightOrPieces}
-                                                    </td>
-
-                                                    {/* Status Badge */}
-                                                    <td className="py-3">
-                                                        <span
-                                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                                batch.status ===
-                                                                'Ready for Pickup'
-                                                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                                    : 'bg-[#01B5E5]/10 text-[#01B5E5]'
-                                                            }`}
-                                                        >
-                                                            {batch.status ===
-                                                            'Ready for Pickup' ? (
-                                                                <CheckCircle2 className="size-3" />
-                                                            ) : (
-                                                                <Clock className="size-3" />
-                                                            )}
-                                                            {batch.status}
-                                                        </span>
-                                                    </td>
-
-                                                    {/* Action Arrow Circle */}
-                                                    <td className="py-3 pr-2 text-right">
-                                                        <button
-                                                            type="button"
-                                                            aria-label="View Details"
-                                                            className="inline-flex size-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-[#01B5E5] hover:text-[#01B5E5] dark:border-slate-700 dark:text-slate-300"
-                                                        >
-                                                            <ArrowUpRight className="size-3.5" />
-                                                        </button>
+                                            {filteredBatches.length === 0 ? (
+                                                <tr>
+                                                    <td
+                                                        colSpan={5}
+                                                        className="py-8 text-center text-xs text-slate-400"
+                                                    >
+                                                        {searchQuery
+                                                            ? 'No matching batches found.'
+                                                            : 'No recent batches recorded.'}
                                                     </td>
                                                 </tr>
-                                            ))}
+                                            ) : (
+                                                filteredBatches.map((batch) => (
+                                                    <tr
+                                                        key={batch.id}
+                                                        className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                                    >
+                                                        {/* Customer Cell */}
+                                                        <td className="py-3 pl-2">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <div
+                                                                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${batch.operatorBadgeColor}`}
+                                                                >
+                                                                    {
+                                                                        batch.operatorInitials
+                                                                    }
+                                                                </div>
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                                                                        {
+                                                                            batch.customer
+                                                                        }
+                                                                    </span>
+                                                                    <span className="text-[10px] font-semibold text-[#01B5E5]">
+                                                                        {
+                                                                            batch.ticketNo
+                                                                        }{' '}
+                                                                        •{' '}
+                                                                        {
+                                                                            batch.date
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Service Type Tag */}
+                                                        <td className="py-3">
+                                                            <span
+                                                                className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${batch.serviceColor}`}
+                                                            >
+                                                                {
+                                                                    batch.serviceTag
+                                                                }
+                                                            </span>
+                                                        </td>
+
+                                                        {/* Description */}
+                                                        <td className="py-3 font-semibold text-slate-700 dark:text-slate-300">
+                                                            {
+                                                                batch.weightOrPieces
+                                                            }
+                                                        </td>
+
+                                                        {/* Status Badge */}
+                                                        <td className="py-3">
+                                                            <span
+                                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                    batch.status ===
+                                                                    'Ready for Pickup'
+                                                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                                        : 'bg-[#01B5E5]/10 text-[#01B5E5]'
+                                                                }`}
+                                                            >
+                                                                {batch.status ===
+                                                                'Ready for Pickup' ? (
+                                                                    <CheckCircle2 className="size-3" />
+                                                                ) : (
+                                                                    <Clock className="size-3" />
+                                                                )}
+                                                                {batch.status}
+                                                            </span>
+                                                        </td>
+
+                                                        {/* Action Arrow Circle */}
+                                                        <td className="py-3 pr-2 text-right">
+                                                            <Link
+                                                                href={bookingsIndex()}
+                                                                aria-label="View Details"
+                                                                className="inline-flex size-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-[#01B5E5] hover:text-[#01B5E5] dark:border-slate-700 dark:text-slate-300"
+                                                            >
+                                                                <ArrowUpRight className="size-3.5" />
+                                                            </Link>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>
@@ -650,13 +635,13 @@ export default function Dashboard() {
                                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">
                                     Branch Statistics
                                 </h3>
-                                <button
-                                    type="button"
-                                    aria-label="Options"
-                                    className="text-slate-400 hover:text-slate-600"
+                                <Link
+                                    href={reportsIndex()}
+                                    aria-label="View branch reports"
+                                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                                 >
                                     <MoreHorizontal className="size-4" />
-                                </button>
+                                </Link>
                             </div>
 
                             {/* Circular progress ring */}
@@ -676,7 +661,7 @@ export default function Dashboard() {
                                         />
                                         <path
                                             className="text-[#01B5E5] transition-all duration-1000 ease-out"
-                                            strokeDasharray="80, 100"
+                                            strokeDasharray={`${capacityPercentage}, 100`}
                                             strokeWidth="2.5"
                                             strokeLinecap="round"
                                             stroke="currentColor"
@@ -698,17 +683,17 @@ export default function Dashboard() {
 
                                     {/* Badge on Ring */}
                                     <span className="absolute top-0 right-1 rounded-full bg-[#01B5E5] px-1.5 py-0.5 text-[9px] font-black text-white shadow-xs">
-                                        80%
+                                        {capacityPercentage}%
                                     </span>
                                 </div>
 
                                 <div className="mt-4">
                                     <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                                        Good Afternoon, {userName} 👋
+                                        Good Day, {userName} 👋
                                     </h4>
                                     <p className="mt-1 text-[11px] font-medium text-slate-400">
-                                        Holy Spirit branch is running at 80%
-                                        capacity (8/10 units active).
+                                        {branchStats?.summary_text ??
+                                            'Holy Spirit branch operations are live and running smoothly.'}
                                     </p>
                                 </div>
                             </div>
@@ -718,67 +703,43 @@ export default function Dashboard() {
                                 <div className="mb-3 flex items-center justify-between text-[10px] font-bold text-slate-400">
                                     <span>Weekly Intake (KG)</span>
                                     <span className="font-extrabold text-[#01B5E5]">
-                                        Goal: 250 KG/day
+                                        Goal: {stats?.daily_goal_kg ?? 250}{' '}
+                                        KG/day
                                     </span>
                                 </div>
                                 <div className="flex h-28 items-end justify-between gap-2 px-1 sm:gap-3">
-                                    {[
-                                        {
-                                            day: 'Mon',
-                                            kg: '142 KG',
-                                            height: '55%',
-                                            isToday: false,
-                                        },
-                                        {
-                                            day: 'Tue',
-                                            kg: '198 KG',
-                                            height: '78%',
-                                            isToday: false,
-                                        },
-                                        {
-                                            day: 'Wed',
-                                            kg: '120 KG',
-                                            height: '48%',
-                                            isToday: false,
-                                        },
-                                        {
-                                            day: 'Thu',
-                                            kg: '215 KG',
-                                            height: '85%',
-                                            isToday: false,
-                                        },
-                                        {
-                                            day: 'Today',
-                                            kg: '184.5 KG',
-                                            height: '74%',
-                                            isToday: true,
-                                        },
-                                    ].map((item) => (
-                                        <div
-                                            key={item.day}
-                                            className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                                        >
-                                            {/* Bar Track & Fill */}
-                                            <div className="relative flex h-20 w-full items-end justify-center rounded-lg bg-slate-200/60 p-0.5 dark:bg-slate-700/50">
-                                                <div
-                                                    className={`w-full rounded-md transition-all duration-500 ${
-                                                        item.isToday
-                                                            ? 'bg-[#01B5E5] shadow-xs ring-1 ring-sky-300'
-                                                            : 'bg-sky-400/80 hover:bg-sky-500 dark:bg-sky-600'
-                                                    }`}
-                                                    style={{
-                                                        height: item.height,
-                                                    }}
-                                                    title={`${item.day}: ${item.kg}`}
-                                                />
-                                            </div>
-                                            <span
-                                                className={`text-[10px] font-bold ${item.isToday ? 'text-[#01B5E5]' : 'text-slate-400'}`}
-                                            >
-                                                {item.day}
-                                            </span>
+                                    {weeklyIntake.length === 0 ? (
+                                        <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                                            No intake data recorded this week.
                                         </div>
-                                    ))}
+                                    ) : (
+                                        weeklyIntake.map((item) => (
+                                            <div
+                                                key={item.day}
+                                                className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                                            >
+                                                {/* Bar Track & Fill */}
+                                                <div className="relative flex h-20 w-full items-end justify-center rounded-lg bg-slate-200/60 p-0.5 dark:bg-slate-700/50">
+                                                    <div
+                                                        className={`w-full rounded-md transition-all duration-500 ${
+                                                            item.isToday
+                                                                ? 'bg-[#01B5E5] shadow-xs ring-1 ring-sky-300'
+                                                                : 'bg-sky-400/80 hover:bg-sky-500 dark:bg-sky-600'
+                                                        }`}
+                                                        style={{
+                                                            height: item.height,
+                                                        }}
+                                                        title={`${item.day}: ${item.kg}`}
+                                                    />
+                                                </div>
+                                                <span
+                                                    className={`text-[10px] font-bold ${item.isToday ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                                >
+                                                    {item.day}
+                                                </span>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
 
@@ -788,55 +749,61 @@ export default function Dashboard() {
                                     <h4 className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
                                         On-Duty Branch Staff
                                     </h4>
-                                    <button
-                                        type="button"
-                                        aria-label="Add Operator"
+                                    <Link
+                                        href={staffIndex()}
+                                        aria-label="Add or view staff"
                                         className="flex size-6 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400"
                                     >
                                         <Plus className="size-3.5" />
-                                    </button>
+                                    </Link>
                                 </div>
 
                                 <div className="space-y-3">
-                                    {ON_DUTY_OPERATORS.map((staff) => (
-                                        <div
-                                            key={staff.name}
-                                            className="flex items-center justify-between"
-                                        >
-                                            <div className="flex items-center gap-2.5">
-                                                <div
-                                                    className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${staff.badgeColor}`}
-                                                >
-                                                    {staff.initials}
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                        {staff.name}
-                                                    </span>
-                                                    <span className="text-[10px] font-medium text-slate-400">
-                                                        {staff.role}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50/60 px-2.5 py-1 text-[10px] font-bold text-[#01B5E5] transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"
-                                            >
-                                                <UserCheck className="size-3" />
-                                                <span>Assign</span>
-                                            </button>
+                                    {onDutyOperators.length === 0 ? (
+                                        <div className="py-4 text-center text-xs text-slate-400">
+                                            No staff currently on duty.
                                         </div>
-                                    ))}
+                                    ) : (
+                                        onDutyOperators.map((staff) => (
+                                            <div
+                                                key={staff.name}
+                                                className="flex items-center justify-between"
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <div
+                                                        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${staff.badgeColor}`}
+                                                    >
+                                                        {staff.initials}
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                            {staff.name}
+                                                        </span>
+                                                        <span className="text-[10px] font-medium text-slate-400">
+                                                            {staff.role}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <Link
+                                                    href={bookingsIndex()}
+                                                    className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50/60 px-2.5 py-1 text-[10px] font-bold text-[#01B5E5] transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"
+                                                >
+                                                    <UserCheck className="size-3" />
+                                                    <span>Assign</span>
+                                                </Link>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
 
                                 {/* Full Width Button */}
-                                <button
-                                    type="button"
-                                    className="w-full rounded-2xl bg-sky-50 py-2.5 text-xs font-bold text-[#01B5E5] transition-colors hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300"
+                                <Link
+                                    href={staffIndex()}
+                                    className="block w-full rounded-2xl bg-sky-50 py-2.5 text-center text-xs font-bold text-[#01B5E5] transition-colors hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300"
                                 >
                                     See All Branch Staff
-                                </button>
+                                </Link>
                             </div>
                         </div>
 
@@ -849,59 +816,66 @@ export default function Dashboard() {
                                         Supplies & Detergent Stock
                                     </h3>
                                 </div>
-                                <a
-                                    href="#inventory"
+                                <Link
+                                    href={suppliesIndex()}
                                     className="text-[11px] font-bold text-[#01B5E5] hover:underline"
                                 >
                                     Manage
-                                </a>
+                                </Link>
                             </div>
 
                             <div className="mt-4 space-y-3">
-                                {SUPPLY_ITEMS.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3 sm:p-3.5 dark:border-slate-800/80 dark:bg-slate-800/40"
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                {item.name}
-                                            </span>
-                                            <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
-                                                    item.status === 'Low Stock'
-                                                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                }`}
-                                            >
-                                                {item.status ===
-                                                    'Low Stock' && (
-                                                    <AlertTriangle className="size-2.5" />
-                                                )}
-                                                {item.status}
-                                            </span>
-                                        </div>
-
-                                        <div className="mt-2.5 space-y-1.5">
-                                            <div className="flex justify-between text-[11px]">
-                                                <span className="text-slate-400">
-                                                    Capacity: {item.amount}
-                                                </span>
-                                                <span className="font-bold text-slate-700 dark:text-slate-300">
-                                                    {item.level}%
-                                                </span>
-                                            </div>
-                                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
-                                                <div
-                                                    className={`h-full rounded-full transition-all duration-500 ${item.color}`}
-                                                    style={{
-                                                        width: `${item.level}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
+                                {supplyItems.length === 0 ? (
+                                    <div className="py-4 text-center text-xs text-slate-400">
+                                        No supply inventory records found.
                                     </div>
-                                ))}
+                                ) : (
+                                    supplyItems.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3 sm:p-3.5 dark:border-slate-800/80 dark:bg-slate-800/40"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                    {item.name}
+                                                </span>
+                                                <span
+                                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                                        item.status ===
+                                                        'Low Stock'
+                                                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                                            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                    }`}
+                                                >
+                                                    {item.status ===
+                                                        'Low Stock' && (
+                                                        <AlertTriangle className="size-2.5" />
+                                                    )}
+                                                    {item.status}
+                                                </span>
+                                            </div>
+
+                                            <div className="mt-2.5 space-y-1.5">
+                                                <div className="flex justify-between text-[11px]">
+                                                    <span className="text-slate-400">
+                                                        Capacity: {item.amount}
+                                                    </span>
+                                                    <span className="font-bold text-slate-700 dark:text-slate-300">
+                                                        {item.level}%
+                                                    </span>
+                                                </div>
+                                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+                                                    <div
+                                                        className={`h-full rounded-full transition-all duration-500 ${item.color}`}
+                                                        style={{
+                                                            width: `${item.level}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
                             </div>
                         </div>
                     </div>
