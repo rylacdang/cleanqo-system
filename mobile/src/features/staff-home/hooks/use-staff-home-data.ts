@@ -1,0 +1,376 @@
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { toast } from '@/components/ui/sonner';
+import { useAuthStore } from '@/store/use-auth-store';
+import { useStaffBookingStore } from '@/store/use-staff-booking-store';
+import { useStaffMachineStore } from '@/store/use-staff-machine-store';
+import { Booking, BookingStatus } from '@/types/booking';
+import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
+import { STATUS_CONFIG, nextStatus } from '@/features/shared-booking';
+
+const TURNOVER_PRIORITY: Record<BookingStatus, number> = {
+  in_progress: 0,
+  assigned: 1,
+  pending: 2,
+  ready_for_pickup: 3,
+  completed: 4,
+  cancelled: 5,
+};
+
+export function getInitials(name?: string | null): string {
+  if (!name) return 'SA';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
+function getGreeting(): string {
+  const currentHour = new Date().getHours();
+  if (currentHour < 12) {
+    return 'Good morning';
+  }
+  if (currentHour < 18) {
+    return 'Good afternoon';
+  }
+  return 'Good evening';
+}
+
+/**
+ * All live data, derived summaries, and quick-action handlers for the staff home screen.
+ * Lightweight by design: first page of the queue + machine monitor, refreshed on focus.
+ */
+export function useStaffHomeData() {
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+
+  const {
+    queue,
+    pagination,
+    isLoading: isBookingsLoading,
+    isMutating: isBookingMutating,
+    error: bookingError,
+    loadQueue,
+    updateStatus: updateBookingStatus,
+    clearError: clearBookingError,
+  } = useStaffBookingStore();
+
+  const {
+    machines,
+    metrics,
+    isLoading: isMachinesLoading,
+    isMutating: isMachineMutating,
+    error: machineError,
+    loadMachines,
+    updateStatus: updateMachineStatus,
+    setFilter: setMachineFilter,
+    selectedMachine,
+    isStatusModalOpen,
+    openStatusModal,
+    closeStatusModal,
+    clearError: clearMachineError,
+  } = useStaffMachineStore();
+
+  const [showIntake, setShowIntake] = useState(false);
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showReleaseSheet, setShowReleaseSheet] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [releaseActingId, setReleaseActingId] = useState<number | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadQueue(15).catch(() => undefined);
+      loadMachines().catch(() => undefined);
+    }, [loadQueue, loadMachines]),
+  );
+
+  const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+  const safeMachines = useMemo(() => (Array.isArray(machines) ? machines : []), [machines]);
+
+  const displayTotal = pagination?.total ?? safeQueue.length;
+
+  const totalKg = useMemo(
+    () => safeQueue.reduce((sum, b) => sum + (Number(b.weight_kg) || 0), 0),
+    [safeQueue],
+  );
+
+  const unassignedBookings = useMemo(
+    () => safeQueue.filter((b) => b.status === 'pending' && !b.assigned_staff_id),
+    [safeQueue],
+  );
+
+  const readyBookings = useMemo(
+    () => safeQueue.filter((b) => b.status === 'ready_for_pickup'),
+    [safeQueue],
+  );
+
+  const turnoverList = useMemo(() => {
+    const active = safeQueue.filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
+    return [...active]
+      .sort((a, b) => {
+        const pa = TURNOVER_PRIORITY[a.status] ?? 9;
+        const pb = TURNOVER_PRIORITY[b.status] ?? 9;
+        if (pa !== pb) return pa - pb;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      })
+      .slice(0, 5);
+  }, [safeQueue]);
+
+  const nextUp: Booking | null = useMemo(() => {
+    if (unassignedBookings.length) {
+      return [...unassignedBookings].sort((a, b) => {
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      })[0];
+    }
+    return turnoverList[0] ?? null;
+  }, [unassignedBookings, turnoverList]);
+
+  const startableMachines = useMemo(
+    () => safeMachines.filter((m) => m.status === 'available' || m.status === 'reserved'),
+    [safeMachines],
+  );
+
+  const releaseQueue = useMemo(() => {
+    return safeQueue
+      .filter((b) => b.status === 'in_progress' || b.status === 'ready_for_pickup')
+      .sort((a, b) => {
+        // in_progress first (needs packing), then ready_for_pickup (needs handover)
+        if (a.status !== b.status) return a.status === 'in_progress' ? -1 : 1;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      });
+  }, [safeQueue]);
+
+  const completedMachines = useMemo(
+    () => safeMachines.filter((m) => m.status === 'completed'),
+    [safeMachines],
+  );
+
+  const attentionCount = unassignedBookings.length + readyBookings.length + metrics.completed;
+
+  const bayCapsules = useMemo(
+    () => [
+      {
+        id: 'available' as const,
+        label: 'Available',
+        count: String(metrics.available),
+        sub: 'Ready bays',
+        icon: 'check-circle' as const,
+        color: '#10B981',
+        bgColor: '#D1FAE5',
+      },
+      {
+        id: 'running' as const,
+        label: 'In Cycle',
+        count: String(metrics.running),
+        sub: 'Running',
+        icon: 'play' as const,
+        color: '#0284C7',
+        bgColor: '#E0F2FE',
+      },
+      {
+        id: 'completed' as const,
+        label: 'Ready',
+        count: String(metrics.completed),
+        sub: 'To unload',
+        icon: 'package' as const,
+        color: '#D97706',
+        bgColor: '#FEF3C7',
+      },
+    ],
+    [metrics],
+  );
+
+  const isRefreshing = isBookingsLoading || isMachinesLoading;
+
+  const onRefresh = useCallback(() => {
+    loadQueue(15).catch(() => undefined);
+    loadMachines().catch(() => undefined);
+  }, [loadQueue, loadMachines]);
+
+  const staffName = user?.name || 'Sandra Alex';
+  const firstName = staffName.split(' ')[0];
+  const initials = getInitials(staffName);
+  const greeting = getGreeting();
+
+  const goToBookingDetail = useCallback(
+    (id: number) => {
+      router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(id) } });
+    },
+    [router],
+  );
+
+  const goToBookings = useCallback(() => {
+    router.push('/(staff)/(tabs)/bookings');
+  }, [router]);
+
+  const goToProfile = useCallback(() => {
+    router.push('/(staff)/(tabs)/profile');
+  }, [router]);
+
+  const goToMachines = useCallback(
+    (filter?: 'available' | 'running' | 'completed' | 'all') => {
+      if (filter) {
+        setMachineFilter(filter);
+      }
+      router.push('/(staff)/(tabs)/machines');
+    },
+    [router, setMachineFilter],
+  );
+
+  const handleBellPress = useCallback(() => {
+    setShowNotifications(true);
+  }, []);
+
+  const handleNotificationOpenBooking = useCallback(
+    (id: number) => {
+      setShowNotifications(false);
+      // Small delay so the sheet dismiss animation finishes before navigating.
+      setTimeout(() => goToBookingDetail(id), 150);
+    },
+    [goToBookingDetail],
+  );
+
+  const handleNotificationOpenMachines = useCallback(() => {
+    setShowNotifications(false);
+    setTimeout(() => goToMachines('completed'), 150);
+  }, [goToMachines]);
+
+  const handleMachineStatusSubmit = useCallback(
+    async (id: number, payload: UpdateMachineStatusPayload) => {
+      try {
+        await updateMachineStatus(id, payload);
+        toast.success('Machine updated', {
+          description: `Bay status set to ${payload.status.replace(/_/g, ' ')}.`,
+        });
+      } catch {
+        toast.error('Machine update failed', {
+          description: useStaffMachineStore.getState().error || 'Could not update bay status.',
+        });
+      }
+    },
+    [updateMachineStatus],
+  );
+
+  const handleReleaseBooking = useCallback(
+    async (booking: Booking) => {
+      const target: BookingStatus | undefined =
+        booking.status === 'in_progress'
+          ? 'ready_for_pickup'
+          : booking.status === 'ready_for_pickup'
+            ? 'completed'
+            : nextStatus[booking.status];
+      if (!target) return;
+      setReleaseActingId(booking.id);
+      try {
+        await updateBookingStatus(booking.id, { status: target });
+        toast.success(
+          target === 'ready_for_pickup' ? 'Marked ready for pickup' : 'Handover completed',
+          {
+            description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
+          },
+        );
+      } catch {
+        toast.error('Release failed', {
+          description:
+            useStaffBookingStore.getState().error || 'Could not update this booking right now.',
+        });
+      } finally {
+        setReleaseActingId(null);
+      }
+    },
+    [updateBookingStatus],
+  );
+
+  const handlePickStartMachine = useCallback(
+    (machine: MachineItem) => {
+      setShowStartPicker(false);
+      // Small delay so the picker dismiss animation finishes before the status modal opens.
+      setTimeout(() => openStatusModal(machine), 150);
+    },
+    [openStatusModal],
+  );
+
+  const handleIntakeClose = useCallback(() => {
+    setShowIntake(false);
+    loadMachines(true).catch(() => undefined);
+  }, [loadMachines]);
+
+  const heroSubtitle =
+    isRefreshing && !safeQueue.length
+      ? 'Loading today’s queue…'
+      : `${displayTotal} booking${displayTotal === 1 ? '' : 's'} • ${totalKg.toFixed(1)} KG in queue`;
+
+  const nextUpConfig = nextUp ? STATUS_CONFIG[nextUp.status] : null;
+  const nextUpBay = nextUp?.assigned_machine?.code ?? 'Unassigned bay';
+  const nextUpWhen = nextUp?.estimated_pickup_formatted ?? nextUp?.created_at_formatted ?? 'Today';
+
+  return {
+    // identity
+    firstName,
+    initials,
+    greeting,
+    // queue summaries
+    heroSubtitle,
+    turnoverList,
+    nextUp,
+    nextUpLabel: nextUpConfig?.label ?? 'Next ticket',
+    nextUpBay,
+    nextUpWhen,
+    releaseQueue,
+    unassignedBookings,
+    readyBookings,
+    completedMachines,
+    unassignedCount: unassignedBookings.length,
+    attentionCount,
+    // machines
+    metrics,
+    bayCapsules,
+    safeMachines,
+    startableMachines,
+    selectedMachine,
+    isStatusModalOpen,
+    // loading / errors
+    isRefreshing,
+    isBookingsLoading,
+    isMachinesLoading,
+    isBookingMutating,
+    isMachineMutating,
+    bookingError,
+    machineError,
+    clearBookingError,
+    clearMachineError,
+    onRefresh,
+    // sheets
+    showIntake,
+    setShowIntake,
+    showStartPicker,
+    setShowStartPicker,
+    showReleaseSheet,
+    setShowReleaseSheet,
+    showNotifications,
+    setShowNotifications,
+    releaseActingId,
+    closeStatusModal,
+    // actions
+    goToBookingDetail,
+    goToBookings,
+    goToMachines,
+    goToProfile,
+    handleBellPress,
+    handleNotificationOpenBooking,
+    handleNotificationOpenMachines,
+    handleMachineStatusSubmit,
+    handleReleaseBooking,
+    handlePickStartMachine,
+    handleIntakeClose,
+  };
+}
+
+export type StaffHomeData = ReturnType<typeof useStaffHomeData>;
