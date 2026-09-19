@@ -108,4 +108,18 @@ class BookingPolicy extends BasePolicy
     {
         return $user->isAdmin();
     }
+
+    /**
+     * Determine whether the customer can advance a self-service booking.
+     */
+    public function operateSelfService(User $user, Booking $booking): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isCustomer()
+            && $booking->customer_id === $user->id
+            && $booking->service_mode->isSelfService();
+    }
 }

@@ -1,0 +1,223 @@
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
+import { Button } from '@/components/ui/button';
+import { Booking } from '@/types/booking';
+import { nextStatus, statusCopy } from '@/features/shared/booking';
+import { useFormatDate } from '@/hooks/use-format-date';
+
+export interface BookingCardProps {
+  booking: Booking;
+  onPress: (booking: Booking) => void;
+  onAdvance?: (booking: Booking) => void;
+  onCancel?: (booking: Booking) => void;
+  busy?: boolean;
+}
+
+export const BookingCard = React.memo(function BookingCard({
+  booking,
+  onPress,
+  onAdvance,
+  onCancel,
+  busy,
+}: BookingCardProps) {
+  const { formatDate } = useFormatDate();
+
+  const status = statusCopy[booking.status] ?? {
+    color: '#64748B',
+    background: '#F1F5F9',
+  };
+
+  const isSelfService = booking.service_mode === 'self_service';
+  const isCompleted = booking.status === 'completed';
+  const isCancelled = booking.status === 'cancelled';
+  const isPending = booking.status === 'pending';
+
+  // Self-service action computation
+  const actionStatus =
+    booking.status === 'pending' && booking.assigned_machine_id
+      ? 'in_progress'
+      : nextStatus[booking.status];
+
+  const actionLabel =
+    actionStatus === 'in_progress'
+      ? 'Start'
+      : actionStatus === 'ready_for_pickup'
+        ? 'Set Ready'
+        : actionStatus === 'completed'
+          ? 'Complete'
+          : undefined;
+
+  return (
+    <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4" style={shadows.card}>
+      {/* Top Header: Avatar Icon, Booking Code + Service Type, Arrow */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center">
+          <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
+            <Feather
+              name={isCompleted ? 'check-circle' : 'clipboard'}
+              size={18}
+              color={isCompleted ? '#10B981' : '#01B5E5'}
+            />
+          </View>
+          <View className="ml-3">
+            <Text className="text-[10px] font-black uppercase tracking-[1.4px] text-slate-400">
+              {booking.booking_code}
+            </Text>
+            <Text className="mt-0.5 text-[17px] font-black text-slate-900" numberOfLines={1}>
+              {booking.service_type_label}
+            </Text>
+          </View>
+        </View>
+        <TouchableOpacity
+          onPress={() => onPress(booking)}
+          activeOpacity={0.7}
+          className="h-9 w-9 items-center justify-center rounded-full bg-slate-50"
+        >
+          <Feather name="arrow-up-right" size={16} color="#334155" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Meta Row: Service Mode + Status Pill */}
+      <View className="mt-4 flex-row items-center justify-between">
+        <View className="flex-row items-center">
+          <Feather name={isSelfService ? 'user' : 'package'} size={13} color="#0284C7" />
+          <Text className="ml-1.5 text-xs font-bold text-slate-600">
+            {booking.service_mode_label || (isSelfService ? 'Self-Service' : 'Drop-off')}
+          </Text>
+        </View>
+        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
+          <Text className="text-[10px] font-extrabold" style={{ color: status.color }}>
+            {booking.status_label}
+          </Text>
+        </View>
+      </View>
+
+      {/* Machine / Bay Strip */}
+      <View className="mt-3 flex-row items-center rounded-xl border border-slate-100 bg-white px-3 py-2">
+        <Feather name="disc" size={13} color={booking.assigned_machine ? '#01B5E5' : '#94A3B8'} />
+        <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          {isSelfService ? 'Bay' : 'Machine'}
+        </Text>
+        <Text className="ml-2 text-xs font-black text-slate-700" numberOfLines={1}>
+          {booking.assigned_machine
+            ? `${booking.assigned_machine.code} · ${booking.assigned_machine.name}`
+            : isSelfService
+              ? 'Select at counter'
+              : 'Not assigned'}
+        </Text>
+      </View>
+
+      {/* 3-Col Bento: Service, Load, Total */}
+      <View className="mt-4 flex-row rounded-2xl bg-slate-50 px-3 py-3">
+        <View className="flex-1">
+          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            Service
+          </Text>
+          <Text className="mt-1 text-xs font-extrabold text-slate-700" numberOfLines={1}>
+            {booking.service_type_label}
+          </Text>
+        </View>
+        <View className="w-px bg-slate-200" />
+        <View className="flex-1 pl-3">
+          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Load</Text>
+          <Text className="mt-1 text-xs font-extrabold text-slate-700">
+            {booking.weight_kg ? `${booking.weight_kg} kg` : '—'} · {booking.loads_count} load
+            {booking.loads_count === 1 ? '' : 's'}
+          </Text>
+        </View>
+        <View className="w-px bg-slate-200" />
+        <View className="flex-1 pl-3">
+          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            Total
+          </Text>
+          <Text className="mt-1 text-xs font-extrabold text-slate-900">
+            ₱{Number(booking.total_amount || 0).toFixed(2)}
+          </Text>
+        </View>
+      </View>
+
+      {/* Timestamp Row */}
+      <View className="mt-3 flex-row items-center">
+        <Feather
+          name={isCompleted ? 'check-circle' : 'clock'}
+          size={14}
+          color={isCompleted ? '#10B981' : '#94A3B8'}
+        />
+        <Text className="ml-1.5 flex-1 text-xs font-semibold text-slate-500">
+          {isCompleted
+            ? `Completed ${formatDate(booking.completed_at, '')}`
+            : `Pickup ${formatDate(booking.estimated_pickup_at, 'No pickup time set')}`}
+        </Text>
+      </View>
+
+      {/* Bottom Action Footer */}
+      <View className="mt-3 flex-row items-center gap-2">
+        {isSelfService ? (
+          /* ── Self-service: left action button + right Details button ── */
+          <>
+            {actionStatus && actionLabel ? (
+              <Button
+                label={actionLabel}
+                size="md"
+                loading={busy}
+                onPress={() => (onAdvance ? onAdvance(booking) : onPress(booking))}
+                className="min-w-0 flex-1 rounded-xl"
+              />
+            ) : isCancelled ? (
+              <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/60 bg-rose-50 px-3">
+                <Feather name="x-circle" size={13} color="#BE123C" />
+                <Text className="ml-1.5 text-xs font-extrabold text-rose-700">Cancelled</Text>
+              </View>
+            ) : isCompleted ? (
+              <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 px-3">
+                <Feather name="check-circle" size={13} color="#047857" />
+                <Text className="ml-1.5 text-xs font-extrabold text-emerald-700">Completed</Text>
+              </View>
+            ) : isPending && onCancel ? (
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onCancel(booking);
+                }}
+                activeOpacity={0.8}
+                className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/80 bg-rose-50 px-3"
+              >
+                <Feather name="x-circle" size={13} color="#BE123C" />
+                <Text className="ml-1.5 text-xs font-black text-rose-700">Cancel</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={() => onPress(booking)}
+                activeOpacity={0.8}
+                className="h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-3"
+              >
+                <Text className="text-center text-xs font-bold text-slate-600">Pending intake</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Details button */}
+            <TouchableOpacity
+              onPress={() => onPress(booking)}
+              activeOpacity={0.8}
+              className="h-11 items-center justify-center rounded-xl border border-slate-200 bg-white"
+              style={{ width: 84, minWidth: 84, flexShrink: 0 }}
+            >
+              <Text className="text-xs font-black text-slate-700">Details</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          /* ── Drop-off: single full-width Details button ── */
+          <TouchableOpacity
+            onPress={() => onPress(booking)}
+            activeOpacity={0.8}
+            className="h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white"
+          >
+            <Text className="text-xs font-black text-slate-700">Details</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+});

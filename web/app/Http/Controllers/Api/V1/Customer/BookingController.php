@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Customer;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\CustomerStoreBookingRequest;
+use App\Http\Requests\Booking\CustomerUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
@@ -101,5 +102,29 @@ class BookingController extends Controller
         $cancelled->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
 
         return $this->successResponse(new BookingResource($cancelled), 'Booking cancelled successfully.');
+    }
+
+    /**
+     * Advance the status of a self-service booking owned by the customer.
+     */
+    public function updateStatus(CustomerUpdateBookingStatusRequest $request, Booking $booking): JsonResponse
+    {
+        Gate::authorize('operateSelfService', $booking);
+
+        if (! $booking->service_mode->isSelfService()) {
+            abort(422, 'Only self-service bookings can be updated by customers.');
+        }
+
+        $newStatus = BookingStatus::from($request->string('status')->toString());
+
+        $updated = $this->bookingService->updateStatus(
+            $booking,
+            $newStatus,
+            $request->input('notes') ?? 'Self-service status updated by customer.',
+            (int) $request->user()->id
+        );
+        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
+
+        return $this->successResponse(new BookingResource($updated), 'Self-service booking status updated.');
     }
 }

@@ -81,6 +81,17 @@ export function useCustomerHomeData() {
     router.push('/(customer)/(tabs)/laundry');
   }, [router]);
 
+  const handleStatusCardPress = useCallback(() => {
+    if (activeBooking) {
+      router.push({
+        pathname: '/(customer)/laundry/[id]',
+        params: { id: String(activeBooking.id) },
+      });
+    } else {
+      router.push('/(customer)/(tabs)/laundry');
+    }
+  }, [activeBooking, router]);
+
   const goToHistory = useCallback(() => {
     router.push('/(customer)/(tabs)/history');
   }, [router]);
@@ -205,6 +216,7 @@ export function useCustomerHomeData() {
     goToLaundry,
     goToProfile,
     goToBubbles,
+    handleStatusCardPress,
     handleBellPress,
     handleNotificationOpenLaundry,
     handleNotificationOpenHistory,

@@ -36,7 +36,10 @@ export default function CustomerHomeScreen() {
 
         <CustomerHomeHero onBookPress={() => home.handleBookingPress()} />
 
-        <CustomerHomeStatusCard activeBooking={home.activeBooking} onPress={home.goToLaundry} />
+        <CustomerHomeStatusCard
+          activeBooking={home.activeBooking}
+          onPress={home.handleStatusCardPress}
+        />
 
         <CustomerHomeServices services={home.services} />
 

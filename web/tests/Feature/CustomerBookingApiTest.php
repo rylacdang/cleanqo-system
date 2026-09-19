@@ -217,3 +217,87 @@ test('customer can retrieve machine list from machines endpoint', function () {
             ],
         ]);
 });
+
+test('customer can start self-service cycle on assigned machine', function () {
+    $booking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'customer_name' => $this->customer->name,
+        'service_mode' => 'self_service',
+        'status' => BookingStatus::ASSIGNED,
+        'assigned_machine_id' => $this->machine->id,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$booking->id}/status", [
+            'status' => BookingStatus::IN_PROGRESS->value,
+            'notes' => 'Customer started washer.',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.status', BookingStatus::IN_PROGRESS->value);
+
+    $this->machine->refresh();
+    expect($this->machine->status)->toBe(MachineStatus::RUNNING);
+});
+
+test('customer can complete self-service session when awaiting unload and machine is released', function () {
+    $this->machine->update([
+        'status' => MachineStatus::COMPLETED,
+        'current_order_reference' => 'BK-TEST-1',
+    ]);
+
+    $booking = Booking::factory()->create([
+        'booking_code' => 'BK-TEST-1',
+        'customer_id' => $this->customer->id,
+        'customer_name' => $this->customer->name,
+        'service_mode' => 'self_service',
+        'status' => BookingStatus::READY_FOR_PICKUP,
+        'assigned_machine_id' => $this->machine->id,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$booking->id}/status", [
+            'status' => BookingStatus::COMPLETED->value,
+            'notes' => 'Customer unloaded machine.',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.status', BookingStatus::COMPLETED->value);
+
+    $this->machine->refresh();
+    expect($this->machine->status)->toBe(MachineStatus::AVAILABLE);
+});
+
+test('customer cannot update status on drop-off bookings', function () {
+    $dropOffBooking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'customer_name' => $this->customer->name,
+        'service_mode' => 'drop_off',
+        'status' => BookingStatus::ASSIGNED,
+        'assigned_machine_id' => $this->machine->id,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$dropOffBooking->id}/status", [
+            'status' => BookingStatus::IN_PROGRESS->value,
+        ]);
+
+    $response->assertForbidden();
+});
+
+test('customer cannot update another customer self-service booking', function () {
+    $otherBooking = Booking::factory()->create([
+        'customer_id' => $this->otherCustomer->id,
+        'service_mode' => 'self_service',
+        'status' => BookingStatus::ASSIGNED,
+        'assigned_machine_id' => $this->machine->id,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$otherBooking->id}/status", [
+            'status' => BookingStatus::IN_PROGRESS->value,
+        ]);
+
+    $response->assertForbidden();
+});
+

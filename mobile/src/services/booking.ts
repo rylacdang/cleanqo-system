@@ -70,4 +70,14 @@ export const bookingService = {
   async cancelCustomerBooking(id: number): Promise<Booking> {
     return bookingsApi.cancelCustomer(id);
   },
+
+  /**
+   * Advance a self-service booking status by customer.
+   */
+  async updateCustomerBookingStatus(
+    id: number,
+    payload: { status: string; notes?: string },
+  ): Promise<Booking> {
+    return bookingsApi.updateCustomerStatus(id, payload);
+  },
 };

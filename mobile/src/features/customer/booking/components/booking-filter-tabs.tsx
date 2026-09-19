@@ -1,0 +1,99 @@
+import React from 'react';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+
+export type CustomerBookingFilter = 'all' | 'in_progress' | 'ready' | 'pending' | 'completed';
+
+export interface CustomerFilterTabItem {
+  value: CustomerBookingFilter;
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+}
+
+export const CUSTOMER_FILTER_TABS: CustomerFilterTabItem[] = [
+  { value: 'all', label: 'All', icon: 'layers' },
+  { value: 'in_progress', label: 'In Progress', icon: 'refresh-cw' },
+  { value: 'ready', label: 'Ready', icon: 'package' },
+  { value: 'pending', label: 'Pending', icon: 'clock' },
+  { value: 'completed', label: 'Completed', icon: 'check-circle' },
+];
+
+export interface BookingFilterTabsProps {
+  filter: CustomerBookingFilter;
+  onSelectFilter: (filter: CustomerBookingFilter) => void;
+  counts?: Record<CustomerBookingFilter, number>;
+  className?: string;
+}
+
+export const BookingFilterTabs = React.memo(function BookingFilterTabs({
+  filter,
+  onSelectFilter,
+  counts,
+  className,
+}: BookingFilterTabsProps) {
+  const getIconColor = (value: CustomerBookingFilter, isActive: boolean) => {
+    if (isActive) return '#FFFFFF';
+    switch (value) {
+      case 'in_progress':
+        return '#0284C7';
+      case 'ready':
+        return '#7C3AED';
+      case 'pending':
+        return '#D97706';
+      case 'completed':
+        return '#059669';
+      default:
+        return '#64748B';
+    }
+  };
+
+  return (
+    <View className={className ?? 'mt-3'}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+      >
+        {CUSTOMER_FILTER_TABS.map(({ value, label, icon }) => {
+          const isActive = filter === value;
+          const count = counts ? counts[value] : undefined;
+
+          return (
+            <TouchableOpacity
+              key={value}
+              onPress={() => onSelectFilter(value)}
+              activeOpacity={0.8}
+              className={`flex-row items-center rounded-full border px-3.5 py-2 ${
+                isActive ? 'border-slate-900 bg-slate-900' : 'border-slate-200 bg-white'
+              }`}
+            >
+              <Feather name={icon} size={12} color={getIconColor(value, isActive)} />
+              <Text
+                className={`ml-1.5 text-xs font-extrabold ${
+                  isActive ? 'text-white' : 'text-slate-600'
+                }`}
+              >
+                {label}
+              </Text>
+              {typeof count === 'number' ? (
+                <View
+                  className={`ml-1.5 rounded-full px-1.5 py-0.2 ${
+                    isActive ? 'bg-white/20' : 'bg-slate-100'
+                  }`}
+                >
+                  <Text
+                    className={`text-[10px] font-black ${
+                      isActive ? 'text-white' : 'text-slate-500'
+                    }`}
+                  >
+                    {count}
+                  </Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+});

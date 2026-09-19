@@ -261,7 +261,7 @@ class BookingService
                 abort(404);
             }
             $booking = $lockedBooking;
-            $this->assertValidTransition($booking->status, $newStatus);
+            $this->assertValidTransition($booking, $newStatus);
             $updates = ['status' => $newStatus];
 
             if ($newStatus === BookingStatus::IN_PROGRESS) {
@@ -439,7 +439,11 @@ class BookingService
     {
         /** @var Machine|null $targetMachine */
         $targetMachine = $this->machineRepo->findForUpdate($machineId);
-        if (! $targetMachine || ! in_array($targetMachine->status, [MachineStatus::AVAILABLE, MachineStatus::RESERVED], true)) {
+        $alreadyRunningForBooking = $targetMachine
+            && $targetMachine->status === MachineStatus::RUNNING
+            && $targetMachine->current_order_reference === $booking->booking_code;
+
+        if (! $targetMachine || (! $alreadyRunningForBooking && ! in_array($targetMachine->status, [MachineStatus::AVAILABLE, MachineStatus::RESERVED], true))) {
             abort(409, 'The selected machine is no longer available for this cycle.');
         }
 
@@ -505,16 +509,23 @@ class BookingService
     /**
      * Validate the only lifecycle transitions allowed by the booking workflow.
      */
-    private function assertValidTransition(BookingStatus $current, BookingStatus $new): void
+    private function assertValidTransition(Booking $booking, BookingStatus $new): void
     {
+        $current = $booking->status;
         if ($current === $new) {
             abort(422, 'The booking is already in this status.');
         }
 
+        $isSelfService = $booking->service_mode->isSelfService();
+
         $allowed = match ($current) {
-            BookingStatus::PENDING => [BookingStatus::ASSIGNED, BookingStatus::CANCELLED],
+            BookingStatus::PENDING => $isSelfService && $booking->assigned_machine_id
+                ? [BookingStatus::ASSIGNED, BookingStatus::IN_PROGRESS, BookingStatus::CANCELLED]
+                : [BookingStatus::ASSIGNED, BookingStatus::CANCELLED],
             BookingStatus::ASSIGNED => [BookingStatus::IN_PROGRESS],
-            BookingStatus::IN_PROGRESS => [BookingStatus::READY_FOR_PICKUP],
+            BookingStatus::IN_PROGRESS => $isSelfService
+                ? [BookingStatus::READY_FOR_PICKUP, BookingStatus::COMPLETED]
+                : [BookingStatus::READY_FOR_PICKUP],
             BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED],
             BookingStatus::COMPLETED, BookingStatus::CANCELLED => [],
         };

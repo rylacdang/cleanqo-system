@@ -87,4 +87,18 @@ export const bookingsApi = {
     const response = await apiClient.post<ApiResponse<Booking>>(`customer/bookings/${id}/cancel`);
     return response.data.data;
   },
+
+  /**
+   * Update self-service booking status by customer.
+   */
+  async updateCustomerStatus(
+    id: number,
+    payload: { status: string; notes?: string },
+  ): Promise<Booking> {
+    const response = await apiClient.patch<ApiResponse<Booking>>(
+      `customer/bookings/${id}/status`,
+      payload,
+    );
+    return response.data.data;
+  },
 };

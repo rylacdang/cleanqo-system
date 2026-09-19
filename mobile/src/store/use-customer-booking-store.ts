@@ -1,9 +1,15 @@
 import { create } from 'zustand';
 import { bookingService } from '@/services/booking';
-import { Booking, CustomerBookingCreatePayload, PaginatedBookings } from '@/types/booking';
+import {
+  Booking,
+  BookingStatus,
+  CustomerBookingCreatePayload,
+  PaginatedBookings,
+} from '@/types/booking';
 
 interface CustomerBookingState {
   bookings: Booking[];
+  selectedBooking: Booking | null;
   activeBooking: Booking | null;
   pagination: Omit<PaginatedBookings, 'data'> | null;
   isLoading: boolean;
@@ -14,8 +20,10 @@ interface CustomerBookingState {
 
   loadBookings: (status?: string, perPage?: number) => Promise<void>;
   loadMoreBookings: (status?: string) => Promise<void>;
+  loadBooking: (id: number) => Promise<Booking>;
   createBooking: (payload: CustomerBookingCreatePayload) => Promise<Booking>;
   cancelBooking: (id: number) => Promise<Booking>;
+  advanceBookingStatus: (id: number, nextStatus: BookingStatus, notes?: string) => Promise<Booking>;
   clearError: () => void;
 }
 
@@ -47,6 +55,7 @@ const getErrorMessage = (error: unknown): string => {
 
 export const useCustomerBookingStore = create<CustomerBookingState>((set) => ({
   bookings: [],
+  selectedBooking: null,
   activeBooking: null,
   pagination: null,
   isLoading: false,
@@ -141,6 +150,29 @@ export const useCustomerBookingStore = create<CustomerBookingState>((set) => ({
   },
 
   /**
+   * Load and select one customer booking detail.
+   */
+  loadBooking: async (id: number) => {
+    set({ isLoading: true, error: null });
+    try {
+      const booking = await bookingService.getCustomerBooking(id);
+      set((state) => {
+        const updatedList = replaceOrPrepend(state.bookings, booking);
+        return {
+          selectedBooking: booking,
+          bookings: updatedList,
+          activeBooking: findActiveBooking(updatedList),
+          isLoading: false,
+        };
+      });
+      return booking;
+    } catch (error) {
+      set({ isLoading: false, error: getErrorMessage(error) });
+      throw error;
+    }
+  },
+
+  /**
    * Submit a new customer laundry booking.
    */
   createBooking: async (payload) => {
@@ -173,11 +205,38 @@ export const useCustomerBookingStore = create<CustomerBookingState>((set) => ({
         const updatedList = replaceOrPrepend(state.bookings, cancelled);
         return {
           bookings: updatedList,
+          selectedBooking: state.selectedBooking?.id === id ? cancelled : state.selectedBooking,
           activeBooking: findActiveBooking(updatedList),
           isMutating: false,
         };
       });
       return cancelled;
+    } catch (error) {
+      set({ isMutating: false, error: getErrorMessage(error) });
+      throw error;
+    }
+  },
+
+  /**
+   * Advance self-service booking status by customer.
+   */
+  advanceBookingStatus: async (id, nextStatus, notes) => {
+    set({ isMutating: true, error: null });
+    try {
+      const updated = await bookingService.updateCustomerBookingStatus(id, {
+        status: nextStatus,
+        notes,
+      });
+      set((state) => {
+        const updatedList = replaceOrPrepend(state.bookings, updated);
+        return {
+          bookings: updatedList,
+          selectedBooking: state.selectedBooking?.id === id ? updated : state.selectedBooking,
+          activeBooking: findActiveBooking(updatedList),
+          isMutating: false,
+        };
+      });
+      return updated;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
       throw error;

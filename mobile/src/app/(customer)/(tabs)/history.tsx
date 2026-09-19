@@ -1,13 +1,22 @@
 import React, { useCallback, useMemo } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StatusBar, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 
 export default function OrderHistoryScreen() {
+  const router = useRouter();
   const { bookings, isLoading, isLoadingMore, hasMore, loadBookings, loadMoreBookings } =
     useCustomerBookingStore();
 
@@ -65,8 +74,15 @@ export default function OrderHistoryScreen() {
               const isCompleted = booking.status === 'completed';
 
               return (
-                <View
+                <TouchableOpacity
                   key={booking.id}
+                  activeOpacity={0.78}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(customer)/laundry/[id]',
+                      params: { id: String(booking.id) },
+                    })
+                  }
                   className="mb-3.5 rounded-[22px] bg-white border border-slate-100 p-4"
                   style={shadows.card}
                 >
@@ -97,13 +113,16 @@ export default function OrderHistoryScreen() {
                       </Text>
                     </View>
 
-                    <View className="items-end">
-                      <Text className="text-base font-black text-slate-900">
-                        ₱{booking.total_amount.toFixed(2)}
-                      </Text>
-                      <Text className="text-[10px] font-extrabold uppercase text-slate-400">
-                        {booking.payment_method?.toUpperCase() || 'CASH'}
-                      </Text>
+                    <View className="items-end flex-row items-center gap-1.5">
+                      <View className="items-end">
+                        <Text className="text-base font-black text-slate-900">
+                          ₱{booking.total_amount.toFixed(2)}
+                        </Text>
+                        <Text className="text-[10px] font-extrabold uppercase text-slate-400">
+                          {booking.payment_method?.toUpperCase() || 'CASH'}
+                        </Text>
+                      </View>
+                      <Feather name="chevron-right" size={16} color="#94A3B8" />
                     </View>
                   </View>
 
@@ -139,7 +158,7 @@ export default function OrderHistoryScreen() {
                       ))}
                     </View>
                   ) : null}
-                </View>
+                </TouchableOpacity>
               );
             })
           ) : (

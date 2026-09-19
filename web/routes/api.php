@@ -47,6 +47,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/bookings', [CustomerBookingController::class, 'store']);
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show']);
             Route::post('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel']);
+            Route::patch('/bookings/{booking}/status', [CustomerBookingController::class, 'updateStatus']);
         });
 
     });

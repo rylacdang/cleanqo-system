@@ -1,0 +1,220 @@
+import React from 'react';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { shadows } from '@/constants/shadows';
+import { toast } from '@/components/ui/sonner';
+import { Booking } from '@/types/booking';
+import { STATUS_CONFIG } from '@/features/shared/booking';
+
+interface BookingHeroCardProps {
+  booking: Booking;
+  onCall?: () => void;
+  onMessage?: () => void;
+  className?: string;
+}
+
+export const BookingHeroCard = React.memo(function BookingHeroCard({
+  booking,
+  onCall,
+  onMessage,
+  className,
+}: BookingHeroCardProps) {
+  const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
+  const isSelfService = booking.service_mode === 'self_service';
+
+  const getHeroHeadline = () => {
+    switch (booking.status) {
+      case 'pending':
+        return 'Intake Confirmed';
+      case 'assigned':
+        return 'Allocated to Bay';
+      case 'in_progress':
+        return isSelfService ? 'Cycle in Progress' : 'Washing & Drying';
+      case 'ready_for_pickup':
+        return isSelfService ? 'Cycle Completed' : 'Ready for Pickup!';
+      case 'completed':
+        return 'Laundry Completed';
+      case 'cancelled':
+        return 'Booking Cancelled';
+      default:
+        return currentStatusConfig.label;
+    }
+  };
+
+  const STORE_HOTLINE = '09171234567';
+
+  const handleCallStore = () => {
+    if (onCall) {
+      onCall();
+      return;
+    }
+    Linking.openURL(`tel:${STORE_HOTLINE}`).catch(() => {
+      toast.info('Store Hotline', {
+        description: `Please call our counter hotline at ${STORE_HOTLINE}.`,
+      });
+    });
+  };
+
+  const handleMessageStore = () => {
+    if (onMessage) {
+      onMessage();
+      return;
+    }
+    toast.info('Staff messaging coming soon', {
+      description: 'In-app chat between staff and customer will be available in a future update.',
+    });
+  };
+
+  return (
+    <View
+      className={
+        className ??
+        'mx-5 mt-3.5 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100'
+      }
+      style={shadows.card}
+    >
+      {/* Header bar: Status badge & Service Mode tag */}
+      <View className="flex-row items-center justify-between">
+        <View
+          className="self-start rounded-full px-3 py-1 border flex-row items-center"
+          style={{
+            backgroundColor: currentStatusConfig.background,
+            borderColor: currentStatusConfig.borderColor,
+          }}
+        >
+          <Feather name={currentStatusConfig.icon} size={12} color={currentStatusConfig.color} />
+          <Text
+            numberOfLines={1}
+            className="ml-1.5 text-[11px] font-black uppercase tracking-wider"
+            style={{
+              color: currentStatusConfig.color,
+              includeFontPadding: false,
+            }}
+          >
+            {booking.status_label || currentStatusConfig.label}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center rounded-full bg-slate-100 px-2.5 py-1">
+          <Feather
+            name={isSelfService ? 'disc' : 'package'}
+            size={11}
+            color="#475569"
+            style={{ marginRight: 4 }}
+          />
+          <Text className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+            {isSelfService ? 'Self-Service' : 'Drop-off'}
+          </Text>
+        </View>
+      </View>
+
+      {/* Main Status heading & description with highlighted machine bay */}
+      <View className="mt-3.5">
+        <Text className="text-2xl font-black text-slate-900 tracking-tight">
+          {getHeroHeadline()}
+        </Text>
+
+        <Text className="mt-1 text-xs font-medium text-slate-500 leading-5">
+          {booking.status === 'in_progress' ? (
+            isSelfService ? (
+              <>
+                Your DIY laundry cycle is active in{' '}
+                <Text className="font-black text-slate-900">
+                  {booking.assigned_machine
+                    ? `Bay ${booking.assigned_machine.code}`
+                    : 'assigned bay'}
+                </Text>
+                .
+              </>
+            ) : (
+              <>
+                Our specialist is actively washing, drying, and caring for your items
+                {booking.assigned_machine ? (
+                  <>
+                    {' '}
+                    in{' '}
+                    <Text className="font-black text-slate-900">
+                      Bay {booking.assigned_machine.code}
+                    </Text>
+                  </>
+                ) : null}
+                .
+              </>
+            )
+          ) : booking.status === 'ready_for_pickup' ? (
+            isSelfService ? (
+              <>
+                Machine cycle finished! Please unload{' '}
+                <Text className="font-black text-slate-900">
+                  &quot;
+                  {booking.assigned_machine ? `Bay ${booking.assigned_machine.code}` : 'your bay'}
+                  &quot;
+                </Text>{' '}
+                to finish your session.
+              </>
+            ) : (
+              <>
+                Fresh, folded, and bagged! Present reference{' '}
+                <Text className="font-black text-slate-900">#{booking.booking_code}</Text> at the
+                counter to claim.
+              </>
+            )
+          ) : booking.status === 'assigned' ? (
+            booking.assigned_machine ? (
+              <>
+                Queued for {booking.assigned_machine.name} (
+                <Text className="font-black text-slate-900">
+                  &quot;Bay {booking.assigned_machine.code}&quot;
+                </Text>
+                ). Ready to begin.
+              </>
+            ) : (
+              'Your order is queued and will be loaded into an available bay shortly.'
+            )
+          ) : booking.status === 'pending' ? (
+            'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.'
+          ) : booking.status === 'completed' ? (
+            'Your clothes have been collected. Thank you for washing with Cleanqo!'
+          ) : booking.status === 'cancelled' ? (
+            'This booking was cancelled and any reserved items were returned to inventory.'
+          ) : (
+            currentStatusConfig.description
+          )}
+        </Text>
+      </View>
+
+      {/* Quick Communication Hub: Call & Message Buttons */}
+      <View className="mt-4 pt-3.5 border-t border-slate-100">
+        <View className="flex-row items-center justify-between mb-2.5">
+          <View className="flex-row items-center">
+            <Feather name="help-circle" size={13} color="#64748B" />
+            <Text className="ml-1.5 text-xs font-semibold text-slate-500">
+              Need assistance with this order?
+            </Text>
+          </View>
+          <Text className="text-[10px] font-bold text-slate-400">Cleanqo Counter</Text>
+        </View>
+
+        <View className="flex-row gap-2">
+          <TouchableOpacity
+            onPress={handleCallStore}
+            activeOpacity={0.8}
+            className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3"
+          >
+            <Feather name="phone" size={14} color="#059669" />
+            <Text className="ml-2 text-xs font-black text-emerald-800">Call</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={handleMessageStore}
+            activeOpacity={0.8}
+            className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
+          >
+            <Feather name="message-square" size={14} color="#FFFFFF" />
+            <Text className="ml-2 text-xs font-black text-white">Message</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+});
