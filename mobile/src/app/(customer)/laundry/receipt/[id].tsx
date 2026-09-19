@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -11,7 +11,10 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import ViewShot, { captureRef, type ViewShotRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { ReceiptCard } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
@@ -26,6 +29,8 @@ export default function CustomerOrderReceiptScreen() {
   const insets = useSafeAreaInsets();
 
   const { selectedBooking, bookings, isLoading, loadBooking } = useCustomerBookingStore();
+  const shotRef = useRef<ViewShotRef>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Load the receipt booking on mount.
   useEffect(() => {
@@ -56,6 +61,37 @@ export default function CustomerOrderReceiptScreen() {
   const handleBookAgain = useCallback(() => {
     router.push('/(customer)/(tabs)/laundry' as any);
   }, [router]);
+
+  // Capture the receipt slip and open the system share sheet.
+  const handleExport = useCallback(async () => {
+    if (!shotRef.current || !booking || isExporting) return;
+
+    setIsExporting(true);
+    try {
+      const uri = await captureRef(shotRef, {
+        format: 'png',
+        quality: 1,
+        result: 'tmpfile',
+      });
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        toast.error('Sharing unavailable', {
+          description: 'Sharing is not available on this device.',
+        });
+        return;
+      }
+      await Sharing.shareAsync(uri, {
+        mimeType: 'image/png',
+        dialogTitle: `Receipt #${booking.booking_code}`,
+      });
+    } catch (err) {
+      toast.error('Export failed', {
+        description: err instanceof Error ? err.message : 'Could not export the receipt image.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  }, [booking, isExporting]);
 
   if (isLoading && !booking) {
     return (
@@ -110,7 +146,18 @@ export default function CustomerOrderReceiptScreen() {
           </Text>
         </View>
 
-        <View className="h-10 w-10" />
+        <TouchableOpacity
+          onPress={handleExport}
+          disabled={isExporting}
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
+        >
+          {isExporting ? (
+            <ActivityIndicator size="small" color="#01B5E5" />
+          ) : (
+            <Feather name="download" size={16} color="#0F172A" />
+          )}
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -127,7 +174,14 @@ export default function CustomerOrderReceiptScreen() {
           />
         }
       >
-        <ReceiptCard booking={booking} onDone={handleDone} onBookAgain={handleBookAgain} />
+        {/* Solid backdrop so the exported image has no transparent edges */}
+        <ViewShot
+          ref={shotRef}
+          options={{ format: 'png', quality: 1 }}
+          style={{ backgroundColor: '#F8FAFC', paddingTop: 24, paddingBottom: 24 }}
+        >
+          <ReceiptCard booking={booking} onDone={handleDone} onBookAgain={handleBookAgain} />
+        </ViewShot>
       </ScrollView>
     </View>
   );

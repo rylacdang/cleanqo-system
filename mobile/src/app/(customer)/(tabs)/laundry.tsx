@@ -21,6 +21,7 @@ import { Booking } from '@/types/booking';
 import {
   BookingCard,
   BookingFilterTabs,
+  CUSTOMER_FILTER_TABS,
   CustomerBookingFilter,
   CustomerBookingModal,
 } from '@/features/customer/laundry';
@@ -38,7 +39,7 @@ export default function MyLaundryScreen() {
     clearError,
   } = useCustomerBookingStore();
 
-  const [filter, setFilter] = useState<CustomerBookingFilter>('all');
+  const [filter, setFilter] = useState<Exclude<CustomerBookingFilter, 'completed'>>('all');
   const [search, setSearch] = useState('');
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
 
@@ -50,22 +51,32 @@ export default function MyLaundryScreen() {
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
 
-  const filterCounts = useMemo<Record<CustomerBookingFilter, number>>(
-    () => ({
-      all: safeBookings.length,
-      in_progress: safeBookings.filter((b) => ['assigned', 'in_progress'].includes(b.status))
-        .length,
-      ready: safeBookings.filter((b) => b.status === 'ready_for_pickup').length,
-      pending: safeBookings.filter((b) => b.status === 'pending').length,
-      completed: safeBookings.filter((b) => b.status === 'completed').length,
-    }),
+  // Finished orders live in History, never in the active laundry list.
+  const activeBookings = useMemo(
+    () => safeBookings.filter((b) => b.status !== 'completed' && b.status !== 'cancelled'),
     [safeBookings],
+  );
+
+  const activeTabs = useMemo(
+    () => CUSTOMER_FILTER_TABS.filter((tab) => tab.value !== 'completed'),
+    [],
+  );
+
+  const filterCounts = useMemo<Partial<Record<CustomerBookingFilter, number>>>(
+    () => ({
+      all: activeBookings.length,
+      in_progress: activeBookings.filter((b) => ['assigned', 'in_progress'].includes(b.status))
+        .length,
+      ready: activeBookings.filter((b) => b.status === 'ready_for_pickup').length,
+      pending: activeBookings.filter((b) => b.status === 'pending').length,
+    }),
+    [activeBookings],
   );
 
   const filteredBookings = useMemo(() => {
     const q = search.trim().toLowerCase();
 
-    return safeBookings.filter((booking) => {
+    return activeBookings.filter((booking) => {
       // Tab filter
       if (filter === 'in_progress' && !['assigned', 'in_progress'].includes(booking.status)) {
         return false;
@@ -74,9 +85,6 @@ export default function MyLaundryScreen() {
         return false;
       }
       if (filter === 'pending' && booking.status !== 'pending') {
-        return false;
-      }
-      if (filter === 'completed' && booking.status !== 'completed') {
         return false;
       }
 
@@ -95,7 +103,7 @@ export default function MyLaundryScreen() {
 
       return true;
     });
-  }, [filter, safeBookings, search]);
+  }, [filter, activeBookings, search]);
 
   const handleCancel = (booking: Booking) => {
     Alert.alert(
@@ -195,8 +203,17 @@ export default function MyLaundryScreen() {
           </View>
         </View>
 
-        {/* Filter Tabs (No statistics/metric cards as requested) */}
-        <BookingFilterTabs filter={filter} onSelectFilter={setFilter} counts={filterCounts} />
+        {/* Filter Tabs (active orders only, finished orders live in History) */}
+        <BookingFilterTabs
+          filter={filter}
+          onSelectFilter={(value) => {
+            if (value !== 'completed') {
+              setFilter(value);
+            }
+          }}
+          counts={filterCounts}
+          tabs={activeTabs}
+        />
 
         {/* Error notice if any */}
         {error ? (
@@ -220,13 +237,11 @@ export default function MyLaundryScreen() {
                     ? 'In Progress'
                     : filter === 'ready'
                       ? 'Ready for Pickup'
-                      : filter === 'pending'
-                        ? 'Pending Drop-offs'
-                        : 'Completed Orders'}
+                      : 'Pending Drop-offs'}
               </Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
                 {filter === 'all'
-                  ? 'Your active and past laundry tickets'
+                  ? 'Your active laundry tickets'
                   : `Orders currently ${filter.replace(/_/g, ' ')}`}
               </Text>
             </View>
@@ -263,7 +278,7 @@ export default function MyLaundryScreen() {
               <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px]">
                 {search
                   ? `No bookings match "${search}". Try searching with another keyword.`
-                  : 'Drop off your clothes or schedule a wash to track your live laundry progress here.'}
+                  : 'Drop off your clothes or schedule a wash to track your live laundry progress here. Finished orders move to History.'}
               </Text>
 
               {!search && (

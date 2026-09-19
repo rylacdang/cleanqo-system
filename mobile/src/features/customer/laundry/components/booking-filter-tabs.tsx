@@ -21,7 +21,8 @@ export const CUSTOMER_FILTER_TABS: CustomerFilterTabItem[] = [
 export interface BookingFilterTabsProps {
   filter: CustomerBookingFilter;
   onSelectFilter: (filter: CustomerBookingFilter) => void;
-  counts?: Record<CustomerBookingFilter, number>;
+  counts?: Partial<Record<CustomerBookingFilter, number>>;
+  tabs?: CustomerFilterTabItem[];
   className?: string;
 }
 
@@ -29,6 +30,7 @@ export const BookingFilterTabs = React.memo(function BookingFilterTabs({
   filter,
   onSelectFilter,
   counts,
+  tabs = CUSTOMER_FILTER_TABS,
   className,
 }: BookingFilterTabsProps) {
   const getIconColor = (value: CustomerBookingFilter, isActive: boolean) => {
@@ -54,7 +56,7 @@ export const BookingFilterTabs = React.memo(function BookingFilterTabs({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
       >
-        {CUSTOMER_FILTER_TABS.map(({ value, label, icon }) => {
+        {tabs.map(({ value, label, icon }) => {
           const isActive = filter === value;
           const count = counts ? counts[value] : undefined;
 
