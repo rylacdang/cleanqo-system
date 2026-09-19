@@ -24,7 +24,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: '#FFFFFF' },
         }}
       />
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" />
     </GestureHandlerRootView>
   );
 }
