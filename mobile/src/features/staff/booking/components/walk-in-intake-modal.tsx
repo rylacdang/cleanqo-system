@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { BaseModal } from '@/components/ui/modal';
 import { shadows } from '@/constants/shadows';
@@ -29,6 +30,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
   visible,
   onClose,
 }: WalkInIntakeModalProps) {
+  const insets = useSafeAreaInsets();
   const {
     customerName,
     setCustomerName,
@@ -99,7 +101,19 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
       title="New Walk-in Ticket"
       scrollable
       footer={
-        <View className="border-t border-slate-200/80 bg-white px-5 pt-3 pb-5" style={shadows.card}>
+        <View
+          style={[
+            shadows.card,
+            {
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
+            },
+          ]}
+        >
           <View className="flex-row items-center justify-between mb-2.5">
             <View>
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">

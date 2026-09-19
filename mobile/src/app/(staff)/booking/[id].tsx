@@ -1,27 +1,25 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
+  Platform,
   RefreshControl,
   ScrollView,
   StatusBar,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
+import { BaseModal } from '@/components/ui/modal';
 import { toast } from '@/components/ui/sonner';
-import {
-  BookingCustomerCard,
-  BookingSpecsCard,
-  BookingStageActions,
-} from '@/features/staff/booking';
-import { BookingStageStepper, STATUS_CONFIG } from '@/features/shared/booking';
-import { NEXT_TRANSITIONS } from '@/features/staff/booking/constants/booking-detail';
+import { BookingHeroCard, BookingSpecsCard } from '@/features/staff/booking';
+import { BookingStageStepper, NEXT_TRANSITIONS, STATUS_CONFIG } from '@/features/shared/booking';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 
@@ -29,6 +27,10 @@ export default function StaffBookingDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
+  const insets = useSafeAreaInsets();
+
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [statusNotes, setStatusNotes] = useState('');
 
   const {
     selectedBooking,
@@ -58,6 +60,18 @@ export default function StaffBookingDetailScreen() {
     return fromQueue || selectedBooking || null;
   }, [selectedBooking, queue, bookingId]);
 
+  const nextTransition = booking ? NEXT_TRANSITIONS[booking.status] : null;
+  const isUnassigned =
+    booking?.status === 'pending' &&
+    !booking?.assigned_staff_id &&
+    booking?.service_mode === 'drop_off';
+
+  const handleConfirmAdvance = async () => {
+    await handleAdvanceStatus(statusNotes);
+    setStatusNotes('');
+    setShowStatusModal(false);
+  };
+
   const handleRefresh = useCallback(() => {
     if (bookingId) {
       loadBooking(bookingId).catch(() => undefined);
@@ -73,6 +87,12 @@ export default function StaffBookingDetailScreen() {
       });
     }
   }, [booking]);
+
+  const handleMessageCustomer = useCallback(() => {
+    toast.info('Customer messaging coming soon', {
+      description: 'In-app chat between staff and customer will be available in a future update.',
+    });
+  }, []);
 
   const handleClaim = async () => {
     if (!booking) return;
@@ -111,7 +131,7 @@ export default function StaffBookingDetailScreen() {
 
   if (isLoading && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F4F6F9] items-center justify-center">
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center">
         <ActivityIndicator size="large" color="#01B5E5" />
         <Text className="mt-3 text-sm font-bold text-slate-500">Loading booking details...</Text>
       </SafeAreaView>
@@ -120,7 +140,7 @@ export default function StaffBookingDetailScreen() {
 
   if (!booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F4F6F9] items-center justify-center px-6">
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6">
         <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200">
           <Feather name="alert-circle" size={32} color="#E11D48" />
         </View>
@@ -139,27 +159,22 @@ export default function StaffBookingDetailScreen() {
     );
   }
 
-  const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
-
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
-      {/* Top app bar */}
-      <View
-        className="flex-row items-center justify-between border-b border-slate-200/70 bg-white px-5 py-3.5"
-        style={shadows.compact}
-      >
+      {/* Top app bar - completely transparent, floating controls */}
+      <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
+          className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={18} color="#0F172A" />
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-primary">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
             Booking Ticket
           </Text>
           <Text className="text-base font-black text-slate-900 tracking-tight">
@@ -167,12 +182,19 @@ export default function StaffBookingDetailScreen() {
           </Text>
         </View>
 
-        <View className="h-10 w-10" />
+        <TouchableOpacity
+          onPress={handleRefresh}
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
+        >
+          <Feather name="rotate-cw" size={16} color="#0F172A" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        style={{ flex: 1, flexShrink: 1 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -187,7 +209,7 @@ export default function StaffBookingDetailScreen() {
         {error ? (
           <TouchableOpacity
             onPress={clearError}
-            className="mx-5 mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
             style={shadows.card}
           >
             <View className="flex-row items-center">
@@ -198,92 +220,111 @@ export default function StaffBookingDetailScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {/* Hero status card */}
-        <View
-          className="mx-5 mt-4 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100"
-          style={shadows.card}
-        >
-          <View className="flex-row items-start justify-between">
-            <View className="flex-1 pr-3">
-              <View
-                className="self-start rounded-full px-3 py-1 mb-2.5 border"
-                style={{
-                  backgroundColor: currentStatusConfig.background,
-                  borderColor: currentStatusConfig.borderColor,
-                }}
-              >
-                <View className="flex-row items-center flex-nowrap" style={{ flexShrink: 0 }}>
-                  <Feather
-                    name={currentStatusConfig.icon}
-                    size={12}
-                    color={currentStatusConfig.color}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    className="ml-1.5 text-[11px] font-black uppercase"
-                    style={{
-                      color: currentStatusConfig.color,
-                      includeFontPadding: false,
-                    }}
-                  >
-                    {booking.status_label || currentStatusConfig.label}
-                  </Text>
-                </View>
-              </View>
-
-              <Text className="text-2xl font-black text-slate-900 tracking-tight">
-                {currentStatusConfig.label}
-              </Text>
-              <Text className="mt-1 text-xs font-medium text-slate-500 leading-4">
-                {currentStatusConfig.description}
-              </Text>
-            </View>
-
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-              <Feather name="layers" size={26} color="#01B5E5" />
-            </View>
-          </View>
-
-          {/* Machine and staff pill strip */}
-          <View className="mt-4 flex-row flex-wrap gap-2 border-t border-slate-100 pt-3.5">
-            <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
-              <Feather name="disc" size={13} color="#01B5E5" />
-              <Text className="ml-1.5 text-xs font-bold text-slate-700">
-                {booking.assigned_machine
-                  ? `${booking.assigned_machine.name} (${booking.assigned_machine.code})`
-                  : 'Machine: Not assigned'}
-              </Text>
-            </View>
-
-            <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
-              <Feather name="user" size={13} color="#64748B" />
-              <Text className="ml-1.5 text-xs font-bold text-slate-700">
-                {booking.assigned_staff?.name
-                  ? `Staff: ${booking.assigned_staff.name}`
-                  : 'Staff: Unassigned'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Visual status progression stepper */}
-        <BookingStageStepper booking={booking} />
-
-        {/* Actions bar and advance modal */}
-        <BookingStageActions
+        {/* Unified Status & Customer Hero Card (Status, Customer Contact Hub, Bay & Staff chips) */}
+        <BookingHeroCard
           booking={booking}
-          isMutating={isMutating}
-          onClaim={handleClaim}
-          onAdvanceStatus={handleAdvanceStatus}
           onCallCustomer={handleCallCustomer}
+          onMessageCustomer={handleMessageCustomer}
         />
 
-        {/* Customer and contact information */}
-        <BookingCustomerCard booking={booking} onCallCustomer={handleCallCustomer} />
+        {/* Pure Vertical Animated Timeline Stepper (Grab/Foodpanda style) */}
+        <BookingStageStepper booking={booking} />
 
-        {/* Booking specifications and financials */}
+        {/* Itemized specifications & financials */}
         <BookingSpecsCard booking={booking} />
       </ScrollView>
-    </SafeAreaView>
+
+      {/* Sticky bottom operational action bar (Grab/Foodpanda style) */}
+      {(nextTransition || isUnassigned) && (
+        <View
+          style={[
+            shadows.modal,
+            {
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
+              flexShrink: 0,
+            },
+          ]}
+        >
+          <Button
+            label={isUnassigned ? 'Claim Booking' : nextTransition!.buttonLabel}
+            size="lg"
+            loading={isMutating}
+            onPress={() => {
+              if (isUnassigned) {
+                handleClaim();
+              } else {
+                setShowStatusModal(true);
+              }
+            }}
+            className="w-full bg-primary"
+            leftIcon={
+              <Feather
+                name={isUnassigned ? 'check' : nextTransition!.icon}
+                size={18}
+                color="#FFFFFF"
+              />
+            }
+          />
+        </View>
+      )}
+
+      {/* Confirmation modal for advancing stage */}
+      {nextTransition && (
+        <BaseModal
+          visible={showStatusModal}
+          onClose={() => setShowStatusModal(false)}
+          variant="dialog"
+          title="Advance Stage"
+          footer={
+            <View className="mt-5 flex-row gap-2.5">
+              <Button
+                label="Cancel"
+                variant="outline"
+                size="md"
+                className="flex-1"
+                onPress={() => setShowStatusModal(false)}
+              />
+              <Button
+                label="Confirm & Advance"
+                size="md"
+                loading={isMutating}
+                className="flex-1"
+                onPress={handleConfirmAdvance}
+              />
+            </View>
+          }
+        >
+          <Text className="text-xs font-medium text-slate-500 leading-5">
+            Confirm moving booking{' '}
+            <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
+            <Text className="font-bold text-primary">
+              {STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus}
+            </Text>
+            .
+          </Text>
+
+          <View className="mt-4">
+            <Text className="mb-1.5 text-xs font-bold text-slate-700">
+              Operational Notes (Optional)
+            </Text>
+            <TextInput
+              value={statusNotes}
+              onChangeText={setStatusNotes}
+              placeholder="e.g., Wash cycle complete, packaged in bag #2"
+              placeholderTextColor="#94A3B8"
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"
+            />
+          </View>
+        </BaseModal>
+      )}
+    </View>
   );
 }

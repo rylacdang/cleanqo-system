@@ -131,8 +131,13 @@ export function BaseModal({
         onRequestClose={onClose}
         statusBarTranslucent
       >
-        <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top', 'bottom']}>
+        <SafeAreaView
+          className="flex-1 bg-[#F8FAFC]"
+          edges={footer ? ['top'] : ['top', 'bottom']}
+          style={{ flex: 1 }}
+        >
           <KeyboardAvoidingView
+            style={{ flex: 1 }}
             className="flex-1"
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
@@ -164,7 +169,7 @@ export function BaseModal({
                       </View>
                     )}
 
-                    <View className="flex-row items-center gap-2">
+                    <View className="flex-row items-center gap-2.5">
                       {badge}
                       {title && (
                         <Text className="text-xl font-black text-slate-900" numberOfLines={1}>
@@ -198,6 +203,7 @@ export function BaseModal({
             {/* Content Body */}
             {scrollable ? (
               <ScrollView
+                style={{ flex: 1, flexShrink: 1 }}
                 className={`flex-1 ${className}`}
                 contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
                 keyboardShouldPersistTaps="handled"
@@ -206,11 +212,13 @@ export function BaseModal({
                 {children}
               </ScrollView>
             ) : (
-              <View className={`flex-1 ${className}`}>{children}</View>
+              <View style={{ flex: 1, flexShrink: 1 }} className={`flex-1 ${className}`}>
+                {children}
+              </View>
             )}
 
             {/* Footer */}
-            {footer}
+            {footer ? <View style={{ flexShrink: 0 }}>{footer}</View> : null}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>

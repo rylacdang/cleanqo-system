@@ -119,3 +119,45 @@ export const STEPS = [
   { step: 4, key: 'ready_for_pickup', label: 'Ready' },
   { step: 5, key: 'completed', label: 'Done' },
 ];
+
+export const NEXT_TRANSITIONS: Partial<
+  Record<
+    BookingStatus,
+    {
+      nextStatus: BookingStatus;
+      actionTitle: string;
+      buttonLabel: string;
+      promptMessage: string;
+      icon: keyof typeof Feather.glyphMap;
+    }
+  >
+> = {
+  pending: {
+    nextStatus: 'assigned',
+    actionTitle: 'Accept & Queue for Wash',
+    buttonLabel: 'Accept & Assign',
+    promptMessage: 'Booking intake received. Confirm and prepare ticket for machine assignment.',
+    icon: 'check-circle',
+  },
+  assigned: {
+    nextStatus: 'in_progress',
+    actionTitle: 'Start Washing & Drying',
+    buttonLabel: 'Start Washing Cycle',
+    promptMessage: 'Loads are loaded into the bay. Starting active cycle.',
+    icon: 'play',
+  },
+  in_progress: {
+    nextStatus: 'ready_for_pickup',
+    actionTitle: 'Set Ready for Pickup',
+    buttonLabel: 'Set Ready',
+    promptMessage: 'Wash and fold completed. Packaged and stored on shelf.',
+    icon: 'package',
+  },
+  ready_for_pickup: {
+    nextStatus: 'completed',
+    actionTitle: 'Complete & Handover',
+    buttonLabel: 'Complete Handover',
+    promptMessage: 'Customer has collected items and verified contents.',
+    icon: 'check',
+  },
+};
