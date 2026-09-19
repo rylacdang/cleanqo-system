@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CustomerBookingModal } from '@/features/customer/booking';
+import { CustomerBookingModal } from '@/features/customer/laundry';
 import {
   CustomerHomeBubblesHint,
   CustomerHomeHeader,

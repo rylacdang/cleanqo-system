@@ -23,7 +23,7 @@ import {
   BookingFilterTabs,
   CustomerBookingFilter,
   CustomerBookingModal,
-} from '@/features/customer/booking';
+} from '@/features/customer/laundry';
 
 export default function MyLaundryScreen() {
   const router = useRouter();

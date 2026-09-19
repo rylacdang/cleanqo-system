@@ -1,2 +1,2 @@
-export * from './booking';
+export * from './laundry';
 export * from './home';

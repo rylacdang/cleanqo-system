@@ -19,7 +19,7 @@ import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { BaseModal } from '@/components/ui/modal';
 import { toast } from '@/components/ui/sonner';
-import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/booking';
+import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/laundry';
 import { BookingStageStepper, STATUS_CONFIG } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingStatus } from '@/types/booking';
