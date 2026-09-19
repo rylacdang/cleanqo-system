@@ -3,7 +3,12 @@ import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
 import { machineService } from '@/services/machine';
 import { supplyService } from '@/services/supply';
-import { BookingMachine, BookingServiceType, BookingSupplyOption } from '@/types/booking';
+import {
+  BookingMachine,
+  BookingServiceMode,
+  BookingServiceType,
+  BookingSupplyOption,
+} from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking';
 
 export function useWalkInIntake() {
@@ -11,6 +16,7 @@ export function useWalkInIntake() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
   const [weight, setWeight] = useState('8');
   const [serviceType, setServiceType] = useState<BookingServiceType>('wash_and_dry_and_fold');
   const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
@@ -152,6 +158,7 @@ export function useWalkInIntake() {
   const resetForm = useCallback(() => {
     setCustomerName('');
     setCustomerPhone('');
+    setServiceMode('drop_off');
     setWeight('8');
     setServiceType('wash_and_dry_and_fold');
     setPaymentStatus('paid');
@@ -186,7 +193,7 @@ export function useWalkInIntake() {
         customer_name: trimmedName,
         customer_phone: customerPhone.trim() || undefined,
         service_type: serviceType,
-        service_mode: 'drop_off',
+        service_mode: serviceMode,
         weight_kg: parsedWeight,
         assigned_machine_id: assignedMachineId || undefined,
         has_available_slot: Boolean(
@@ -216,6 +223,8 @@ export function useWalkInIntake() {
     setCustomerName,
     customerPhone,
     setCustomerPhone,
+    serviceMode,
+    setServiceMode,
     weight,
     setWeight,
     serviceType,

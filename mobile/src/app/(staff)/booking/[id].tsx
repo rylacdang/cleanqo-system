@@ -60,7 +60,8 @@ export default function StaffBookingDetailScreen() {
     return fromQueue || selectedBooking || null;
   }, [selectedBooking, queue, bookingId]);
 
-  const nextTransition = booking ? NEXT_TRANSITIONS[booking.status] : null;
+  const isSelfService = booking?.service_mode === 'self_service';
+  const nextTransition = booking && !isSelfService ? NEXT_TRANSITIONS[booking.status] : null;
   const isUnassigned =
     booking?.status === 'pending' &&
     !booking?.assigned_staff_id &&
@@ -234,8 +235,42 @@ export default function StaffBookingDetailScreen() {
         <BookingSpecsCard booking={booking} />
       </ScrollView>
 
-      {/* Sticky bottom operational action bar (Grab/Foodpanda style) */}
-      {(nextTransition || isUnassigned) && (
+      {/* Sticky bottom: Operational action bar for drop-offs OR Self-service monitoring badge */}
+      {isSelfService ? (
+        <View
+          style={[
+            shadows.card,
+            {
+              backgroundColor: '#FAF5FF',
+              borderTopWidth: 1,
+              borderTopColor: '#E9D5FF',
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
+              flexShrink: 0,
+            },
+          ]}
+        >
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center flex-1 pr-2">
+              <View className="h-8 w-8 items-center justify-center rounded-xl bg-purple-100 mr-2.5">
+                <Feather name="activity" size={15} color="#7C3AED" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-purple-700">
+                  Self-Service Session
+                </Text>
+                <Text className="text-xs font-bold text-slate-800" numberOfLines={1}>
+                  Customer Managed (DIY) • Monitoring Only
+                </Text>
+              </View>
+            </View>
+            <View className="rounded-full bg-purple-200/80 px-2.5 py-1">
+              <Text className="text-[10px] font-black text-purple-900">Read-only</Text>
+            </View>
+          </View>
+        </View>
+      ) : nextTransition || isUnassigned ? (
         <View
           style={[
             shadows.modal,
@@ -271,7 +306,7 @@ export default function StaffBookingDetailScreen() {
             }
           />
         </View>
-      )}
+      ) : null}
 
       {/* Confirmation modal for advancing stage */}
       {nextTransition && (

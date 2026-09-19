@@ -36,6 +36,8 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
     setCustomerName,
     customerPhone,
     setCustomerPhone,
+    serviceMode,
+    setServiceMode,
     weight,
     setWeight,
     serviceType,
@@ -139,8 +141,10 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
               <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
                 {assignedMachineId
-                  ? `Bay: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Assigned'} • Station reserved`
-                  : 'Auto-assigned to your station'}
+                  ? `Bay: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Assigned'} • ${serviceMode === 'self_service' ? 'DIY Bay' : 'Station reserved'}`
+                  : serviceMode === 'self_service'
+                    ? 'Self-service bay'
+                    : 'Auto-assigned to your station'}
               </Text>
             </View>
           </View>
@@ -196,6 +200,81 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
             placeholder="e.g. 09171234567"
             keyboardType="phone-pad"
           />
+        </View>
+      </View>
+
+      {/* Service Mode selector */}
+      <View
+        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+        style={shadows.card}
+      >
+        <Text className="text-xs font-bold text-slate-700 mb-2">Service Mode</Text>
+        <View className="flex-row gap-2">
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setServiceMode('drop_off')}
+            className={`flex-1 rounded-2xl p-3 border ${
+              serviceMode === 'drop_off'
+                ? 'border-primary bg-sky-50/60'
+                : 'border-slate-100 bg-slate-50/50'
+            }`}
+          >
+            <View className="flex-row items-center justify-between">
+              <Feather
+                name="package"
+                size={16}
+                color={serviceMode === 'drop_off' ? '#01B5E5' : '#64748B'}
+              />
+              {serviceMode === 'drop_off' && (
+                <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
+                  <Feather name="check" size={10} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+            <Text
+              className={`mt-2 text-xs font-black ${
+                serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800'
+              }`}
+            >
+              Drop-off Service
+            </Text>
+            <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+              Staff washes & folds
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setServiceMode('self_service')}
+            className={`flex-1 rounded-2xl p-3 border ${
+              serviceMode === 'self_service'
+                ? 'border-primary bg-sky-50/60'
+                : 'border-slate-100 bg-slate-50/50'
+            }`}
+          >
+            <View className="flex-row items-center justify-between">
+              <Feather
+                name="cpu"
+                size={16}
+                color={serviceMode === 'self_service' ? '#01B5E5' : '#64748B'}
+              />
+              {serviceMode === 'self_service' && (
+                <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
+                  <Feather name="check" size={10} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+            <Text
+              className={`mt-2 text-xs font-black ${
+                serviceMode === 'self_service' ? 'text-primary' : 'text-slate-800'
+              }`}
+            >
+              Self-Service (DIY)
+            </Text>
+            <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+              Customer operates bay
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
 

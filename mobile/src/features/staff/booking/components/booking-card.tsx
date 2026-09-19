@@ -139,9 +139,9 @@ export const BookingCard = React.memo(function BookingCard({
 
       <View className="mt-3 flex-row items-center gap-2">
         {booking.service_mode === 'self_service' ? (
-          <View className="flex-1 flex-row items-center rounded-xl border border-purple-200/60 bg-purple-50 px-3 py-2.5">
+          <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-purple-200/60 bg-purple-50 px-3">
             <Feather name="activity" size={13} color="#7C3AED" />
-            <Text className="ml-2 text-xs font-bold text-purple-900">
+            <Text className="ml-1.5 text-xs font-bold text-purple-900">
               Customer DIY · Monitoring
             </Text>
           </View>
@@ -162,18 +162,20 @@ export const BookingCard = React.memo(function BookingCard({
             className="min-w-0 flex-1 rounded-xl"
           />
         ) : isCancelled ? (
-          <View className="flex-1 rounded-xl bg-rose-50 px-3 py-2.5">
-            <Text className="text-center text-xs font-extrabold text-rose-700">Cancelled</Text>
+          <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/60 bg-rose-50 px-3">
+            <Feather name="x-circle" size={13} color="#BE123C" />
+            <Text className="ml-1.5 text-xs font-extrabold text-rose-700">Cancelled</Text>
           </View>
         ) : isCompleted ? (
-          <View className="flex-1 rounded-xl bg-emerald-50 px-3 py-2.5">
-            <Text className="text-center text-xs font-extrabold text-emerald-700">Work closed</Text>
+          <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 px-3">
+            <Feather name="check-circle" size={13} color="#047857" />
+            <Text className="ml-1.5 text-xs font-extrabold text-emerald-700">Work closed</Text>
           </View>
         ) : (
           <TouchableOpacity
             onPress={() => onPress(booking)}
             activeOpacity={0.8}
-            className="flex-1 items-center justify-center rounded-xl bg-slate-100 py-2.5 px-3"
+            className="h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-3"
           >
             <Text className="text-center text-xs font-bold text-slate-600">Pending intake</Text>
           </TouchableOpacity>
