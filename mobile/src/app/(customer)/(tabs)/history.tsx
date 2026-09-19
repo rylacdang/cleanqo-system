@@ -79,7 +79,7 @@ export default function OrderHistoryScreen() {
                   activeOpacity={0.78}
                   onPress={() =>
                     router.push({
-                      pathname: '/(customer)/laundry/[id]',
+                      pathname: '/(customer)/laundry/receipt/[id]',
                       params: { id: String(booking.id) },
                     })
                   }
