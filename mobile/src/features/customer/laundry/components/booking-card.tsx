@@ -22,7 +22,7 @@ export const BookingCard = React.memo(function BookingCard({
   onCancel,
   busy,
 }: BookingCardProps) {
-  const { formatDate } = useFormatDate();
+  const { formatPickup } = useFormatDate();
 
   const status = statusCopy[booking.status] ?? {
     color: '#64748B',
@@ -147,8 +147,8 @@ export const BookingCard = React.memo(function BookingCard({
         />
         <Text className="ml-1.5 flex-1 text-xs font-semibold text-slate-500">
           {isCompleted
-            ? `Completed ${formatDate(booking.completed_at, '')}`
-            : `Pickup ${formatDate(booking.estimated_pickup_at, 'No pickup time set')}`}
+            ? `Completed ${formatPickup(booking.completed_at, '')}`
+            : `Pickup ${formatPickup(booking.estimated_pickup_at, 'No pickup time set')}`}
         </Text>
       </View>
 

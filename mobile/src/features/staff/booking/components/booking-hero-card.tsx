@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
 import { STATUS_CONFIG } from '@/features/shared/booking';
-import { formatFullDate } from '../constants/booking-detail';
+import { useFormatDate } from '@/hooks/use-format-date';
 
 interface BookingHeroCardProps {
   booking: Booking;
@@ -20,6 +20,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   className,
 }: BookingHeroCardProps) {
   const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
+  const { formatDateTime } = useFormatDate();
   const isSelfService = booking.service_mode === 'self_service';
   const hasPhone = Boolean(booking.customer_phone);
 
@@ -143,7 +144,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <View className="flex-row items-center rounded-xl bg-amber-50 px-3 py-1.5 border border-amber-200/70">
             <Feather name="clock" size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-bold text-amber-800">
-              Est: {formatFullDate(booking.estimated_pickup_at)}
+              Est: {formatDateTime(booking.estimated_pickup_at)}
             </Text>
           </View>
         )}

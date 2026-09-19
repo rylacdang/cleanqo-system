@@ -1,5 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Booking, BookingStatus, BookingStatusHistory } from '@/types/booking';
+import {
+  formatFullDateTime as formatFullDateTimeUtil,
+  formatRelativeTime as formatRelativeUtil,
+} from '@/utils/date';
 
 export const NEXT_TRANSITIONS: Partial<
   Record<
@@ -43,35 +47,18 @@ export const NEXT_TRANSITIONS: Partial<
   },
 };
 
+/**
+ * Deprecated wrapper kept for backward compat, prefer useFormatDate instead.
+ */
 export function formatFullDate(value: string | null | undefined): string {
-  if (!value) return 'Not recorded';
-  try {
-    const d = new Date(value);
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    });
-  } catch {
-    return String(value);
-  }
+  return formatFullDateTimeUtil(value, 'Not recorded');
 }
 
+/**
+ * Deprecated wrapper kept for backward compat, prefer useFormatDate instead.
+ */
 export function formatRelativeTime(value: string | null | undefined): string {
-  if (!value) return '';
-  try {
-    const d = new Date(value);
-    return d.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    });
-  } catch {
-    return '';
-  }
+  return formatRelativeUtil(value, '');
 }
 
 export function getActionLabel(

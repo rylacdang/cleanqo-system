@@ -3,33 +3,18 @@ import { Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
+import { useFormatDate } from '@/hooks/use-format-date';
 
 interface BookingSpecsCardProps {
   booking: Booking;
   className?: string;
 }
 
-function formatFullDate(value: string | null | undefined): string {
-  if (!value) return 'Not recorded';
-  try {
-    const d = new Date(value);
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    });
-  } catch {
-    return String(value);
-  }
-}
-
 export const BookingSpecsCard = React.memo(function BookingSpecsCard({
   booking,
   className,
 }: BookingSpecsCardProps) {
+  const { formatDateTime } = useFormatDate();
   const suppliesTotal =
     booking.supplies_total ??
     (booking.items ? booking.items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0) : 0);
@@ -81,7 +66,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">Intake Timestamp</Text>
           <Text className="text-xs font-bold text-slate-900">
-            {formatFullDate(booking.dropped_off_at || booking.created_at)}
+            {formatDateTime(booking.dropped_off_at || booking.created_at)}
           </Text>
         </View>
 
@@ -89,7 +74,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
             <Text className="text-xs font-semibold text-slate-500">Target Pickup</Text>
             <Text className="text-xs font-bold text-[#01B5E5]">
-              {formatFullDate(booking.estimated_pickup_at)}
+              {formatDateTime(booking.estimated_pickup_at)}
             </Text>
           </View>
         ) : null}

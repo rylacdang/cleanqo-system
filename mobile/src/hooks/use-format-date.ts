@@ -1,25 +1,44 @@
 import { useCallback } from 'react';
-import { formatDateOnly, formatPickupDate, formatTimeOnly } from '@/utils/date';
+import {
+  formatDateOnly,
+  formatFullDateTime,
+  formatPickupDate,
+  formatRelativeTime,
+  formatTimeOnly,
+} from '@/utils/date';
+import type { DateValue } from '@/utils/date';
 
 /**
- * Custom React hook for locale-safe, memoized date/time formatting.
+ * Custom React hook for locale-safe, memoized date and time formatting.
  */
 export function useFormatDate() {
-  const formatPickup = useCallback((dateString: string | null | undefined) => {
-    return formatPickupDate(dateString);
+  const formatPickup = useCallback((value: DateValue, fallback?: string) => {
+    return formatPickupDate(value, fallback);
   }, []);
 
-  const formatDate = useCallback((dateString: string | null | undefined, fallback?: string) => {
-    return formatDateOnly(dateString, fallback);
+  const formatDate = useCallback((value: DateValue, fallback?: string) => {
+    return formatDateOnly(value, fallback);
   }, []);
 
-  const formatTime = useCallback((dateString: string | null | undefined, fallback?: string) => {
-    return formatTimeOnly(dateString, fallback);
+  const formatTime = useCallback((value: DateValue, fallback?: string) => {
+    return formatTimeOnly(value, fallback);
+  }, []);
+
+  const formatDateTime = useCallback((value: DateValue, fallback?: string) => {
+    return formatFullDateTime(value, fallback);
+  }, []);
+
+  const formatRelative = useCallback((value: DateValue, fallback?: string) => {
+    return formatRelativeTime(value, fallback);
   }, []);
 
   return {
     formatPickup,
     formatDate,
     formatTime,
+    formatDateTime,
+    // Deprecated alias kept for already-imported call sites.
+    formatFullDate: formatDateTime,
+    formatRelative,
   };
 }

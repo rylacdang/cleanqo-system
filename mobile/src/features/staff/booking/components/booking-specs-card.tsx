@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
-import { formatFullDate } from '../constants/booking-detail';
+import { useFormatDate } from '@/hooks/use-format-date';
 
 interface BookingSpecsCardProps {
   booking: Booking;
@@ -11,6 +11,7 @@ interface BookingSpecsCardProps {
 export const BookingSpecsCard = React.memo(function BookingSpecsCard({
   booking,
 }: BookingSpecsCardProps) {
+  const { formatDateTime } = useFormatDate();
   return (
     <View
       className="mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100"
@@ -42,14 +43,14 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">Dropped Off At</Text>
           <Text className="text-xs font-bold text-slate-900">
-            {formatFullDate(booking.dropped_off_at || booking.created_at)}
+            {formatDateTime(booking.dropped_off_at || booking.created_at)}
           </Text>
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">Estimated Pickup</Text>
           <Text className="text-xs font-bold text-primary">
-            {formatFullDate(booking.estimated_pickup_at)}
+            {formatDateTime(booking.estimated_pickup_at)}
           </Text>
         </View>
 
