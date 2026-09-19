@@ -80,6 +80,13 @@ const SELF_SERVICE_STEPS: StepItem[] = [
     icon: 'refresh-cw',
   },
   {
+    step: 4,
+    key: 'ready_for_pickup',
+    label: 'Cycle Done (Awaiting Unload)',
+    description: 'Machine cycle completed; drum awaiting unload to free bay',
+    icon: 'package',
+  },
+  {
     step: 5,
     key: 'completed',
     label: 'Session Finished',

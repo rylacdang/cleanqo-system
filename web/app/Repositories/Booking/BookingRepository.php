@@ -133,6 +133,15 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->first();
     }
 
+    public function findActiveByMachineId(int $machineId): ?Booking
+    {
+        return $this->query()
+            ->where('assigned_machine_id', $machineId)
+            ->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED])
+            ->latest('id')
+            ->first();
+    }
+
     public function getStaffOptions(): Collection
     {
         return User::where('role', Role::STAFF)

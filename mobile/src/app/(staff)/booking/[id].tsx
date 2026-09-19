@@ -235,42 +235,8 @@ export default function StaffBookingDetailScreen() {
         <BookingSpecsCard booking={booking} />
       </ScrollView>
 
-      {/* Sticky bottom: Operational action bar for drop-offs OR Self-service monitoring badge */}
-      {isSelfService ? (
-        <View
-          style={[
-            shadows.card,
-            {
-              backgroundColor: '#FAF5FF',
-              borderTopWidth: 1,
-              borderTopColor: '#E9D5FF',
-              paddingHorizontal: 20,
-              paddingTop: 12,
-              paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
-              flexShrink: 0,
-            },
-          ]}
-        >
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center flex-1 pr-2">
-              <View className="h-8 w-8 items-center justify-center rounded-xl bg-purple-100 mr-2.5">
-                <Feather name="activity" size={15} color="#7C3AED" />
-              </View>
-              <View className="flex-1">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-purple-700">
-                  Self-Service Session
-                </Text>
-                <Text className="text-xs font-bold text-slate-800" numberOfLines={1}>
-                  Customer Managed (DIY) • Monitoring Only
-                </Text>
-              </View>
-            </View>
-            <View className="rounded-full bg-purple-200/80 px-2.5 py-1">
-              <Text className="text-[10px] font-black text-purple-900">Read-only</Text>
-            </View>
-          </View>
-        </View>
-      ) : nextTransition || isUnassigned ? (
+      {/* Sticky bottom: Operational action bar for drop-offs ONLY */}
+      {!isSelfService && (nextTransition || isUnassigned) ? (
         <View
           style={[
             shadows.modal,
@@ -308,8 +274,8 @@ export default function StaffBookingDetailScreen() {
         </View>
       ) : null}
 
-      {/* Confirmation modal for advancing stage */}
-      {nextTransition && (
+      {/* Confirmation modal for advancing stage (drop-offs only) */}
+      {!isSelfService && nextTransition && (
         <BaseModal
           visible={showStatusModal}
           onClose={() => setShowStatusModal(false)}

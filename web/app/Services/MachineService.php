@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Models\Machine;
 use App\Models\MachineLog;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +14,8 @@ class MachineService
 {
     public function __construct(
         private readonly MachineRepositoryInterface $machineRepo,
-        private readonly MachineLog $machineLog
+        private readonly MachineLog $machineLog,
+        private readonly BookingRepositoryInterface $bookingRepo
     ) {}
 
     /**
@@ -69,6 +72,69 @@ class MachineService
             } elseif ($newStatus === MachineStatus::COMPLETED) {
                 if ($locked->status === MachineStatus::RUNNING && ! $locked->current_cycle_ends_at) {
                     $updates['current_cycle_ends_at'] = now();
+                }
+            }
+
+            // Synchronize attached self-service or active booking if present
+            $orderRef = $locked->current_order_reference;
+            $activeBooking = $orderRef ? $this->bookingRepo->findByCode($orderRef) : null;
+            if (! $activeBooking) {
+                $activeBooking = $this->bookingRepo->findActiveByMachineId($locked->id);
+            }
+
+            if ($activeBooking) {
+                if ($newStatus === MachineStatus::COMPLETED) {
+                    // Machine finished cycle (waiting to be unloaded) -> booking is ready_for_pickup
+                    if (in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::IN_PROGRESS], true)) {
+                        $prev = $activeBooking->status;
+                        $this->bookingRepo->update($activeBooking, [
+                            'status' => BookingStatus::READY_FOR_PICKUP,
+                            'completed_at' => now(),
+                        ]);
+                        $this->bookingRepo->recordStatusChange(
+                            $activeBooking,
+                            $actorUserId,
+                            $prev,
+                            BookingStatus::READY_FOR_PICKUP,
+                            'machine_cycle_completed',
+                            "Machine {$locked->code} cycle finished and is awaiting unload."
+                        );
+                    }
+                } elseif ($newStatus === MachineStatus::AVAILABLE) {
+                    // Machine unloaded and freed -> self-service session is completed!
+                    if ($activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::READY_FOR_PICKUP], true)) {
+                        $prev = $activeBooking->status;
+                        $this->bookingRepo->update($activeBooking, [
+                            'status' => BookingStatus::COMPLETED,
+                            'completed_at' => $activeBooking->completed_at ?? now(),
+                            'claimed_at' => now(),
+                            'payment_status' => 'paid',
+                        ]);
+                        $this->bookingRepo->recordStatusChange(
+                            $activeBooking,
+                            $actorUserId,
+                            $prev,
+                            BookingStatus::COMPLETED,
+                            'machine_unloaded_session_completed',
+                            "Machine {$locked->code} unloaded. Self-service session finalized."
+                        );
+                    }
+                } elseif ($newStatus === MachineStatus::RUNNING) {
+                    // Machine running -> ensure self-service booking is in_progress
+                    if ($activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED], true)) {
+                        $prev = $activeBooking->status;
+                        $this->bookingRepo->update($activeBooking, [
+                            'status' => BookingStatus::IN_PROGRESS,
+                        ]);
+                        $this->bookingRepo->recordStatusChange(
+                            $activeBooking,
+                            $actorUserId,
+                            $prev,
+                            BookingStatus::IN_PROGRESS,
+                            'machine_cycle_started',
+                            "Machine {$locked->code} started running self-service cycle."
+                        );
+                    }
                 }
             }
 

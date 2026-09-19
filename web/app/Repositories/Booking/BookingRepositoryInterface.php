@@ -32,6 +32,11 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     public function findByCode(string $bookingCode): ?Booking;
 
     /**
+     * Find the latest active booking assigned to a machine.
+     */
+    public function findActiveByMachineId(int $machineId): ?Booking;
+
+    /**
      * Get all active staff members for assignment.
      */
     public function getStaffOptions(): Collection;
