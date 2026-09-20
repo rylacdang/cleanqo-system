@@ -22,6 +22,7 @@ import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/laundry';
 import { BookingStageStepper, STATUS_CONFIG } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
+import { chatService } from '@/services/chat';
 import { Booking, BookingStatus } from '@/types/booking';
 
 export default function CustomerLaundryDetailScreen() {
@@ -114,11 +115,24 @@ export default function CustomerLaundryDetailScreen() {
     });
   }, []);
 
-  const handleMessageStore = useCallback(() => {
-    toast.info('Staff messaging coming soon', {
-      description: 'In-app chat between staff and customer will be available in a future update.',
-    });
-  }, []);
+  const handleMessageStore = useCallback(async () => {
+    if (!booking?.assigned_staff_id) {
+      toast.info('Staff Not Assigned', {
+        description:
+          'You will be able to message the staff once your laundry booking has been claimed.',
+      });
+      return;
+    }
+
+    try {
+      const conversation = await chatService.startCustomerConversation(booking.assigned_staff_id);
+      router.push(`/(customer)/chat/${conversation.id}` as any);
+    } catch {
+      toast.error('Could not open chat', {
+        description: 'Unable to start conversation with the assigned staff member.',
+      });
+    }
+  }, [booking, router]);
 
   const handleCancelBooking = useCallback(() => {
     if (!booking) return;

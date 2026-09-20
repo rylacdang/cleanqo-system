@@ -11,7 +11,20 @@ const resolveApiUrl = (url: string): string => {
   return resolved.endsWith('/') ? resolved : `${resolved}/`;
 };
 
+const extractHostname = (url: string): string => {
+  try {
+    const match = url.match(/^https?:\/\/([^:/]+)/i);
+    return match ? match[1] : 'localhost';
+  } catch {
+    return 'localhost';
+  }
+};
+
+const resolvedApiUrl = resolveApiUrl(rawApiUrl);
+
 export const ENV = {
-  API_URL: resolveApiUrl(rawApiUrl),
+  API_URL: resolvedApiUrl,
+  WS_HOST: extractHostname(resolvedApiUrl),
+  WS_PORT: 8080,
   TIMEOUT_MS: 15000,
 } as const;

@@ -11,6 +11,7 @@ use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Repositories\Chat\ChatMessageRepositoryInterface;
 use App\Repositories\Conversation\ConversationRepositoryInterface;
+use App\Repositories\User\UserRepositoryInterface;
 use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,8 +22,21 @@ class ChatController extends Controller
     public function __construct(
         private readonly ConversationRepositoryInterface $conversationRepo,
         private readonly ChatMessageRepositoryInterface $chatMessageRepo,
+        private readonly UserRepositoryInterface $userRepo,
         private readonly ChatService $chatService,
     ) {}
+
+    /**
+     * Get store administrators available for direct staff contact.
+     */
+    public function admins(): JsonResponse
+    {
+        Gate::authorize('viewAny', Conversation::class);
+
+        $admins = $this->userRepo->getAdmins();
+
+        return $this->successResponse($admins, 'Admins retrieved successfully.');
+    }
 
     /**
      * Get staff conversation list.

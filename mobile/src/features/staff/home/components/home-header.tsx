@@ -8,8 +8,10 @@ interface StaffHomeHeaderProps {
   greeting: string;
   firstName: string;
   attentionCount: number;
+  unreadMessageCount?: number;
   onProfilePress: () => void;
   onBellPress: () => void;
+  onMessagePress?: () => void;
 }
 
 export const StaffHomeHeader = React.memo(function StaffHomeHeader({
@@ -17,8 +19,10 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
   greeting,
   firstName,
   attentionCount,
+  unreadMessageCount = 0,
   onProfilePress,
   onBellPress,
+  onMessagePress,
 }: StaffHomeHeaderProps) {
   return (
     <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
@@ -38,21 +42,41 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
         </View>
       </View>
 
-      <TouchableOpacity
-        accessibilityLabel="Station notifications"
-        onPress={onBellPress}
-        activeOpacity={0.8}
-        style={styles.headerActionButton}
-      >
-        <Feather name="bell" size={21} color="#334155" />
-        {attentionCount > 0 ? (
-          <View style={styles.notificationBadge}>
-            <Text style={styles.notificationBadgeText}>
-              {attentionCount > 99 ? '99+' : String(attentionCount)}
-            </Text>
-          </View>
+      <View className="flex-row items-center gap-2">
+        {onMessagePress ? (
+          <TouchableOpacity
+            accessibilityLabel="Messages inbox"
+            onPress={onMessagePress}
+            activeOpacity={0.8}
+            style={styles.headerActionButton}
+          >
+            <Feather name="message-square" size={20} color="#334155" />
+            {unreadMessageCount > 0 ? (
+              <View style={[styles.notificationBadge, { backgroundColor: '#01B5E5' }]}>
+                <Text style={styles.notificationBadgeText}>
+                  {unreadMessageCount > 99 ? '99+' : String(unreadMessageCount)}
+                </Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
         ) : null}
-      </TouchableOpacity>
+
+        <TouchableOpacity
+          accessibilityLabel="Station notifications"
+          onPress={onBellPress}
+          activeOpacity={0.8}
+          style={styles.headerActionButton}
+        >
+          <Feather name="bell" size={21} color="#334155" />
+          {attentionCount > 0 ? (
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>
+                {attentionCount > 99 ? '99+' : String(attentionCount)}
+              </Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+      </View>
     </View>
   );
 });

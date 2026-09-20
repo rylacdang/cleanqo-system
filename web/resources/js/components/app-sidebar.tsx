@@ -6,6 +6,7 @@ import {
     CalendarCheck,
     LayoutGrid,
     LogOut,
+    MessageSquare,
     MessageSquareQuote,
     Settings,
     UserCheck,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { dashboard, logout } from '@/routes';
 import { index as bookingsIndex } from '@/routes/bookings';
+import { index as chatIndex } from '@/routes/chat';
 import { index as customersIndex } from '@/routes/customers';
 import { index as staffIndex } from '@/routes/staff';
 import { edit as editProfile } from '@/routes/profile';
@@ -28,33 +30,13 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 
-const ON_DUTY_STAFF = [
-    {
-        name: 'Maria Santos',
-        role: 'Master Washer',
-        initials: 'MS',
-        badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    },
-    {
-        name: 'Aris Cruz',
-        role: 'Dryer Lead',
-        initials: 'AC',
-        badgeColor: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    },
-    {
-        name: 'John Doe',
-        role: 'Logistics Finisher',
-        initials: 'JD',
-        badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-    },
-];
-
 export function AppSidebar() {
     const { url } = usePage();
     const { isMobile, setOpenMobile } = useSidebar();
 
     const isDashboardActive = url === '/dashboard' || url === '/';
     const isBookingsActive = url.startsWith('/bookings');
+    const isChatActive = url.startsWith('/chat');
     const isStaffActive = url.startsWith('/staff');
     const isCustomersActive = url.startsWith('/customers');
     const isMachinesActive = url.startsWith('/machines');
@@ -125,6 +107,24 @@ export function AppSidebar() {
                                     className={`size-4 ${isBookingsActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
                                 />
                                 <span>Bookings</span>
+                            </Link>
+
+                            <Link
+                                href={chatIndex()}
+                                prefetch
+                                onClick={handleNavigate}
+                                className={`flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isChatActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <MessageSquare
+                                        className={`size-4 ${isChatActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                    />
+                                    <span>Messages</span>
+                                </div>
                             </Link>
 
                             <Link
@@ -222,34 +222,6 @@ export function AppSidebar() {
                                 <MessageSquareQuote className="size-4 text-slate-400" />
                                 <span>Feedback & Reviews</span>
                             </a>
-                        </div>
-                    </div>
-
-                    <div>
-                        <span className="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
-                            On-Duty Staff
-                        </span>
-                        <div className="mt-2 space-y-2.5">
-                            {ON_DUTY_STAFF.map((staff) => (
-                                <div
-                                    key={staff.name}
-                                    className="flex items-center gap-2.5"
-                                >
-                                    <div
-                                        className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${staff.badgeColor}`}
-                                    >
-                                        {staff.initials}
-                                    </div>
-                                    <div className="flex flex-col leading-tight">
-                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                            {staff.name}
-                                        </span>
-                                        <span className="text-[10px] font-medium text-slate-400">
-                                            {staff.role}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
                         </div>
                     </div>
                 </div>

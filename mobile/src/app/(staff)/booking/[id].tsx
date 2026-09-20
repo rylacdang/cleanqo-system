@@ -21,6 +21,7 @@ import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/staff/booking';
 import { BookingStageStepper, NEXT_TRANSITIONS, STATUS_CONFIG } from '@/features/shared/booking';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
+import { chatService } from '@/services/chat';
 import { Booking } from '@/types/booking';
 
 export default function StaffBookingDetailScreen() {
@@ -89,11 +90,24 @@ export default function StaffBookingDetailScreen() {
     }
   }, [booking]);
 
-  const handleMessageCustomer = useCallback(() => {
-    toast.info('Customer messaging coming soon', {
-      description: 'In-app chat between staff and customer will be available in a future update.',
-    });
-  }, []);
+  const handleMessageCustomer = useCallback(async () => {
+    if (!booking?.customer_id) {
+      toast.info('Walk-in Booking', {
+        description:
+          'This booking is for a walk-in guest without a mobile account. Please call them directly.',
+      });
+      return;
+    }
+
+    try {
+      const conversation = await chatService.startStaffConversation(booking.customer_id);
+      router.push(`/(staff)/chat/${conversation.id}` as any);
+    } catch {
+      toast.error('Could not open chat', {
+        description: 'Unable to start conversation with customer.',
+      });
+    }
+  }, [booking, router]);
 
   const handleClaim = async () => {
     if (!booking) return;

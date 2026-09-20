@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 interface UserRepositoryInterface extends BaseRepositoryInterface
 {
@@ -28,4 +29,14 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
      * Find a user by their email address.
      */
     public function findByEmail(string $email): ?User;
+
+    /**
+     * Get all users available for starting a new chat, excluding the given user ID.
+     */
+    public function getAvailableChatUsers(int $excludeUserId): Collection;
+
+    /**
+     * Get all active administrator users.
+     */
+    public function getAdmins(): Collection;
 }

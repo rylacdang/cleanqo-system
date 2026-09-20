@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use App\Http\Controllers\Api\V1\Staff\ChatController as StaffChatController;
 use App\Http\Controllers\Api\V1\SupplyController;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Route;
 | API Routes - V1
 |--------------------------------------------------------------------------
 */
+
+Broadcast::routes(['middleware' => ['auth:sanctum']]);
 
 Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
@@ -43,14 +46,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/machines/{machine}', [MachineController::class, 'show']);
             Route::patch('/machines/{machine}/status', [MachineController::class, 'updateStatus']);
 
-            Route::prefix('chat')->group(function () {
-                Route::get('/', [StaffChatController::class, 'index']);
-                Route::post('/', [StaffChatController::class, 'store']);
-                Route::get('/unread-count', [StaffChatController::class, 'unreadCount']);
-                Route::get('/{conversation}', [StaffChatController::class, 'show']);
-                Route::post('/{conversation}/messages', [StaffChatController::class, 'sendMessage']);
-                Route::delete('/messages/{message}', [StaffChatController::class, 'destroyMessage']);
-            });
+            Route::get('/chat', [StaffChatController::class, 'index']);
+            Route::get('/chat/admins', [StaffChatController::class, 'admins']);
+            Route::post('/chat', [StaffChatController::class, 'store']);
+            Route::get('/chat/unread-count', [StaffChatController::class, 'unreadCount']);
+            Route::get('/chat/{conversation}', [StaffChatController::class, 'show']);
+            Route::post('/chat/{conversation}/messages', [StaffChatController::class, 'sendMessage']);
+            Route::delete('/chat/messages/{message}', [StaffChatController::class, 'destroyMessage']);
         });
 
         Route::prefix('customer')->group(function () {
@@ -60,14 +62,12 @@ Route::prefix('v1')->group(function () {
             Route::post('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel']);
             Route::patch('/bookings/{booking}/status', [CustomerBookingController::class, 'updateStatus']);
 
-            Route::prefix('chat')->group(function () {
-                Route::get('/', [CustomerChatController::class, 'index']);
-                Route::post('/', [CustomerChatController::class, 'store']);
-                Route::get('/unread-count', [CustomerChatController::class, 'unreadCount']);
-                Route::get('/{conversation}', [CustomerChatController::class, 'show']);
-                Route::post('/{conversation}/messages', [CustomerChatController::class, 'sendMessage']);
-                Route::delete('/messages/{message}', [CustomerChatController::class, 'destroyMessage']);
-            });
+            Route::get('/chat', [CustomerChatController::class, 'index']);
+            Route::post('/chat', [CustomerChatController::class, 'store']);
+            Route::get('/chat/unread-count', [CustomerChatController::class, 'unreadCount']);
+            Route::get('/chat/{conversation}', [CustomerChatController::class, 'show']);
+            Route::post('/chat/{conversation}/messages', [CustomerChatController::class, 'sendMessage']);
+            Route::delete('/chat/messages/{message}', [CustomerChatController::class, 'destroyMessage']);
         });
 
     });

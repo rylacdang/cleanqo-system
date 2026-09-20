@@ -41,8 +41,10 @@ export default function StaffHomeScreen() {
           greeting={home.greeting}
           firstName={home.firstName}
           attentionCount={home.attentionCount}
+          unreadMessageCount={home.unreadMessageCount}
           onProfilePress={home.goToProfile}
           onBellPress={home.handleBellPress}
+          onMessagePress={home.goToMessages}
         />
 
         <StaffHomeHero subtitle={home.heroSubtitle} onViewBookings={home.goToBookings} />

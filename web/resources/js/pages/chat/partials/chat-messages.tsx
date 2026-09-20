@@ -1,0 +1,308 @@
+import { useEffect, useRef, useState } from 'react';
+import { router } from '@inertiajs/react';
+import {
+    Check,
+    CheckCheck,
+    Download,
+    FileText,
+    Image as ImageIcon,
+    Trash2,
+    X,
+} from 'lucide-react';
+import { ChatMessage, ChatParticipant } from '@/types/chat';
+
+interface ChatMessagesProps {
+    messages: ChatMessage[];
+    currentUserId: number;
+    otherUser: ChatParticipant | null;
+    className?: string;
+}
+
+export function ChatMessages({
+    messages,
+    currentUserId,
+    otherUser,
+    className = '',
+}: ChatMessagesProps) {
+    const scrollBottomRef = useRef<HTMLDivElement>(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
+
+    // Auto scroll to bottom when messages update
+    useEffect(() => {
+        scrollBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
+
+    const formatTime = (dateString?: string | null) => {
+        if (!dateString) return '';
+        const d = new Date(dateString);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const formatDateDivider = (dateString?: string | null) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const now = new Date();
+
+        const isToday =
+            date.getDate() === now.getDate() &&
+            date.getMonth() === now.getMonth() &&
+            date.getFullYear() === now.getFullYear();
+
+        if (isToday) return 'Today';
+
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const isYesterday =
+            date.getDate() === yesterday.getDate() &&
+            date.getMonth() === yesterday.getMonth() &&
+            date.getFullYear() === yesterday.getFullYear();
+
+        if (isYesterday) return 'Yesterday';
+
+        return date.toLocaleDateString([], {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year:
+                date.getFullYear() !== now.getFullYear()
+                    ? 'numeric'
+                    : undefined,
+        });
+    };
+
+    const handleDeleteMessage = (messageId: number) => {
+        if (confirm('Are you sure you want to delete this message?')) {
+            setDeletingId(messageId);
+            router.delete(`/chat/messages/${messageId}`, {
+                preserveScroll: true,
+                onFinish: () => setDeletingId(null),
+            });
+        }
+    };
+
+    // Group messages by date
+    const groupedMessages: { date: string; items: ChatMessage[] }[] = [];
+    messages.forEach((msg) => {
+        const dividerLabel = formatDateDivider(msg.created_at);
+        const existingGroup = groupedMessages.find(
+            (g) => g.date === dividerLabel,
+        );
+        if (existingGroup) {
+            existingGroup.items.push(msg);
+        } else {
+            groupedMessages.push({ date: dividerLabel, items: [msg] });
+        }
+    });
+
+    const otherInitials = otherUser?.name
+        ? otherUser.name
+              .split(' ')
+              .map((n) => n[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase()
+        : 'U';
+
+    return (
+        <div
+            className={`flex-1 space-y-6 overflow-y-auto p-4 sm:p-6 ${className}`}
+        >
+            {messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                    <div className="flex size-14 items-center justify-center rounded-2xl bg-[#01B5E5]/10 text-[#01B5E5]">
+                        <ImageIcon className="size-6" />
+                    </div>
+                    <p className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-200">
+                        No messages yet
+                    </p>
+                    <p className="mt-1 max-w-sm text-xs text-slate-400">
+                        Say hello to start the conversation! All messages are
+                        encrypted and updated in real time.
+                    </p>
+                </div>
+            ) : (
+                groupedMessages.map((group) => (
+                    <div key={group.date} className="space-y-4">
+                        {/* Date Divider (sogon.webp style) */}
+                        <div className="relative my-4 flex items-center justify-center">
+                            <div className="absolute inset-0 flex items-center">
+                                <div className="w-full border-t border-slate-100 dark:border-slate-800/80" />
+                            </div>
+                            <span className="relative z-10 rounded-full bg-slate-100/90 px-3 py-0.5 text-[10px] font-bold text-slate-500 backdrop-blur-xs dark:bg-slate-800 dark:text-slate-400">
+                                {group.date}
+                            </span>
+                        </div>
+
+                        {/* Messages in this Date Group */}
+                        {group.items.map((msg) => {
+                            const isMine = msg.sender.id === currentUserId;
+
+                            return (
+                                <div
+                                    key={msg.id}
+                                    className={`group flex items-end gap-2.5 ${
+                                        isMine ? 'justify-end' : 'justify-start'
+                                    }`}
+                                >
+                                    {/* Other user avatar on incoming */}
+                                    {!isMine && (
+                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                            {otherInitials}
+                                        </div>
+                                    )}
+
+                                    {/* Action button for message deletion (Sender only) */}
+                                    {isMine && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleDeleteMessage(msg.id)
+                                            }
+                                            disabled={deletingId === msg.id}
+                                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
+                                            title="Delete message"
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                        </button>
+                                    )}
+
+                                    {/* Message Bubble */}
+                                    <div
+                                        className={`relative max-w-[82%] rounded-2xl p-3.5 shadow-2xs sm:max-w-[70%] ${
+                                            isMine
+                                                ? 'rounded-br-xs bg-[#01B5E5] text-white'
+                                                : 'rounded-bl-xs border border-slate-100 bg-white text-slate-900 dark:border-slate-700/60 dark:bg-slate-800 dark:text-white'
+                                        }`}
+                                    >
+                                        {/* Sender Name for incoming in team context */}
+                                        {!isMine && (
+                                            <div className="mb-1 text-[11px] font-bold text-slate-400 dark:text-slate-400">
+                                                {msg.sender.name}
+                                            </div>
+                                        )}
+
+                                        {/* Attachment Preview (if any) */}
+                                        {msg.attachment && (
+                                            <div className="mb-2 overflow-hidden rounded-xl">
+                                                {msg.attachment.type ===
+                                                'image' ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPreviewImage(
+                                                                msg.attachment!
+                                                                    .url,
+                                                            )
+                                                        }
+                                                        className="group/img relative block overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900"
+                                                    >
+                                                        <img
+                                                            src={
+                                                                msg.attachment
+                                                                    .url
+                                                            }
+                                                            alt={
+                                                                msg.attachment
+                                                                    .name
+                                                            }
+                                                            className="max-h-60 w-full object-cover transition-transform group-hover/img:scale-102"
+                                                        />
+                                                    </button>
+                                                ) : (
+                                                    <a
+                                                        href={
+                                                            msg.attachment.url
+                                                        }
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className={`flex items-center gap-2.5 rounded-xl p-2.5 transition-colors ${
+                                                            isMine
+                                                                ? 'bg-white/15 text-white hover:bg-white/20'
+                                                                : 'bg-slate-50 text-slate-800 hover:bg-slate-100 dark:bg-slate-700/50 dark:text-slate-200'
+                                                        }`}
+                                                    >
+                                                        <FileText className="size-5 shrink-0" />
+                                                        <div className="min-w-0 flex-1 text-left">
+                                                            <div className="truncate text-xs font-bold">
+                                                                {
+                                                                    msg
+                                                                        .attachment
+                                                                        .name
+                                                                }
+                                                            </div>
+                                                            <div className="text-[10px] opacity-75">
+                                                                Document
+                                                            </div>
+                                                        </div>
+                                                        <Download className="size-4 shrink-0 opacity-80" />
+                                                    </a>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* Message Body */}
+                                        {msg.body && (
+                                            <p className="text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-[13px]">
+                                                {msg.body}
+                                            </p>
+                                        )}
+
+                                        {/* Timestamp & Status */}
+                                        <div
+                                            className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                                                isMine
+                                                    ? 'text-white/80'
+                                                    : 'text-slate-400'
+                                            }`}
+                                        >
+                                            <span>
+                                                {formatTime(msg.created_at)}
+                                            </span>
+                                            {isMine && (
+                                                <span>
+                                                    {msg.is_read ? (
+                                                        <CheckCheck className="size-3.5 text-white" />
+                                                    ) : (
+                                                        <Check className="size-3.5 text-white/70" />
+                                                    )}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ))
+            )}
+
+            <div ref={scrollBottomRef} />
+
+            {/* Lightbox Image Preview Modal */}
+            {previewImage && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+                    onClick={() => setPreviewImage(null)}
+                >
+                    <button
+                        type="button"
+                        onClick={() => setPreviewImage(null)}
+                        className="absolute top-4 right-4 rounded-full bg-white/20 p-2 text-white hover:bg-white/30"
+                        title="Close preview"
+                    >
+                        <X className="size-5" />
+                    </button>
+                    <img
+                        src={previewImage}
+                        alt="Attachment preview"
+                        className="max-h-[88vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
+        </div>
+    );
+}

@@ -250,3 +250,16 @@ test('staff can access staff chat endpoints and start conversations', function (
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.other_user.id', $this->customer->id);
 });
+
+test('staff can retrieve store admins to start a direct chat', function () {
+    $response = $this->actingAs($this->staff, 'sanctum')
+        ->getJson('/api/v1/staff/chat/admins');
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonFragment([
+            'id' => $this->admin->id,
+            'name' => $this->admin->name,
+            'role' => 'admin',
+        ]);
+});

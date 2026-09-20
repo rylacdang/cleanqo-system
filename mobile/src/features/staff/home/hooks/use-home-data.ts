@@ -4,6 +4,7 @@ import { toast } from '@/components/ui/sonner';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
+import { useChatStore } from '@/store/use-chat-store';
 import { Booking, BookingStatus } from '@/types/booking';
 import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
 import { STATUS_CONFIG, nextStatus } from '@/features/shared/booking';
@@ -78,11 +79,15 @@ export function useStaffHomeData() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [releaseActingId, setReleaseActingId] = useState<number | null>(null);
 
+  const unreadMessageCount = useChatStore((state) => state.unreadCount);
+  const loadConversations = useChatStore((state) => state.loadConversations);
+
   useFocusEffect(
     useCallback(() => {
       loadQueue(15).catch(() => undefined);
       loadMachines().catch(() => undefined);
-    }, [loadQueue, loadMachines]),
+      loadConversations('staff').catch(() => undefined);
+    }, [loadQueue, loadMachines, loadConversations]),
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
@@ -192,12 +197,17 @@ export function useStaffHomeData() {
   const onRefresh = useCallback(() => {
     loadQueue(15).catch(() => undefined);
     loadMachines().catch(() => undefined);
-  }, [loadQueue, loadMachines]);
+    loadConversations('staff').catch(() => undefined);
+  }, [loadQueue, loadMachines, loadConversations]);
 
   const staffName = user?.name || 'Sandra Alex';
   const firstName = staffName.split(' ')[0];
   const initials = getInitials(staffName);
   const greeting = getGreeting();
+
+  const goToMessages = useCallback(() => {
+    router.push('/(staff)/messages' as any);
+  }, [router]);
 
   const goToBookingDetail = useCallback(
     (id: number) => {
@@ -363,6 +373,8 @@ export function useStaffHomeData() {
     goToBookings,
     goToMachines,
     goToProfile,
+    goToMessages,
+    unreadMessageCount,
     handleBellPress,
     handleNotificationOpenBooking,
     handleNotificationOpenMachines,

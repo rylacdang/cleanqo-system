@@ -10,6 +10,7 @@ use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Repositories\Chat\ChatMessageRepositoryInterface;
 use App\Repositories\Conversation\ConversationRepositoryInterface;
+use App\Repositories\User\UserRepositoryInterface;
 use App\Services\ChatService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class ChatController extends Controller
     public function __construct(
         private readonly ConversationRepositoryInterface $conversationRepo,
         private readonly ChatMessageRepositoryInterface $chatMessageRepo,
+        private readonly UserRepositoryInterface $userRepo,
         private readonly ChatService $chatService,
     ) {}
 
@@ -35,6 +37,7 @@ class ChatController extends Controller
 
         return inertia('chat/index', [
             'conversations' => ConversationResource::collection($conversations),
+            'users' => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
         ]);
     }
 
@@ -49,10 +52,13 @@ class ChatController extends Controller
 
         $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
         $messages = $this->chatMessageRepo->paginateByConversation($conversation->id);
+        $conversations = $this->conversationRepo->paginateForUser((int) $request->user()->id);
 
         return inertia('chat/show', [
+            'conversations' => ConversationResource::collection($conversations),
             'conversation' => ConversationResource::make($conversation),
             'messages' => ChatMessageResource::collection($messages),
+            'users' => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
         ]);
     }
 

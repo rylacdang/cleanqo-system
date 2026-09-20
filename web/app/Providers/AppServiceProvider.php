@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->app->environment('local')) {
             DevCommands::artisan('serve --host=0.0.0.0 --port=8000', 'server');
+            DevCommands::artisan('reverb:start --debug', 'reverb')->purple();
         }
     }
 

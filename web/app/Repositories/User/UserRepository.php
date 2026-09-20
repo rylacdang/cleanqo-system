@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Repositories\Base\BaseRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class UserRepository extends BaseRepository implements UserRepositoryInterface
 {
@@ -48,5 +49,23 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
         return $this->query()
             ->where('email', $email)
             ->first();
+    }
+
+    public function getAvailableChatUsers(int $excludeUserId): Collection
+    {
+        return $this->query()
+            ->where('id', '!=', $excludeUserId)
+            ->select(['id', 'name', 'email', 'role'])
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function getAdmins(): Collection
+    {
+        return $this->query()
+            ->where('role', Role::ADMIN)
+            ->select(['id', 'name', 'email', 'role'])
+            ->orderBy('name')
+            ->get();
     }
 }
