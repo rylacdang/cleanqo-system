@@ -12,7 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
-import { ChatHeader, ChatBubble, ChatInputBar } from '@/features/chat';
+import { ChatHeader, ChatBubble, ChatInputBar } from '@/features/shared/chat';
 import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useAuthStore } from '@/store/use-auth-store';
