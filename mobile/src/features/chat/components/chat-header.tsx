@@ -23,50 +23,48 @@ export const ChatHeader = React.memo(function ChatHeader({
         .toUpperCase()
     : 'U';
 
-  const roleLabel =
-    participant?.role === 'staff'
-      ? 'Staff Member'
-      : participant?.role === 'admin'
-        ? 'Store Admin'
-        : 'Client';
-
   return (
-    <View className="flex-row items-center justify-between border-b border-slate-100 bg-white px-5 py-3">
-      <View className="flex-row items-center flex-1">
-        {/* Back Button */}
+    <View className="flex-row items-center bg-[#F8FAFC] px-4 pb-2 pt-2">
+      <TouchableOpacity
+        onPress={onBack}
+        activeOpacity={0.7}
+        className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+      >
+        <Feather name="arrow-left" size={18} color="#0F172A" />
+      </TouchableOpacity>
+
+      <View className="relative ml-2">
+        <View className="h-12 w-12 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+          <Text className="text-sm font-black text-primary">{initials}</Text>
+        </View>
+        <View
+          className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white"
+          style={{ backgroundColor: isConnected ? '#10B981' : '#CBD5E1' }}
+        />
+      </View>
+
+      <View className="ml-2.5 flex-1 justify-center">
+        <Text className="text-[17px] font-bold leading-5 text-slate-900" numberOfLines={1}>
+          {participant?.name || 'Cleanqo Chat'}
+        </Text>
+        <Text className="mt-0.5 text-[12px] leading-4 text-slate-500" numberOfLines={1}>
+          {isConnected ? 'Active now' : 'Away'}
+        </Text>
+      </View>
+
+      <View className="flex-row items-center gap-2">
         <TouchableOpacity
-          onPress={onBack}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full bg-slate-50 border border-slate-200 mr-3"
+          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
         >
-          <Feather name="arrow-left" size={18} color="#0F172A" />
+          <Feather name="phone" size={16} color="#0F172A" />
         </TouchableOpacity>
-
-        {/* Participant Avatar */}
-        <View className="relative">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10 border border-primary/20">
-            <Text className="text-xs font-black text-primary">{initials}</Text>
-          </View>
-          <View
-            className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white ${
-              isConnected ? 'bg-emerald-500' : 'bg-slate-300'
-            }`}
-          />
-        </View>
-
-        {/* Name & Role */}
-        <View className="ml-3 flex-1">
-          <Text className="text-sm font-black text-slate-900 tracking-tight" numberOfLines={1}>
-            {participant?.name || 'Cleanqo Chat'}
-          </Text>
-          <View className="flex-row items-center mt-0.5">
-            <View className="rounded-full bg-slate-100 px-2 py-0.5 self-start">
-              <Text className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-                {roleLabel}
-              </Text>
-            </View>
-          </View>
-        </View>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+        >
+          <Feather name="info" size={16} color="#0F172A" />
+        </TouchableOpacity>
       </View>
     </View>
   );

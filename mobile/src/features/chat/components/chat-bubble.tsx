@@ -1,79 +1,135 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import Feather from '@expo/vector-icons/Feather';
 import { ChatMessage } from '@/types/chat';
 
 interface ChatBubbleProps {
   message: ChatMessage;
   isMine: boolean;
+  showAvatar?: boolean;
+  showTime?: boolean;
 }
 
-export const ChatBubble = React.memo(function ChatBubble({ message, isMine }: ChatBubbleProps) {
+export const ChatBubble = React.memo(function ChatBubble({
+  message,
+  isMine,
+  showAvatar = true,
+}: ChatBubbleProps) {
+  // Messenger behavior: time + Seen are hidden until you tap the bubble.
+  const [expanded, setExpanded] = useState(false);
   const formatTime = (dateString?: string | null) => {
     if (!dateString) return '';
     try {
       const d = new Date(dateString);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     } catch {
       return '';
     }
   };
 
-  return (
-    <View className={`my-1.5 flex-row px-4 ${isMine ? 'justify-end' : 'justify-start'}`}>
-      <View
-        className={`max-w-[80%] rounded-2xl p-3.5 ${
-          isMine
-            ? 'bg-primary rounded-br-xs'
-            : 'bg-white rounded-bl-xs border border-slate-100 shadow-xs'
-        }`}
-      >
-        {/* Incoming sender name */}
-        {!isMine && (
-          <Text className="text-[11px] font-bold text-slate-400 mb-1">{message.sender.name}</Text>
-        )}
+  const initials = message.sender.name
+    ? message.sender.name
+        .split(' ')
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : 'U';
 
-        {/* Attachment Image (if present) */}
-        {message.attachment && message.attachment.type === 'image' && (
-          <View className="mb-2 overflow-hidden rounded-xl bg-slate-100">
-            <Image
-              source={{ uri: message.attachment.url }}
-              style={{ width: 220, height: 160 }}
-              contentFit="cover"
-              transition={200}
-            />
+  const hasImage = Boolean(message.attachment && message.attachment.type === 'image');
+  const hasBody = Boolean(message.body);
+
+  return (
+    <View className="px-4" style={{ marginVertical: 2 }}>
+      <View className={`flex-row ${isMine ? 'justify-end' : 'justify-start'}`}>
+        {!isMine && (
+          <View
+            style={{ width: 36, marginRight: 8, alignItems: 'center', justifyContent: 'flex-end' }}
+          >
+            {showAvatar ? (
+              <View className="h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+                <Text className="text-[11px] font-black text-primary">{initials}</Text>
+              </View>
+            ) : (
+              <View className="h-8 w-8" />
+            )}
           </View>
         )}
 
-        {/* Text Body */}
-        {Boolean(message.body) && (
-          <Text
-            className={`text-[13px] leading-5 ${
-              isMine ? 'font-medium text-white' : 'font-medium text-slate-900'
-            }`}
-          >
-            {message.body}
-          </Text>
-        )}
+        <View
+          style={{
+            maxWidth: isMine ? '78%' : '72%',
+            alignItems: isMine ? 'flex-end' : 'flex-start',
+            flexShrink: 1,
+          }}
+        >
+          <Pressable onPress={() => setExpanded((v) => !v)}>
+            {hasImage && (
+              <View
+                className="overflow-hidden border border-slate-200"
+                style={{
+                  borderRadius: 18,
+                  borderBottomRightRadius: isMine ? 4 : 18,
+                  borderBottomLeftRadius: isMine ? 18 : 4,
+                  backgroundColor: '#F1F5F9',
+                }}
+              >
+                <Image
+                  source={{ uri: message.attachment!.url }}
+                  style={{ width: 220, height: 160 }}
+                  contentFit="cover"
+                  transition={200}
+                />
+              </View>
+            )}
 
-        {/* Footer: Time & Status */}
-        <View className="mt-1 flex-row items-center justify-end">
-          <Text className={`text-[10px] ${isMine ? 'text-white/80' : 'text-slate-400'}`}>
-            {formatTime(message.created_at)}
-          </Text>
-
-          {isMine && (
-            <View className="ml-1">
-              <Feather
-                name={message.is_read ? 'check-circle' : 'check'}
-                size={11}
-                color={message.is_read ? '#FFFFFF' : 'rgba(255,255,255,0.7)'}
-              />
-            </View>
-          )}
+            {hasBody && (
+              <View
+                style={{
+                  marginTop: hasImage ? 4 : 0,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 18,
+                  borderBottomRightRadius: isMine ? 4 : 18,
+                  borderBottomLeftRadius: isMine ? 18 : 4,
+                  backgroundColor: isMine ? '#01B5E5' : '#FFFFFF',
+                  borderWidth: isMine ? 0 : 1,
+                  borderColor: '#E2E8F0',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    lineHeight: 20,
+                    color: isMine ? '#FFFFFF' : '#0F172A',
+                  }}
+                >
+                  {message.body}
+                </Text>
+              </View>
+            )}
+          </Pressable>
         </View>
+
+        {isMine && <View style={{ width: 8 }} />}
       </View>
+
+      {expanded ? (
+        <Text
+          style={{
+            marginTop: 2,
+            fontSize: 10,
+            color: '#94A3B8',
+            textAlign: isMine ? 'right' : 'left',
+            marginLeft: isMine ? 0 : 44,
+            marginRight: isMine ? 8 : 0,
+            alignSelf: isMine ? 'flex-end' : 'flex-start',
+          }}
+        >
+          {formatTime(message.created_at)}
+          {isMine && message.is_read ? ' · Seen' : ''}
+        </Text>
+      ) : null}
     </View>
   );
 });

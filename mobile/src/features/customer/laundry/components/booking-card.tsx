@@ -12,6 +12,7 @@ export interface BookingCardProps {
   onPress: (booking: Booking) => void;
   onAdvance?: (booking: Booking) => void;
   onCancel?: (booking: Booking) => void;
+  onMessage?: (booking: Booking) => void;
   busy?: boolean;
 }
 
@@ -20,6 +21,7 @@ export const BookingCard = React.memo(function BookingCard({
   onPress,
   onAdvance,
   onCancel,
+  onMessage,
   busy,
 }: BookingCardProps) {
   const { formatPickup } = useFormatDate();
@@ -70,13 +72,25 @@ export const BookingCard = React.memo(function BookingCard({
             </Text>
           </View>
         </View>
-        <TouchableOpacity
-          onPress={() => onPress(booking)}
-          activeOpacity={0.7}
-          className="h-9 w-9 items-center justify-center rounded-full bg-slate-50"
-        >
-          <Feather name="arrow-up-right" size={16} color="#334155" />
-        </TouchableOpacity>
+        <View className="flex-row items-center gap-2">
+          {onMessage ? (
+            <TouchableOpacity
+              onPress={() => onMessage(booking)}
+              activeOpacity={0.7}
+              accessibilityLabel="Message store"
+              className="h-9 w-9 items-center justify-center rounded-full bg-primary/10"
+            >
+              <Feather name="message-circle" size={16} color="#01B5E5" />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            onPress={() => onPress(booking)}
+            activeOpacity={0.7}
+            className="h-9 w-9 items-center justify-center rounded-full bg-slate-50"
+          >
+            <Feather name="arrow-up-right" size={16} color="#334155" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Meta Row: Service Mode + Status Pill */}

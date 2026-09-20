@@ -18,7 +18,7 @@ import { toast } from '@/components/ui/sonner';
 import { Conversation } from '@/types/chat';
 
 function getInitials(name?: string | null): string {
-  if (!name) return 'U';
+  if (!name) return '?';
   const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
     return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -32,27 +32,56 @@ function formatChatTime(dateString?: string | null): string {
   if (isNaN(date.getTime())) return '';
 
   const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 1) return 'Now';
+  if (diffMin < 60) return `${diffMin}m`;
+
   const isToday =
     date.getDate() === now.getDate() &&
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
-
   if (isToday) {
     return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const isYesterday =
-    date.getDate() === yesterday.getDate() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getFullYear() === yesterday.getFullYear();
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h`;
 
-  if (isYesterday) {
-    return 'Yesterday';
-  }
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays < 7) return `${diffDays}d`;
 
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function Avatar({
+  name,
+  size = 56,
+  online = false,
+}: {
+  name?: string | null;
+  size?: number;
+  online?: boolean;
+}) {
+  return (
+    <View className="relative" style={{ width: size, height: size }}>
+      <View
+        className="items-center justify-center rounded-full border border-primary/20 bg-primary/10"
+        style={{ width: size, height: size }}
+      >
+        <Text style={{ fontSize: size * 0.32, fontWeight: '800', color: '#01B5E5' }}>
+          {getInitials(name)}
+        </Text>
+      </View>
+      {online ? (
+        <View
+          className="absolute bottom-0 right-0 rounded-full border-[2.5px] border-white bg-emerald-500"
+          style={{ width: size * 0.28, height: size * 0.28, backgroundColor: '#10B981' }}
+        />
+      ) : null}
+    </View>
+  );
 }
 
 export default function StaffMessagesScreen() {
@@ -60,7 +89,7 @@ export default function StaffMessagesScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isStartingAdminChat, setIsStartingAdminChat] = useState(false);
 
-  const { conversations, unreadCount, isLoading, loadConversations } = useChatStore();
+  const { conversations, isLoading, loadConversations } = useChatStore();
 
   useEffect(() => {
     loadConversations('staff').catch(() => undefined);
@@ -70,7 +99,6 @@ export default function StaffMessagesScreen() {
     loadConversations('staff').catch(() => undefined);
   }, [loadConversations]);
 
-  // Quick Action: Chat with Store Admin
   const handleChatWithAdmin = useCallback(async () => {
     setIsStartingAdminChat(true);
     try {
@@ -82,7 +110,6 @@ export default function StaffMessagesScreen() {
         return;
       }
 
-      // Check if conversation already exists with first admin
       const admin = admins[0];
       const existing = conversations.find((c) => c.other_user?.id === admin.id);
 
@@ -91,7 +118,6 @@ export default function StaffMessagesScreen() {
         return;
       }
 
-      // Start or retrieve conversation
       const conversation = await chatService.startStaffConversation(admin.id);
       router.push(`/(staff)/chat/${conversation.id}` as any);
     } catch {
@@ -103,7 +129,6 @@ export default function StaffMessagesScreen() {
     }
   }, [conversations, router]);
 
-  // Filter conversations by participant name or message body
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
     const q = searchQuery.toLowerCase().trim();
@@ -114,75 +139,75 @@ export default function StaffMessagesScreen() {
     );
   }, [conversations, searchQuery]);
 
+  const activeNow = useMemo(() => conversations.slice(0, 10), [conversations]);
+
+  const renderActiveItem = useCallback(
+    ({ item }: { item: Conversation }) => (
+      <TouchableOpacity
+        onPress={() => router.push(`/(staff)/chat/${item.id}` as any)}
+        activeOpacity={0.7}
+        className="mr-3.5 items-center"
+        style={{ width: 64 }}
+      >
+        <Avatar name={item.other_user?.name} size={56} online />
+        <Text className="mt-1 text-[11px] text-slate-500" numberOfLines={1}>
+          {item.other_user?.name?.split(' ')[0] || 'User'}
+        </Text>
+      </TouchableOpacity>
+    ),
+    [router],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: Conversation }) => {
       const otherUser = item.other_user;
-      const isAdmin = otherUser?.role === 'admin';
-      const initials = getInitials(otherUser?.name);
       const timeText = formatChatTime(item.last_message_at || item.latest_message?.created_at);
       const isUnread = item.unread_count > 0;
+      const snippet =
+        item.latest_message?.attachment && !item.latest_message?.body
+          ? 'Sent a photo'
+          : item.latest_message?.body || 'Say hello to start chatting';
 
       return (
         <TouchableOpacity
           onPress={() => router.push(`/(staff)/chat/${item.id}` as any)}
-          activeOpacity={0.7}
-          className="flex-row items-center px-4 py-3.5 bg-white border-b border-slate-100"
+          activeOpacity={0.6}
+          className="flex-row items-center px-5 py-2.5"
         >
-          {/* Avatar */}
-          <View
-            className={`w-12 h-12 rounded-full items-center justify-center mr-3.5 ${
-              isAdmin
-                ? 'bg-[#01B5E5]/15 border border-[#01B5E5]/30'
-                : 'bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <Text className={`text-sm font-bold ${isAdmin ? 'text-[#01B5E5]' : 'text-slate-700'}`}>
-              {initials}
-            </Text>
-          </View>
+          <Avatar name={otherUser?.name} size={56} online={isUnread || Boolean(otherUser)} />
 
-          {/* Conversation info */}
-          <View className="flex-1 mr-2">
-            <View className="flex-row items-center justify-between mb-1">
-              <View className="flex-row items-center gap-1.5 flex-1 mr-2">
-                <Text
-                  className={`text-base text-slate-900 ${isUnread ? 'font-bold' : 'font-semibold'}`}
-                  numberOfLines={1}
-                >
-                  {otherUser?.name || 'User'}
-                </Text>
-                {isAdmin ? (
-                  <View className="bg-sky-100 px-1.5 py-0.5 rounded">
-                    <Text className="text-[10px] font-bold text-[#01B5E5]">Admin</Text>
-                  </View>
-                ) : (
-                  <View className="bg-slate-100 px-1.5 py-0.5 rounded">
-                    <Text className="text-[10px] font-semibold text-slate-500">Customer</Text>
-                  </View>
-                )}
-              </View>
-              <Text className="text-[11px] text-slate-400 font-medium">{timeText}</Text>
-            </View>
-
+          <View className="ml-3 flex-1">
             <View className="flex-row items-center justify-between">
               <Text
-                className={`text-xs flex-1 mr-2 ${
-                  isUnread ? 'font-bold text-slate-900' : 'font-normal text-slate-500'
-                }`}
+                className="flex-1 text-[15px] text-slate-900"
+                style={{ fontWeight: isUnread ? '700' : '400' }}
                 numberOfLines={1}
               >
-                {item.latest_message?.attachment && !item.latest_message?.body
-                  ? '📷 Photo attachment'
-                  : item.latest_message?.body || 'No messages yet'}
+                {otherUser?.name || 'User'}
               </Text>
+              <Text
+                className="ml-2 text-[12px]"
+                style={{
+                  color: isUnread ? '#01B5E5' : '#94A3B8',
+                  fontWeight: isUnread ? '700' : '400',
+                }}
+              >
+                {timeText}
+              </Text>
+            </View>
 
-              {isUnread ? (
-                <View className="bg-[#01B5E5] px-2 py-0.5 rounded-full items-center justify-center min-w-[20px]">
-                  <Text className="text-[10px] font-bold text-white">
-                    {item.unread_count > 99 ? '99+' : item.unread_count}
-                  </Text>
-                </View>
-              ) : null}
+            <View className="mt-0.5 flex-row items-center justify-between">
+              <Text
+                className="flex-1 text-[14px]"
+                style={{
+                  color: isUnread ? '#0F172A' : '#64748B',
+                  fontWeight: isUnread ? '600' : '400',
+                }}
+                numberOfLines={1}
+              >
+                {snippet}
+              </Text>
+              {isUnread ? <View className="ml-2 h-2.5 w-2.5 rounded-full bg-primary" /> : null}
             </View>
           </View>
         </TouchableOpacity>
@@ -195,89 +220,29 @@ export default function StaffMessagesScreen() {
     <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top']}>
       <StatusBar barStyle="dark-content" />
 
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-4 py-3 bg-white border-b border-slate-100">
-        <View className="flex-row items-center gap-3">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            activeOpacity={0.7}
-            className="w-9 h-9 items-center justify-center rounded-full bg-slate-100"
-          >
-            <Feather name="arrow-left" size={20} color="#0f172a" />
-          </TouchableOpacity>
-          <View>
-            <Text className="text-xl font-bold text-slate-900">Messages</Text>
-            <Text className="text-xs text-slate-500">
-              {conversations.length} conversation{conversations.length === 1 ? '' : 's'}
-            </Text>
-          </View>
+      <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+        >
+          <Feather name="arrow-left" size={18} color="#0F172A" />
+        </TouchableOpacity>
+        <View className="items-center">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+            Inbox
+          </Text>
+          <Text className="text-base font-black tracking-tight text-slate-900">Messages</Text>
         </View>
-
-        {unreadCount > 0 ? (
-          <View className="bg-[#01B5E5]/10 border border-[#01B5E5]/20 px-2.5 py-1 rounded-full">
-            <Text className="text-xs font-bold text-[#01B5E5]">{unreadCount} unread</Text>
-          </View>
-        ) : null}
+        <View className="h-10 w-10" />
       </View>
 
-      {/* Direct Contact Admin Card */}
-      <View className="p-4">
-        <View className="bg-sky-50 border border-sky-100 rounded-2xl p-4 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-3 flex-1 mr-3">
-            <View className="w-10 h-10 rounded-full bg-[#01B5E5]/15 items-center justify-center">
-              <Feather name="shield" size={20} color="#01B5E5" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-bold text-slate-900">Store Administration</Text>
-              <Text className="text-xs text-slate-500" numberOfLines={1}>
-                Direct chat with store manager / admin
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            onPress={handleChatWithAdmin}
-            disabled={isStartingAdminChat}
-            activeOpacity={0.8}
-            className="bg-[#01B5E5] px-3.5 py-2 rounded-xl flex-row items-center gap-1.5"
-          >
-            {isStartingAdminChat ? (
-              <ActivityIndicator size="small" color="#ffffff" />
-            ) : (
-              <>
-                <Feather name="message-circle" size={14} color="#ffffff" />
-                <Text className="text-xs font-bold text-white">Chat Admin</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Search Input */}
-      <View className="px-4 pb-2">
-        <View className="flex-row items-center bg-white border border-slate-200 rounded-xl px-3 py-2">
-          <Feather name="search" size={16} color="#94a3b8" />
-          <TextInput
-            placeholder="Search conversations..."
-            placeholderTextColor="#94a3b8"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            className="flex-1 ml-2 text-sm text-slate-900 py-0"
-          />
-          {searchQuery.length > 0 ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Feather name="x" size={16} color="#94a3b8" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
-
-      {/* Conversation List */}
       <FlatList
         data={filteredConversations}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderItem}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
@@ -286,16 +251,73 @@ export default function StaffMessagesScreen() {
             colors={['#01B5E5']}
           />
         }
-        ListEmptyComponent={
-          <View className="flex-1 items-center justify-center py-16 px-6">
-            <View className="w-16 h-16 rounded-full bg-slate-100 items-center justify-center mb-3">
-              <Feather name="message-square" size={28} color="#94a3b8" />
+        ListHeaderComponent={
+          <>
+            <View className="px-5 py-2">
+              <View className="flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5">
+                <Feather name="search" size={16} color="#94A3B8" />
+                <TextInput
+                  placeholder="Search"
+                  placeholderTextColor="#94A3B8"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  className="ml-2 flex-1 text-[15px] text-slate-900"
+                  style={{ padding: 0 }}
+                />
+                {searchQuery.length > 0 ? (
+                  <TouchableOpacity onPress={() => setSearchQuery('')}>
+                    <Feather name="x-circle" size={16} color="#94A3B8" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             </View>
-            <Text className="text-base font-bold text-slate-800 mb-1">No messages yet</Text>
-            <Text className="text-xs text-slate-500 text-center leading-relaxed">
+
+            <TouchableOpacity
+              onPress={handleChatWithAdmin}
+              disabled={isStartingAdminChat}
+              activeOpacity={0.7}
+              className="mx-5 mb-1 flex-row items-center rounded-2xl border border-primary/20 bg-primary/10 p-3"
+            >
+              <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
+                {isStartingAdminChat ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Feather name="shield" size={19} color="#fff" />
+                )}
+              </View>
+              <View className="ml-3 flex-1">
+                <Text className="text-[14px] font-bold text-slate-900">Store Administration</Text>
+                <Text className="text-[12px] text-slate-500" numberOfLines={1}>
+                  Chat directly with your manager
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={18} color="#01B5E5" />
+            </TouchableOpacity>
+
+            {activeNow.length > 0 && !searchQuery.trim() ? (
+              <View className="py-2">
+                <FlatList
+                  data={activeNow}
+                  keyExtractor={(item) => `active-${item.id}`}
+                  renderItem={renderActiveItem}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 4 }}
+                />
+              </View>
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
+          <View className="flex-1 items-center justify-center px-8 py-16">
+            <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+              <Feather name="message-circle" size={32} color="#01B5E5" />
+            </View>
+            <Text className="mt-4 text-[17px] font-bold text-slate-900">No chats yet</Text>
+            <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500">
               {searchQuery.trim()
-                ? 'No conversations match your search query.'
-                : 'Conversations with the store admin and customer bookings will appear here.'}
+                ? 'No conversations match your search.'
+                : 'Customer chats and admin messages will show up here.'}
             </Text>
           </View>
         }

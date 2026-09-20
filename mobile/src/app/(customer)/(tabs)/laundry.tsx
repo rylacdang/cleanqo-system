@@ -15,6 +15,7 @@ import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
+import { chatService } from '@/services/chat';
 import { STATUS_CONFIG, nextStatus } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
@@ -130,6 +131,28 @@ export default function MyLaundryScreen() {
       ],
     );
   };
+
+  const handleMessage = useCallback(
+    async (booking: Booking) => {
+      if (!booking?.assigned_staff_id) {
+        toast.info('Staff Not Assigned', {
+          description:
+            'You will be able to message the staff once your laundry booking has been claimed.',
+        });
+        return;
+      }
+
+      try {
+        const conversation = await chatService.startCustomerConversation(booking.assigned_staff_id);
+        router.push(`/(customer)/chat/${conversation.id}` as any);
+      } catch {
+        toast.error('Could not open chat', {
+          description: 'Unable to start conversation with the assigned staff member.',
+        });
+      }
+    },
+    [router],
+  );
 
   const handleAdvance = async (booking: Booking) => {
     const next =
@@ -263,6 +286,7 @@ export default function MyLaundryScreen() {
                 }
                 onAdvance={handleAdvance}
                 onCancel={handleCancel}
+                onMessage={handleMessage}
                 busy={isMutating}
               />
             ))
