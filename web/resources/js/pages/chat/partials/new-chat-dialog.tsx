@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
+import { gooeyToast } from 'goey-toast';
 import {
     Plus,
     Search,
@@ -18,6 +19,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { startConversation } from '@/lib/chat-api';
+import { show as showChat } from '@/routes/chat';
 import { ChatParticipant } from '@/types/chat';
 
 interface NewChatDialogProps {
@@ -42,18 +45,20 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
         return matchesSearch && matchesRole;
     });
 
-    const handleSelectUser = (userId: number) => {
+    const handleSelectUser = async (userId: number) => {
         setLoadingUserId(userId);
-        router.post(
-            '/chat',
-            { user_id: userId },
-            {
-                onFinish: () => {
-                    setLoadingUserId(null);
-                    setOpen(false);
-                },
-            },
-        );
+        try {
+            const conversation = await startConversation(userId);
+            setOpen(false);
+            router.visit(showChat.get(conversation.id));
+        } catch (err) {
+            gooeyToast.error('Could not start conversation', {
+                description:
+                    err instanceof Error ? err.message : 'Please try again.',
+            });
+        } finally {
+            setLoadingUserId(null);
+        }
     };
 
     const getRoleBadge = (role?: string) => {

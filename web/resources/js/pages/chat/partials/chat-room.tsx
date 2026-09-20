@@ -8,6 +8,8 @@ interface ChatRoomProps {
     messages: ChatMessage[];
     currentUserId: number;
     otherUser: ChatParticipant | null;
+    onMessageSent?: (message: ChatMessage) => void;
+    onMessageDeleted?: (messageId: number) => void;
     className?: string;
 }
 
@@ -16,6 +18,8 @@ export function ChatRoom({
     messages,
     currentUserId,
     otherUser,
+    onMessageSent,
+    onMessageDeleted,
     className = '',
 }: ChatRoomProps) {
     return (
@@ -27,8 +31,9 @@ export function ChatRoom({
                 messages={messages}
                 currentUserId={currentUserId}
                 otherUser={otherUser}
+                onMessageDeleted={onMessageDeleted}
             />
-            <ChatInput conversationId={conversationId} />
+            <ChatInput conversationId={conversationId} onMessageSent={onMessageSent} />
         </div>
     );
 }

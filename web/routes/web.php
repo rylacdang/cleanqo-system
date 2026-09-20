@@ -39,16 +39,12 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
-});
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::prefix('chat')->name('chat.')->group(function () {
-        Route::get('/', [ChatController::class, 'index'])->name('index');
-        Route::post('/', [ChatController::class, 'store'])->name('store');
-        Route::get('/{conversation}', [ChatController::class, 'show'])->name('show');
-        Route::post('/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('send-message');
-        Route::delete('/messages/{message}', [ChatController::class, 'destroyMessage'])->name('destroy-message');
-    });
+    Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('chat', [ChatController::class, 'store'])->name('chat.store');
+    Route::get('chat/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+    Route::post('chat/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('chat.send-message');
+    Route::delete('chat/messages/{message}', [ChatController::class, 'destroyMessage'])->name('chat.destroy-message');
 });
 
 require __DIR__.'/settings.php';

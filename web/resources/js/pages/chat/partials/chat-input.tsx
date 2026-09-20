@@ -1,14 +1,17 @@
 import { useRef, useState, KeyboardEvent, ChangeEvent } from 'react';
-import { router } from '@inertiajs/react';
+import { gooeyToast } from 'goey-toast';
 import { Paperclip, Send, X, FileText, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { sendChatMessage } from '@/lib/chat-api';
+import { ChatMessage } from '@/types/chat';
 
 interface ChatInputProps {
     conversationId: number;
+    onMessageSent?: (message: ChatMessage) => void;
     className?: string;
 }
 
-export function ChatInput({ conversationId, className = '' }: ChatInputProps) {
+export function ChatInput({ conversationId, onMessageSent, className = '' }: ChatInputProps) {
     const [body, setBody] = useState('');
     const [attachment, setAttachment] = useState<File | null>(null);
     const [attachmentPreview, setAttachmentPreview] = useState<string | null>(
@@ -46,36 +49,29 @@ export function ChatInput({ conversationId, className = '' }: ChatInputProps) {
         }
     };
 
-    const handleSend = () => {
+    const handleSend = async () => {
         const trimmedBody = body.trim();
         if (!trimmedBody && !attachment) return;
         if (isSubmitting) return;
 
         setIsSubmitting(true);
 
-        const formData = new FormData();
-        if (trimmedBody) {
-            formData.append('body', trimmedBody);
+        try {
+            const message = await sendChatMessage(conversationId, trimmedBody, attachment);
+            onMessageSent?.(message);
+            setBody('');
+            handleRemoveAttachment();
+            if (textareaRef.current) {
+                textareaRef.current.style.height = 'auto';
+            }
+        } catch (err) {
+            gooeyToast.error('Message not sent', {
+                description:
+                    err instanceof Error ? err.message : 'Please try again.',
+            });
+        } finally {
+            setIsSubmitting(false);
         }
-        if (attachment) {
-            formData.append('attachment', attachment);
-        }
-
-        router.post(`/chat/${conversationId}/messages`, formData, {
-            forceFormData: true,
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => {
-                setBody('');
-                handleRemoveAttachment();
-                if (textareaRef.current) {
-                    textareaRef.current.style.height = 'auto';
-                }
-            },
-            onFinish: () => {
-                setIsSubmitting(false);
-            },
-        });
     };
 
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {

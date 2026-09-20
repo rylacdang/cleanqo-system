@@ -12,7 +12,7 @@ use App\Repositories\Chat\ChatMessageRepositoryInterface;
 use App\Repositories\Conversation\ConversationRepositoryInterface;
 use App\Repositories\User\UserRepositoryInterface;
 use App\Services\ChatService;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Response;
@@ -65,7 +65,7 @@ class ChatController extends Controller
     /**
      * Start or retrieve a conversation.
      */
-    public function store(StartConversationRequest $request): RedirectResponse
+    public function store(StartConversationRequest $request): JsonResponse
     {
         Gate::authorize('create', Conversation::class);
 
@@ -74,35 +74,45 @@ class ChatController extends Controller
             (int) $request->validated('user_id'),
         );
 
-        return redirect()->route('chat.show', $conversation);
+        $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
+
+        return $this->successResponse(
+            ConversationResource::make($conversation),
+            'Conversation started successfully.',
+            201,
+        );
     }
 
     /**
      * Send a message with optional attachment.
      */
-    public function sendMessage(StoreChatMessageRequest $request, Conversation $conversation): RedirectResponse
+    public function sendMessage(StoreChatMessageRequest $request, Conversation $conversation): JsonResponse
     {
         Gate::authorize('create', [ChatMessage::class, $conversation]);
 
-        $this->chatService->sendMessage(
+        $message = $this->chatService->sendMessage(
             $conversation,
             (int) $request->user()->id,
             $request->validated('body'),
             $request->file('attachment'),
         );
 
-        return back();
+        return $this->successResponse(
+            ChatMessageResource::make($message),
+            'Message sent successfully.',
+            201,
+        );
     }
 
     /**
      * Delete a message.
      */
-    public function destroyMessage(ChatMessage $message): RedirectResponse
+    public function destroyMessage(ChatMessage $message): JsonResponse
     {
         Gate::authorize('delete', $message);
 
         $this->chatService->deleteMessage($message);
 
-        return back();
+        return $this->successResponse(null, 'Message deleted successfully.');
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { router } from '@inertiajs/react';
+import { gooeyToast } from 'goey-toast';
 import {
     Check,
     CheckCheck,
@@ -9,12 +9,14 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import { deleteChatMessage } from '@/lib/chat-api';
 import { ChatMessage, ChatParticipant } from '@/types/chat';
 
 interface ChatMessagesProps {
     messages: ChatMessage[];
     currentUserId: number;
     otherUser: ChatParticipant | null;
+    onMessageDeleted?: (messageId: number) => void;
     className?: string;
 }
 
@@ -22,6 +24,7 @@ export function ChatMessages({
     messages,
     currentUserId,
     otherUser,
+    onMessageDeleted,
     className = '',
 }: ChatMessagesProps) {
     const scrollBottomRef = useRef<HTMLDivElement>(null);
@@ -71,13 +74,20 @@ export function ChatMessages({
         });
     };
 
-    const handleDeleteMessage = (messageId: number) => {
+    const handleDeleteMessage = async (messageId: number) => {
         if (confirm('Are you sure you want to delete this message?')) {
             setDeletingId(messageId);
-            router.delete(`/chat/messages/${messageId}`, {
-                preserveScroll: true,
-                onFinish: () => setDeletingId(null),
-            });
+            try {
+                await deleteChatMessage(messageId);
+                onMessageDeleted?.(messageId);
+            } catch (err) {
+                gooeyToast.error('Message not deleted', {
+                    description:
+                        err instanceof Error ? err.message : 'Please try again.',
+                });
+            } finally {
+                setDeletingId(null);
+            }
         }
     };
 

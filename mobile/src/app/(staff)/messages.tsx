@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -9,10 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { useChatStore } from '@/store/use-chat-store';
+import { useInboxChannel } from '@/hooks/use-inbox-channel';
 import { chatService } from '@/services/chat';
 import { toast } from '@/components/ui/sonner';
 import { Conversation } from '@/types/chat';
@@ -91,9 +92,13 @@ export default function StaffMessagesScreen() {
 
   const { conversations, isLoading, loadConversations } = useChatStore();
 
-  useEffect(() => {
-    loadConversations('staff').catch(() => undefined);
-  }, [loadConversations]);
+  useInboxChannel('staff');
+
+  useFocusEffect(
+    useCallback(() => {
+      loadConversations('staff').catch(() => undefined);
+    }, [loadConversations]),
+  );
 
   const handleRefresh = useCallback(() => {
     loadConversations('staff').catch(() => undefined);

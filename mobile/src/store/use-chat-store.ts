@@ -93,12 +93,39 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ? await chatService.sendStaffMessage(conversationId, payload)
           : await chatService.sendCustomerMessage(conversationId, payload);
 
-      set((state) => ({
-        messages: state.messages.some((m) => m.id === newMsg.id)
+      set((state) => {
+        const messages = state.messages.some((m) => m.id === newMsg.id)
           ? state.messages
-          : [...state.messages, newMsg],
-        isSending: false,
-      }));
+          : [...state.messages, newMsg];
+
+        // Keep the inbox preview in sync. Broadcasts use toOthers(),
+        // so the sender never receives their own message event.
+        const existing = state.conversations.find((c) => c.id === conversationId);
+        let conversations = state.conversations;
+        if (existing) {
+          conversations = [
+            {
+              ...existing,
+              latest_message: newMsg,
+              last_message_at: newMsg.created_at,
+              unread_count: 0,
+            },
+            ...state.conversations.filter((c) => c.id !== conversationId),
+          ];
+        } else if (state.activeConversation?.id === conversationId) {
+          conversations = [
+            {
+              ...state.activeConversation,
+              latest_message: newMsg,
+              last_message_at: newMsg.created_at,
+              unread_count: 0,
+            },
+            ...state.conversations,
+          ];
+        }
+
+        return { messages, conversations, isSending: false };
+      });
 
       return newMsg;
     } catch (err) {

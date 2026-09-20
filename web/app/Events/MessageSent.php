@@ -4,6 +4,7 @@ namespace App\Events;
 
 use App\Http\Resources\ChatMessageResource;
 use App\Models\ChatMessage;
+use App\Models\Conversation;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -29,9 +30,19 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return [
+        $conversation = Conversation::find($this->message->conversation_id);
+
+        $channels = [
             new PrivateChannel('chat.'.$this->message->conversation_id),
         ];
+
+        if ($conversation) {
+            $channels[] = new PrivateChannel(
+                'App.Models.User.'.$conversation->getOtherUserId((int) $this->message->sender_id)
+            );
+        }
+
+        return $channels;
     }
 
     /**

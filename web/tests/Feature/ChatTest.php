@@ -76,6 +76,29 @@ test('user can send a text message and it broadcasts MessageSent', function () {
     });
 });
 
+test('message broadcast reaches the conversation and recipient user channels', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $this->actingAs($this->customer, 'sanctum')
+        ->postJson("/api/v1/customer/chat/{$conversation->id}/messages", [
+            'body' => 'Ping for inbox',
+        ])
+        ->assertStatus(201);
+
+    Event::assertDispatched(MessageSent::class, function (MessageSent $event) {
+        return true;
+    });
+
+    $dispatched = Event::dispatched(MessageSent::class);
+    $names = collect($dispatched[0][0]->broadcastOn())->map(fn ($channel) => $channel->name)->all();
+
+    expect($names)->toContain('private-chat.'.$conversation->id)
+        ->and($names)->toContain('private-App.Models.User.'.$this->staff->id);
+});
+
 test('user can send a message with an image attachment', function () {
     $conversation = Conversation::create([
         'user_one_id' => min($this->customer->id, $this->staff->id),
@@ -231,7 +254,9 @@ test('admin can access web chat routes and send messages', function () {
         ->post("/chat/{$conversation->id}/messages", [
             'body' => 'Admin broadcast note',
         ]);
-    $sendResponse->assertRedirect();
+    $sendResponse->assertStatus(201)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.body', 'Admin broadcast note');
 
     $this->assertDatabaseHas('chat_messages', [
         'conversation_id' => $conversation->id,

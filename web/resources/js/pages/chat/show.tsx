@@ -119,6 +119,33 @@ export default function ChatShow({
         },
     );
 
+    // Optimistic update for messages sent from this client.
+    const appendMessage = (message: ChatMessage) => {
+        setMessagesList((prev) => {
+            if (prev.some((m) => m.id === message.id)) {
+                return prev;
+            }
+            return [...prev, message];
+        });
+
+        setConversationList((prev) =>
+            prev.map((c) => {
+                if (c.id === activeConversation.id) {
+                    return {
+                        ...c,
+                        latest_message: message,
+                        last_message_at: message.created_at,
+                    };
+                }
+                return c;
+            }),
+        );
+    };
+
+    const removeMessage = (messageId: number) => {
+        setMessagesList((prev) => prev.filter((m) => m.id !== messageId));
+    };
+
     return (
         <>
             <Head
@@ -142,6 +169,8 @@ export default function ChatShow({
                         messages={messagesList}
                         currentUserId={currentUserId}
                         otherUser={activeConversation.other_user}
+                        onMessageSent={appendMessage}
+                        onMessageDeleted={removeMessage}
                     />
                 </div>
             </div>
