@@ -16,7 +16,7 @@ export default function ChatIndex({ conversations, users }: ChatIndexProps) {
         <>
             <Head title="Messages" />
 
-            <div className="flex h-[calc(100vh-4rem)] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex max-h-[calc(100dvh-3.5rem)] min-h-0 flex-1 overflow-hidden border border-slate-100 bg-white shadow-xs md:max-h-dvh dark:border-slate-800 dark:bg-slate-900">
                 {/* Left: Conversation List (matching sogon.webp) */}
                 <div className="h-full w-full shrink-0 md:w-80 lg:w-96">
                     <ConversationList

@@ -1,9 +1,5 @@
 import type { ChatMessage, Conversation } from '@/types/chat';
-import {
-    destroyMessage,
-    sendMessage,
-    store,
-} from '@/routes/chat';
+import { destroyMessage, sendMessage, store } from '@/routes/chat';
 
 interface ChatApiEnvelope<T> {
     success: boolean;
@@ -24,23 +20,28 @@ function xsrfToken(): string {
 async function request<T>(url: string, init: RequestInit): Promise<T> {
     const response = await fetch(url, {
         credentials: 'same-origin',
+        ...init,
         headers: {
             Accept: 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
-            ...init.headers,
         },
-        ...init,
     });
 
     if (response.status === 419) {
-        throw new Error('Session expired. Please refresh the page and try again.');
+        throw new Error(
+            'Session expired. Please refresh the page and try again.',
+        );
     }
 
-    const payload = (await response.json().catch(() => null)) as ChatApiEnvelope<T> | null;
+    const payload = (await response
+        .json()
+        .catch(() => null)) as ChatApiEnvelope<T> | null;
 
     if (!response.ok || !payload?.success) {
-        throw new Error(payload?.message || 'Request failed. Please try again.');
+        throw new Error(
+            payload?.message || 'Request failed. Please try again.',
+        );
     }
 
     return payload.data;
@@ -53,7 +54,10 @@ export function startConversation(userId: number): Promise<Conversation> {
     const formData = new FormData();
     formData.append('user_id', String(userId));
 
-    return request<Conversation>(store.url(), { method: 'POST', body: formData });
+    return request<Conversation>(store.url(), {
+        method: 'POST',
+        body: formData,
+    });
 }
 
 /**

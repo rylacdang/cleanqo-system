@@ -33,7 +33,10 @@ export function ChatRoom({
                 otherUser={otherUser}
                 onMessageDeleted={onMessageDeleted}
             />
-            <ChatInput conversationId={conversationId} onMessageSent={onMessageSent} />
+            <ChatInput
+                conversationId={conversationId}
+                onMessageSent={onMessageSent}
+            />
         </div>
     );
 }

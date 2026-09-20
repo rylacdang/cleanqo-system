@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  releaseConversation,
-  retainConversation,
-} from '@/utils/chat-subscriptions';
+import { releaseConversation, retainConversation } from '@/utils/chat-subscriptions';
 
 export function useChatChannel(conversationId: number | null) {
   const [isConnected, setIsConnected] = useState(false);

@@ -30,10 +30,15 @@ export default function ChatShow({
     const activeConversation: Conversation =
         'data' in rawConversation ? rawConversation.data : rawConversation;
 
-    const initialMessages: ChatMessage[] =
+    // API returns newest-first; render oldest at top like mobile.
+    const sortOldestFirst = (items: ChatMessage[]) =>
+        [...items].sort((a, b) => a.id - b.id);
+
+    const initialMessages: ChatMessage[] = sortOldestFirst(
         'data' in rawMessages
             ? rawMessages.data
-            : (rawMessages as ChatMessage[]);
+            : (rawMessages as ChatMessage[]),
+    );
 
     const [messagesList, setMessagesList] =
         useState<ChatMessage[]>(initialMessages);
@@ -44,9 +49,11 @@ export default function ChatShow({
     // Sync when props change on navigation
     useEffect(() => {
         setMessagesList(
-            'data' in rawMessages
-                ? rawMessages.data
-                : (rawMessages as ChatMessage[]),
+            sortOldestFirst(
+                'data' in rawMessages
+                    ? rawMessages.data
+                    : (rawMessages as ChatMessage[]),
+            ),
         );
     }, [rawMessages]);
 
@@ -152,7 +159,7 @@ export default function ChatShow({
                 title={`Chat with ${activeConversation.other_user?.name || 'User'}`}
             />
 
-            <div className="flex h-[calc(100vh-4rem)] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex max-h-[calc(100dvh-3.5rem)] min-h-0 flex-1 overflow-hidden border border-slate-100 bg-white shadow-xs md:max-h-dvh dark:border-slate-800 dark:bg-slate-900">
                 {/* Left: Conversation List (matching sogon.webp) */}
                 <div className="hidden h-full w-80 shrink-0 md:block lg:w-96">
                     <ConversationList

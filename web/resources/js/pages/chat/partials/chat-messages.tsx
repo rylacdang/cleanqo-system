@@ -83,7 +83,9 @@ export function ChatMessages({
             } catch (err) {
                 gooeyToast.error('Message not deleted', {
                     description:
-                        err instanceof Error ? err.message : 'Please try again.',
+                        err instanceof Error
+                            ? err.message
+                            : 'Please try again.',
                 });
             } finally {
                 setDeletingId(null);
@@ -145,8 +147,11 @@ export function ChatMessages({
                         </div>
 
                         {/* Messages in this Date Group */}
-                        {group.items.map((msg) => {
+                        {group.items.map((msg, itemIndex) => {
                             const isMine = msg.sender.id === currentUserId;
+                            const nextMsg = group.items[itemIndex + 1];
+                            const isLastInGroup =
+                                !nextMsg || nextMsg.sender.id !== msg.sender.id;
 
                             return (
                                 <div
@@ -155,12 +160,18 @@ export function ChatMessages({
                                         isMine ? 'justify-end' : 'justify-start'
                                     }`}
                                 >
-                                    {/* Other user avatar on incoming */}
-                                    {!isMine && (
-                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                            {otherInitials}
-                                        </div>
-                                    )}
+                                    {/* Avatar only on the last bubble of a sender run */}
+                                    {!isMine &&
+                                        (isLastInGroup ? (
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                {otherInitials}
+                                            </div>
+                                        ) : (
+                                            <div
+                                                className="size-8 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                        ))}
 
                                     {/* Action button for message deletion (Sender only) */}
                                     {isMine && (
@@ -177,6 +188,22 @@ export function ChatMessages({
                                         </button>
                                     )}
 
+                                    {/* Timestamp & Seen beside the bubble (revealed on hover) */}
+                                    {isMine && (
+                                        <span className="flex shrink-0 items-center gap-1 self-center text-[10px] text-slate-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100">
+                                            <span>
+                                                {formatTime(msg.created_at)}
+                                            </span>
+                                            <span>
+                                                {msg.is_read ? (
+                                                    <CheckCheck className="size-3.5 text-[#01B5E5]" />
+                                                ) : (
+                                                    <Check className="size-3.5" />
+                                                )}
+                                            </span>
+                                        </span>
+                                    )}
+
                                     {/* Message Bubble */}
                                     <div
                                         className={`relative max-w-[82%] rounded-2xl p-3.5 shadow-2xs sm:max-w-[70%] ${
@@ -185,13 +212,6 @@ export function ChatMessages({
                                                 : 'rounded-bl-xs border border-slate-100 bg-white text-slate-900 dark:border-slate-700/60 dark:bg-slate-800 dark:text-white'
                                         }`}
                                     >
-                                        {/* Sender Name for incoming in team context */}
-                                        {!isMine && (
-                                            <div className="mb-1 text-[11px] font-bold text-slate-400 dark:text-slate-400">
-                                                {msg.sender.name}
-                                            </div>
-                                        )}
-
                                         {/* Attachment Preview (if any) */}
                                         {msg.attachment && (
                                             <div className="mb-2 overflow-hidden rounded-xl">
@@ -257,29 +277,14 @@ export function ChatMessages({
                                                 {msg.body}
                                             </p>
                                         )}
-
-                                        {/* Timestamp & Status */}
-                                        <div
-                                            className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                                                isMine
-                                                    ? 'text-white/80'
-                                                    : 'text-slate-400'
-                                            }`}
-                                        >
-                                            <span>
-                                                {formatTime(msg.created_at)}
-                                            </span>
-                                            {isMine && (
-                                                <span>
-                                                    {msg.is_read ? (
-                                                        <CheckCheck className="size-3.5 text-white" />
-                                                    ) : (
-                                                        <Check className="size-3.5 text-white/70" />
-                                                    )}
-                                                </span>
-                                            )}
-                                        </div>
                                     </div>
+
+                                    {/* Timestamp beside the bubble for incoming (revealed on hover) */}
+                                    {!isMine && (
+                                        <span className="shrink-0 self-center text-[10px] text-slate-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100">
+                                            {formatTime(msg.created_at)}
+                                        </span>
+                                    )}
                                 </div>
                             );
                         })}

@@ -11,7 +11,11 @@ interface ChatInputProps {
     className?: string;
 }
 
-export function ChatInput({ conversationId, onMessageSent, className = '' }: ChatInputProps) {
+export function ChatInput({
+    conversationId,
+    onMessageSent,
+    className = '',
+}: ChatInputProps) {
     const [body, setBody] = useState('');
     const [attachment, setAttachment] = useState<File | null>(null);
     const [attachmentPreview, setAttachmentPreview] = useState<string | null>(
@@ -57,7 +61,11 @@ export function ChatInput({ conversationId, onMessageSent, className = '' }: Cha
         setIsSubmitting(true);
 
         try {
-            const message = await sendChatMessage(conversationId, trimmedBody, attachment);
+            const message = await sendChatMessage(
+                conversationId,
+                trimmedBody,
+                attachment,
+            );
             onMessageSent?.(message);
             setBody('');
             handleRemoveAttachment();
@@ -77,7 +85,7 @@ export function ChatInput({ conversationId, onMessageSent, className = '' }: Cha
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            handleSend();
+            void handleSend();
         }
     };
 

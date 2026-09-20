@@ -3,10 +3,7 @@ import { getEcho } from '@/utils/echo';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useChatStore } from '@/store/use-chat-store';
 import { ChatMessage } from '@/types/chat';
-import {
-  releaseConversation,
-  retainConversation,
-} from '@/utils/chat-subscriptions';
+import { releaseConversation, retainConversation } from '@/utils/chat-subscriptions';
 
 const RELOAD_THROTTLE_MS = 2000;
 
