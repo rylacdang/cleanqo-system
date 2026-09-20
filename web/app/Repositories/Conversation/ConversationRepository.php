@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Repositories\Conversation;
+
+use App\Models\Conversation;
+use App\Repositories\Base\BaseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class ConversationRepository extends BaseRepository implements ConversationRepositoryInterface
+{
+    public function __construct(Conversation $model)
+    {
+        parent::__construct($model);
+    }
+
+    public function findByParticipants(int $userOneId, int $userTwoId): ?Conversation
+    {
+        [$lower, $higher] = $this->orderIds($userOneId, $userTwoId);
+
+        /** @var Conversation|null */
+        return $this->model->query()
+            ->where('user_one_id', $lower)
+            ->where('user_two_id', $higher)
+            ->first();
+    }
+
+    public function findOrCreateByParticipants(int $userOneId, int $userTwoId): Conversation
+    {
+        [$lower, $higher] = $this->orderIds($userOneId, $userTwoId);
+
+        /** @var Conversation */
+        return $this->model->query()->firstOrCreate(
+            ['user_one_id' => $lower, 'user_two_id' => $higher],
+        );
+    }
+
+    public function paginateForUser(int $userId, int $perPage = 20): LengthAwarePaginator
+    {
+        $perPage = $this->normalizePerPage($perPage);
+
+        /** @var LengthAwarePaginator<int, Conversation> */
+        return $this->model->query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_one_id', $userId)
+                    ->orWhere('user_two_id', $userId);
+            })
+            ->with([
+                'userOne:id,name,email,role',
+                'userTwo:id,name,email,role',
+                'latestMessage',
+            ])
+            ->withCount([
+                'messages as unread_count' => function ($query) use ($userId) {
+                    $query->where('sender_id', '!=', $userId)
+                        ->whereNull('read_at');
+                },
+            ])
+            ->orderByDesc('last_message_at')
+            ->paginate($perPage);
+    }
+
+    public function getTotalUnreadCount(int $userId): int
+    {
+        return (int) DB::table('chat_messages')
+            ->join('conversations', 'chat_messages.conversation_id', '=', 'conversations.id')
+            ->where(function ($query) use ($userId) {
+                $query->where('conversations.user_one_id', $userId)
+                    ->orWhere('conversations.user_two_id', $userId);
+            })
+            ->where('chat_messages.sender_id', '!=', $userId)
+            ->whereNull('chat_messages.read_at')
+            ->count();
+    }
+
+    /**
+     * Ensure lower ID is always user_one_id to satisfy unique index.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function orderIds(int $a, int $b): array
+    {
+        return $a < $b ? [$a, $b] : [$b, $a];
+    }
+}

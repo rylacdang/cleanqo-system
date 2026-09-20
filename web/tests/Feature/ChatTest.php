@@ -1,0 +1,252 @@
+<?php
+
+use App\Enums\Role;
+use App\Events\MessageDeleted;
+use App\Events\MessageSent;
+use App\Events\MessagesRead;
+use App\Models\ChatMessage;
+use App\Models\Conversation;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->admin = User::factory()->create(['role' => Role::ADMIN, 'name' => 'Admin User']);
+    $this->staff = User::factory()->create(['role' => Role::STAFF, 'name' => 'Staff Member']);
+    $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Customer Alice']);
+    $this->otherCustomer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Customer Bob']);
+
+    Storage::fake('public');
+    Event::fake();
+});
+
+test('user can start or retrieve a conversation with another user via API', function () {
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->postJson('/api/v1/customer/chat', [
+            'user_id' => $this->staff->id,
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.other_user.id', $this->staff->id)
+        ->assertJsonPath('data.other_user.name', 'Staff Member');
+
+    $this->assertDatabaseHas('conversations', [
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+});
+
+test('user cannot start a conversation with themselves', function () {
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->postJson('/api/v1/customer/chat', [
+            'user_id' => $this->customer->id,
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['user_id']);
+});
+
+test('user can send a text message and it broadcasts MessageSent', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->postJson("/api/v1/customer/chat/{$conversation->id}/messages", [
+            'body' => 'Hello from Alice!',
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.body', 'Hello from Alice!')
+        ->assertJsonPath('data.sender.id', $this->customer->id);
+
+    $this->assertDatabaseHas('chat_messages', [
+        'conversation_id' => $conversation->id,
+        'sender_id' => $this->customer->id,
+        'body' => 'Hello from Alice!',
+    ]);
+
+    Event::assertDispatched(MessageSent::class, function (MessageSent $event) use ($conversation) {
+        return $event->message->conversation_id === $conversation->id
+            && $event->message->body === 'Hello from Alice!';
+    });
+});
+
+test('user can send a message with an image attachment', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $file = UploadedFile::fake()->image('receipt.jpg', 600, 400);
+
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->postJson("/api/v1/customer/chat/{$conversation->id}/messages", [
+            'body' => 'Check this receipt',
+            'attachment' => $file,
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.attachment.name', 'receipt.jpg')
+        ->assertJsonPath('data.attachment.type', 'image');
+
+    $message = ChatMessage::where('conversation_id', $conversation->id)->first();
+    expect($message)->not->toBeNull();
+    expect($message->attachment_path)->not->toBeNull();
+    Storage::disk('public')->assertExists($message->attachment_path);
+});
+
+test('viewing a conversation marks unread messages as read and broadcasts MessagesRead', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    // Staff sent message to Alice
+    ChatMessage::create([
+        'conversation_id' => $conversation->id,
+        'sender_id' => $this->staff->id,
+        'body' => 'Your clothes are ready!',
+    ]);
+
+    // Alice views the conversation
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->getJson("/api/v1/customer/chat/{$conversation->id}");
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(1, 'data.messages');
+
+    $message = ChatMessage::where('conversation_id', $conversation->id)->first();
+    expect($message->read_at)->not->toBeNull();
+
+    Event::assertDispatched(MessagesRead::class);
+});
+
+test('user can delete their own message, attachment is deleted, and MessageDeleted is broadcast', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $file = UploadedFile::fake()->create('document.pdf', 100);
+    $path = $file->store('chat-attachments', 'public');
+
+    $message = ChatMessage::create([
+        'conversation_id' => $conversation->id,
+        'sender_id' => $this->customer->id,
+        'body' => 'Message to delete',
+        'attachment_path' => $path,
+        'attachment_name' => 'document.pdf',
+        'attachment_type' => 'file',
+        'attachment_size' => 102400,
+    ]);
+
+    Storage::disk('public')->assertExists($path);
+
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->deleteJson("/api/v1/customer/chat/messages/{$message->id}");
+
+    $response->assertOk()
+        ->assertJsonPath('success', true);
+
+    $this->assertDatabaseMissing('chat_messages', ['id' => $message->id]);
+    Storage::disk('public')->assertMissing($path);
+
+    Event::assertDispatched(MessageDeleted::class);
+});
+
+test('non-participants cannot view or send messages in a conversation', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    // Bob tries to view conversation between Alice and Staff
+    $response = $this->actingAs($this->otherCustomer, 'sanctum')
+        ->getJson("/api/v1/customer/chat/{$conversation->id}");
+
+    $response->assertForbidden();
+
+    // Bob tries to send message in conversation between Alice and Staff
+    $sendResponse = $this->actingAs($this->otherCustomer, 'sanctum')
+        ->postJson("/api/v1/customer/chat/{$conversation->id}/messages", [
+            'body' => 'Intruder message',
+        ]);
+
+    $sendResponse->assertForbidden();
+});
+
+test('unread-count returns correct count across conversations', function () {
+    $conversation1 = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $conversation2 = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->admin->id),
+        'user_two_id' => max($this->customer->id, $this->admin->id),
+    ]);
+
+    // 2 unread messages from staff
+    ChatMessage::create(['conversation_id' => $conversation1->id, 'sender_id' => $this->staff->id, 'body' => 'Msg 1']);
+    ChatMessage::create(['conversation_id' => $conversation1->id, 'sender_id' => $this->staff->id, 'body' => 'Msg 2']);
+
+    // 1 unread message from admin
+    ChatMessage::create(['conversation_id' => $conversation2->id, 'sender_id' => $this->admin->id, 'body' => 'Msg 3']);
+
+    // 1 message sent by Alice herself (should NOT count towards unread)
+    ChatMessage::create(['conversation_id' => $conversation1->id, 'sender_id' => $this->customer->id, 'body' => 'My reply']);
+
+    $response = $this->actingAs($this->customer, 'sanctum')
+        ->getJson('/api/v1/customer/chat/unread-count');
+
+    $response->assertOk()
+        ->assertJsonPath('data.unread_count', 3);
+});
+
+test('admin can access web chat routes and send messages', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->admin->id, $this->staff->id),
+        'user_two_id' => max($this->admin->id, $this->staff->id),
+    ]);
+
+    // Admin accesses chat index
+    $indexResponse = $this->actingAs($this->admin)
+        ->get('/chat');
+    $indexResponse->assertOk();
+
+    // Admin accesses conversation view
+    $showResponse = $this->actingAs($this->admin)
+        ->get("/chat/{$conversation->id}");
+    $showResponse->assertOk();
+
+    // Admin sends a message via web route
+    $sendResponse = $this->actingAs($this->admin)
+        ->post("/chat/{$conversation->id}/messages", [
+            'body' => 'Admin broadcast note',
+        ]);
+    $sendResponse->assertRedirect();
+
+    $this->assertDatabaseHas('chat_messages', [
+        'conversation_id' => $conversation->id,
+        'sender_id' => $this->admin->id,
+        'body' => 'Admin broadcast note',
+    ]);
+});
+
+test('staff can access staff chat endpoints and start conversations', function () {
+    $response = $this->actingAs($this->staff, 'sanctum')
+        ->postJson('/api/v1/staff/chat', [
+            'user_id' => $this->customer->id,
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.other_user.id', $this->customer->id);
+});

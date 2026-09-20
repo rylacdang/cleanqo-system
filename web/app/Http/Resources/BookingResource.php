@@ -80,7 +80,7 @@ class BookingResource extends JsonResource
                     ? 'staff_created'
                     : $history->action,
                 'action_label' => match ($history->action) {
-                    'created' => ($history->actor?->isStaff() || !$this->customer_id) ? 'Walk-in Intake by Staff' : 'Online Booking Received',
+                    'created' => ($history->actor?->isStaff() || ! $this->customer_id) ? 'Walk-in Intake by Staff' : 'Online Booking Received',
                     'staff_created' => 'Walk-in Intake by Staff',
                     'staff_claimed' => 'Claimed by Staff',
                     'admin_assignment' => 'Assigned by Manager',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MachineController;
@@ -38,6 +39,16 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::prefix('chat')->name('chat.')->group(function () {
+        Route::get('/', [ChatController::class, 'index'])->name('index');
+        Route::post('/', [ChatController::class, 'store'])->name('store');
+        Route::get('/{conversation}', [ChatController::class, 'show'])->name('show');
+        Route::post('/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('send-message');
+        Route::delete('/messages/{message}', [ChatController::class, 'destroyMessage'])->name('destroy-message');
+    });
 });
 
 require __DIR__.'/settings.php';
