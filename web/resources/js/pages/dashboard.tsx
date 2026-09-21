@@ -494,7 +494,7 @@ export default function Dashboard({
                                 </div>
                                 <Link
                                     href={bookingsIndex()}
-                                    className="text-xs font-bold text-[#01B5E5] hover:underline"
+                                    className="ml-3 shrink-0 text-xs font-bold whitespace-nowrap text-[#01B5E5] hover:underline"
                                 >
                                     See all batches
                                 </Link>
@@ -505,7 +505,7 @@ export default function Dashboard({
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[500px] text-left text-xs">
                                         <thead>
-                                            <tr className="border-b border-slate-100 text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:border-slate-800">
+                                            <tr className="border-b border-slate-100 text-[10px] font-bold tracking-wider whitespace-nowrap text-slate-400 uppercase sm:text-[11px] dark:border-slate-800">
                                                 <th className="pb-3 pl-2">
                                                     TICKET & CUSTOMER
                                                 </th>
@@ -550,12 +550,12 @@ export default function Dashboard({
                                                                     }
                                                                 </div>
                                                                 <div className="flex flex-col">
-                                                                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                                                                    <span className="text-xs font-bold whitespace-nowrap text-slate-900 dark:text-white">
                                                                         {
                                                                             batch.customer
                                                                         }
                                                                     </span>
-                                                                    <span className="text-[10px] font-semibold text-[#01B5E5]">
+                                                                    <span className="text-[11px] font-normal whitespace-nowrap text-[#01B5E5]">
                                                                         {
                                                                             batch.ticketNo
                                                                         }{' '}
@@ -571,7 +571,7 @@ export default function Dashboard({
                                                         {/* Service Type Tag */}
                                                         <td className="py-3">
                                                             <span
-                                                                className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${batch.serviceColor}`}
+                                                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${batch.serviceColor}`}
                                                             >
                                                                 {
                                                                     batch.serviceTag
@@ -580,7 +580,7 @@ export default function Dashboard({
                                                         </td>
 
                                                         {/* Description */}
-                                                        <td className="py-3 font-semibold text-slate-700 dark:text-slate-300">
+                                                        <td className="py-3 text-[11px] font-medium whitespace-nowrap text-slate-500 dark:text-slate-400">
                                                             {
                                                                 batch.weightOrPieces
                                                             }
@@ -589,11 +589,11 @@ export default function Dashboard({
                                                         {/* Status Badge */}
                                                         <td className="py-3">
                                                             <span
-                                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${
                                                                     batch.status ===
                                                                     'Ready for Pickup'
-                                                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                                        : 'bg-[#01B5E5]/10 text-[#01B5E5]'
+                                                                        ? 'border-emerald-200 bg-emerald-500/10 text-emerald-600 dark:border-emerald-900/50 dark:text-emerald-400'
+                                                                        : 'border-sky-200 bg-[#01B5E5]/10 text-[#01B5E5] dark:border-sky-900/50 dark:text-sky-300'
                                                                 }`}
                                                             >
                                                                 {batch.status ===
@@ -840,16 +840,16 @@ export default function Dashboard({
                                                     {item.name}
                                                 </span>
                                                 <span
-                                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${
                                                         item.status ===
                                                         'Low Stock'
-                                                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                                            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                            ? 'border-amber-200 bg-amber-500/10 text-amber-600 dark:border-amber-900/50 dark:text-amber-400'
+                                                            : 'border-emerald-200 bg-emerald-500/10 text-emerald-600 dark:border-emerald-900/50 dark:text-emerald-400'
                                                     }`}
                                                 >
                                                     {item.status ===
                                                         'Low Stock' && (
-                                                        <AlertTriangle className="size-2.5" />
+                                                        <AlertTriangle className="size-3" />
                                                     )}
                                                     {item.status}
                                                 </span>
