@@ -87,7 +87,7 @@ export function ChatHeader({ participant, className = '' }: ChatHeaderProps) {
                 <div>
                     <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {participant?.name || 'Cleanqo User'}
+                            {participant?.name || 'CleanQo User'}
                         </h3>
                         {getRoleBadge(
                             participant?.role,

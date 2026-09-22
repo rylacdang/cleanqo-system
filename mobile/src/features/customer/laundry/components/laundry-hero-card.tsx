@@ -174,7 +174,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           ) : booking.status === 'pending' ? (
             'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.'
           ) : booking.status === 'completed' ? (
-            'Your clothes have been collected. Thank you for washing with Cleanqo!'
+            'Your clothes have been collected. Thank you for washing with CleanQo!'
           ) : booking.status === 'cancelled' ? (
             'This booking was cancelled and any reserved items were returned to inventory.'
           ) : (
@@ -192,7 +192,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               Need assistance with this order?
             </Text>
           </View>
-          <Text className="text-[10px] font-bold text-slate-400">Cleanqo Counter</Text>
+          <Text className="text-[10px] font-bold text-slate-400">CleanQo Counter</Text>
         </View>
 
         <View className="flex-row gap-2">

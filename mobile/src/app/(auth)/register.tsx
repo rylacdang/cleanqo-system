@@ -234,7 +234,7 @@ export default function RegisterScreen() {
                 {agreeTerms && <Feather name="check" size={12} color="#FFFFFF" />}
               </View>
               <Text className="flex-1 text-xs leading-5 text-slate-600">
-                {"I agree to Cleanqo's "}
+                {"I agree to CleanQo's "}
                 <Text className="font-semibold text-primary">Terms of Service</Text> and{' '}
                 <Text className="font-semibold text-primary">Privacy Policy</Text>.
               </Text>

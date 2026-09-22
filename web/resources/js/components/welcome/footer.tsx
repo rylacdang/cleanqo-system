@@ -13,11 +13,11 @@ export function WelcomeFooter() {
                     >
                         <img
                             src="/img/cleanqo.avif"
-                            alt="Cleanqo Logo"
+                            alt="CleanQo Logo"
                             className="size-8 object-contain"
                         />
                         <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
-                            Cleanqo
+                            CleanQo
                         </span>
                     </Link>
                     <p className="mb-4 max-w-sm text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
@@ -136,7 +136,7 @@ export function WelcomeFooter() {
             {/* Bottom Row */}
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-center pt-6 text-center text-xs text-slate-400 sm:flex-row sm:text-left">
                 <p>
-                    © {new Date().getFullYear()} Cleanqo Laundromat Systems. All
+                    © {new Date().getFullYear()} CleanQo Laundromat Systems. All
                     rights reserved.
                 </p>
             </div>

@@ -22,7 +22,7 @@ export const StaffHomeHero = React.memo(function StaffHomeHero({
           <View style={styles.heroMascotBodyClip} pointerEvents="none">
             <Image
               source={MASCOT_FRONTAL}
-              accessibilityLabel="Cleanqo staff mascot"
+              accessibilityLabel="CleanQo staff mascot"
               style={[styles.heroMascotImage, styles.heroMascotBodyImage]}
               contentFit="contain"
             />

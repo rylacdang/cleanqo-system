@@ -82,7 +82,7 @@ export function WelcomeApp() {
                             href={register()}
                             className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-slate-900 px-6 py-3 text-xs font-black text-white shadow-md transition-all hover:bg-slate-800 active:scale-[0.98] sm:w-auto sm:text-sm dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                         >
-                            <span>Experience Cleanqo Mobile</span>
+                            <span>Experience CleanQo Mobile</span>
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                         </Link>
                     </div>
@@ -93,7 +93,7 @@ export function WelcomeApp() {
                             <div className="w-[115px] drop-shadow-2xl transition-transform duration-500 hover:-translate-y-2 min-[370px]:w-[135px] sm:w-[200px] md:w-[240px]">
                                 <img
                                     src="/img/mockup-1a.png"
-                                    alt="Cleanqo Customer App Home"
+                                    alt="CleanQo Customer App Home"
                                     className="h-auto w-full rounded-[20px] select-none sm:rounded-[32px]"
                                 />
                             </div>
@@ -101,7 +101,7 @@ export function WelcomeApp() {
                             <div className="w-[115px] translate-y-3 drop-shadow-2xl transition-transform duration-500 hover:translate-y-1 min-[370px]:w-[135px] sm:w-[200px] sm:translate-y-8 sm:hover:translate-y-6 md:w-[240px]">
                                 <img
                                     src="/img/mockup-2a.png"
-                                    alt="Cleanqo Active Cycle Tracker"
+                                    alt="CleanQo Active Cycle Tracker"
                                     className="h-auto w-full rounded-[20px] select-none sm:rounded-[32px]"
                                 />
                             </div>

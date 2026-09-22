@@ -4,7 +4,7 @@ import { MobileAppQrPanel } from '@/components/auth/mobile-app-qr-panel';
 export default function AuthSplitLayout({ children }: AuthLayoutProps) {
     return (
         <div className="relative flex min-h-[100dvh] w-full items-center justify-center overflow-x-hidden bg-slate-100/70 p-3 font-sans text-slate-900 antialiased selection:bg-[#01B5E5]/20 selection:text-[#01B5E5] sm:p-6 lg:p-12 dark:bg-[#020617] dark:text-slate-100">
-            {/* Ambient Organic Background Aura matching Cleanqo palette */}
+            {/* Ambient Organic Background Aura matching CleanQo palette */}
             <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
                 <div className="absolute -top-[15%] -left-[10%] h-[650px] w-[650px] rounded-full bg-[#01B5E5]/15 blur-[140px]" />
                 <div className="absolute top-[30%] -right-[15%] h-[700px] w-[700px] rounded-full bg-sky-400/10 blur-[150px]" />

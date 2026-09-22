@@ -20,7 +20,7 @@ export function WelcomeFeatures() {
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 dark:border-cyan-800/60 dark:bg-cyan-950/50">
                     <Sparkles className="h-3.5 w-3.5 text-[#01B5E5]" />
                     <span className="text-[10px] font-black tracking-[0.2em] text-[#01B5E5] uppercase">
-                        The Cleanqo Advantage
+                        The CleanQo Advantage
                     </span>
                 </div>
                 <h2 className="max-w-2xl text-2xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
@@ -28,7 +28,7 @@ export function WelcomeFeatures() {
                 </h2>
                 <p className="mt-3 max-w-xl text-sm font-medium text-slate-600 sm:mt-4 sm:text-base dark:text-slate-400">
                     From touchless self-service bays to white-glove
-                    fold-and-pack care, Cleanqo combines heavy commercial
+                        fold-and-pack care, CleanQo combines heavy commercial
                     washing power with elegant consumer tracking.
                 </p>
             </div>

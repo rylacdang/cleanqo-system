@@ -36,11 +36,11 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
                 >
                     <img
                         src="/img/cleanqo.avif"
-                        alt="Cleanqo Logo"
+                        alt="CleanQo Logo"
                         className="size-7 object-contain transition-transform duration-200 group-hover:scale-105 sm:size-8"
                     />
                     <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">
-                        Cleanqo
+                        CleanQo
                     </span>
                 </Link>
 

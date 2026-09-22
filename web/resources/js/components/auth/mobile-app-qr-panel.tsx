@@ -8,7 +8,7 @@ export function MobileAppQrPanel() {
                 <svg
                     viewBox="0 0 160 160"
                     className="size-32 select-none sm:size-44 md:size-48"
-                    aria-label="Scan QR code to install Cleanqo mobile application"
+                    aria-label="Scan QR code to install CleanQo mobile application"
                 >
                     {/* Top-Left Finder */}
                     <rect
@@ -151,7 +151,7 @@ export function MobileAppQrPanel() {
                         <rect x="130" y="136" width="16" height="10" rx="2" />
                     </g>
 
-                    {/* Center Cleanqo Brand Mark */}
+                    {/* Center CleanQo Brand Mark */}
                     <rect
                         x="64"
                         y="64"
@@ -187,7 +187,7 @@ export function MobileAppQrPanel() {
                 onClick={(e) => {
                     e.preventDefault();
                     alert(
-                        'Cleanqo Test Build APK download will start once linked to your test storage!',
+                        'CleanQo Test Build APK download will start once linked to your test storage!',
                     );
                 }}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-[#01B5E5] hover:text-[#01B5E5] sm:mt-3.5 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-[#01B5E5]"

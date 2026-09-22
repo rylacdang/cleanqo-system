@@ -21,19 +21,19 @@ export default function AppLogo({
                 <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sky-500/10 p-1">
                     <img
                         src="/img/cleanqo.avif"
-                        alt="Cleanqo Logo"
+                        alt="CleanQo Logo"
                         className="size-7 object-contain"
                     />
                 </div>
             ) : (
                 <img
                     src="/img/cleanqo.avif"
-                    alt="Cleanqo Logo"
+                    alt="CleanQo Logo"
                     className={`shrink-0 ${iconClassName}`}
                 />
             )}
             <div className="flex flex-col text-left">
-                <span className={textClassName}>{name || 'Cleanqo'}</span>
+                <span className={textClassName}>{name || 'CleanQo'}</span>
             </div>
         </div>
     );

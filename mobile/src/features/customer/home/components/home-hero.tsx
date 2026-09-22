@@ -21,7 +21,7 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
           <View style={styles.heroMascotBodyClip}>
             <Image
               source={CUSTOMER_MASCOT}
-              accessibilityLabel="Cleanqo mascot holding fresh laundry"
+              accessibilityLabel="CleanQo mascot holding fresh laundry"
               style={[styles.heroMascotImage, styles.heroMascotBodyImage]}
               contentFit="contain"
             />

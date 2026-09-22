@@ -303,7 +303,7 @@ function AnimatedMachineUnit({
                     {/* Bottom Base / Service Filter Hatch */}
                     <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-1 text-[7.5px] font-extrabold text-slate-400">
-                            <span>Cleanqo</span>
+                            <span>CleanQo</span>
                             <span className="size-1 rounded-full bg-slate-400" />
                             <span>8KG</span>
                         </div>

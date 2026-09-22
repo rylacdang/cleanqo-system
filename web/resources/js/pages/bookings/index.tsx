@@ -379,7 +379,7 @@ export default function BookingsIndex({
                         </div>
                     </div>
 
-                    {/* Cleanqo DataTable */}
+                    {/* CleanQo DataTable */}
                     <DataTable className="min-w-[860px]">
                         <DataTableHeader>
                             <DataTableRow>

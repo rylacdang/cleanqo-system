@@ -328,7 +328,7 @@ export const MachineCard = React.memo(function MachineCard({
 
           {/* Bottom Base / Service Filter Hatch */}
           <View className="flex-row items-center justify-between px-1">
-            <Text className="text-[6.5px] font-extrabold text-slate-400">Cleanqo 8KG</Text>
+            <Text className="text-[6.5px] font-extrabold text-slate-400">CleanQo 8KG</Text>
             <View className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200" />
           </View>
         </View>

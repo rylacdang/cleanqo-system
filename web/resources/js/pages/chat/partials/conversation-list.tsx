@@ -150,7 +150,7 @@ export function ConversationList({
                                       : 'text-slate-700 dark:text-slate-300'
                             }`}
                         >
-                            {otherUser?.name || 'Cleanqo User'}
+                            {otherUser?.name || 'CleanQo User'}
                         </span>
                         <span className="shrink-0 text-[10px] font-medium text-slate-400 dark:text-slate-500">
                             {formatTimestamp(

@@ -16,7 +16,7 @@ const STEPS = [
     {
         step: '03',
         title: 'Pick Up Fresh & Folded',
-        desc: 'Receive an instant notification the second your clothes are dried, folded, and bagged in Cleanqo eco-bags. Grab and go!',
+        desc: 'Receive an instant notification the second your clothes are dried, folded, and bagged in CleanQo eco-bags. Grab and go!',
         tag: 'Fresh Guarantee',
     },
 ];
@@ -35,7 +35,7 @@ export function WelcomeHowItWorks() {
                     </span>
                 </div>
                 <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl dark:text-white">
-                    How Cleanqo keeps it effortless.
+                    How CleanQo keeps it effortless.
                 </h2>
             </div>
 

@@ -17,7 +17,7 @@ configureEcho({
     enabledTransports: ['ws', 'wss'],
 });
 
-const appName = import.meta.env.VITE_APP_NAME || 'Cleanqo';
+const appName = import.meta.env.VITE_APP_NAME || 'CleanQo';
 
 void createInertiaApp({
     title: (title) => {

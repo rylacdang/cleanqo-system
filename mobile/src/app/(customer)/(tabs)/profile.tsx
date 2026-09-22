@@ -14,7 +14,7 @@ export default function CustomerProfileScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out from Cleanqo?', [
+    Alert.alert('Log Out', 'Are you sure you want to log out from CleanQo?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log Out',

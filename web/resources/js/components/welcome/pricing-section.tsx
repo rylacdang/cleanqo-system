@@ -66,11 +66,11 @@ const SERVICES = [
         time: '~2.5 hours',
         badge: 'Full Drop-Off',
         description:
-            'Full drop-off service. Specialists sort, wash, dry, fold, and pack into Cleanqo Eco-Bags.',
+            'Full drop-off service. Specialists sort, wash, dry, fold, and pack into CleanQo Eco-Bags.',
         features: [
             'Whites & colors separated by staff',
             'Premium detergent & fabric softener included',
-            'Hand-folded & packaged in Cleanqo Eco-Bag',
+            'Hand-folded & packaged in CleanQo Eco-Bag',
             'Pick up anytime or request counter pickup',
         ],
         icon: Package,

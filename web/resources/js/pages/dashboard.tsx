@@ -38,7 +38,7 @@ export default function Dashboard({
 }: DashboardProps) {
     const page = usePage();
     const { auth } = page.props;
-    const userName = auth.user?.name || 'Cleanqo Admin';
+    const userName = auth.user?.name || 'CleanQo Admin';
     const [searchQuery, setSearchQuery] = useState('');
     const [bayIndex, setBayIndex] = useState(0);
     const [bayDirection, setBayDirection] = useState<'left' | 'right'>('right');
@@ -142,7 +142,7 @@ export default function Dashboard({
                                     <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/15 p-1 sm:size-8">
                                         <img
                                             src="/img/cleanqo.avif"
-                                            alt="Cleanqo Avatar"
+                                            alt="CleanQo Avatar"
                                             className="size-4.5 object-contain sm:size-5"
                                         />
                                     </div>
@@ -167,14 +167,14 @@ export default function Dashboard({
                             <div className="pointer-events-none absolute top-1/2 -right-6 hidden -translate-y-1/2 sm:block md:-right-2 lg:right-0 xl:right-4">
                                 <img
                                     src="/img/dynamic-pose-action.avif"
-                                    alt="Cleanqo Laundry Mascot"
+                                    alt="CleanQo Laundry Mascot"
                                     className="h-44 w-auto object-contain drop-shadow-2xl sm:h-52 md:h-56 lg:h-64"
                                 />
                             </div>
 
                             <div className="relative z-10 max-w-xs space-y-3 sm:max-w-md lg:max-w-lg">
                                 <div className="inline-flex items-center gap-2 rounded-full bg-white/25 px-3 py-1 text-[10px] font-extrabold tracking-wider text-white uppercase backdrop-blur-xs sm:text-[11px]">
-                                    <span>CLEANQO</span>
+                                    <span>CleanQo</span>
                                     <span>•</span>
                                     <span>HOLY SPIRIT BRANCH</span>
                                 </div>
@@ -670,12 +670,12 @@ export default function Dashboard({
                                         />
                                     </svg>
 
-                                    {/* Center Cleanqo Brand Mark Emblem */}
+                                    {/* Center CleanQo Brand Mark Emblem */}
                                     <div className="absolute inset-0 flex items-center justify-center">
                                         <div className="flex size-16 items-center justify-center rounded-full bg-sky-50 p-2.5 shadow-xs ring-4 ring-white sm:size-18 sm:p-3 dark:bg-sky-950 dark:ring-slate-900">
                                             <img
                                                 src="/img/cleanqo.avif"
-                                                alt="Cleanqo Emblem"
+                                                alt="CleanQo Emblem"
                                                 className="size-9 object-contain sm:size-11"
                                             />
                                         </div>

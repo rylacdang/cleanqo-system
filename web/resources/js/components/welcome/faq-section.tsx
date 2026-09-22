@@ -4,7 +4,7 @@ import { useState } from 'react';
 const FAQS = [
     {
         q: 'How does the drop-off laundry service work?',
-        a: 'Simply bring your laundry bags to the Cleanqo counter or pre-book through the app. Our intake specialist weighs your load, logs your preferences or special garment instructions, and hands you an instant digital tracking ticket. You can track every stage live in the app and pick up freshly folded packages when ready.',
+        a: 'Simply bring your laundry bags to the CleanQo counter or pre-book through the app. Our intake specialist weighs your load, logs your preferences or special garment instructions, and hands you an instant digital tracking ticket. You can track every stage live in the app and pick up freshly folded packages when ready.',
     },
     {
         q: 'Can I choose my own detergents and fabric softeners?',

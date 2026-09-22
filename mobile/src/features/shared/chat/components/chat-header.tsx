@@ -45,7 +45,7 @@ export const ChatHeader = React.memo(function ChatHeader({
 
       <View className="ml-2.5 flex-1 justify-center">
         <Text className="text-[17px] font-bold leading-5 text-slate-900" numberOfLines={1}>
-          {participant?.name || 'Cleanqo Chat'}
+          {participant?.name || 'CleanQo Chat'}
         </Text>
         <Text className="mt-0.5 text-[12px] leading-4 text-slate-500" numberOfLines={1}>
           {isConnected ? 'Active now' : 'Away'}

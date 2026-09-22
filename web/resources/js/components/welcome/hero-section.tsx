@@ -103,7 +103,7 @@ export function WelcomeHero({ auth }: HeroSectionProps) {
                     <div className="gsap-hero-mockup relative w-full max-w-[340px] md:max-w-[380px]">
                         <img
                             src="/img/mockup-1b.png"
-                            alt="Cleanqo Mobile App Interface"
+                            alt="CleanQo Mobile App Interface"
                             className="h-auto w-full drop-shadow-2xl select-none"
                         />
                     </div>

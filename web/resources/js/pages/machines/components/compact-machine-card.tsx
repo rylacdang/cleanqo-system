@@ -73,7 +73,7 @@ function CompactMachineCard({
                             </div>
                             <p className="hidden truncate text-[11px] text-slate-400 sm:block">
                                 {machine.model_number ||
-                                    'Cleanqo Commercial Combo Pro'}
+                                    'CleanQo Commercial Combo Pro'}
                             </p>
                         </div>
                     </div>
