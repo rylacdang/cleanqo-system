@@ -7,25 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
-/**
- * @property int $id
- * @property int $machine_id
- * @property string $action
- * @property MachineCycleMode|null $cycle_mode
- * @property int|null $duration_minutes
- * @property string|null $previous_status
- * @property string|null $new_status
- * @property int|null $triggered_by_user_id
- * @property string|null $customer_name
- * @property string|null $order_reference
- * @property string|null $notes
- * @property Carbon|null $started_at
- * @property Carbon|null $completed_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- */
 #[Fillable([
     'machine_id',
     'action',

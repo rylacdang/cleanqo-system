@@ -42,13 +42,7 @@ class BookingController extends Controller
         $search = $request->string('search')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 10);
 
-        $bookings = $this->bookingRepo->paginateBookings(
-            $perPage,
-            $status,
-            $serviceType,
-            $staffId,
-            $search
-        );
+        $bookings = $this->bookingRepo->paginateBookings($perPage, $status, $serviceType, $staffId, $search);
 
         $metrics = $this->bookingRepo->getMetrics();
         $staff = $this->bookingRepo->getStaffOptions();
@@ -102,11 +96,7 @@ class BookingController extends Controller
 
         $this->bookingService->createBooking($request->validated(), $userId);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Booking Created'),
-            'description' => __('Laundry intake and booking recorded successfully.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Booking Created'), 'description' => __('Laundry intake and booking recorded successfully.')]);
 
         return to_route('bookings.index');
     }
@@ -120,18 +110,9 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->assignStaffAndMachine(
-            $booking,
-            $request->input('assigned_staff_id'),
-            $request->input('assigned_machine_id'),
-            $userId
-        );
+        $this->bookingService->assignStaffAndMachine($booking, $request->input('assigned_staff_id'), $request->input('assigned_machine_id'), $userId);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Assignment Updated'),
-            'description' => __('Booking staff and machine bay assignments have been saved.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Assignment Updated'), 'description' => __('Booking staff and machine bay assignments have been saved.')]);
 
         return to_route('bookings.index');
     }
@@ -145,18 +126,9 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->updateStatus(
-            $booking,
-            BookingStatus::from($request->input('status')),
-            $request->input('notes'),
-            $userId
-        );
+        $this->bookingService->updateStatus($booking, BookingStatus::from($request->input('status')), $request->input('notes'), $userId);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Status Updated'),
-            'description' => __('Booking status has been updated successfully.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Status Updated'), 'description' => __('Booking status has been updated successfully.')]);
 
         return to_route('bookings.index');
     }
@@ -170,17 +142,9 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->cancelBooking(
-            $booking,
-            'Cancelled by administrator.',
-            $userId
-        );
+        $this->bookingService->cancelBooking($booking, 'Cancelled by administrator.', $userId);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Booking Cancelled'),
-            'description' => __('The booking has been marked as cancelled.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Booking Cancelled'), 'description' => __('The booking has been marked as cancelled.')]);
 
         return to_route('bookings.index');
     }

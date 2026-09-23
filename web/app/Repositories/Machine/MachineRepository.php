@@ -13,10 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class MachineRepository extends BaseRepository implements MachineRepositoryInterface
 {
-    public function __construct(
-        Machine $machine,
-        private readonly MachineLog $machineLog
-    ) {
+    public function __construct(Machine $machine, private readonly MachineLog $machineLog)
+    {
         parent::__construct($machine);
     }
 

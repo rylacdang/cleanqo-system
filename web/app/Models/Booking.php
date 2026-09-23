@@ -10,40 +10,12 @@ use App\Policies\BookingPolicy;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
-/**
- * @property int $id
- * @property string $booking_code
- * @property int|null $customer_id
- * @property string $customer_name
- * @property string|null $customer_phone
- * @property int|null $assigned_staff_id
- * @property BookingServiceMode $service_mode
- * @property BookingServiceType $service_type
- * @property BookingSlotStatus $slot_status
- * @property BookingStatus $status
- * @property string|float $weight_kg
- * @property int $loads_count
- * @property string|float $price_per_load
- * @property string|float $total_amount
- * @property string $payment_status
- * @property string $payment_method
- * @property Carbon|null $dropped_off_at
- * @property Carbon|null $estimated_pickup_at
- * @property Carbon|null $completed_at
- * @property Carbon|null $claimed_at
- * @property Carbon|null $accepted_at
- * @property string|null $special_notes
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- * @property-read Collection<int, BookingItem> $items
- */
 #[Fillable([
     'booking_code',
     'customer_id',

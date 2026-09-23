@@ -19,6 +19,11 @@ interface ConversationRepositoryInterface extends BaseRepositoryInterface
     public function findOrCreateByParticipants(int $userOneId, int $userTwoId): Conversation;
 
     /**
+     * Find a conversation with its participant profiles loaded.
+     */
+    public function findWithParticipants(int $id): ?Conversation;
+
+    /**
      * Get paginated conversations for a user with relations and unread counts.
      */
     public function paginateForUser(int $userId, int $perPage = 20): LengthAwarePaginator;

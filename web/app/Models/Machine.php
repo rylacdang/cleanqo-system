@@ -13,31 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Carbon;
 
-/**
- * @property int $id
- * @property string $name
- * @property string $code
- * @property MachineStatus $status
- * @property string|float $capacity_kg
- * @property string|null $model_number
- * @property string|null $serial_number
- * @property int $wash_duration_minutes
- * @property int $dry_duration_minutes
- * @property MachineCycleMode|null $current_cycle_mode
- * @property Carbon|null $current_cycle_started_at
- * @property Carbon|null $current_cycle_ends_at
- * @property int|null $current_cycle_duration_minutes
- * @property string|null $current_customer_name
- * @property string|null $current_order_reference
- * @property string|null $current_cycle_notes
- * @property int $total_cycles_count
- * @property Carbon|null $last_maintenance_at
- * @property string|null $notes
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- */
 #[Fillable([
     'name',
     'code',

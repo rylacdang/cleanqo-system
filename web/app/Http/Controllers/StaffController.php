@@ -38,11 +38,7 @@ class StaffController extends Controller
     {
         $this->staffService->createStaff($request->validated());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Staff Created'),
-            'description' => __('Staff account has been created successfully.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Staff Created'), 'description' => __('Staff account has been created successfully.')]);
 
         return to_route('staff.index');
     }
@@ -51,11 +47,7 @@ class StaffController extends Controller
     {
         $this->staffService->updateStaff($id, $request->validated());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Staff Updated'),
-            'description' => __('Staff account details have been updated.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Staff Updated'), 'description' => __('Staff account details have been updated.')]);
 
         return to_route('staff.index');
     }
@@ -67,11 +59,7 @@ class StaffController extends Controller
 
         $this->staffService->deleteStaff($id, $currentUserId);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Staff Deleted'),
-            'description' => __('Staff account has been removed.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Staff Deleted'), 'description' => __('Staff account has been removed.')]);
 
         return to_route('staff.index');
     }

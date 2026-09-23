@@ -13,13 +13,7 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     /**
      * Get paginated bookings with applied filters.
      */
-    public function paginateBookings(
-        int $perPage = 10,
-        ?string $status = null,
-        ?string $serviceType = null,
-        ?int $staffId = null,
-        ?string $search = null
-    ): LengthAwarePaginator;
+    public function paginateBookings(int $perPage = 10, ?string $status = null, ?string $serviceType = null, ?int $staffId = null, ?string $search = null): LengthAwarePaginator;
 
     /**
      * Get daily and operational booking metrics.
@@ -74,12 +68,5 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     /**
      * Persist an auditable booking status change.
      */
-    public function recordStatusChange(
-        Booking $booking,
-        ?int $actorId,
-        ?BookingStatus $previous,
-        BookingStatus $new,
-        string $action,
-        ?string $notes = null
-    ): void;
+    public function recordStatusChange(Booking $booking, ?int $actorId, ?BookingStatus $previous, BookingStatus $new, string $action, ?string $notes = null): void;
 }

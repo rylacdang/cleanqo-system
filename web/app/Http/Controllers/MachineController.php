@@ -95,11 +95,7 @@ class MachineController extends Controller
 
         $this->machineService->updateMachine($id, $request->validated());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Machine Updated'),
-            'description' => __('Machine specifications have been successfully updated.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Machine Updated'), 'description' => __('Machine specifications have been successfully updated.')]);
 
         return to_route('machines.index');
     }

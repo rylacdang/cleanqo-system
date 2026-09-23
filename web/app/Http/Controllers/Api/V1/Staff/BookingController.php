@@ -55,7 +55,7 @@ class BookingController extends Controller
         $data['assigned_staff_id'] = (int) $request->user()->id;
 
         $booking = $this->bookingService->createBooking($data, (int) $request->user()->id);
-        $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
+        $booking = $this->bookingRepo->findForStaff($booking->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($booking), 'Walk-in booking created.', 201);
     }
@@ -67,7 +67,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        $booking = $this->bookingRepo->findForStaff($booking->id) ?? $booking->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
+        $booking = $this->bookingRepo->findForStaff($booking->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($booking), 'Booking retrieved.');
     }
@@ -80,7 +80,7 @@ class BookingController extends Controller
         Gate::authorize('claim', $booking);
 
         $claimed = $this->bookingService->claimBooking($booking, (int) $request->user()->id);
-        $claimed->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
+        $claimed = $this->bookingRepo->findForStaff($claimed->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($claimed), 'Booking claimed successfully.');
     }
@@ -92,13 +92,8 @@ class BookingController extends Controller
     {
         Gate::authorize('operate', $booking);
 
-        $updated = $this->bookingService->updateStatus(
-            $booking,
-            BookingStatus::from($request->string('status')->toString()),
-            $request->input('notes'),
-            (int) $request->user()->id,
-        );
-        $updated->load(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items']);
+        $updated = $this->bookingService->updateStatus($booking, BookingStatus::from($request->string('status')->toString()), $request->input('notes'), (int) $request->user()->id);
+        $updated = $this->bookingRepo->findForStaff($updated->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($updated), 'Booking status updated.');
     }
@@ -112,9 +107,6 @@ class BookingController extends Controller
 
         $machines = $this->machineRepo->getAllForMonitoring();
 
-        return $this->successResponse(
-            MachineResource::collection($machines),
-            'Machines retrieved successfully.'
-        );
+        return $this->successResponse(MachineResource::collection($machines), 'Machines retrieved successfully.');
     }
 }

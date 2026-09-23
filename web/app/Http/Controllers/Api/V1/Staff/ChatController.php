@@ -73,18 +73,9 @@ class ChatController extends Controller
     {
         Gate::authorize('create', Conversation::class);
 
-        $conversation = $this->conversationRepo->findOrCreateByParticipants(
-            (int) $request->user()->id,
-            (int) $request->validated('user_id'),
-        );
+        $conversation = $this->conversationRepo->findOrCreateByParticipants((int) $request->user()->id, (int) $request->validated('user_id'));
 
-        $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
-
-        return $this->successResponse(
-            ConversationResource::make($conversation),
-            'Conversation started successfully.',
-            201,
-        );
+        return $this->successResponse(ConversationResource::make($conversation), 'Conversation started successfully.', 201);
     }
 
     /**
@@ -96,7 +87,7 @@ class ChatController extends Controller
 
         $this->chatService->markConversationAsRead($conversation, (int) $request->user()->id);
 
-        $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
+        $conversation = $this->conversationRepo->findWithParticipants($conversation->id) ?? abort(404, 'Conversation not found.');
         $messages = $this->chatMessageRepo->paginateByConversation($conversation->id);
 
         return $this->successResponse([
@@ -116,18 +107,9 @@ class ChatController extends Controller
     {
         Gate::authorize('create', [ChatMessage::class, $conversation]);
 
-        $message = $this->chatService->sendMessage(
-            $conversation,
-            (int) $request->user()->id,
-            $request->validated('body'),
-            $request->file('attachment'),
-        );
+        $message = $this->chatService->sendMessage($conversation, (int) $request->user()->id, $request->validated('body'), $request->file('attachment'));
 
-        return $this->successResponse(
-            ChatMessageResource::make($message),
-            'Message sent successfully.',
-            201,
-        );
+        return $this->successResponse(ChatMessageResource::make($message), 'Message sent successfully.', 201);
     }
 
     /**

@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Chat;
 
-use App\Models\ChatMessage;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

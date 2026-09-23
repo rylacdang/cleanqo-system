@@ -22,13 +22,8 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         parent::__construct($booking);
     }
 
-    public function paginateBookings(
-        int $perPage = 10,
-        ?string $status = null,
-        ?string $serviceType = null,
-        ?int $staffId = null,
-        ?string $search = null
-    ): LengthAwarePaginator {
+    public function paginateBookings(int $perPage = 10, ?string $status = null, ?string $serviceType = null, ?int $staffId = null, ?string $search = null): LengthAwarePaginator
+    {
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
@@ -222,14 +217,8 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         return $this->query()->lockForUpdate()->find($id);
     }
 
-    public function recordStatusChange(
-        Booking $booking,
-        ?int $actorId,
-        ?BookingStatus $previous,
-        BookingStatus $new,
-        string $action,
-        ?string $notes = null
-    ): void {
+    public function recordStatusChange(Booking $booking, ?int $actorId, ?BookingStatus $previous, BookingStatus $new, string $action, ?string $notes = null): void
+    {
         BookingStatusHistory::create([
             'booking_id' => $booking->id,
             'actor_id' => $actorId,

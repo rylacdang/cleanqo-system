@@ -19,7 +19,7 @@ class ChatMessageRepository extends BaseRepository implements ChatMessageReposit
         $perPage = $this->normalizePerPage($perPage);
 
         /** @var LengthAwarePaginator<int, ChatMessage> */
-        return $this->model->query()
+        return $this->query()
             ->where('conversation_id', $conversationId)
             ->with('sender:id,name,role')
             ->orderByDesc('id')
@@ -28,7 +28,7 @@ class ChatMessageRepository extends BaseRepository implements ChatMessageReposit
 
     public function markAsRead(int $conversationId, int $readerId): int
     {
-        return $this->model->query()
+        return $this->query()
             ->where('conversation_id', $conversationId)
             ->where('sender_id', '!=', $readerId)
             ->whereNull('read_at')

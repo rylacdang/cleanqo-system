@@ -15,12 +15,8 @@ class SupplyRepository extends BaseRepository implements SupplyRepositoryInterfa
         parent::__construct($supply);
     }
 
-    public function paginateSupplies(
-        int $perPage = 10,
-        ?string $search = null,
-        ?string $category = null,
-        ?string $status = null
-    ): LengthAwarePaginator {
+    public function paginateSupplies(int $perPage = 10, ?string $search = null, ?string $category = null, ?string $status = null): LengthAwarePaginator
+    {
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()

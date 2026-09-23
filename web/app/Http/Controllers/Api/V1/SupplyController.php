@@ -25,9 +25,6 @@ class SupplyController extends Controller
 
         $supplies = $this->supplyRepo->getInStockSupplies();
 
-        return $this->successResponse(
-            SupplyResource::collection($supplies),
-            'Supplies retrieved successfully.'
-        );
+        return $this->successResponse(SupplyResource::collection($supplies), 'Supplies retrieved successfully.');
     }
 }

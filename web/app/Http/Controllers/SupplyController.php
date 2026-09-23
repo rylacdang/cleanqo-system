@@ -61,11 +61,7 @@ class SupplyController extends Controller
 
         $this->supplyRepo->create($request->validated());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Supply Created'),
-            'description' => __('Inventory item has been added successfully.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Supply Created'), 'description' => __('Inventory item has been added successfully.')]);
 
         return to_route('supplies.index');
     }
@@ -79,11 +75,7 @@ class SupplyController extends Controller
 
         $this->supplyRepo->update($supply, $request->validated());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Supply Updated'),
-            'description' => __('Inventory item details have been updated.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Supply Updated'), 'description' => __('Inventory item details have been updated.')]);
 
         return to_route('supplies.index');
     }
@@ -97,11 +89,7 @@ class SupplyController extends Controller
 
         $this->supplyRepo->delete($supply);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'title' => __('Supply Deleted'),
-            'description' => __('Inventory item has been removed.'),
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'title' => __('Supply Deleted'), 'description' => __('Inventory item has been removed.')]);
 
         return to_route('supplies.index');
     }

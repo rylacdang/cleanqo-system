@@ -14,9 +14,6 @@ use Illuminate\Support\Facades\Storage;
 
 class ChatService
 {
-    /**
-     * Create a new service instance.
-     */
     public function __construct(
         private readonly ChatMessageRepositoryInterface $chatMessageRepo,
     ) {}
@@ -24,12 +21,8 @@ class ChatService
     /**
      * Send a chat message with optional file or image attachment.
      */
-    public function sendMessage(
-        Conversation $conversation,
-        int $senderId,
-        ?string $body,
-        ?UploadedFile $attachment = null,
-    ): ChatMessage {
+    public function sendMessage(Conversation $conversation, int $senderId, ?string $body, ?UploadedFile $attachment = null): ChatMessage
+    {
         return DB::transaction(function () use ($conversation, $senderId, $body, $attachment) {
             $attachmentData = [];
 

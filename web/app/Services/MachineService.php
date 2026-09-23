@@ -34,12 +34,8 @@ class MachineService
     /**
      * Update machine operational status, handle state cleanup, and record audit log.
      */
-    public function updateStatus(
-        Machine $machine,
-        MachineStatus $newStatus,
-        ?string $notes = null,
-        ?int $actorUserId = null
-    ): Machine {
+    public function updateStatus(Machine $machine, MachineStatus $newStatus, ?string $notes = null, ?int $actorUserId = null): Machine
+    {
         return DB::transaction(function () use ($machine, $newStatus, $notes, $actorUserId) {
             $locked = $this->machineRepo->findForUpdate($machine->id) ?? $machine;
             $previousStatus = $locked->status;

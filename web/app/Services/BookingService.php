@@ -192,12 +192,8 @@ class BookingService
     /**
      * Assign a staff member and machine to an existing booking.
      */
-    public function assignStaffAndMachine(
-        Booking $booking,
-        ?int $staffId,
-        ?int $machineId,
-        ?int $actorUserId = null
-    ): Booking {
+    public function assignStaffAndMachine(Booking $booking, ?int $staffId, ?int $machineId, ?int $actorUserId = null): Booking
+    {
         return DB::transaction(function () use ($booking, $staffId, $machineId, $actorUserId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
@@ -249,12 +245,8 @@ class BookingService
     /**
      * Update the booking status and manage machine release.
      */
-    public function updateStatus(
-        Booking $booking,
-        BookingStatus $newStatus,
-        ?string $notes = null,
-        ?int $actorUserId = null
-    ): Booking {
+    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null): Booking
+    {
         return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
@@ -334,16 +326,25 @@ class BookingService
     /**
      * Cancel a pending booking, release any reserved machines, and restock supplies.
      */
-    public function cancelBooking(
-        Booking $booking,
-        string $reason = 'Cancelled',
-        ?int $actorUserId = null
-    ): Booking {
+    public function cancelBooking(Booking $booking, string $reason = 'Cancelled', ?int $actorUserId = null): Booking
+    {
         if ($booking->status !== BookingStatus::PENDING) {
-            abort(422, 'Cannot cancel a booking that is already assigned or in progress.');
+            abort(422, 'Only pending bookings can be cancelled.');
         }
 
         return $this->updateStatus($booking, BookingStatus::CANCELLED, $reason, $actorUserId);
+    }
+
+    /**
+     * Advance the status of a self-service booking owned by the customer.
+     */
+    public function updateSelfServiceStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null): Booking
+    {
+        if (! $booking->service_mode->isSelfService()) {
+            abort(422, 'Only self-service bookings can be updated by customers.');
+        }
+
+        return $this->updateStatus($booking, $newStatus, $notes ?? 'Self-service status updated by customer.', $actorUserId);
     }
 
     /**
@@ -378,11 +379,8 @@ class BookingService
     /**
      * Calculate the estimated pickup time based on service mode and time of day.
      */
-    public function calculateEstimatedPickup(
-        BookingServiceType $serviceType,
-        BookingServiceMode|string|null $serviceMode = null,
-        ?Carbon $bookingTime = null
-    ): Carbon {
+    public function calculateEstimatedPickup(BookingServiceType $serviceType, BookingServiceMode|string|null $serviceMode = null, ?Carbon $bookingTime = null): Carbon
+    {
         $time = $bookingTime ? $bookingTime->copy() : Carbon::now();
 
         $mode = $serviceMode instanceof BookingServiceMode

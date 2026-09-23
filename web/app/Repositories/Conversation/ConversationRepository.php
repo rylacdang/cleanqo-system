@@ -19,7 +19,7 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
         [$lower, $higher] = $this->orderIds($userOneId, $userTwoId);
 
         /** @var Conversation|null */
-        return $this->model->query()
+        return $this->query()
             ->where('user_one_id', $lower)
             ->where('user_two_id', $higher)
             ->first();
@@ -30,9 +30,18 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
         [$lower, $higher] = $this->orderIds($userOneId, $userTwoId);
 
         /** @var Conversation */
-        return $this->model->query()->firstOrCreate(
+        $conversation = $this->query()->firstOrCreate(
             ['user_one_id' => $lower, 'user_two_id' => $higher],
         );
+
+        return $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
+    }
+
+    public function findWithParticipants(int $id): ?Conversation
+    {
+        return $this->query()
+            ->with(['userOne:id,name,email,role', 'userTwo:id,name,email,role'])
+            ->find($id);
     }
 
     public function paginateForUser(int $userId, int $perPage = 20): LengthAwarePaginator
@@ -40,7 +49,7 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
         $perPage = $this->normalizePerPage($perPage);
 
         /** @var LengthAwarePaginator<int, Conversation> */
-        return $this->model->query()
+        return $this->query()
             ->where(function ($query) use ($userId) {
                 $query->where('user_one_id', $userId)
                     ->orWhere('user_two_id', $userId);

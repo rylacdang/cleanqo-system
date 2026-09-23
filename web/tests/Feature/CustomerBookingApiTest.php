@@ -301,3 +301,27 @@ test('customer cannot update another customer self-service booking', function ()
     $response->assertForbidden();
 });
 
+test('customer cannot cancel another customer booking', function () {
+    $otherBooking = Booking::factory()->create([
+        'customer_id' => $this->otherCustomer->id,
+        'status' => BookingStatus::PENDING,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->postJson("/api/v1/customer/bookings/{$otherBooking->id}/cancel");
+
+    $response->assertForbidden();
+});
+
+test('customer cannot cancel non-pending booking', function () {
+    $inProgressBooking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => BookingStatus::IN_PROGRESS,
+    ]);
+
+    $response = $this->actingAs($this->customer)
+        ->postJson("/api/v1/customer/bookings/{$inProgressBooking->id}/cancel");
+
+    $response->assertUnprocessable();
+});
+

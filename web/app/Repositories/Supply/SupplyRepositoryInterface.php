@@ -12,12 +12,7 @@ interface SupplyRepositoryInterface extends BaseRepositoryInterface
     /**
      * Get paginated supplies with applied filters.
      */
-    public function paginateSupplies(
-        int $perPage = 10,
-        ?string $search = null,
-        ?string $category = null,
-        ?string $status = null
-    ): LengthAwarePaginator;
+    public function paginateSupplies(int $perPage = 10, ?string $search = null, ?string $category = null, ?string $status = null): LengthAwarePaginator;
 
     /**
      * Get count of supplies currently in low stock.

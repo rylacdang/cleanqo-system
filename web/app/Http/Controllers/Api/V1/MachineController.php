@@ -43,10 +43,7 @@ class MachineController extends Controller
     {
         Gate::authorize('view', $machine);
 
-        return $this->successResponse(
-            new MachineResource($machine),
-            'Machine details retrieved.'
-        );
+        return $this->successResponse(new MachineResource($machine), 'Machine details retrieved.');
     }
 
     /**
@@ -59,16 +56,8 @@ class MachineController extends Controller
         $newStatus = MachineStatus::from($request->string('status')->toString());
         $notes = $request->filled('notes') ? $request->string('notes')->toString() : null;
 
-        $updatedMachine = $this->machineService->updateStatus(
-            $machine,
-            $newStatus,
-            $notes,
-            (int) $request->user()->id
-        );
+        $updatedMachine = $this->machineService->updateStatus($machine, $newStatus, $notes, (int) $request->user()->id);
 
-        return $this->successResponse(
-            new MachineResource($updatedMachine),
-            'Machine status updated successfully.'
-        );
+        return $this->successResponse(new MachineResource($updatedMachine), 'Machine status updated successfully.');
     }
 }

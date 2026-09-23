@@ -78,6 +78,14 @@ class BookingPolicy extends BasePolicy
     }
 
     /**
+     * Determine whether the user can cancel a booking.
+     */
+    public function cancel(User $user, Booking $booking): bool
+    {
+        return $user->isCustomer() && $booking->customer_id === $user->id;
+    }
+
+    /**
      * Determine whether the user can operate machine cycles on a booking.
      */
     public function operate(User $user, Booking $booking): bool
