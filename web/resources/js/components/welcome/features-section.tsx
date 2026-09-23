@@ -28,7 +28,7 @@ export function WelcomeFeatures() {
                 </h2>
                 <p className="mt-3 max-w-xl text-sm font-medium text-slate-600 sm:mt-4 sm:text-base dark:text-slate-400">
                     From touchless self-service bays to white-glove
-                        fold-and-pack care, CleanQo combines heavy commercial
+                    fold-and-pack care, CleanQo combines heavy commercial
                     washing power with elegant consumer tracking.
                 </p>
             </div>

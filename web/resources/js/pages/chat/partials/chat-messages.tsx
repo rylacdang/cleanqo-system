@@ -118,7 +118,7 @@ export function ChatMessages({
 
     return (
         <div
-            className={`flex-1 space-y-6 overflow-y-auto p-4 sm:p-6 ${className}`}
+            className={`min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6 ${className}`}
         >
             {messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center p-6 text-center">
@@ -173,38 +173,35 @@ export function ChatMessages({
                                             />
                                         ))}
 
-                                    {/* Action button for message deletion (Sender only) */}
+                                    {/* Action button for message deletion & Timestamp (revealed on hover) */}
                                     {isMine && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleDeleteMessage(msg.id)
-                                            }
-                                            disabled={deletingId === msg.id}
-                                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
-                                            title="Delete message"
-                                        >
-                                            <Trash2 className="size-3.5" />
-                                        </button>
-                                    )}
+                                        <div className="flex shrink-0 items-center gap-1.5 self-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleDeleteMessage(msg.id)
+                                                }
+                                                disabled={deletingId === msg.id}
+                                                className="flex size-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
+                                                title="Delete message"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                            </button>
 
-                                    {/* Timestamp & Seen beside the bubble (revealed on hover) */}
-                                    {isMine && (
-                                        <span className="flex shrink-0 items-center gap-1 self-center text-[10px] text-slate-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100">
-                                            <span>
-                                                {formatTime(msg.created_at)}
-                                            </span>
-                                            <span>
+                                            <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                                                <span>
+                                                    {formatTime(msg.created_at)}
+                                                </span>
                                                 {msg.is_read ? (
                                                     <CheckCheck className="size-3.5 text-[#01B5E5]" />
                                                 ) : (
-                                                    <Check className="size-3.5" />
+                                                    <Check className="size-3.5 text-slate-400" />
                                                 )}
                                             </span>
-                                        </span>
+                                        </div>
                                     )}
 
-                                    {/* Message Bubble */}
+                                    {/* Message Bubble (Old Design Restored, without inside timestamp) */}
                                     <div
                                         className={`relative max-w-[82%] rounded-2xl p-3.5 shadow-2xs sm:max-w-[70%] ${
                                             isMine
@@ -281,7 +278,7 @@ export function ChatMessages({
 
                                     {/* Timestamp beside the bubble for incoming (revealed on hover) */}
                                     {!isMine && (
-                                        <span className="shrink-0 self-center text-[10px] text-slate-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-active:opacity-100">
+                                        <span className="shrink-0 self-center text-[11px] font-medium text-slate-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                                             {formatTime(msg.created_at)}
                                         </span>
                                     )}

@@ -67,9 +67,9 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                 return (
                     <Badge
                         variant="outline"
-                        className="border-rose-200 bg-rose-50 text-[10px] text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400"
+                        className="gap-0.5 border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 sm:gap-1 sm:px-2 sm:text-[10px] dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400 [&>svg]:size-2.5 sm:[&>svg]:size-3"
                     >
-                        <ShieldAlert className="mr-1 size-3" />
+                        <ShieldAlert className="size-2.5 sm:size-3" />
                         Admin
                     </Badge>
                 );
@@ -77,9 +77,9 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                 return (
                     <Badge
                         variant="outline"
-                        className="border-sky-200 bg-sky-50 text-[10px] text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-400"
+                        className="gap-0.5 border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 sm:gap-1 sm:px-2 sm:text-[10px] dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-400 [&>svg]:size-2.5 sm:[&>svg]:size-3"
                     >
-                        <UserCheck className="mr-1 size-3" />
+                        <UserCheck className="size-2.5 sm:size-3" />
                         Staff
                     </Badge>
                 );
@@ -87,9 +87,9 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                 return (
                     <Badge
                         variant="outline"
-                        className="border-slate-200 bg-slate-50 text-[10px] text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                        className="gap-0.5 border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 sm:gap-1 sm:px-2 sm:text-[10px] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 [&>svg]:size-2.5 sm:[&>svg]:size-3"
                     >
-                        <UserIcon className="mr-1 size-3" />
+                        <UserIcon className="size-2.5 sm:size-3" />
                         Customer
                     </Badge>
                 );
@@ -102,43 +102,43 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                 <Button
                     size="icon"
                     variant="ghost"
-                    className={`size-9 rounded-xl text-[#01B5E5] transition-all hover:bg-[#01B5E5]/10 hover:text-[#01B5E5] ${className}`}
+                    className={`size-8.5 rounded-lg text-[#01B5E5] transition-all hover:bg-[#01B5E5]/10 hover:text-[#01B5E5] sm:size-9 sm:rounded-xl ${className}`}
                     title="Start new conversation"
                 >
-                    <Plus className="size-4.5" />
+                    <Plus className="size-4 sm:size-4.5" />
                     <span className="sr-only">New Conversation</span>
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="w-[94vw] max-w-md rounded-2xl p-4 sm:rounded-3xl sm:p-6">
                 <DialogHeader>
-                    <DialogTitle className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+                    <DialogTitle className="text-base font-black tracking-tight text-slate-900 sm:text-lg dark:text-white">
                         New Conversation
                     </DialogTitle>
-                    <DialogDescription className="text-xs text-slate-500">
+                    <DialogDescription className="text-[11px] text-slate-500 sm:text-xs">
                         Choose a customer or staff member to start messaging.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="mt-2 space-y-3">
+                <div className="mt-2 space-y-2.5 sm:space-y-3">
                     <div className="relative">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                        <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400 sm:left-3 sm:size-4" />
                         <Input
                             type="text"
                             placeholder="Search by name or email..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="h-10 rounded-xl border-slate-200/80 bg-slate-50/70 pl-9 dark:border-slate-800 dark:bg-slate-900"
+                            className="h-9 rounded-xl border-slate-200/80 bg-slate-50/70 pl-8.5 text-xs focus-visible:ring-[#01B5E5]/30 sm:h-10 sm:pl-9 sm:text-sm dark:border-slate-800 dark:bg-slate-900"
                         />
                     </div>
 
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1 sm:gap-1.5">
                         {(['all', 'staff', 'customer'] as const).map((role) => (
                             <button
                                 key={role}
                                 type="button"
                                 onClick={() => setSelectedRole(role)}
-                                className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-all ${
+                                className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold capitalize transition-all sm:px-2.5 sm:py-1 sm:text-xs ${
                                     selectedRole === role
                                         ? 'bg-[#01B5E5] text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -149,7 +149,7 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                         ))}
                     </div>
 
-                    <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100 dark:divide-slate-800/80 dark:border-slate-800/80">
+                    <div className="max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100 sm:max-h-72 dark:divide-slate-800/80 dark:border-slate-800/80">
                         {filteredUsers.length === 0 ? (
                             <div className="p-6 text-center text-xs text-slate-500">
                                 No contacts found matching your search.
@@ -161,10 +161,10 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                                     type="button"
                                     onClick={() => handleSelectUser(user.id)}
                                     disabled={loadingUserId === user.id}
-                                    className="flex w-full items-center justify-between p-3 text-left transition-colors hover:bg-slate-50 disabled:opacity-50 dark:hover:bg-slate-800/60"
+                                    className="flex w-full items-center justify-between p-2.5 text-left transition-colors hover:bg-slate-50 disabled:opacity-50 sm:p-3 dark:hover:bg-slate-800/60"
                                 >
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/10 text-xs font-bold text-[#01B5E5]">
+                                    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/10 text-[11px] font-bold text-[#01B5E5] sm:size-9 sm:text-xs">
                                             {user.name
                                                 .split(' ')
                                                 .map((n) => n[0])
@@ -172,17 +172,19 @@ export function NewChatDialog({ users = [], className }: NewChatDialogProps) {
                                                 .join('')
                                                 .toUpperCase()}
                                         </div>
-                                        <div>
-                                            <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="truncate text-xs font-bold text-slate-900 dark:text-white">
                                                 {user.name}
                                             </div>
-                                            <div className="text-[11px] text-slate-400">
+                                            <div className="truncate text-[10px] text-slate-400 sm:text-[11px]">
                                                 {user.email}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div>{getRoleBadge(user.role)}</div>
+                                    <div className="shrink-0">
+                                        {getRoleBadge(user.role)}
+                                    </div>
                                 </button>
                             ))
                         )}

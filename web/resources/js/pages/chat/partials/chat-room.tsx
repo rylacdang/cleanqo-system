@@ -24,9 +24,9 @@ export function ChatRoom({
 }: ChatRoomProps) {
     return (
         <div
-            className={`flex h-full flex-col bg-slate-50/50 dark:bg-slate-950/40 ${className}`}
+            className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-slate-50/50 dark:bg-slate-950/40 ${className}`}
         >
-            <ChatHeader participant={otherUser} />
+            <ChatHeader participant={otherUser} className="shrink-0" />
             <ChatMessages
                 messages={messages}
                 currentUserId={currentUserId}
@@ -36,6 +36,7 @@ export function ChatRoom({
             <ChatInput
                 conversationId={conversationId}
                 onMessageSent={onMessageSent}
+                className="shrink-0"
             />
         </div>
     );

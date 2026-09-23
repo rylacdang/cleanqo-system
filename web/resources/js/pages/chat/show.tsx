@@ -159,9 +159,9 @@ export default function ChatShow({
                 title={`Chat with ${activeConversation.other_user?.name || 'User'}`}
             />
 
-            <div className="flex max-h-[calc(100dvh-3.5rem)] min-h-0 flex-1 overflow-hidden border border-slate-100 bg-white shadow-xs md:max-h-dvh dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex h-[calc(100dvh-3.5rem)] max-h-[calc(100dvh-3.5rem)] min-h-0 flex-1 overflow-hidden border-slate-100 bg-white shadow-xs md:h-screen md:max-h-screen md:border dark:border-slate-800 dark:bg-slate-900">
                 {/* Left: Conversation List (matching sogon.webp) */}
-                <div className="hidden h-full w-80 shrink-0 md:block lg:w-96">
+                <div className="hidden h-full min-h-0 w-80 shrink-0 overflow-hidden md:block lg:w-96">
                     <ConversationList
                         conversations={conversationList}
                         activeConversationId={activeConversation.id}
@@ -170,7 +170,7 @@ export default function ChatShow({
                 </div>
 
                 {/* Right: Active Chat Room */}
-                <div className="flex h-full min-w-0 flex-1 flex-col">
+                <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                     <ChatRoom
                         conversationId={activeConversation.id}
                         messages={messagesList}
