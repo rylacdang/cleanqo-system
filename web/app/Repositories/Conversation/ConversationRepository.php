@@ -44,6 +44,14 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
             ->find($id);
     }
 
+    public function loadParticipants(Conversation $conversation): Conversation
+    {
+        return $conversation->loadMissing([
+            'userOne:id,name,email,role',
+            'userTwo:id,name,email,role',
+        ]);
+    }
+
     public function paginateForUser(int $userId, int $perPage = 20): LengthAwarePaginator
     {
         $perPage = $this->normalizePerPage($perPage);
@@ -57,7 +65,7 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
             ->with([
                 'userOne:id,name,email,role',
                 'userTwo:id,name,email,role',
-                'latestMessage',
+                'latestMessage.sender:id,name,role',
             ])
             ->withCount([
                 'messages as unread_count' => function ($query) use ($userId) {
@@ -72,13 +80,14 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
     public function getTotalUnreadCount(int $userId): int
     {
         return (int) DB::table('chat_messages')
-            ->join('conversations', 'chat_messages.conversation_id', '=', 'conversations.id')
-            ->where(function ($query) use ($userId) {
-                $query->where('conversations.user_one_id', $userId)
-                    ->orWhere('conversations.user_two_id', $userId);
+            ->whereIn('conversation_id', function ($query) use ($userId) {
+                $query->select('id')
+                    ->from('conversations')
+                    ->where('user_one_id', $userId)
+                    ->orWhere('user_two_id', $userId);
             })
-            ->where('chat_messages.sender_id', '!=', $userId)
-            ->whereNull('chat_messages.read_at')
+            ->whereNull('read_at')
+            ->where('sender_id', '!=', $userId)
             ->count();
     }
 

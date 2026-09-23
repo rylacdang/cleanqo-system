@@ -21,6 +21,7 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function __construct(
         public readonly ChatMessage $message,
+        public readonly ?int $recipientId = null,
     ) {}
 
     /**
@@ -30,16 +31,22 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        $conversation = Conversation::find($this->message->conversation_id);
-
         $channels = [
             new PrivateChannel('chat.'.$this->message->conversation_id),
         ];
 
-        if ($conversation) {
-            $channels[] = new PrivateChannel(
-                'App.Models.User.'.$conversation->getOtherUserId((int) $this->message->sender_id)
-            );
+        $recipientId = $this->recipientId;
+
+        if ($recipientId === null && $this->message->conversation_id) {
+            $conversation = $this->message->relationLoaded('conversation')
+                ? $this->message->conversation
+                : Conversation::find($this->message->conversation_id);
+
+            $recipientId = $conversation?->getOtherUserId((int) $this->message->sender_id);
+        }
+
+        if ($recipientId) {
+            $channels[] = new PrivateChannel('App.Models.User.'.$recipientId);
         }
 
         return $channels;

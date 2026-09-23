@@ -87,7 +87,7 @@ class ChatController extends Controller
 
         $this->chatService->markConversationAsRead($conversation, (int) $request->user()->id);
 
-        $conversation = $this->conversationRepo->findWithParticipants($conversation->id) ?? abort(404, 'Conversation not found.');
+        $conversation = $this->conversationRepo->loadParticipants($conversation);
         $messages = $this->chatMessageRepo->paginateByConversation($conversation->id);
 
         return $this->successResponse([

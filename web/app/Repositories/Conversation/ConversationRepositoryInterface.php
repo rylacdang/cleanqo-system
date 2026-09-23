@@ -24,6 +24,11 @@ interface ConversationRepositoryInterface extends BaseRepositoryInterface
     public function findWithParticipants(int $id): ?Conversation;
 
     /**
+     * Load participant profiles onto an existing conversation instance.
+     */
+    public function loadParticipants(Conversation $conversation): Conversation;
+
+    /**
      * Get paginated conversations for a user with relations and unread counts.
      */
     public function paginateForUser(int $userId, int $perPage = 20): LengthAwarePaginator;

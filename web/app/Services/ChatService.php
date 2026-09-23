@@ -23,38 +23,45 @@ class ChatService
      */
     public function sendMessage(Conversation $conversation, int $senderId, ?string $body, ?UploadedFile $attachment = null): ChatMessage
     {
-        return DB::transaction(function () use ($conversation, $senderId, $body, $attachment) {
-            $attachmentData = [];
+        $attachmentData = [];
 
-            if ($attachment) {
-                $path = $attachment->store('chat-attachments', 'public');
-                $mime = $attachment->getClientMimeType();
-                $isImage = str_starts_with($mime, 'image/');
+        // Perform disk I/O outside DB transaction to prevent holding DB locks
+        if ($attachment) {
+            $path = $attachment->store('chat-attachments', 'public');
+            $mime = $attachment->getClientMimeType();
+            $isImage = str_starts_with($mime, 'image/');
 
-                $attachmentData = [
-                    'attachment_path' => $path,
-                    'attachment_name' => $attachment->getClientOriginalName(),
-                    'attachment_type' => $isImage ? 'image' : 'file',
-                    'attachment_size' => $attachment->getSize(),
-                ];
-            }
+            $attachmentData = [
+                'attachment_path' => $path,
+                'attachment_name' => $attachment->getClientOriginalName(),
+                'attachment_type' => $isImage ? 'image' : 'file',
+                'attachment_size' => $attachment->getSize(),
+            ];
+        }
 
-            /** @var ChatMessage $message */
-            $message = $this->chatMessageRepo->create([
+        /** @var ChatMessage $message */
+        $message = DB::transaction(function () use ($conversation, $senderId, $body, $attachmentData) {
+            /** @var ChatMessage $msg */
+            $msg = $this->chatMessageRepo->create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $senderId,
                 'body' => $body,
                 ...$attachmentData,
             ]);
 
-            $conversation->update(['last_message_at' => $message->created_at]);
+            $conversation->update(['last_message_at' => $msg->created_at]);
 
-            $message->load('sender:id,name,role');
-
-            broadcast(new MessageSent($message))->toOthers();
-
-            return $message;
+            return $msg;
         });
+
+        // Eager load sender for API resource payload
+        $message->load('sender:id,name,role');
+
+        // Broadcast outside DB transaction; pass recipientId to prevent redundant DB query
+        $recipientId = $conversation->getOtherUserId($senderId);
+        broadcast(new MessageSent($message, $recipientId))->toOthers();
+
+        return $message;
     }
 
     /**
@@ -74,17 +81,18 @@ class ChatService
      */
     public function deleteMessage(ChatMessage $message): void
     {
-        DB::transaction(function () use ($message) {
-            $conversationId = (int) $message->conversation_id;
-            $messageId = (int) $message->id;
+        $conversationId = (int) $message->conversation_id;
+        $messageId = (int) $message->id;
+        $attachmentPath = $message->attachment_path;
 
-            if ($message->attachment_path && Storage::disk('public')->exists($message->attachment_path)) {
-                Storage::disk('public')->delete($message->attachment_path);
-            }
+        // Atomic single delete without redundant transaction roundtrip
+        $this->chatMessageRepo->delete($message);
 
-            $this->chatMessageRepo->delete($message);
+        // Safe idempotent file deletion without extra stat/exists call
+        if ($attachmentPath) {
+            Storage::disk('public')->delete($attachmentPath);
+        }
 
-            broadcast(new MessageDeleted($conversationId, $messageId))->toOthers();
-        });
+        broadcast(new MessageDeleted($conversationId, $messageId))->toOthers();
     }
 }

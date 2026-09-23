@@ -37,7 +37,7 @@ class ChatController extends Controller
 
         return inertia('chat/index', [
             'conversations' => ConversationResource::collection($conversations),
-            'users' => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
+            'users' => fn () => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
         ]);
     }
 
@@ -50,7 +50,7 @@ class ChatController extends Controller
 
         $this->chatService->markConversationAsRead($conversation, (int) $request->user()->id);
 
-        $conversation = $this->conversationRepo->findWithParticipants($conversation->id) ?? abort(404, 'Conversation not found.');
+        $conversation = $this->conversationRepo->loadParticipants($conversation);
         $messages = $this->chatMessageRepo->paginateByConversation($conversation->id);
         $conversations = $this->conversationRepo->paginateForUser((int) $request->user()->id);
 
@@ -58,7 +58,7 @@ class ChatController extends Controller
             'conversations' => ConversationResource::collection($conversations),
             'conversation' => ConversationResource::make($conversation),
             'messages' => ChatMessageResource::collection($messages),
-            'users' => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
+            'users' => fn () => $this->userRepo->getAvailableChatUsers((int) $request->user()->id),
         ]);
     }
 
