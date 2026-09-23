@@ -74,6 +74,13 @@ export function ChatMessages({
         });
     };
 
+    const formatFileSize = (bytes?: number) => {
+        if (!bytes || bytes <= 0) return '';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
     const handleDeleteMessage = async (messageId: number) => {
         if (confirm('Are you sure you want to delete this message?')) {
             setDeletingId(messageId);
@@ -201,78 +208,96 @@ export function ChatMessages({
                                         </div>
                                     )}
 
-                                    {/* Message Bubble (Old Design Restored, without inside timestamp) */}
+                                    {/* Message Content (Messenger style: standalone image/file, clean text bubble) */}
                                     <div
-                                        className={`relative max-w-[82%] rounded-2xl p-3.5 shadow-2xs sm:max-w-[70%] ${
-                                            isMine
-                                                ? 'rounded-br-xs bg-[#01B5E5] text-white'
-                                                : 'rounded-bl-xs border border-slate-100 bg-white text-slate-900 dark:border-slate-700/60 dark:bg-slate-800 dark:text-white'
+                                        className={`flex max-w-[82%] flex-col gap-1.5 sm:max-w-[70%] ${
+                                            isMine ? 'items-end' : 'items-start'
                                         }`}
                                     >
-                                        {/* Attachment Preview (if any) */}
-                                        {msg.attachment && (
-                                            <div className="mb-2 overflow-hidden rounded-xl">
-                                                {msg.attachment.type ===
-                                                'image' ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setPreviewImage(
-                                                                msg.attachment!
-                                                                    .url,
-                                                            )
-                                                        }
-                                                        className="group/img relative block overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900"
-                                                    >
-                                                        <img
-                                                            src={
-                                                                msg.attachment
-                                                                    .url
-                                                            }
-                                                            alt={
+                                        {/* Standalone Image (Messenger style: no bubble bg, no padding, smoothly rounded) */}
+                                        {msg.attachment?.type === 'image' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setPreviewImage(
+                                                        msg.attachment!.url,
+                                                    )
+                                                }
+                                                className="group/img relative block overflow-hidden rounded-2xl border border-black/5 bg-slate-100 shadow-2xs transition-all hover:opacity-95 hover:shadow-xs focus:outline-hidden dark:border-white/10 dark:bg-slate-900"
+                                                title="Click to view full image"
+                                            >
+                                                <img
+                                                    src={msg.attachment.url}
+                                                    alt={msg.attachment.name}
+                                                    className="max-h-72 w-auto max-w-full rounded-2xl object-cover transition-transform duration-200 group-hover/img:scale-[1.01] sm:max-h-80"
+                                                    loading="lazy"
+                                                />
+                                            </button>
+                                        )}
+
+                                        {/* Standalone File Card (Messenger style: dedicated card, no bubble layer) */}
+                                        {msg.attachment &&
+                                            msg.attachment.type !== 'image' && (
+                                                <a
+                                                    href={msg.attachment.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    download={
+                                                        msg.attachment.name
+                                                    }
+                                                    className="group/file flex max-w-full items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 transition-all hover:border-[#01B5E5]/50 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/90 dark:hover:border-[#01B5E5]/50 dark:hover:bg-slate-800"
+                                                    title={`Download ${msg.attachment.name}`}
+                                                >
+                                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#01B5E5]/10 text-[#01B5E5] transition-colors group-hover/file:bg-[#01B5E5] group-hover/file:text-white dark:bg-[#01B5E5]/20">
+                                                        <FileText className="size-5" />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1 text-left">
+                                                        <div className="truncate text-xs font-bold text-slate-800 sm:text-[13px] dark:text-slate-100">
+                                                            {
                                                                 msg.attachment
                                                                     .name
                                                             }
-                                                            className="max-h-60 w-full object-cover transition-transform group-hover/img:scale-102"
-                                                        />
-                                                    </button>
-                                                ) : (
-                                                    <a
-                                                        href={
-                                                            msg.attachment.url
-                                                        }
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className={`flex items-center gap-2.5 rounded-xl p-2.5 transition-colors ${
-                                                            isMine
-                                                                ? 'bg-white/15 text-white hover:bg-white/20'
-                                                                : 'bg-slate-50 text-slate-800 hover:bg-slate-100 dark:bg-slate-700/50 dark:text-slate-200'
-                                                        }`}
-                                                    >
-                                                        <FileText className="size-5 shrink-0" />
-                                                        <div className="min-w-0 flex-1 text-left">
-                                                            <div className="truncate text-xs font-bold">
-                                                                {
-                                                                    msg
-                                                                        .attachment
-                                                                        .name
-                                                                }
-                                                            </div>
-                                                            <div className="text-[10px] opacity-75">
-                                                                Document
-                                                            </div>
                                                         </div>
-                                                        <Download className="size-4 shrink-0 opacity-80" />
-                                                    </a>
-                                                )}
-                                            </div>
-                                        )}
+                                                        <div className="flex items-center gap-1.5 text-[10px] text-slate-400 sm:text-[11px]">
+                                                            {msg.attachment
+                                                                .size ? (
+                                                                <span>
+                                                                    {formatFileSize(
+                                                                        msg
+                                                                            .attachment
+                                                                            .size,
+                                                                    )}
+                                                                </span>
+                                                            ) : (
+                                                                <span>
+                                                                    Document
+                                                                </span>
+                                                            )}
+                                                            <span>•</span>
+                                                            <span className="font-semibold text-[#01B5E5]">
+                                                                Click to open
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover/file:bg-[#01B5E5]/10 group-hover/file:text-[#01B5E5] dark:bg-slate-700/60 dark:text-slate-300">
+                                                        <Download className="size-4" />
+                                                    </div>
+                                                </a>
+                                            )}
 
-                                        {/* Message Body */}
+                                        {/* Text Message Bubble (Restored design, rendered only if body is present) */}
                                         {msg.body && (
-                                            <p className="text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-[13px]">
-                                                {msg.body}
-                                            </p>
+                                            <div
+                                                className={`rounded-2xl p-3.5 shadow-2xs ${
+                                                    isMine
+                                                        ? 'rounded-br-xs bg-[#01B5E5] text-white'
+                                                        : 'rounded-bl-xs border border-slate-100 bg-white text-slate-900 dark:border-slate-700/60 dark:bg-slate-800 dark:text-white'
+                                                }`}
+                                            >
+                                                <p className="text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-[13px]">
+                                                    {msg.body}
+                                                </p>
+                                            </div>
                                         )}
                                     </div>
 

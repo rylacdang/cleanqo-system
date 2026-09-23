@@ -29,7 +29,13 @@ class ChatMessageResource extends JsonResource
             ],
             'body' => $this->body,
             'attachment' => $this->attachment_path ? [
-                'url' => Storage::disk('public')->url($this->attachment_path),
+                'url' => (function () use ($request) {
+                    $url = Storage::disk('public')->url($this->attachment_path);
+                    if ($request->hasHeader('Host') && ! app()->runningInConsole()) {
+                        $url = preg_replace('#^https?://[^/]+#', $request->getSchemeAndHttpHost(), $url);
+                    }
+                    return $url;
+                })(),
                 'name' => $this->attachment_name,
                 'type' => $this->attachment_type,
                 'size' => $this->attachment_size,

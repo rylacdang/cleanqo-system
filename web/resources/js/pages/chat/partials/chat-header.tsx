@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { useConnectionStatus } from '@laravel/echo-react';
 import {
@@ -17,6 +18,11 @@ interface ChatHeaderProps {
 
 export function ChatHeader({ participant, className = '' }: ChatHeaderProps) {
     const status = useConnectionStatus();
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     const initials = participant?.name
         ? participant.name
@@ -53,7 +59,7 @@ export function ChatHeader({ participant, className = '' }: ChatHeaderProps) {
         }
     };
 
-    const isConnected = status === 'connected';
+    const isConnected = mounted ? status === 'connected' : true;
 
     return (
         <div
@@ -105,6 +111,7 @@ export function ChatHeader({ participant, className = '' }: ChatHeaderProps) {
             {/* Right-Hand Toolbar: Live Status & Verification Shield */}
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <div
+                    suppressHydrationWarning
                     className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-2xs transition-all sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs ${
                         isConnected
                             ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300'
