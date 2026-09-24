@@ -79,7 +79,11 @@ export default function CustomerLaundryDetailScreen() {
       };
     }
 
-    if (booking.status === 'in_progress') {
+    if (
+      booking.status === 'in_progress' ||
+      booking.status === 'washing' ||
+      booking.status === 'drying'
+    ) {
       return {
         nextStatus: 'ready_for_pickup' as BookingStatus,
         actionTitle: 'Set Ready for Pickup',

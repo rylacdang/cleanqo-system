@@ -31,6 +31,13 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
+                } elseif ($status === 'in_progress') {
+                    $query->whereIn('status', [
+                        BookingStatus::IN_PROGRESS->value,
+                        BookingStatus::WASHING->value,
+                        BookingStatus::DRYING->value,
+                        BookingStatus::FOLDING->value,
+                    ]);
                 } else {
                     $query->where('status', $status);
                 }
@@ -73,8 +80,11 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                 SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS total_today,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS pending_queue,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS assigned,
-                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS in_progress,
-                SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) AS assigned_in_progress,
+                SUM(CASE WHEN status IN (?, ?, ?, ?) THEN 1 ELSE 0 END) AS in_progress,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS washing_count,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS drying_count,
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS folding_count,
+                SUM(CASE WHEN status IN (?, ?, ?, ?, ?) THEN 1 ELSE 0 END) AS assigned_in_progress,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS ready_for_pickup,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed,
                 SUM(CASE WHEN status = ? AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS completed_today,
@@ -89,8 +99,11 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                     $startOfToday, $startOfTomorrow,
                     BookingStatus::PENDING->value,
                     BookingStatus::ASSIGNED->value,
-                    BookingStatus::IN_PROGRESS->value,
-                    BookingStatus::ASSIGNED->value, BookingStatus::IN_PROGRESS->value,
+                    BookingStatus::IN_PROGRESS->value, BookingStatus::WASHING->value, BookingStatus::DRYING->value, BookingStatus::FOLDING->value,
+                    BookingStatus::WASHING->value,
+                    BookingStatus::DRYING->value,
+                    BookingStatus::FOLDING->value,
+                    BookingStatus::ASSIGNED->value, BookingStatus::IN_PROGRESS->value, BookingStatus::WASHING->value, BookingStatus::DRYING->value, BookingStatus::FOLDING->value,
                     BookingStatus::READY_FOR_PICKUP->value,
                     BookingStatus::COMPLETED->value,
                     BookingStatus::COMPLETED->value, $startOfToday, $startOfTomorrow,
@@ -109,6 +122,9 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             'pending_queue',
             'assigned',
             'in_progress',
+            'washing_count',
+            'drying_count',
+            'folding_count',
             'assigned_in_progress',
             'ready_for_pickup',
             'completed',

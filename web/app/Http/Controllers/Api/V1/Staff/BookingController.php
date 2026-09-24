@@ -90,9 +90,14 @@ class BookingController extends Controller
      */
     public function updateStatus(StaffUpdateBookingStatusRequest $request, Booking $booking): JsonResponse
     {
-        Gate::authorize('operate', $booking);
-
-        $updated = $this->bookingService->updateStatus($booking, BookingStatus::from($request->string('status')->toString()), $request->input('notes'), (int) $request->user()->id);
+        $machineId = $request->filled('machine_id') ? (int) $request->input('machine_id') : null;
+        $updated = $this->bookingService->updateStatus(
+            $booking,
+            BookingStatus::from($request->string('status')->toString()),
+            $request->input('notes'),
+            (int) $request->user()->id,
+            $machineId
+        );
         $updated = $this->bookingRepo->findForStaff($updated->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($updated), 'Booking status updated.');

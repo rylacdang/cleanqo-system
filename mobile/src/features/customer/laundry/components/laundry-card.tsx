@@ -40,10 +40,12 @@ export const BookingCard = React.memo(function BookingCard({
   const actionStatus =
     booking.status === 'pending' && booking.assigned_machine_id
       ? 'in_progress'
-      : nextStatus[booking.status];
+      : booking.status === 'washing' || booking.status === 'drying'
+        ? 'ready_for_pickup'
+        : nextStatus[booking.status];
 
   const actionLabel =
-    actionStatus === 'in_progress'
+    actionStatus === 'in_progress' || actionStatus === 'washing' || actionStatus === 'drying'
       ? 'Start'
       : actionStatus === 'ready_for_pickup'
         ? 'Set Ready'

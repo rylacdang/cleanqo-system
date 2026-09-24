@@ -18,6 +18,7 @@ class UpdateBookingStatusRequest extends FormRequest
         return [
             'status' => ['required', Rule::enum(BookingStatus::class)],
             'notes' => ['nullable', 'string', 'max:500'],
+            'machine_id' => ['nullable', 'integer', 'exists:machines,id'],
         ];
     }
 }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import Animated, {
@@ -26,89 +26,256 @@ interface StepItem {
   icon: keyof typeof Feather.glyphMap;
 }
 
-const DROP_OFF_STEPS: StepItem[] = [
-  {
-    step: 1,
-    key: 'pending',
-    label: 'Intake Recorded',
-    description: 'Order registered and queued for staff intake',
-    icon: 'clipboard',
-  },
-  {
-    step: 2,
-    key: 'assigned',
-    label: 'Staff Claimed',
-    description: 'Claimed by workstation & assigned to washing bay',
-    icon: 'user-check',
-  },
-  {
-    step: 3,
-    key: 'in_progress',
-    label: 'Washing & Drying Cycle',
-    description: 'Active laundry processing in the machine',
-    icon: 'refresh-cw',
-  },
-  {
-    step: 4,
-    key: 'ready_for_pickup',
-    label: 'Ready for Pickup',
-    description: 'Folded and waiting on shelf for customer collection',
-    icon: 'package',
-  },
-  {
-    step: 5,
-    key: 'completed',
-    label: 'Completed & Handed Over',
-    description: 'Payment finalized and laundry released',
-    icon: 'check-circle',
-  },
-];
+function getStepsForBooking(booking: Booking): StepItem[] {
+  if (booking.service_mode === 'self_service') {
+    return [
+      {
+        step: 1,
+        key: 'pending',
+        label: 'Bay Reserved',
+        description: 'Machine bay reserved by customer',
+        icon: 'clipboard',
+      },
+      {
+        step: 2,
+        key: 'assigned',
+        label: 'Confirmed',
+        description: 'Session confirmed at station',
+        icon: 'user-check',
+      },
+      {
+        step: 3,
+        key: 'washing',
+        label: 'DIY Cycle Running',
+        description: 'Active laundry cycle running directly at station',
+        icon: 'refresh-cw',
+      },
+      {
+        step: 4,
+        key: 'ready_for_pickup',
+        label: 'Cycle Done (Unload Bay)',
+        description: 'Machine cycle completed; unload drum to finalize session',
+        icon: 'package',
+      },
+      {
+        step: 5,
+        key: 'completed',
+        label: 'Session Finished',
+        description: 'Self-service laundry cycle finished and machine freed',
+        icon: 'check-circle',
+      },
+    ];
+  }
 
-const SELF_SERVICE_STEPS: StepItem[] = [
-  {
-    step: 1,
-    key: 'pending',
-    label: 'Bay Reserved',
-    description: 'Machine bay reserved by customer',
-    icon: 'clipboard',
-  },
-  {
-    step: 3,
-    key: 'in_progress',
-    label: 'DIY Cycle Running',
-    description: 'Customer is running wash/dry cycle directly at station',
-    icon: 'refresh-cw',
-  },
-  {
-    step: 4,
-    key: 'ready_for_pickup',
-    label: 'Cycle Done (Awaiting Unload)',
-    description: 'Machine cycle completed; drum awaiting unload to free bay',
-    icon: 'package',
-  },
-  {
-    step: 5,
-    key: 'completed',
-    label: 'Session Finished',
-    description: 'Self-service laundry cycle finished and machine freed',
-    icon: 'check-circle',
-  },
-];
+  // Drop-off steps tailored to service_type:
+  switch (booking.service_type) {
+    case 'wash':
+      return [
+        {
+          step: 1,
+          key: 'pending',
+          label: 'Intake Recorded',
+          description: 'Order registered and queued for staff intake',
+          icon: 'clipboard',
+        },
+        {
+          step: 2,
+          key: 'assigned',
+          label: 'Staff Claimed',
+          description: 'Claimed by staff & queued for washer',
+          icon: 'user-check',
+        },
+        {
+          step: 3,
+          key: 'washing',
+          label: 'Washing Cycle',
+          description: 'Active wash cycle in washer bay (~37 mins)',
+          icon: 'refresh-cw',
+        },
+        {
+          step: 4,
+          key: 'ready_for_pickup',
+          label: 'Ready for Pickup',
+          description: 'Washed and packaged at pickup counter',
+          icon: 'package',
+        },
+        {
+          step: 5,
+          key: 'completed',
+          label: 'Completed & Handed Over',
+          description: 'Payment finalized and laundry released',
+          icon: 'check-circle',
+        },
+      ];
+
+    case 'dry':
+      return [
+        {
+          step: 1,
+          key: 'pending',
+          label: 'Intake Recorded',
+          description: 'Order registered and queued for staff intake',
+          icon: 'clipboard',
+        },
+        {
+          step: 2,
+          key: 'assigned',
+          label: 'Staff Claimed',
+          description: 'Claimed by staff & queued for dryer',
+          icon: 'user-check',
+        },
+        {
+          step: 3,
+          key: 'drying',
+          label: 'Tumble Drying Cycle',
+          description: 'Active tumble drying in dryer bay (~40 mins)',
+          icon: 'wind',
+        },
+        {
+          step: 4,
+          key: 'ready_for_pickup',
+          label: 'Ready for Pickup',
+          description: 'Dried and packaged at pickup counter',
+          icon: 'package',
+        },
+        {
+          step: 5,
+          key: 'completed',
+          label: 'Completed & Handed Over',
+          description: 'Payment finalized and laundry released',
+          icon: 'check-circle',
+        },
+      ];
+
+    case 'wash_and_dry':
+      return [
+        {
+          step: 1,
+          key: 'pending',
+          label: 'Intake Recorded',
+          description: 'Order registered and queued for staff intake',
+          icon: 'clipboard',
+        },
+        {
+          step: 2,
+          key: 'assigned',
+          label: 'Staff Claimed',
+          description: 'Claimed by staff & assigned to bay',
+          icon: 'user-check',
+        },
+        {
+          step: 3,
+          key: 'washing',
+          label: 'Washing Cycle',
+          description: 'Active wash cycle in washer bay (~37 mins)',
+          icon: 'refresh-cw',
+        },
+        {
+          step: 4,
+          key: 'drying',
+          label: 'Drying Cycle',
+          description: 'Tumble drying in dryer bay (~40 mins)',
+          icon: 'wind',
+        },
+        {
+          step: 5,
+          key: 'ready_for_pickup',
+          label: 'Ready for Pickup',
+          description: 'Cleaned and placed on shelf for customer collection',
+          icon: 'package',
+        },
+        {
+          step: 6,
+          key: 'completed',
+          label: 'Completed & Handed Over',
+          description: 'Payment finalized and laundry released',
+          icon: 'check-circle',
+        },
+      ];
+
+    case 'wash_and_dry_and_fold':
+    default:
+      return [
+        {
+          step: 1,
+          key: 'pending',
+          label: 'Intake Recorded',
+          description: 'Order registered and queued for staff intake',
+          icon: 'clipboard',
+        },
+        {
+          step: 2,
+          key: 'assigned',
+          label: 'Staff Claimed',
+          description: 'Claimed by staff & assigned to bay',
+          icon: 'user-check',
+        },
+        {
+          step: 3,
+          key: 'washing',
+          label: 'Washing Cycle',
+          description: 'Active wash cycle in washer bay (~37 mins)',
+          icon: 'refresh-cw',
+        },
+        {
+          step: 4,
+          key: 'drying',
+          label: 'Drying Cycle',
+          description: 'Tumble drying in dryer bay (~40 mins)',
+          icon: 'wind',
+        },
+        {
+          step: 5,
+          key: 'folding',
+          label: 'Folding & Packaging',
+          description: 'Staff folding, inspecting, and bagging garments',
+          icon: 'layers',
+        },
+        {
+          step: 6,
+          key: 'ready_for_pickup',
+          label: 'Ready for Pickup',
+          description: 'Folded & packaged at the pickup counter',
+          icon: 'package',
+        },
+        {
+          step: 7,
+          key: 'completed',
+          label: 'Completed & Handed Over',
+          description: 'Payment finalized and laundry released',
+          icon: 'check-circle',
+        },
+      ];
+  }
+}
 
 export const BookingStageStepper = React.memo(function BookingStageStepper({
   booking,
   className,
 }: BookingStageStepperProps) {
-  const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
-  const currentStep = currentStatusConfig.step;
+  const steps = useMemo(() => getStepsForBooking(booking), [booking]);
   const isCancelled = booking.status === 'cancelled';
   const isCompleted = booking.status === 'completed';
+
+  const currentStepIndex = useMemo(() => {
+    if (isCancelled) return -1;
+    const directIdx = steps.findIndex((s: StepItem) => s.key === booking.status);
+    if (directIdx !== -1) return directIdx;
+
+    if (booking.status === 'in_progress') {
+      const washIdx = steps.findIndex((s: StepItem) => s.key === 'washing');
+      if (washIdx !== -1) return washIdx;
+      const dryIdx = steps.findIndex((s: StepItem) => s.key === 'drying');
+      if (dryIdx !== -1) return dryIdx;
+    }
+    return 0;
+  }, [steps, booking.status, isCancelled]);
 
   // Pulsing halo animation for active step (Grab / Foodpanda style)
   const pulse = useSharedValue(1);
   const pulseOpacity = useSharedValue(0.6);
 
-  // Smooth rotation for washing cycle stage
+  // Smooth rotation for active cycle stages
   const spin = useSharedValue(0);
 
   useEffect(() => {
@@ -146,8 +313,6 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
     transform: [{ scale: pulse.value }],
     opacity: 0.6 + pulseOpacity.value * 0.4,
   }));
-
-  const steps = booking.service_mode === 'self_service' ? SELF_SERVICE_STEPS : DROP_OFF_STEPS;
 
   return (
     <View
@@ -189,9 +354,9 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
 
       {/* Vertical Timeline Stepper */}
       <View className="mt-4">
-        {steps.map((stepItem, index) => {
-          const isPast = currentStep > stepItem.step && !isCancelled;
-          const isCurrent = currentStep === stepItem.step && !isCancelled;
+        {steps.map((stepItem: StepItem, index: number) => {
+          const isPast = (currentStepIndex > index || isCompleted) && !isCancelled;
+          const isCurrent = currentStepIndex === index && !isCancelled && !isCompleted;
           const isLast = index === steps.length - 1;
 
           return (
@@ -213,9 +378,13 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                     {isPast ? (
                       <Feather name="check" size={14} color="#FFFFFF" />
                     ) : isCurrent ? (
-                      stepItem.key === 'in_progress' ? (
+                      stepItem.key === 'in_progress' || stepItem.key === 'washing' ? (
                         <Animated.View style={spinAnimatedStyle}>
                           <Feather name="refresh-cw" size={13} color="#FFFFFF" />
+                        </Animated.View>
+                      ) : stepItem.key === 'drying' ? (
+                        <Animated.View style={spinAnimatedStyle}>
+                          <Feather name="wind" size={13} color="#FFFFFF" />
                         </Animated.View>
                       ) : (
                         <Feather name={stepItem.icon} size={13} color="#FFFFFF" />
@@ -241,13 +410,23 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
               <View className="ml-3 flex-1 pb-4">
                 <View className="flex-row items-center justify-between">
                   <Text
-                    className={`text-sm font-black tracking-tight ${
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                    className={`flex-1 text-sm font-black tracking-tight ${
                       isCurrent ? 'text-primary' : isPast ? 'text-slate-800' : 'text-slate-400'
                     }`}
                   >
                     {stepItem.label}
                   </Text>
-                  {isPast && <Feather name="check-circle" size={13} color="#10B981" />}
+                  {isPast && (
+                    <Feather
+                      name="check-circle"
+                      size={13}
+                      color="#10B981"
+                      style={{ marginLeft: 6 }}
+                    />
+                  )}
                 </View>
 
                 <Text

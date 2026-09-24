@@ -29,7 +29,13 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       case 'assigned':
         return 'Allocated to Bay';
       case 'in_progress':
-        return isSelfService ? 'Cycle in Progress' : 'Washing & Drying';
+        return isSelfService ? 'Cycle in Progress' : 'Laundry in Progress';
+      case 'washing':
+        return 'Washing in Progress';
+      case 'drying':
+        return 'Drying in Progress';
+      case 'folding':
+        return 'Folding & Packaging';
       case 'ready_for_pickup':
         return isSelfService ? 'Cycle Completed' : 'Ready for Pickup!';
       case 'completed':
@@ -131,7 +137,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         </Text>
 
         <Text className="mt-1 text-xs font-medium text-slate-500 leading-5">
-          {booking.status === 'in_progress' ? (
+          {['in_progress', 'washing', 'drying', 'folding'].includes(booking.status) ? (
             isSelfService ? (
               <>
                 Your DIY laundry cycle is active in{' '}
@@ -142,14 +148,48 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               </>
             ) : (
               <>
-                Our specialist is actively washing, drying, and caring for your items
-                {getMachineDisplay() ? (
+                {booking.status === 'washing' ? (
                   <>
-                    {' '}
-                    in <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                    Your items are currently being washed
+                    {booking.assigned_washer ? (
+                      <>
+                        {' '}
+                        in{' '}
+                        <Text className="font-black text-slate-900">
+                          {booking.assigned_washer.code}
+                        </Text>
+                      </>
+                    ) : null}
+                    .
                   </>
-                ) : null}
-                .
+                ) : booking.status === 'drying' ? (
+                  <>
+                    Your items are currently tumble drying
+                    {booking.assigned_dryer ? (
+                      <>
+                        {' '}
+                        in{' '}
+                        <Text className="font-black text-slate-900">
+                          {booking.assigned_dryer.code}
+                        </Text>
+                      </>
+                    ) : null}
+                    .
+                  </>
+                ) : booking.status === 'folding' ? (
+                  <>Our staff is carefully folding, inspecting, and packaging your clean laundry.</>
+                ) : (
+                  <>
+                    Our specialist is actively washing, drying, and caring for your items
+                    {getMachineDisplay() ? (
+                      <>
+                        {' '}
+                        in <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                      </>
+                    ) : null}
+                    .
+                  </>
+                )}
               </>
             )
           ) : booking.status === 'ready_for_pickup' ? (

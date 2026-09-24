@@ -110,7 +110,14 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->assignStaffAndMachine($booking, $request->input('assigned_staff_id'), $request->input('assigned_machine_id'), $userId, $request->input('assigned_washer_id'), $request->input('assigned_dryer_id'));
+        $this->bookingService->assignStaffAndMachine(
+            $booking,
+            $request->input('assigned_staff_id'),
+            $request->input('assigned_machine_id'),
+            $userId,
+            $request->input('assigned_washer_id'),
+            $request->input('assigned_dryer_id')
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'title' => __('Assignment Updated'), 'description' => __('Booking staff and machine bay assignments have been saved.')]);
 
@@ -125,8 +132,9 @@ class BookingController extends Controller
         Gate::authorize('update', $booking);
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
+        $machineId = $request->filled('machine_id') ? (int) $request->input('machine_id') : null;
 
-        $this->bookingService->updateStatus($booking, BookingStatus::from($request->input('status')), $request->input('notes'), $userId);
+        $this->bookingService->updateStatus($booking, BookingStatus::from($request->input('status')), $request->input('notes'), $userId, $machineId);
 
         Inertia::flash('toast', ['type' => 'success', 'title' => __('Status Updated'), 'description' => __('Booking status has been updated successfully.')]);
 

@@ -73,6 +73,17 @@ import type { SupplyOption } from './supply';
 
 export type { CustomerOption, MachineOption, StaffOption, SupplyOption };
 
+export type BookingStatusKey =
+    | 'pending'
+    | 'assigned'
+    | 'in_progress'
+    | 'washing'
+    | 'drying'
+    | 'folding'
+    | 'ready_for_pickup'
+    | 'completed'
+    | 'cancelled';
+
 export interface StatusOption {
     value: string;
     label: string;

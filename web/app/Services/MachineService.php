@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Models\Machine;
@@ -88,8 +89,15 @@ class MachineService
 
             if ($activeBooking) {
                 if ($newStatus === MachineStatus::COMPLETED) {
-                    // Machine finished cycle (waiting to be unloaded) -> booking is ready_for_pickup
-                    if (in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::IN_PROGRESS], true)) {
+                    $isFinalCycle = match ($activeBooking->service_type) {
+                        BookingServiceType::WASH => $locked->isWasher(),
+                        BookingServiceType::DRY => $locked->isDryer(),
+                        BookingServiceType::WASH_AND_DRY => $locked->isDryer(),
+                        BookingServiceType::WASH_AND_DRY_AND_FOLD => false, // Needs folding phase
+                    };
+
+                    // Only advance to READY_FOR_PICKUP if this is truly the final machine cycle
+                    if ($isFinalCycle && in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING], true)) {
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
                             'status' => BookingStatus::READY_FOR_PICKUP,
@@ -101,14 +109,28 @@ class MachineService
                             $prev,
                             BookingStatus::READY_FOR_PICKUP,
                             'machine_cycle_completed',
-                            "Machine {$locked->code} cycle finished and is awaiting unload."
+                            "Machine {$locked->code} finished cycle. Laundry is ready for pickup."
+                        );
+                    } else {
+                        // Intermediate phase completed (e.g. washer finished in wash & dry, or dryer finished in wash, dry & fold)
+                        $phaseDesc = $locked->isWasher()
+                            ? "Washer {$locked->code} cycle finished. Ready for dryer transfer."
+                            : "Dryer {$locked->code} cycle finished. Ready for folding.";
+
+                        $this->bookingRepo->recordStatusChange(
+                            $activeBooking,
+                            $actorUserId,
+                            $activeBooking->status,
+                            $activeBooking->status,
+                            'machine_cycle_completed',
+                            $phaseDesc
                         );
                     }
                 } elseif ($newStatus === MachineStatus::AVAILABLE) {
                     // Machine unloaded and freed
                     $isFinalPhase = $locked->isDryer() || ! $activeBooking->assigned_dryer_id || $activeBooking->service_type->value === 'wash';
 
-                    if ($isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::READY_FOR_PICKUP], true)) {
+                    if ($isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::READY_FOR_PICKUP], true)) {
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
                             'status' => BookingStatus::COMPLETED,
@@ -126,18 +148,19 @@ class MachineService
                         );
                     }
                 } elseif ($newStatus === MachineStatus::RUNNING) {
-                    // Machine running -> ensure self-service booking is in_progress
+                    // Machine running -> ensure self-service booking is in active processing status
                     if ($activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED], true)) {
+                        $targetStatus = $locked->isDryer() ? BookingStatus::DRYING : BookingStatus::WASHING;
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
-                            'status' => BookingStatus::IN_PROGRESS,
+                            'status' => $targetStatus,
                             'assigned_machine_id' => $locked->id,
                         ]);
                         $this->bookingRepo->recordStatusChange(
                             $activeBooking,
                             $actorUserId,
                             $prev,
-                            BookingStatus::IN_PROGRESS,
+                            $targetStatus,
                             'machine_cycle_started',
                             "Machine {$locked->code} started running self-service cycle."
                         );

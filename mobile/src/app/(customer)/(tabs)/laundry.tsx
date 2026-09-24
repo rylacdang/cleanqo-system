@@ -66,8 +66,9 @@ export default function MyLaundryScreen() {
   const filterCounts = useMemo<Partial<Record<CustomerBookingFilter, number>>>(
     () => ({
       all: activeBookings.length,
-      in_progress: activeBookings.filter((b) => ['assigned', 'in_progress'].includes(b.status))
-        .length,
+      in_progress: activeBookings.filter((b) =>
+        ['assigned', 'in_progress', 'washing', 'drying', 'folding'].includes(b.status),
+      ).length,
       ready: activeBookings.filter((b) => b.status === 'ready_for_pickup').length,
       pending: activeBookings.filter((b) => b.status === 'pending').length,
     }),
@@ -79,7 +80,10 @@ export default function MyLaundryScreen() {
 
     return activeBookings.filter((booking) => {
       // Tab filter
-      if (filter === 'in_progress' && !['assigned', 'in_progress'].includes(booking.status)) {
+      if (
+        filter === 'in_progress' &&
+        !['assigned', 'in_progress', 'washing', 'drying', 'folding'].includes(booking.status)
+      ) {
         return false;
       }
       if (filter === 'ready' && booking.status !== 'ready_for_pickup') {

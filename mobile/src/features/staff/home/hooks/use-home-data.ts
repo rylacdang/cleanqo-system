@@ -7,10 +7,13 @@ import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { useChatStore } from '@/store/use-chat-store';
 import { Booking, BookingStatus } from '@/types/booking';
 import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
-import { STATUS_CONFIG, nextStatus } from '@/features/shared/booking';
+import { STATUS_CONFIG, getNextBookingTransition, nextStatus } from '@/features/shared/booking';
 
 const TURNOVER_PRIORITY: Record<BookingStatus, number> = {
   in_progress: 0,
+  washing: 0,
+  drying: 0,
+  folding: 0,
   assigned: 1,
   pending: 2,
   ready_for_pickup: 3,
@@ -142,10 +145,13 @@ export function useStaffHomeData() {
 
   const releaseQueue = useMemo(() => {
     return safeQueue
-      .filter((b) => b.status === 'in_progress' || b.status === 'ready_for_pickup')
+      .filter((b) =>
+        ['in_progress', 'washing', 'drying', 'folding', 'ready_for_pickup'].includes(b.status),
+      )
       .sort((a, b) => {
-        // in_progress first (needs packing), then ready_for_pickup (needs handover)
-        if (a.status !== b.status) return a.status === 'in_progress' ? -1 : 1;
+        const isAProcessing = a.status !== 'ready_for_pickup';
+        const isBProcessing = b.status !== 'ready_for_pickup';
+        if (isAProcessing !== isBProcessing) return isAProcessing ? -1 : 1;
         const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
         const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
         return ta - tb;
@@ -270,18 +276,20 @@ export function useStaffHomeData() {
 
   const handleReleaseBooking = useCallback(
     async (booking: Booking) => {
+      const transition = getNextBookingTransition(booking);
+      if (transition?.requiresDryerSelection) {
+        goToBookingDetail(booking.id);
+        return;
+      }
       const target: BookingStatus | undefined =
-        booking.status === 'in_progress'
-          ? 'ready_for_pickup'
-          : booking.status === 'ready_for_pickup'
-            ? 'completed'
-            : nextStatus[booking.status];
+        transition?.nextStatus ??
+        (booking.status === 'ready_for_pickup' ? 'completed' : nextStatus[booking.status]);
       if (!target) return;
       setReleaseActingId(booking.id);
       try {
         await updateBookingStatus(booking.id, { status: target });
         toast.success(
-          target === 'ready_for_pickup' ? 'Marked ready for pickup' : 'Handover completed',
+          target === 'ready_for_pickup' ? 'Marked ready for pickup' : 'Status advanced',
           {
             description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
           },
@@ -295,7 +303,7 @@ export function useStaffHomeData() {
         setReleaseActingId(null);
       }
     },
-    [updateBookingStatus],
+    [updateBookingStatus, goToBookingDetail],
   );
 
   const handlePickStartMachine = useCallback(

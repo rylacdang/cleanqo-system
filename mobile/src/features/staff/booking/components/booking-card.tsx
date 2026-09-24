@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
-import { nextStatus, statusCopy } from '@/features/shared/booking';
+import { getNextBookingTransition, nextStatus, statusCopy } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
 export interface BookingCardProps {
@@ -27,15 +27,13 @@ export const BookingCard = React.memo(function BookingCard({
     color: '#64748B',
     background: '#F1F5F9',
   };
-  const actionStatus = nextStatus[booking.status];
-  const actionLabel =
-    actionStatus === 'assigned'
-      ? 'Assign'
-      : actionStatus === 'in_progress'
-        ? 'Start'
-        : actionStatus === 'ready_for_pickup'
-          ? 'Set Ready'
-          : 'Complete';
+  const transition = getNextBookingTransition(booking);
+  const actionStatus = transition?.nextStatus ?? nextStatus[booking.status];
+  const actionLabel = transition
+    ? transition.buttonLabel
+    : booking.status === 'ready_for_pickup'
+      ? 'Complete'
+      : 'Advance';
   const isCompleted = booking.status === 'completed';
   const isCancelled = booking.status === 'cancelled';
 
@@ -114,6 +112,13 @@ export const BookingCard = React.memo(function BookingCard({
               <Text className="ml-1 text-[11px] font-black text-amber-700">
                 {booking.assigned_dryer.code}
               </Text>
+            </View>
+          ) : (booking.service_type === 'wash_and_dry' ||
+              booking.service_type === 'wash_and_dry_and_fold') &&
+            !['completed', 'cancelled'].includes(booking.status) ? (
+            <View className="flex-row items-center rounded-md border border-dashed border-amber-300 bg-amber-50 px-2 py-0.5">
+              <Feather name="wind" size={10} color="#D97706" />
+              <Text className="ml-1 text-[10px] font-bold text-amber-700">Dryer pending</Text>
             </View>
           ) : null}
           {!booking.assigned_washer && !booking.assigned_dryer ? (

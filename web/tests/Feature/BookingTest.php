@@ -374,3 +374,55 @@ test('cancelling a booking restores stock for all add-on items', function () {
     $detergent->refresh();
     expect($detergent->stock)->toBe(10);
 });
+
+test('wash dry fold booking releases washer when advancing to drying and requires dryer assignment', function () {
+    // Machine 2 (D-01) is reserved for someone else
+    $this->machine2->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => 'BK-OTHER']);
+
+    // Create booking for wash dry and fold assigned to W-01
+    $booking = app(\App\Services\BookingService::class)->createBooking([
+        'customer_name' => 'Multi Stage Customer',
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
+        'assigned_machine_id' => $this->machine1->id,
+        'assigned_staff_id' => $this->staff->id,
+    ]);
+
+    expect($booking->assigned_washer_id)->toBe($this->machine1->id)
+        ->and($booking->assigned_dryer_id)->toBeNull();
+
+    // 1. Staff starts washer
+    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::WASHING);
+    $this->machine1->refresh();
+    expect($this->machine1->status)->toBe(MachineStatus::RUNNING);
+
+    // 2. Staff tries to start dryer when no dryer is available and none passed -> should abort 422
+    expect(fn () => app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::DRYING))
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+    // 3. Now create an available dryer (e.g. D-02)
+    $dryer2 = Machine::factory()->dryer(2)->create([
+        'code' => 'D-02',
+        'name' => 'Bay 2 - Dryer',
+        'status' => MachineStatus::AVAILABLE,
+        'capacity_kg' => 8.00,
+    ]);
+
+    // Advance to DRYING with D-02 specified
+    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::DRYING, machineId: $dryer2->id);
+
+    $booking->refresh();
+    $this->machine1->refresh();
+    $dryer2->refresh();
+
+    // W-01 must be released (available) and NOT running!
+    expect($this->machine1->status)->toBe(MachineStatus::AVAILABLE)
+        ->and($booking->status)->toBe(BookingStatus::DRYING)
+        ->and($booking->assigned_dryer_id)->toBe($dryer2->id)
+        ->and($dryer2->status)->toBe(MachineStatus::RUNNING);
+
+    // 4. Advance to FOLDING -> D-02 must be released!
+    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::FOLDING);
+    $dryer2->refresh();
+    expect($dryer2->status)->toBe(MachineStatus::AVAILABLE);
+});
+

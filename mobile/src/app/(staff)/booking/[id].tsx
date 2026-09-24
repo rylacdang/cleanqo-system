@@ -19,8 +19,13 @@ import { Button } from '@/components/ui/button';
 import { BaseModal } from '@/components/ui/modal';
 import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/staff/booking';
-import { BookingStageStepper, NEXT_TRANSITIONS, STATUS_CONFIG } from '@/features/shared/booking';
+import {
+  BookingStageStepper,
+  getNextBookingTransition,
+  STATUS_CONFIG,
+} from '@/features/shared/booking';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
+import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { chatService } from '@/services/chat';
 import { Booking } from '@/types/booking';
 
@@ -32,6 +37,9 @@ export default function StaffBookingDetailScreen() {
 
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [statusNotes, setStatusNotes] = useState('');
+  const [selectedDryerId, setSelectedDryerId] = useState<number | null>(null);
+
+  const { machines, loadMachines } = useStaffMachineStore();
 
   const {
     selectedBooking,
@@ -62,15 +70,52 @@ export default function StaffBookingDetailScreen() {
   }, [selectedBooking, queue, bookingId]);
 
   const isSelfService = booking?.service_mode === 'self_service';
-  const nextTransition = booking && !isSelfService ? NEXT_TRANSITIONS[booking.status] : null;
+  const nextTransition = useMemo(() => {
+    if (!booking || isSelfService) return null;
+    return getNextBookingTransition(booking);
+  }, [booking, isSelfService]);
+
+  const availableDryers = useMemo(() => {
+    return machines.filter(
+      (m) =>
+        (m.type === 'dryer' || m.code.startsWith('D')) &&
+        (m.status === 'available' ||
+          (Boolean(booking?.assigned_dryer_id) && m.id === booking?.assigned_dryer_id)),
+    );
+  }, [machines, booking?.assigned_dryer_id]);
+
   const isUnassigned =
     booking?.status === 'pending' &&
     !booking?.assigned_staff_id &&
     booking?.service_mode === 'drop_off';
 
+  const handleOpenAdvanceModal = useCallback(() => {
+    if (nextTransition?.nextStatus === 'drying') {
+      loadMachines().catch(() => undefined);
+      if (
+        booking?.assigned_dryer_id &&
+        availableDryers.some((d) => d.id === booking.assigned_dryer_id)
+      ) {
+        setSelectedDryerId(booking.assigned_dryer_id);
+      } else if (availableDryers.length > 0) {
+        setSelectedDryerId(availableDryers[0].id);
+      } else {
+        setSelectedDryerId(null);
+      }
+    }
+    setShowStatusModal(true);
+  }, [nextTransition, loadMachines, booking?.assigned_dryer_id, availableDryers]);
+
   const handleConfirmAdvance = async () => {
-    await handleAdvanceStatus(statusNotes);
+    if (nextTransition?.nextStatus === 'drying' && !selectedDryerId) {
+      toast.error('No Dryer Selected', {
+        description: 'Please select an available dryer bay to start drying.',
+      });
+      return;
+    }
+    await handleAdvanceStatus(statusNotes, selectedDryerId || undefined);
     setStatusNotes('');
+    setSelectedDryerId(null);
     setShowStatusModal(false);
   };
 
@@ -124,18 +169,17 @@ export default function StaffBookingDetailScreen() {
     }
   };
 
-  const handleAdvanceStatus = async (notes: string) => {
-    if (!booking) return;
-    const transition = NEXT_TRANSITIONS[booking.status];
-    if (!transition) return;
+  const handleAdvanceStatus = async (notes: string, machineId?: number) => {
+    if (!booking || !nextTransition) return;
 
     try {
       await updateStatus(booking.id, {
-        status: transition.nextStatus,
+        status: nextTransition.nextStatus,
         notes: notes.trim() || undefined,
+        machine_id: machineId,
       });
       toast.success('Status updated', {
-        description: `Booking advanced to ${STATUS_CONFIG[transition.nextStatus]?.label || transition.nextStatus}.`,
+        description: `Booking advanced to ${STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus}.`,
       });
     } catch {
       toast.error('Update failed', {
@@ -273,7 +317,7 @@ export default function StaffBookingDetailScreen() {
               if (isUnassigned) {
                 handleClaim();
               } else {
-                setShowStatusModal(true);
+                handleOpenAdvanceModal();
               }
             }}
             className="w-full bg-primary"
@@ -294,7 +338,7 @@ export default function StaffBookingDetailScreen() {
           visible={showStatusModal}
           onClose={() => setShowStatusModal(false)}
           variant="dialog"
-          title="Advance Stage"
+          title={nextTransition.actionTitle}
           footer={
             <View className="mt-5 flex-row gap-2.5">
               <Button
@@ -305,9 +349,10 @@ export default function StaffBookingDetailScreen() {
                 onPress={() => setShowStatusModal(false)}
               />
               <Button
-                label="Confirm & Advance"
+                label={nextTransition.buttonLabel}
                 size="md"
                 loading={isMutating}
+                disabled={nextTransition.nextStatus === 'drying' && availableDryers.length === 0}
                 className="flex-1"
                 onPress={handleConfirmAdvance}
               />
@@ -315,13 +360,60 @@ export default function StaffBookingDetailScreen() {
           }
         >
           <Text className="text-xs font-medium text-slate-500 leading-5">
-            Confirm moving booking{' '}
-            <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
-            <Text className="font-bold text-primary">
-              {STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus}
-            </Text>
-            .
+            {nextTransition.promptMessage}
           </Text>
+
+          {/* Dryer Selection Picker when advancing to Drying */}
+          {nextTransition.nextStatus === 'drying' && (
+            <View className="mt-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-xs font-bold text-slate-700">Select Available Dryer Bay</Text>
+                <Text className="text-[10px] font-bold text-slate-400">
+                  {availableDryers.length} available
+                </Text>
+              </View>
+
+              {availableDryers.length === 0 ? (
+                <View className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <View className="flex-row items-center">
+                    <Feather name="alert-circle" size={14} color="#D97706" />
+                    <Text className="ml-1.5 text-xs font-bold text-amber-800">
+                      All dryers currently in cycle
+                    </Text>
+                  </View>
+                  <Text className="mt-1 text-[11px] text-amber-700 leading-4">
+                    All commercial dryers are currently running. Please wait for an active cycle to
+                    complete before transferring laundry.
+                  </Text>
+                </View>
+              ) : (
+                <View className="flex-row flex-wrap gap-2">
+                  {availableDryers.map((dryer) => {
+                    const isSelected = selectedDryerId === dryer.id;
+                    return (
+                      <TouchableOpacity
+                        key={dryer.id}
+                        onPress={() => setSelectedDryerId(dryer.id)}
+                        activeOpacity={0.7}
+                        className={`rounded-xl px-3 py-2 border flex-row items-center ${
+                          isSelected ? 'bg-primary border-primary' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <Feather name="wind" size={12} color={isSelected ? '#FFFFFF' : '#64748B'} />
+                        <Text
+                          className={`ml-1.5 text-xs font-bold ${
+                            isSelected ? 'text-white' : 'text-slate-700'
+                          }`}
+                        >
+                          {dryer.code} {dryer.stack_bay ? `(Bay ${dryer.stack_bay})` : ''}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          )}
 
           <View className="mt-4">
             <Text className="mb-1.5 text-xs font-bold text-slate-700">
@@ -330,12 +422,12 @@ export default function StaffBookingDetailScreen() {
             <TextInput
               value={statusNotes}
               onChangeText={setStatusNotes}
-              placeholder="e.g., Wash cycle complete, packaged in bag #2"
+              placeholder="e.g., Wash cycle complete, transferred to Bay D1"
               placeholderTextColor="#94A3B8"
               multiline
               numberOfLines={3}
               textAlignVertical="top"
-              className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"
+              className="min-h-[70px] rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800"
             />
           </View>
         </BaseModal>

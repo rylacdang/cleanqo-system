@@ -21,7 +21,7 @@ import {
   BookingMetricCard,
   WalkInIntakeModal,
 } from '@/features/staff/booking';
-import { nextStatus, QueueFilter } from '@/features/shared/booking';
+import { getNextBookingTransition, nextStatus, QueueFilter } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
   const router = useRouter();
@@ -140,7 +140,12 @@ export default function StaffBookingsScreen() {
   };
 
   const advanceBooking = (booking: Booking) => {
-    const status = nextStatus[booking.status];
+    const transition = getNextBookingTransition(booking);
+    if (transition?.requiresDryerSelection) {
+      router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(booking.id) } });
+      return;
+    }
+    const status = transition?.nextStatus ?? nextStatus[booking.status];
     if (status) {
       handleError(
         () => updateStatus(booking.id, { status }),

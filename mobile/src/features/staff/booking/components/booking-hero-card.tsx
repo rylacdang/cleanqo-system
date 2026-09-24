@@ -131,6 +131,15 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               Dryer: {booking.assigned_dryer.code}
             </Text>
           </View>
+        ) : (booking.service_type === 'wash_and_dry' ||
+            booking.service_type === 'wash_and_dry_and_fold') &&
+          !['completed', 'cancelled'].includes(booking.status) ? (
+          <View className="flex-row items-center rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-1.5">
+            <Feather name="wind" size={13} color="#D97706" />
+            <Text className="ml-1.5 text-xs font-bold text-amber-800">
+              Dryer: Assign during transfer
+            </Text>
+          </View>
         ) : null}
 
         {!booking.assigned_washer && !booking.assigned_dryer && (

@@ -155,6 +155,21 @@ export default function BookingTableRow({
                                 {booking.assigned_dryer.code}
                             </span>
                         )}
+                        {!booking.assigned_dryer &&
+                            (booking.service_type === 'wash_and_dry' ||
+                                booking.service_type ===
+                                    'wash_and_dry_and_fold') &&
+                            !['completed', 'cancelled'].includes(
+                                booking.status,
+                            ) && (
+                                <span
+                                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 px-1.5 py-0.5 text-[9.5px] font-semibold whitespace-nowrap text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                                    title="Dryer to be assigned upon washer completion"
+                                >
+                                    <Wind className="size-2.5 shrink-0" />
+                                    Dryer Pending
+                                </span>
+                            )}
                         {!booking.assigned_washer &&
                             !booking.assigned_dryer &&
                             booking.assigned_machine && (
