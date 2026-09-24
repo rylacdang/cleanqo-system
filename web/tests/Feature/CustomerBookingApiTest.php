@@ -14,9 +14,9 @@ beforeEach(function () {
     $this->otherCustomer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Bob Lee']);
     $this->staff = User::factory()->create(['role' => Role::STAFF, 'name' => 'Staff Dan']);
 
-    $this->machine = Machine::factory()->create([
-        'code' => 'M-01',
-        'name' => 'Titan Washer 1',
+    $this->machine = Machine::factory()->washer(1)->create([
+        'code' => 'W-01',
+        'name' => 'Bay 1 - Washer',
         'status' => MachineStatus::AVAILABLE,
         'capacity_kg' => 8.00,
     ]);
@@ -80,7 +80,7 @@ test('customer can create a booking with preferred machine bay and reserves mach
 
     $response->assertCreated()
         ->assertJsonPath('data.assigned_machine.id', $this->machine->id)
-        ->assertJsonPath('data.assigned_machine.code', 'M-01');
+        ->assertJsonPath('data.assigned_machine.code', 'W-01');
 
     $this->machine->refresh();
     expect($this->machine->status)->toBe(MachineStatus::RESERVED);
@@ -324,4 +324,3 @@ test('customer cannot cancel non-pending booking', function () {
 
     $response->assertUnprocessable();
 });
-

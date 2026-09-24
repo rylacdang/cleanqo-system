@@ -24,7 +24,25 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
 
         return $this->query()
             ->with(['latestLog.triggeredBy'])
+            ->orderBy('stack_bay')
+            ->orderByRaw("CASE WHEN stack_position = 'top' THEN 1 ELSE 2 END")
             ->orderBy('id')
+            ->get();
+    }
+
+    public function getWashers(): Collection
+    {
+        return $this->query()
+            ->washers()
+            ->orderBy('stack_bay')
+            ->get();
+    }
+
+    public function getDryers(): Collection
+    {
+        return $this->query()
+            ->dryers()
+            ->orderBy('stack_bay')
             ->get();
     }
 
@@ -34,6 +52,9 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
             $counts = $machines
                 ->countBy(fn (Machine $machine): string => $machine->status->value);
 
+            $washers = $machines->filter(fn (Machine $m) => $m->isWasher());
+            $dryers = $machines->filter(fn (Machine $m) => $m->isDryer());
+
             return [
                 'total' => $machines->count(),
                 'available' => (int) ($counts[MachineStatus::AVAILABLE->value] ?? 0),
@@ -42,26 +63,20 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
                 'completed' => (int) ($counts[MachineStatus::COMPLETED->value] ?? 0),
                 'maintenance' => (int) ($counts[MachineStatus::MAINTENANCE->value] ?? 0),
                 'out_of_order' => (int) ($counts[MachineStatus::OUT_OF_ORDER->value] ?? 0),
+                'washers_total' => $washers->count(),
+                'washers_available' => $washers->where('status', MachineStatus::AVAILABLE)->count(),
+                'washers_running' => $washers->where('status', MachineStatus::RUNNING)->count(),
+                'dryers_total' => $dryers->count(),
+                'dryers_available' => $dryers->where('status', MachineStatus::AVAILABLE)->count(),
+                'dryers_running' => $dryers->where('status', MachineStatus::RUNNING)->count(),
             ];
         }
 
         $this->syncExpiredCycles();
 
-        $counts = $this->query()
-            ->selectRaw('status, count(*) as count')
-            ->groupBy('status')
-            ->pluck('count', 'status')
-            ->toArray();
+        $allMachines = $this->query()->get();
 
-        return [
-            'total' => (int) $this->query()->count(),
-            'available' => (int) ($counts[MachineStatus::AVAILABLE->value] ?? 0),
-            'reserved' => (int) ($counts[MachineStatus::RESERVED->value] ?? 0),
-            'running' => (int) ($counts[MachineStatus::RUNNING->value] ?? 0),
-            'completed' => (int) ($counts[MachineStatus::COMPLETED->value] ?? 0),
-            'maintenance' => (int) ($counts[MachineStatus::MAINTENANCE->value] ?? 0),
-            'out_of_order' => (int) ($counts[MachineStatus::OUT_OF_ORDER->value] ?? 0),
-        ];
+        return $this->getMetrics($allMachines);
     }
 
     public function findWithLogs(int $id, int $limit = 20): Machine

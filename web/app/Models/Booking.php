@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
     'customer_name',
     'customer_phone',
     'assigned_staff_id',
+    'assigned_washer_id',
+    'assigned_dryer_id',
     'assigned_machine_id',
     'service_mode',
     'service_type',
@@ -87,7 +89,23 @@ class Booking extends Model
     }
 
     /**
-     * Assigned machine unit relation.
+     * Assigned commercial washer unit relation.
+     */
+    public function assignedWasher(): BelongsTo
+    {
+        return $this->belongsTo(Machine::class, 'assigned_washer_id');
+    }
+
+    /**
+     * Assigned commercial dryer unit relation.
+     */
+    public function assignedDryer(): BelongsTo
+    {
+        return $this->belongsTo(Machine::class, 'assigned_dryer_id');
+    }
+
+    /**
+     * Assigned active machine unit relation (compatible fallback).
      */
     public function assignedMachine(): BelongsTo
     {

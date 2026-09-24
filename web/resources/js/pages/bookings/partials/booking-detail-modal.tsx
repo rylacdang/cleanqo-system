@@ -8,6 +8,8 @@ import {
     Scale,
     User,
     UserCheck,
+    Waves,
+    Wind,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import BaseModal from '@/components/base-modal';
@@ -209,12 +211,79 @@ export default function BookingDetailModal({
                                     <span>Allocated Resources</span>
                                 </span>
                                 <div className="mt-2 space-y-1.5 text-[11px] sm:text-xs">
+                                    {/* Assigned Washer */}
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">
-                                            Machine Bay:
+                                        <span className="flex items-center gap-1 text-slate-500">
+                                            <Waves className="size-3 text-sky-500" />
+                                            <span>Assigned Washer:</span>
                                         </span>
                                         <span className="font-extrabold text-slate-900 dark:text-white">
-                                            {booking.assigned_machine ? (
+                                            {booking.assigned_washer ? (
+                                                <span className="text-sky-600 dark:text-sky-400">
+                                                    {
+                                                        booking.assigned_washer
+                                                            .code
+                                                    }{' '}
+                                                    (
+                                                    {
+                                                        booking.assigned_washer
+                                                            .name
+                                                    }
+                                                    {booking.assigned_washer
+                                                        .stack_bay
+                                                        ? ` • Bay ${booking.assigned_washer.stack_bay}`
+                                                        : ''}
+                                                    )
+                                                </span>
+                                            ) : (
+                                                <span className="font-normal text-slate-400">
+                                                    Not Assigned
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+
+                                    {/* Assigned Dryer */}
+                                    <div className="flex items-center justify-between">
+                                        <span className="flex items-center gap-1 text-slate-500">
+                                            <Wind className="size-3 text-amber-500" />
+                                            <span>Assigned Dryer:</span>
+                                        </span>
+                                        <span className="font-extrabold text-slate-900 dark:text-white">
+                                            {booking.assigned_dryer ? (
+                                                <span className="text-amber-600 dark:text-amber-400">
+                                                    {
+                                                        booking.assigned_dryer
+                                                            .code
+                                                    }{' '}
+                                                    (
+                                                    {
+                                                        booking.assigned_dryer
+                                                            .name
+                                                    }
+                                                    {booking.assigned_dryer
+                                                        .stack_bay
+                                                        ? ` • Bay ${booking.assigned_dryer.stack_bay}`
+                                                        : ''}
+                                                    )
+                                                </span>
+                                            ) : (
+                                                <span className="font-normal text-slate-400">
+                                                    Not Assigned
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+
+                                    {/* Fallback Legacy Bay if neither washer nor dryer assigned but assigned_machine exists */}
+                                    {!booking.assigned_washer &&
+                                    !booking.assigned_dryer &&
+                                    booking.assigned_machine ? (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-500">
+                                                Machine Bay:
+                                            </span>
+                                            <span className="font-extrabold text-slate-900 dark:text-white">
                                                 <span className="text-sky-600 dark:text-sky-400">
                                                     {
                                                         booking.assigned_machine
@@ -227,13 +296,22 @@ export default function BookingDetailModal({
                                                     }
                                                     )
                                                 </span>
-                                            ) : (
-                                                <span className="text-amber-600">
-                                                    Pending Queue
-                                                </span>
-                                            )}
-                                        </span>
-                                    </div>
+                                            </span>
+                                        </div>
+                                    ) : null}
+
+                                    {!booking.assigned_washer &&
+                                    !booking.assigned_dryer &&
+                                    !booking.assigned_machine ? (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-500">
+                                                Machine Slot:
+                                            </span>
+                                            <span className="font-extrabold text-amber-600">
+                                                Pending Queue
+                                            </span>
+                                        </div>
+                                    ) : null}
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500">
                                             Staff Handler:

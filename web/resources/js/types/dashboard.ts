@@ -1,7 +1,10 @@
 export interface EquipmentBay {
     id: string;
     name: string;
+    code?: string;
     type: 'washer' | 'dryer';
+    stack_bay?: number;
+    stack_position?: 'top' | 'bottom';
     capacity: string;
     tag: string;
     tagColor: string;

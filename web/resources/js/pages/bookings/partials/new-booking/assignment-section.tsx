@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Cpu, UserCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import type { MachineOption } from '@/types/booking';
@@ -35,6 +35,26 @@ export default function AssignmentSection({
 }: AssignmentSectionProps) {
     const [isAllocationExpanded, setIsAllocationExpanded] = useState(true);
 
+    const dryers = useMemo(() => {
+        return machines
+            .filter((m) => m.type === 'dryer' || m.code?.startsWith('D'))
+            .sort(
+                (a, b) =>
+                    (a.stack_bay ?? 0) - (b.stack_bay ?? 0) ||
+                    a.code.localeCompare(b.code),
+            );
+    }, [machines]);
+
+    const washers = useMemo(() => {
+        return machines
+            .filter((m) => m.type === 'washer' || m.code?.startsWith('W'))
+            .sort(
+                (a, b) =>
+                    (a.stack_bay ?? 0) - (b.stack_bay ?? 0) ||
+                    a.code.localeCompare(b.code),
+            );
+    }, [machines]);
+
     return (
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 transition-all sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/30">
             <button
@@ -66,7 +86,7 @@ export default function AssignmentSection({
                         <p className="text-[10px] text-slate-500 sm:text-[11px] dark:text-slate-400">
                             {assignedMachineId
                                 ? selectedMachine
-                                    ? `${selectedMachine.name} (${selectedMachine.code}) ready • ${selectedMachine.capacity_kg}kg capacity`
+                                    ? `${selectedMachine.type === 'dryer' ? 'Dryer' : 'Washer'} ${selectedMachine.code}${selectedMachine.stack_bay ? ` (Bay ${selectedMachine.stack_bay})` : ''} ready • ${selectedMachine.capacity_kg}kg capacity`
                                     : 'Specific machine assigned'
                                 : 'No available machine found — booking will be placed in pending queue.'}
                         </p>
@@ -124,22 +144,58 @@ export default function AssignmentSection({
                                         ? 'Queue / Assign Later'
                                         : 'Queue (No Machine Available)'}
                                 </option>
-                                {machines.map((m) => (
-                                    <option
-                                        key={m.id}
-                                        value={m.id}
-                                        disabled={
-                                            m.status !== 'available' &&
-                                            String(m.id) !==
-                                                String(assignedMachineId)
-                                        }
-                                    >
-                                        {m.code} ({m.name}) —{' '}
-                                        {m.status === 'available'
-                                            ? 'Available'
-                                            : `In Use (${m.status})`}
-                                    </option>
-                                ))}
+                                {dryers.length > 0 && (
+                                    <optgroup label="Dryers">
+                                        {dryers.map((m) => (
+                                            <option
+                                                key={m.id}
+                                                value={m.id}
+                                                disabled={
+                                                    m.status !== 'available' &&
+                                                    String(m.id) !==
+                                                        String(
+                                                            assignedMachineId,
+                                                        )
+                                                }
+                                            >
+                                                {m.code}
+                                                {m.stack_bay
+                                                    ? ` (Bay ${m.stack_bay})`
+                                                    : ''}{' '}
+                                                —{' '}
+                                                {m.status === 'available'
+                                                    ? 'Available'
+                                                    : `In Use (${m.status})`}
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )}
+                                {washers.length > 0 && (
+                                    <optgroup label="Washers">
+                                        {washers.map((m) => (
+                                            <option
+                                                key={m.id}
+                                                value={m.id}
+                                                disabled={
+                                                    m.status !== 'available' &&
+                                                    String(m.id) !==
+                                                        String(
+                                                            assignedMachineId,
+                                                        )
+                                                }
+                                            >
+                                                {m.code}
+                                                {m.stack_bay
+                                                    ? ` (Bay ${m.stack_bay})`
+                                                    : ''}{' '}
+                                                —{' '}
+                                                {m.status === 'available'
+                                                    ? 'Available'
+                                                    : `In Use (${m.status})`}
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )}
                             </select>
                         </div>
                     </div>

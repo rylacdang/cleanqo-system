@@ -27,7 +27,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items', 'statusHistory.actor'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -51,6 +51,8 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                         ->orWhere('customer_name', 'like', "%{$term}%")
                         ->orWhere('customer_phone', 'like', "%{$term}%")
                         ->orWhereHas('assignedMachine', fn ($mq) => $mq->where('code', 'like', "%{$term}%"))
+                        ->orWhereHas('assignedWasher', fn ($mq) => $mq->where('code', 'like', "%{$term}%"))
+                        ->orWhereHas('assignedDryer', fn ($mq) => $mq->where('code', 'like', "%{$term}%"))
                         ->orWhereHas('assignedStaff', fn ($eq) => $eq->where('name', 'like', "%{$term}%"));
                 });
             })
@@ -123,7 +125,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'items', 'statusHistory.actor'])
+            ->with(['customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
             ->where('booking_code', $bookingCode)
             ->first();
     }
@@ -131,7 +133,11 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findActiveByMachineId(int $machineId): ?Booking
     {
         return $this->query()
-            ->where('assigned_machine_id', $machineId)
+            ->where(function (Builder $query) use ($machineId) {
+                $query->where('assigned_machine_id', $machineId)
+                    ->orWhere('assigned_washer_id', $machineId)
+                    ->orWhere('assigned_dryer_id', $machineId);
+            })
             ->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED])
             ->latest('id')
             ->first();
@@ -158,7 +164,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     {
         $perPage = $this->normalizePerPage($perPage);
 
-        return $this->query()->with(['assignedStaff', 'assignedMachine', 'items'])
+        return $this->query()->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items'])
             ->where(function (Builder $query) use ($staffId) {
                 $query->whereNull('assigned_staff_id')
                     ->orWhere('assigned_staff_id', $staffId);
@@ -172,14 +178,14 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForStaff(int $id): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
+            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->find($id);
     }
 
     public function findForCustomer(int $id, int $customerId): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
+            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->find($id);
     }
@@ -189,7 +195,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'statusHistory.actor', 'items'])
+            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->when($statusFilter && $statusFilter !== 'all', function (Builder $query) use ($statusFilter) {
                 if ($statusFilter === 'active') {

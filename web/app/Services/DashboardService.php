@@ -34,8 +34,7 @@ class DashboardService
 
         // Format Equipment bays
         $equipmentBays = $this->dashboardRepo->getEquipmentBays(6)->map(function (Machine $machine, int $index) {
-            $isDryer = ($machine->current_cycle_mode && in_array($machine->current_cycle_mode->value, ['dry', 'air_dry']))
-                || $machine->dry_duration_minutes > $machine->wash_duration_minutes;
+            $isDryer = $machine->isDryer();
 
             $statusText = match ($machine->status) {
                 MachineStatus::RUNNING => 'Running',
@@ -75,7 +74,9 @@ class DashboardService
             return [
                 'id' => $machine->code,
                 'name' => $machine->name,
-                'type' => $isDryer ? 'dryer' : 'washer',
+                'type' => $machine->type->value,
+                'stack_bay' => (int) $machine->stack_bay,
+                'stack_position' => $machine->stack_position,
                 'capacity' => round((float) $machine->capacity_kg).' KG',
                 'tag' => $tag,
                 'tagColor' => $tagColor,

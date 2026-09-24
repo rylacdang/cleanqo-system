@@ -7,6 +7,8 @@ import {
     Plus,
     Trash2,
     UserCheck,
+    Waves,
+    Wind,
     Zap,
 } from 'lucide-react';
 import { DataTableCell, DataTableRow } from '@/components/data-table';
@@ -131,11 +133,37 @@ export default function BookingTableRow({
 
             {/* Machine Bay */}
             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
-                {booking.assigned_machine ? (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#01B5E5] dark:bg-sky-950/40">
-                        <Cpu className="size-3 shrink-0" />
-                        {booking.assigned_machine.code}
-                    </span>
+                {booking.assigned_washer ||
+                booking.assigned_dryer ||
+                booking.assigned_machine ? (
+                    <div className="flex flex-wrap items-center gap-1">
+                        {booking.assigned_washer && (
+                            <span
+                                className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-[#01B5E5] dark:bg-sky-950/40"
+                                title={`Washer ${booking.assigned_washer.code} (Bay ${booking.assigned_washer.stack_bay ?? ''})`}
+                            >
+                                <Waves className="size-2.5 shrink-0" />
+                                {booking.assigned_washer.code}
+                            </span>
+                        )}
+                        {booking.assigned_dryer && (
+                            <span
+                                className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                                title={`Dryer ${booking.assigned_dryer.code} (Bay ${booking.assigned_dryer.stack_bay ?? ''})`}
+                            >
+                                <Wind className="size-2.5 shrink-0" />
+                                {booking.assigned_dryer.code}
+                            </span>
+                        )}
+                        {!booking.assigned_washer &&
+                            !booking.assigned_dryer &&
+                            booking.assigned_machine && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#01B5E5] dark:bg-sky-950/40">
+                                    <Cpu className="size-3 shrink-0" />
+                                    {booking.assigned_machine.code}
+                                </span>
+                            )}
+                    </div>
                 ) : (
                     <span className="inline-block rounded-lg bg-amber-50 px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                         Pending Slot

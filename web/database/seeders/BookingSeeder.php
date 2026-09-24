@@ -31,24 +31,29 @@ class BookingSeeder extends Seeder
         $c01 = $customers->first();
         $dateCode = Carbon::now()->format('Ymd');
 
-        $m01 = $machines->firstWhere('code', 'M-01');
-        $m02 = $machines->firstWhere('code', 'M-02');
-        $m03 = $machines->firstWhere('code', 'M-03');
-        $m04 = $machines->firstWhere('code', 'M-04');
-        $m05 = $machines->firstWhere('code', 'M-05');
-        $m06 = $machines->firstWhere('code', 'M-06');
-        $m09 = $machines->firstWhere('code', 'M-09');
+        $w01 = $machines->firstWhere('code', 'W-01');
+        $d01 = $machines->firstWhere('code', 'D-01');
+        $w02 = $machines->firstWhere('code', 'W-02');
+        $d02 = $machines->firstWhere('code', 'D-02');
+        $w03 = $machines->firstWhere('code', 'W-03');
+        $d03 = $machines->firstWhere('code', 'D-03');
+        $w04 = $machines->firstWhere('code', 'W-04');
+        $d04 = $machines->firstWhere('code', 'D-04');
+        $w05 = $machines->firstWhere('code', 'W-05');
+        $d05 = $machines->firstWhere('code', 'D-05');
 
         $bookingService = app(BookingService::class);
 
-        // 1. In Progress Booking -> Machine M-01 (Wash & Dry Combo - Self-Service, Customer Operated)
+        // 1. In Progress Booking -> Bay 1 Washer W-01 (Wash & Dry Combo - Self-Service, Customer Operated)
         $b01 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1001",
             'customer_id' => null,
             'customer_name' => 'Michael Reyes',
             'customer_phone' => '+63 905 321 4478',
             'assigned_staff_id' => null, // Self-service: No staff handler
-            'assigned_machine_id' => $m01?->id,
+            'assigned_machine_id' => $w01?->id,
+            'assigned_washer_id' => $w01?->id,
+            'assigned_dryer_id' => $d01?->id,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::WASH_AND_DRY,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -59,9 +64,9 @@ class BookingSeeder extends Seeder
             'total_amount' => 160.00,
             'payment_status' => 'paid',
             'payment_method' => 'gcash',
-            'dropped_off_at' => Carbon::now()->subMinutes(25),
-            'estimated_pickup_at' => Carbon::now()->addMinutes(52),
-            'special_notes' => 'Combo wash and dry load in Bay M-01.',
+            'dropped_off_at' => Carbon::now()->subMinutes(20),
+            'estimated_pickup_at' => Carbon::now()->addMinutes(17),
+            'special_notes' => 'Combo wash in Bay 1 Washer (W-01); Dryer (D-01) reserved for dry phase.',
         ]);
 
         BookingStatusHistory::create([
@@ -70,18 +75,20 @@ class BookingSeeder extends Seeder
             'previous_status' => null,
             'new_status' => BookingStatus::IN_PROGRESS->value,
             'action' => 'created',
-            'notes' => 'Customer started self-service combo wash & dry at Machine M-01.',
-            'created_at' => Carbon::now()->subMinutes(25),
+            'notes' => 'Customer started self-service combo wash at Bay 1 Washer (W-01).',
+            'created_at' => Carbon::now()->subMinutes(20),
         ]);
 
-        // 2. In Progress Booking -> Machine M-02 (Wash Only - Self-Service, Customer Operated)
+        // 2. In Progress Booking -> Bay 2 Washer W-02 (Wash Only - Self-Service, Customer Operated)
         $b02 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1002",
             'customer_id' => null,
             'customer_name' => 'Sarah Jenkins',
             'customer_phone' => '+63 928 554 9912',
             'assigned_staff_id' => null, // Self-service: No staff handler
-            'assigned_machine_id' => $m02?->id,
+            'assigned_machine_id' => $w02?->id,
+            'assigned_washer_id' => $w02?->id,
+            'assigned_dryer_id' => null,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::WASH,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -103,18 +110,20 @@ class BookingSeeder extends Seeder
             'previous_status' => null,
             'new_status' => BookingStatus::IN_PROGRESS->value,
             'action' => 'created',
-            'notes' => 'Customer initiated quick wash cycle at Machine M-02.',
+            'notes' => 'Customer initiated quick wash cycle at Bay 2 Washer (W-02).',
             'created_at' => Carbon::now()->subMinutes(15),
         ]);
 
-        // 3. In Progress Booking -> Machine M-03 (Dry Only - Self-Service, Customer Operated)
+        // 3. In Progress Booking -> Bay 3 Dryer D-03 (Dry Only - Self-Service, Customer Operated)
         $b03 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1003",
             'customer_id' => $c01?->id,
             'customer_name' => 'Juan Dela Cruz',
             'customer_phone' => '+63 917 842 1093',
             'assigned_staff_id' => null, // Self-service: No staff handler
-            'assigned_machine_id' => $m03?->id,
+            'assigned_machine_id' => $d03?->id,
+            'assigned_washer_id' => null,
+            'assigned_dryer_id' => $d03?->id,
             'service_mode' => BookingServiceMode::SELF_SERVICE,
             'service_type' => BookingServiceType::DRY,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -136,18 +145,20 @@ class BookingSeeder extends Seeder
             'previous_status' => null,
             'new_status' => BookingStatus::IN_PROGRESS->value,
             'action' => 'created',
-            'notes' => 'Heavy towels and bedsheet drying cycle started by customer.',
+            'notes' => 'Heavy towels drying cycle started by customer in Bay 3 Dryer (D-03).',
             'created_at' => Carbon::now()->subMinutes(30),
         ]);
 
-        // 4. Assigned Booking -> Machine M-04 (Wash, Dry & Fold - Drop-off Handled by Staff)
+        // 4. Assigned Booking -> Bay 4 Washer W-04 & Dryer D-04 (Wash, Dry & Fold - Drop-off Handled by Staff)
         $b04 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1004",
             'customer_id' => null,
             'customer_name' => 'Ryan Lester Lacdang',
             'customer_phone' => '+63 917 999 1234',
             'assigned_staff_id' => $staffMember?->id, // Assigned to staff
-            'assigned_machine_id' => $m04?->id,
+            'assigned_machine_id' => $w04?->id,
+            'assigned_washer_id' => $w04?->id,
+            'assigned_dryer_id' => $d04?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -180,21 +191,23 @@ class BookingSeeder extends Seeder
             'previous_status' => BookingStatus::PENDING->value,
             'new_status' => BookingStatus::ASSIGNED->value,
             'action' => 'staff_claimed',
-            'notes' => 'Claimed by staff. Machine Bay M-04 reserved for washing.',
+            'notes' => 'Claimed by staff. Bay 4 Washer (W-04) and Dryer (D-04) reserved.',
             'created_at' => Carbon::now()->subMinutes(35),
         ]);
 
-        // 5. Pending Booking -> Machine M-05 (Wash, Dry & Fold - Drop-off Unclaimed in Queue)
+        // 5. Pending Booking -> In Queue (Wash, Dry & Fold - Drop-off Unclaimed in Queue)
         $b05 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1005",
             'customer_id' => null,
             'customer_name' => 'Patricia Gonzales',
             'customer_phone' => '+63 918 334 5566',
             'assigned_staff_id' => null, // Unassigned drop-off in pending queue
-            'assigned_machine_id' => $m05?->id,
+            'assigned_machine_id' => null,
+            'assigned_washer_id' => null,
+            'assigned_dryer_id' => null,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
-            'slot_status' => BookingSlotStatus::SLOT_SECURED,
+            'slot_status' => BookingSlotStatus::QUEUED_WAITING,
             'status' => BookingStatus::PENDING,
             'weight_kg' => 8.00,
             'loads_count' => 1,
@@ -217,14 +230,16 @@ class BookingSeeder extends Seeder
             'created_at' => Carbon::now()->subMinutes(10),
         ]);
 
-        // 6. Ready For Pickup Booking -> Machine M-06 (Wash, Dry & Fold - Drop-off Packaged by Staff)
+        // 6. Ready For Pickup Booking -> Bay 5 Washer W-05 (Wash, Dry & Fold - Drop-off Packaged by Staff)
         $b06 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1006",
             'customer_id' => null,
             'customer_name' => 'Carla Mendoza',
             'customer_phone' => '+63 998 712 3340',
             'assigned_staff_id' => $staffMember?->id, // Handled by staff
-            'assigned_machine_id' => $m06?->id,
+            'assigned_machine_id' => $w05?->id,
+            'assigned_washer_id' => $w05?->id,
+            'assigned_dryer_id' => $d05?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -268,7 +283,7 @@ class BookingSeeder extends Seeder
             'previous_status' => BookingStatus::ASSIGNED->value,
             'new_status' => BookingStatus::IN_PROGRESS->value,
             'action' => 'status_updated',
-            'notes' => 'Washing and drying cycle started in Machine Bay M-06.',
+            'notes' => 'Washing finished in Bay 5 Washer (W-05).',
             'created_at' => Carbon::now()->subHours(2)->subMinutes(30),
         ]);
 
@@ -282,14 +297,16 @@ class BookingSeeder extends Seeder
             'created_at' => Carbon::now()->subMinutes(5),
         ]);
 
-        // 7. Completed Booking -> Machine M-09 (Wash, Dry & Fold - Drop-off Picked Up & Completed)
+        // 7. Completed Booking -> Bay 3 Washer W-03 & Bay 2 Dryer D-02 (Wash, Dry & Fold - Drop-off Picked Up & Completed)
         $b07 = Booking::create([
             'booking_code' => "BKG-{$dateCode}-1007",
             'customer_id' => null,
             'customer_name' => 'Roberto Bautista',
             'customer_phone' => '+63 919 650 8821',
             'assigned_staff_id' => $staffMember?->id, // Handled by staff
-            'assigned_machine_id' => $m09?->id,
+            'assigned_machine_id' => $w03?->id,
+            'assigned_washer_id' => $w03?->id,
+            'assigned_dryer_id' => $d02?->id,
             'service_mode' => BookingServiceMode::DROP_OFF,
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
             'slot_status' => BookingSlotStatus::SLOT_SECURED,
@@ -334,7 +351,7 @@ class BookingSeeder extends Seeder
             'previous_status' => BookingStatus::ASSIGNED->value,
             'new_status' => BookingStatus::IN_PROGRESS->value,
             'action' => 'status_updated',
-            'notes' => 'Cycle running in Machine Bay M-09.',
+            'notes' => 'Cycle running in Bay 3 Washer (W-03) and Bay 2 Dryer (D-02).',
             'created_at' => Carbon::now()->subHours(4)->subMinutes(30),
         ]);
 

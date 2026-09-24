@@ -128,6 +128,29 @@ export interface BookingItem {
         name: string;
         code: string;
         status: string;
+        type?: 'washer' | 'dryer';
+        stack_bay?: number;
+        stack_position?: 'top' | 'bottom';
+    } | null;
+    assigned_washer_id?: number | null;
+    assigned_washer?: {
+        id: number;
+        name: string;
+        code: string;
+        status: string;
+        type?: 'washer' | 'dryer';
+        stack_bay?: number;
+        stack_position?: 'top' | 'bottom';
+    } | null;
+    assigned_dryer_id?: number | null;
+    assigned_dryer?: {
+        id: number;
+        name: string;
+        code: string;
+        status: string;
+        type?: 'washer' | 'dryer';
+        stack_bay?: number;
+        stack_position?: 'top' | 'bottom';
     } | null;
     service_mode?: 'drop_off' | 'self_service';
     service_mode_label?: string;

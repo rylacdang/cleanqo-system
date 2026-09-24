@@ -22,15 +22,19 @@ import type {
     CycleModeOption,
     MachineCycle,
     MachineItem,
+    MachineMetrics,
     MachineStatus,
     MachineStatusOption as StatusOption,
+    MachineTypeOption,
 } from '@/types/machine';
 
 export type {
     CycleModeOption,
     MachineCycle,
     MachineItem,
+    MachineMetrics,
     MachineStatus,
+    MachineTypeOption,
     StatusOption,
 };
 
@@ -38,15 +42,7 @@ interface Props {
     machines: {
         data: MachineItem[];
     };
-    metrics: {
-        total: number;
-        available: number;
-        reserved?: number;
-        running: number;
-        completed: number;
-        maintenance: number;
-        out_of_order: number;
-    };
+    metrics: MachineMetrics;
     filters?: {
         status?: string | null;
         search?: string | null;
@@ -54,6 +50,7 @@ interface Props {
     };
     statuses?: StatusOption[];
     cycle_modes?: CycleModeOption[];
+    types?: MachineTypeOption[];
 }
 
 export default function MachineMonitorIndex({
@@ -254,10 +251,39 @@ export default function MachineMonitorIndex({
         setIsEditOpen(true);
     }, []);
 
+    // Stacked physical bays (Bay 1 to 5: Top Dryer & Bottom Washer)
+    const stackedBays = useMemo(() => {
+        const bays: Array<{
+            bayNumber: number;
+            dryer?: MachineItem;
+            washer?: MachineItem;
+        }> = [];
+
+        for (let bay = 1; bay <= 5; bay++) {
+            const dryer = machines.data.find(
+                (m) =>
+                    m.stack_bay === bay &&
+                    (m.type === 'dryer' || m.stack_position === 'top'),
+            );
+            const washer = machines.data.find(
+                (m) =>
+                    m.stack_bay === bay &&
+                    (m.type === 'washer' || m.stack_position === 'bottom'),
+            );
+            bays.push({ bayNumber: bay, dryer, washer });
+        }
+
+        return bays;
+    }, [machines.data]);
+
     // Filter machines based on selected tab and search
     const filteredMachines = useMemo(() => {
         return machines.data.filter((m) => {
-            // Tab filter
+            // Equipment Type filter
+            if (selectedTab === 'washers' && m.type !== 'washer') return false;
+            if (selectedTab === 'dryers' && m.type !== 'dryer') return false;
+
+            // Status filter
             if (selectedTab === 'available' && m.status !== 'available')
                 return false;
             if (selectedTab === 'reserved' && m.status !== 'reserved')
@@ -279,6 +305,10 @@ export default function MachineMonitorIndex({
                 const q = appliedSearch.toLowerCase();
                 const matchCode = m.code.toLowerCase().includes(q);
                 const matchName = m.name.toLowerCase().includes(q);
+                const matchType = (m.type || '').toLowerCase().includes(q);
+                const matchBay = m.stack_bay
+                    ? `bay ${m.stack_bay}`.includes(q)
+                    : false;
                 const matchModel = (m.model_number || '')
                     .toLowerCase()
                     .includes(q);
@@ -292,6 +322,8 @@ export default function MachineMonitorIndex({
                 return (
                     matchCode ||
                     matchName ||
+                    matchType ||
+                    matchBay ||
                     matchModel ||
                     matchCustomer ||
                     matchOrder
@@ -323,8 +355,8 @@ export default function MachineMonitorIndex({
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
                             Real-time operational status, live-ticking cycle
-                            countdowns, and maintenance logs for all 10
-                            commercial all-in-one washer-dryers.
+                            countdowns, and maintenance logs for 5 stacked bays
+                            (5 commercial washers and 5 high-efficiency dryers).
                         </p>
                     </div>
 
@@ -341,7 +373,7 @@ export default function MachineMonitorIndex({
                                 }`}
                             >
                                 <Waves className="size-3.5" />
-                                <span>Animated Bay</span>
+                                <span>Animated Bays</span>
                             </button>
                             <button
                                 type="button"
@@ -376,7 +408,7 @@ export default function MachineMonitorIndex({
                         </div>
                         <div>
                             <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-[11px]">
-                                Total Units
+                                Total Fleet
                             </span>
                             <div className="text-lg font-extrabold text-slate-900 sm:text-xl dark:text-white">
                                 {metrics.total}{' '}
@@ -384,6 +416,10 @@ export default function MachineMonitorIndex({
                                     Units
                                 </span>
                             </div>
+                            <p className="text-[10px] font-semibold text-slate-400">
+                                {metrics.washers_total ?? 5} Wash •{' '}
+                                {metrics.dryers_total ?? 5} Dry
+                            </p>
                         </div>
                     </div>
 
@@ -402,6 +438,10 @@ export default function MachineMonitorIndex({
                                     in use
                                 </span>
                             </div>
+                            <p className="text-[10px] font-semibold text-slate-400">
+                                {metrics.washers_running ?? 0} wash •{' '}
+                                {metrics.dryers_running ?? 0} dry
+                            </p>
                         </div>
                     </div>
 
@@ -420,6 +460,10 @@ export default function MachineMonitorIndex({
                                     available
                                 </span>
                             </div>
+                            <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                {metrics.washers_available ?? 0} wash •{' '}
+                                {metrics.dryers_available ?? 0} dry
+                            </p>
                         </div>
                     </div>
 
@@ -438,6 +482,10 @@ export default function MachineMonitorIndex({
                                     alert
                                 </span>
                             </div>
+                            <p className="text-[10px] font-semibold text-slate-400">
+                                {metrics.maintenance} maint •{' '}
+                                {metrics.out_of_order} issue
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -454,7 +502,7 @@ export default function MachineMonitorIndex({
                             type="text"
                             value={searchInput}
                             onChange={(e) => handleSearchChange(e.target.value)}
-                            placeholder="Filter units, customers..."
+                            placeholder="Filter units, bay, customers..."
                             className="h-8.5 w-full rounded-xl border-slate-200 bg-slate-50/50 pr-8 pl-8.5 text-xs focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-800/60"
                         />
                         {searchInput && (
@@ -480,6 +528,28 @@ export default function MachineMonitorIndex({
                             }`}
                         >
                             All ({metrics.total})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleTabChange('washers')}
+                            className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-2 sm:text-xs ${
+                                selectedTab === 'washers'
+                                    ? 'bg-[#01B5E5] text-white shadow-xs'
+                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                            }`}
+                        >
+                            Washers ({metrics.washers_total ?? 5})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleTabChange('dryers')}
+                            className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all sm:rounded-2xl sm:px-3.5 sm:py-2 sm:text-xs ${
+                                selectedTab === 'dryers'
+                                    ? 'bg-[#01B5E5] text-white shadow-xs'
+                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                            }`}
+                        >
+                            Dryers ({metrics.dryers_total ?? 5})
                         </button>
                         <button
                             type="button"
@@ -543,19 +613,68 @@ export default function MachineMonitorIndex({
                     </div>
                 </div>
 
-                {/* Machine units grid — 2 columns on mobile */}
+                {/* Machine units grid */}
                 {viewMode === 'animated' ? (
-                    /* Animated moving machines bay view */
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                        {filteredMachines.map((machine) => (
-                            <AnimatedMachineUnit
-                                key={machine.id}
-                                machine={machine}
-                                onEdit={handleOpenEdit}
-                                onCycleFinished={handleCycleFinished}
-                            />
-                        ))}
-                    </div>
+                    selectedTab === 'all' && !appliedSearch.trim() ? (
+                        /* Stacked 5-Bay Laundromat Visual Twin */
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                            {stackedBays.map((bay) => (
+                                <div
+                                    key={bay.bayNumber}
+                                    className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-slate-50/50 p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/50"
+                                >
+                                    <div className="flex items-center justify-between border-b border-slate-200/60 px-1 pb-2 dark:border-slate-800">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-100">
+                                                Bay {bay.bayNumber}
+                                            </span>
+                                            <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                                Stacked Pair
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Top Dryer */}
+                                    {bay.dryer ? (
+                                        <div className="flex flex-1 flex-col">
+                                            <AnimatedMachineUnit
+                                                machine={bay.dryer}
+                                                onEdit={handleOpenEdit}
+                                                onCycleFinished={
+                                                    handleCycleFinished
+                                                }
+                                            />
+                                        </div>
+                                    ) : null}
+
+                                    {/* Bottom Washer */}
+                                    {bay.washer ? (
+                                        <div className="flex flex-1 flex-col">
+                                            <AnimatedMachineUnit
+                                                machine={bay.washer}
+                                                onEdit={handleOpenEdit}
+                                                onCycleFinished={
+                                                    handleCycleFinished
+                                                }
+                                            />
+                                        </div>
+                                    ) : null}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        /* Animated moving machines filtered grid */
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                            {filteredMachines.map((machine) => (
+                                <AnimatedMachineUnit
+                                    key={machine.id}
+                                    machine={machine}
+                                    onEdit={handleOpenEdit}
+                                    onCycleFinished={handleCycleFinished}
+                                />
+                            ))}
+                        </div>
+                    )
                 ) : (
                     /* Compact specifications view */
                     <div className="grid grid-cols-2 gap-2.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">

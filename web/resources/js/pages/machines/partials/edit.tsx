@@ -25,6 +25,7 @@ export default function EditMachineModal({
         name: '',
         model_number: '',
         serial_number: '',
+        duration_minutes: 37,
         wash_duration_minutes: 37,
         dry_duration_minutes: 40,
         notes: '',
@@ -32,12 +33,25 @@ export default function EditMachineModal({
 
     useEffect(() => {
         if (machine) {
+            const defaultDur =
+                machine.duration_minutes ||
+                (machine.type === 'dryer'
+                    ? machine.dry_duration_minutes || 40
+                    : machine.wash_duration_minutes || 37);
+
             form.setData({
                 name: machine.name,
                 model_number: machine.model_number || '',
                 serial_number: machine.serial_number || '',
-                wash_duration_minutes: machine.wash_duration_minutes || 37,
-                dry_duration_minutes: machine.dry_duration_minutes || 40,
+                duration_minutes: defaultDur,
+                wash_duration_minutes:
+                    machine.type === 'washer'
+                        ? defaultDur
+                        : machine.wash_duration_minutes || 37,
+                dry_duration_minutes:
+                    machine.type === 'dryer'
+                        ? defaultDur
+                        : machine.dry_duration_minutes || 40,
                 notes: machine.notes || '',
             });
             form.clearErrors();
@@ -62,16 +76,41 @@ export default function EditMachineModal({
         });
     };
 
+    const isDryer = machine?.type === 'dryer';
+
     return (
         <BaseModal
             open={open}
             onOpenChange={onOpenChange}
             icon={Pencil}
-            title={`Edit Specifications - ${machine?.code || ''}`}
+            title={`Edit Specifications — ${machine?.code || ''}`}
             description={`Update machine metadata, model info, and default cycle presets.`}
             maxWidth="lg"
         >
             <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+                {/* Hardware Specification Info */}
+                {machine && (
+                    <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:rounded-2xl dark:border-slate-800 dark:bg-slate-800/40">
+                        <div className="flex items-center gap-2">
+                            <span
+                                className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-black uppercase ${
+                                    isDryer
+                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                        : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                }`}
+                            >
+                                {isDryer ? 'Dryer' : 'Washer'}
+                            </span>
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                Bay {machine.stack_bay ?? '—'}
+                            </span>
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500">
+                            {machine.capacity_formatted} Capacity
+                        </span>
+                    </div>
+                )}
+
                 <div className="space-y-1.5">
                     <Label
                         htmlFor="machine_name"
@@ -111,7 +150,11 @@ export default function EditMachineModal({
                             onChange={(e) =>
                                 form.setData('model_number', e.target.value)
                             }
-                            placeholder="e.g. LG Combo Pro 8KG"
+                            placeholder={
+                                isDryer
+                                    ? 'e.g. CleanQo Commercial Dryer 10.5KG'
+                                    : 'e.g. CleanQo Commercial Washer 10.5KG'
+                            }
                             className="h-10 rounded-2xl border-slate-200 bg-slate-50/50 px-3.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
                         />
                         <InputError message={form.errors.model_number} />
@@ -144,62 +187,48 @@ export default function EditMachineModal({
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                        <Label
-                            htmlFor="wash_duration_minutes"
-                            className="text-xs font-bold text-slate-700 dark:text-slate-300"
-                        >
-                            Wash Preset (Mins){' '}
-                            <span className="text-rose-500">*</span>
-                        </Label>
-                        <Input
-                            id="wash_duration_minutes"
-                            type="number"
-                            min={1}
-                            max={240}
-                            value={form.data.wash_duration_minutes}
-                            onChange={(e) =>
-                                form.setData(
-                                    'wash_duration_minutes',
-                                    parseInt(e.target.value) || 1,
-                                )
-                            }
-                            className="h-10 rounded-2xl border-slate-200 bg-slate-50/50 px-3.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
-                            required
-                        />
-                        <InputError
-                            message={form.errors.wash_duration_minutes}
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <Label
-                            htmlFor="dry_duration_minutes"
-                            className="text-xs font-bold text-slate-700 dark:text-slate-300"
-                        >
-                            Dry Preset (Mins){' '}
-                            <span className="text-rose-500">*</span>
-                        </Label>
-                        <Input
-                            id="dry_duration_minutes"
-                            type="number"
-                            min={1}
-                            max={240}
-                            value={form.data.dry_duration_minutes}
-                            onChange={(e) =>
-                                form.setData(
-                                    'dry_duration_minutes',
-                                    parseInt(e.target.value) || 1,
-                                )
-                            }
-                            className="h-10 rounded-2xl border-slate-200 bg-slate-50/50 px-3.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
-                            required
-                        />
-                        <InputError
-                            message={form.errors.dry_duration_minutes}
-                        />
-                    </div>
+                <div className="space-y-1.5">
+                    <Label
+                        htmlFor="duration_minutes"
+                        className="text-xs font-bold text-slate-700 dark:text-slate-300"
+                    >
+                        {isDryer
+                            ? 'Default Dry Duration (Mins)'
+                            : 'Default Wash Duration (Mins)'}{' '}
+                        <span className="text-rose-500">*</span>
+                    </Label>
+                    <Input
+                        id="duration_minutes"
+                        type="number"
+                        min={1}
+                        max={240}
+                        value={form.data.duration_minutes}
+                        onChange={(e) => {
+                            const val = parseInt(e.target.value) || 1;
+                            form.setData((prev) => ({
+                                ...prev,
+                                duration_minutes: val,
+                                wash_duration_minutes:
+                                    machine?.type === 'washer'
+                                        ? val
+                                        : prev.wash_duration_minutes,
+                                dry_duration_minutes:
+                                    machine?.type === 'dryer'
+                                        ? val
+                                        : prev.dry_duration_minutes,
+                            }));
+                        }}
+                        className="h-10 rounded-2xl border-slate-200 bg-slate-50/50 px-3.5 text-xs focus-visible:ring-[#01B5E5] dark:border-slate-700 dark:bg-slate-800/60"
+                        required
+                    />
+                    <InputError
+                        message={
+                            form.errors.duration_minutes ||
+                            (isDryer
+                                ? form.errors.dry_duration_minutes
+                                : form.errors.wash_duration_minutes)
+                        }
+                    />
                 </div>
 
                 <div className="space-y-1.5">

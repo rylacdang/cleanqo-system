@@ -16,12 +16,14 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('code')->unique();
+            $table->string('type')->default('washer');
+            $table->string('stack_position')->default('bottom');
+            $table->unsignedTinyInteger('stack_bay')->default(1);
             $table->string('status')->default(MachineStatus::AVAILABLE->value);
             $table->decimal('capacity_kg', 5, 2)->default(8.00);
             $table->string('model_number')->nullable();
             $table->string('serial_number')->nullable();
-            $table->integer('wash_duration_minutes')->default(37);
-            $table->integer('dry_duration_minutes')->default(40);
+            $table->integer('duration_minutes')->default(37);
 
             // Real-time live cycle monitoring state
             $table->string('current_cycle_mode')->nullable();
@@ -39,6 +41,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['status', 'current_cycle_ends_at']);
+            $table->index(['stack_bay', 'stack_position']);
+            $table->index('type');
         });
     }
 

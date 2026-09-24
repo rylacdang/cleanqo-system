@@ -38,28 +38,27 @@ test('admin can view machine monitoring dashboard with 10 machines and metrics',
             ->has('metrics.maintenance')
             ->has('metrics.out_of_order')
             ->has('statuses')
+            ->has('types')
             ->has('cycle_modes')
         );
 });
 
 test('admin can update machine specifications and metadata', function () {
     $admin = User::factory()->admin()->create();
-    $machine = Machine::factory()->create([
-        'name' => 'Machine 01',
-        'code' => 'M-01',
+    $machine = Machine::factory()->washer(1)->create([
+        'name' => 'Bay 1 - Washer',
+        'code' => 'W-01',
         'model_number' => 'Old Model',
-        'wash_duration_minutes' => 37,
-        'dry_duration_minutes' => 40,
+        'duration_minutes' => 37,
     ]);
 
     $this->actingAs($admin);
 
     $payload = [
-        'name' => 'Machine 01 (Front Entrance)',
-        'model_number' => 'LG Commercial Combo Pro-Wash 8KG',
+        'name' => 'Bay 1 - Washer (Heavy Duty)',
+        'model_number' => 'LG Commercial Washer Titan-C',
         'serial_number' => 'SN-998822',
-        'wash_duration_minutes' => 35,
-        'dry_duration_minutes' => 42,
+        'duration_minutes' => 35,
         'notes' => 'Inspected and serviced recently.',
     ];
 
@@ -68,11 +67,10 @@ test('admin can update machine specifications and metadata', function () {
 
     $this->assertDatabaseHas('machines', [
         'id' => $machine->id,
-        'name' => 'Machine 01 (Front Entrance)',
-        'model_number' => 'LG Commercial Combo Pro-Wash 8KG',
+        'name' => 'Bay 1 - Washer (Heavy Duty)',
+        'model_number' => 'LG Commercial Washer Titan-C',
         'serial_number' => 'SN-998822',
-        'wash_duration_minutes' => 35,
-        'dry_duration_minutes' => 42,
+        'duration_minutes' => 35,
     ]);
 });
 
@@ -267,4 +265,3 @@ test('staff cannot edit machine specifications', function () {
 
     $response->assertForbidden();
 });
-

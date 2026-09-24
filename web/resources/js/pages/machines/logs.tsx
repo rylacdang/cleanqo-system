@@ -189,10 +189,22 @@ export default function MachineLogsIndex({
                                         label: 'All Machines (10 Units)',
                                         value: 'all',
                                     },
-                                    ...machines.map((m) => ({
-                                        label: `${m.code} - ${m.name}`,
-                                        value: String(m.id),
-                                    })),
+                                    ...machines.map((m) => {
+                                        const isDryer = m.type === 'dryer';
+                                        const typeStr = isDryer
+                                            ? 'Dryer'
+                                            : 'Washer';
+                                        const bayStr = m.stack_bay
+                                            ? `Bay ${m.stack_bay}`
+                                            : '';
+                                        const tag = [bayStr, typeStr]
+                                            .filter(Boolean)
+                                            .join(' • ');
+                                        return {
+                                            label: `${m.code}${tag ? ` [${tag}]` : ''}`,
+                                            value: String(m.id),
+                                        };
+                                    }),
                                 ]}
                             />
                             <FilterableSelect
@@ -265,12 +277,29 @@ export default function MachineLogsIndex({
                                     <DataTableRow key={log.id}>
                                         <DataTableCell className="py-2.5 pl-4 whitespace-nowrap sm:py-3 sm:pl-6">
                                             <div className="flex items-center gap-2 sm:gap-2.5">
-                                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] text-[10px] font-black text-white shadow-xs sm:size-8 sm:rounded-xl sm:text-[11px]">
+                                                <div
+                                                    className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-black text-white shadow-xs sm:size-8 sm:rounded-xl sm:text-[11px] ${
+                                                        log.machine_code?.startsWith(
+                                                            'D',
+                                                        )
+                                                            ? 'bg-gradient-to-br from-amber-400 to-orange-500'
+                                                            : 'bg-gradient-to-br from-sky-400 to-[#01B5E5]'
+                                                    }`}
+                                                >
                                                     {log.machine_code}
                                                 </div>
-                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                                                    {log.machine_name}
-                                                </span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                        {log.machine_name}
+                                                    </span>
+                                                    <span className="text-[10px] font-semibold text-slate-400">
+                                                        {log.machine_code?.startsWith(
+                                                            'D',
+                                                        )
+                                                            ? 'Top Dryer'
+                                                            : 'Bottom Washer'}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </DataTableCell>
                                         <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">

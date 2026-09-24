@@ -122,6 +122,15 @@ class ReportService
                     return sprintf('%dx %s (₱%s)', $item->quantity, $item->supply_name, number_format($item->subtotal, 2));
                 })->implode('; ');
 
+                $assignedMachines = array_filter([
+                    $booking->assignedWasher ? sprintf('Washer: %s (%s)', $booking->assignedWasher->name, $booking->assignedWasher->code) : null,
+                    $booking->assignedDryer ? sprintf('Dryer: %s (%s)', $booking->assignedDryer->name, $booking->assignedDryer->code) : null,
+                    (! $booking->assignedWasher && ! $booking->assignedDryer && $booking->assignedMachine)
+                        ? sprintf('%s (%s)', $booking->assignedMachine->name, $booking->assignedMachine->code)
+                        : null,
+                ]);
+                $machineSummary = count($assignedMachines) > 0 ? implode('; ', $assignedMachines) : 'None';
+
                 fputcsv($handle, [
                     $booking->booking_code,
                     $booking->created_at->format('Y-m-d H:i'),
@@ -136,7 +145,7 @@ class ReportService
                     strtoupper($booking->payment_method),
                     ucwords(str_replace('_', ' ', $booking->status->value ?? $booking->status)),
                     $booking->assignedStaff?->name ?? 'Unassigned',
-                    $booking->assignedMachine ? sprintf('%s (%s)', $booking->assignedMachine->name, $booking->assignedMachine->code) : 'None',
+                    $machineSummary,
                     $suppliesSummary ?: 'None',
                 ]);
             }

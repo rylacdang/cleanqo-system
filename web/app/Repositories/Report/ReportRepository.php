@@ -268,35 +268,49 @@ class ReportRepository implements ReportRepositoryInterface
 
     public function getMachineUtilization(Carbon $start, Carbon $end): array
     {
-        $utilizationRows = Booking::query()
+        $allUsageRows = Booking::query()
             ->whereBetween('created_at', [$start, $end])
-            ->whereNotNull('assigned_machine_id')
             ->where('status', '!=', BookingStatus::CANCELLED->value)
-            ->selectRaw('
-                assigned_machine_id,
-                COUNT(*) as booking_count,
-                COALESCE(SUM(loads_count), 0) as total_cycles,
-                COALESCE(SUM(weight_kg), 0) as total_kg
-            ')
-            ->groupBy('assigned_machine_id')
-            ->get()
-            ->keyBy('assigned_machine_id');
+            ->get();
+
+        $usageMap = [];
+        foreach ($allUsageRows as $b) {
+            $mids = array_unique(array_filter([
+                $b->assigned_washer_id,
+                $b->assigned_dryer_id,
+                $b->assigned_machine_id,
+            ]));
+
+            foreach ($mids as $mid) {
+                if (! isset($usageMap[$mid])) {
+                    $usageMap[$mid] = ['booking_count' => 0, 'total_cycles' => 0, 'total_kg' => 0.0];
+                }
+                $usageMap[$mid]['booking_count']++;
+                $usageMap[$mid]['total_cycles'] += (int) $b->loads_count;
+                $usageMap[$mid]['total_kg'] += (float) $b->weight_kg;
+            }
+        }
 
         return Machine::query()
-            ->select(['id', 'name', 'code', 'status', 'capacity_kg', 'total_cycles_count'])
+            ->select(['id', 'name', 'code', 'type', 'stack_bay', 'stack_position', 'status', 'capacity_kg', 'total_cycles_count'])
+            ->orderBy('stack_bay')
+            ->orderByRaw("CASE WHEN stack_position = 'top' THEN 1 ELSE 2 END")
             ->orderBy('code')
             ->get()
-            ->map(function (Machine $machine) use ($utilizationRows) {
-                $usage = $utilizationRows->get($machine->id);
+            ->map(function (Machine $machine) use ($usageMap) {
+                $usage = $usageMap[$machine->id] ?? null;
 
                 return [
                     'id' => $machine->id,
                     'name' => $machine->name,
                     'code' => $machine->code,
+                    'type' => $machine->type->value,
+                    'stack_bay' => (int) $machine->stack_bay,
+                    'stack_position' => $machine->stack_position,
                     'status' => $machine->status,
                     'capacity_kg' => (float) $machine->capacity_kg,
-                    'period_cycles' => (int) ($usage->total_cycles ?? 0),
-                    'period_kg' => round((float) ($usage->total_kg ?? 0), 1),
+                    'period_cycles' => (int) ($usage['total_cycles'] ?? 0),
+                    'period_kg' => round((float) ($usage['total_kg'] ?? 0), 1),
                     'lifetime_cycles' => (int) $machine->total_cycles_count,
                 ];
             })
@@ -387,6 +401,8 @@ class ReportRepository implements ReportRepositoryInterface
                 'customer:id,name,email',
                 'assignedStaff:id,name,email',
                 'assignedMachine:id,name,code',
+                'assignedWasher:id,name,code',
+                'assignedDryer:id,name,code',
                 'items',
             ])
             ->whereBetween('created_at', [$start, $end])

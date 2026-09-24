@@ -110,7 +110,7 @@ class BookingController extends Controller
 
         $userId = $request->user()?->id ? (int) $request->user()->id : null;
 
-        $this->bookingService->assignStaffAndMachine($booking, $request->input('assigned_staff_id'), $request->input('assigned_machine_id'), $userId);
+        $this->bookingService->assignStaffAndMachine($booking, $request->input('assigned_staff_id'), $request->input('assigned_machine_id'), $userId, $request->input('assigned_washer_id'), $request->input('assigned_dryer_id'));
 
         Inertia::flash('toast', ['type' => 'success', 'title' => __('Assignment Updated'), 'description' => __('Booking staff and machine bay assignments have been saved.')]);
 

@@ -16,16 +16,16 @@ beforeEach(function () {
     $this->staff = User::factory()->create(['role' => Role::STAFF, 'name' => 'Maria Santos']);
     $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Sarah Jenkins']);
 
-    $this->machine1 = Machine::factory()->create([
-        'code' => 'M-01',
-        'name' => 'Titan Washer-Dryer 1',
+    $this->machine1 = Machine::factory()->washer(1)->create([
+        'code' => 'W-01',
+        'name' => 'Bay 1 - Washer',
         'status' => MachineStatus::AVAILABLE,
         'capacity_kg' => 8.00,
     ]);
 
-    $this->machine2 = Machine::factory()->create([
-        'code' => 'M-02',
-        'name' => 'Titan Washer-Dryer 2',
+    $this->machine2 = Machine::factory()->dryer(1)->create([
+        'code' => 'D-01',
+        'name' => 'Bay 1 - Dryer',
         'status' => MachineStatus::AVAILABLE,
         'capacity_kg' => 8.00,
     ]);
@@ -100,7 +100,7 @@ test('creates self service booking with immediate machine grab', function () {
             'customer_name' => 'Michael Reyes',
             'service_type' => BookingServiceType::WASH_AND_DRY->value,
             'weight_kg' => 7.50,
-            'assigned_machine_id' => $this->machine2->id,
+            'assigned_machine_id' => $this->machine1->id,
         ]);
 
     $response->assertRedirect();
@@ -112,9 +112,9 @@ test('creates self service booking with immediate machine grab', function () {
         ->and($booking->status)->toBe(BookingStatus::IN_PROGRESS);
 
     // Verify machine was started for self-service
-    $this->machine2->refresh();
-    expect($this->machine2->status)->toBe(MachineStatus::RUNNING)
-        ->and($this->machine2->current_customer_name)->toBe('Michael Reyes');
+    $this->machine1->refresh();
+    expect($this->machine1->status)->toBe(MachineStatus::RUNNING)
+        ->and($this->machine1->current_customer_name)->toBe('Michael Reyes');
 });
 
 test('creates dropoff booking with wash and dry package and reserves machine without starting cycle immediately', function () {

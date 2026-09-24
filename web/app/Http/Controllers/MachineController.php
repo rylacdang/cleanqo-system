@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Http\Requests\Machine\UpdateMachineRequest;
 use App\Http\Resources\MachineLogResource;
 use App\Http\Resources\MachineResource;
@@ -50,6 +51,13 @@ class MachineController extends Controller
                 'label' => $s->label(),
                 'badge' => $s->badgeClass(),
             ], MachineStatus::cases()),
+            'types' => array_map(fn (MachineType $t) => [
+                'value' => $t->value,
+                'label' => $t->label(),
+                'default_position' => $t->defaultPosition(),
+                'default_minutes' => $t->defaultDurationMinutes(),
+                'default_cycle_mode' => $t->defaultCycleMode()->value,
+            ], MachineType::cases()),
             'cycle_modes' => array_map(fn (MachineCycleMode $m) => [
                 'value' => $m->value,
                 'label' => $m->label(),

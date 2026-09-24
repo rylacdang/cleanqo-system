@@ -119,15 +119,36 @@ class BookingService
                 ? Carbon::parse($data['estimated_pickup_at'])
                 : $this->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
+            $washerId = ! empty($data['assigned_washer_id']) ? (int) $data['assigned_washer_id'] : null;
+            $dryerId = ! empty($data['assigned_dryer_id']) ? (int) $data['assigned_dryer_id'] : null;
             $machineId = ! empty($data['assigned_machine_id']) ? (int) $data['assigned_machine_id'] : null;
+
+            if ($machineId && ! $washerId && ! $dryerId) {
+                $m = $this->machineRepo->find($machineId);
+                if ($m) {
+                    if ($m->isWasher()) {
+                        $washerId = $m->id;
+                        if (in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+                            $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $m->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                            if ($pairedDryer) {
+                                $dryerId = $pairedDryer->id;
+                            }
+                        }
+                    } elseif ($m->isDryer()) {
+                        $dryerId = $m->id;
+                    }
+                }
+            }
+
+            $primaryMachineId = $washerId ?: $dryerId ?: $machineId;
             $staffId = ! empty($data['assigned_staff_id']) ? (int) $data['assigned_staff_id'] : null;
 
             // Check if a machine slot is available and selected
             $slotStatus = BookingSlotStatus::QUEUED_WAITING;
             $initialStatus = BookingStatus::PENDING;
 
-            if ($machineId) {
-                $machine = $this->machineRepo->find($machineId);
+            if ($primaryMachineId) {
+                $machine = $this->machineRepo->find($primaryMachineId);
                 if ($machine && $machine->status === MachineStatus::AVAILABLE) {
                     $slotStatus = BookingSlotStatus::SLOT_SECURED;
                     // Self-service starts immediately in-progress; Drop-off is assigned to staff or queued in pending
@@ -148,7 +169,9 @@ class BookingService
                 'customer_name' => $data['customer_name'] ?? 'Walk-in Guest',
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'assigned_staff_id' => $staffId,
-                'assigned_machine_id' => $machineId,
+                'assigned_washer_id' => $washerId,
+                'assigned_dryer_id' => $dryerId,
+                'assigned_machine_id' => $primaryMachineId,
                 'accepted_at' => $staffId ? Carbon::now() : null,
                 'service_mode' => $serviceMode,
                 'service_type' => $serviceType,
@@ -171,11 +194,26 @@ class BookingService
 
             // If machine bay is selected:
             // Self-service immediately starts the cycle timer; Drop-off reserves/holds the machine bay for staff
-            if ($machineId) {
-                if ($serviceMode->isSelfService()) {
-                    $this->startMachineCycle($machineId, $booking);
-                } else {
-                    $this->reserveMachine($machineId, $booking);
+            if ($serviceMode->isSelfService()) {
+                if ($washerId) {
+                    $this->startMachineCycle($washerId, $booking);
+                    if ($dryerId) {
+                        $this->reserveMachine($dryerId, $booking);
+                    }
+                } elseif ($dryerId) {
+                    $this->startMachineCycle($dryerId, $booking);
+                } elseif ($primaryMachineId) {
+                    $this->startMachineCycle($primaryMachineId, $booking);
+                }
+            } else {
+                if ($washerId) {
+                    $this->reserveMachine($washerId, $booking);
+                }
+                if ($dryerId) {
+                    $this->reserveMachine($dryerId, $booking);
+                }
+                if (! $washerId && ! $dryerId && $primaryMachineId) {
+                    $this->reserveMachine($primaryMachineId, $booking);
                 }
             }
 
@@ -192,9 +230,9 @@ class BookingService
     /**
      * Assign a staff member and machine to an existing booking.
      */
-    public function assignStaffAndMachine(Booking $booking, ?int $staffId, ?int $machineId, ?int $actorUserId = null): Booking
+    public function assignStaffAndMachine(Booking $booking, ?int $staffId, ?int $machineId, ?int $actorUserId = null, ?int $washerId = null, ?int $dryerId = null): Booking
     {
-        return DB::transaction(function () use ($booking, $staffId, $machineId, $actorUserId) {
+        return DB::transaction(function () use ($booking, $staffId, $machineId, $actorUserId, $washerId, $dryerId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -206,13 +244,62 @@ class BookingService
                 $updates['assigned_staff_id'] = $staffId;
             }
 
-            if ($machineId !== null) {
-                $oldMachineId = $booking->assigned_machine_id;
-                if ($oldMachineId && $oldMachineId !== $machineId) {
-                    $this->releaseMachine($oldMachineId, $booking->booking_code);
+            $oldMachineId = $booking->assigned_machine_id;
+            $oldWasherId = $booking->assigned_washer_id;
+            $oldDryerId = $booking->assigned_dryer_id;
+
+            if ($washerId !== null || $dryerId !== null) {
+                if ($washerId !== null) {
+                    if ($oldWasherId && $oldWasherId !== $washerId) {
+                        $this->releaseMachine($oldWasherId, $booking->booking_code);
+                    }
+                    $updates['assigned_washer_id'] = $washerId;
+                    $updates['assigned_machine_id'] = $washerId;
+                    $this->reserveMachine($washerId, $booking);
+                }
+                if ($dryerId !== null) {
+                    if ($oldDryerId && $oldDryerId !== $dryerId) {
+                        $this->releaseMachine($oldDryerId, $booking->booking_code);
+                    }
+                    $updates['assigned_dryer_id'] = $dryerId;
+                    if (! isset($updates['assigned_machine_id'])) {
+                        $updates['assigned_machine_id'] = $dryerId;
+                    }
+                    $this->reserveMachine($dryerId, $booking);
+                }
+                $updates['slot_status'] = BookingSlotStatus::SLOT_SECURED;
+            } elseif ($machineId !== null) {
+                $targetMachine = $this->machineRepo->find($machineId);
+
+                if ($targetMachine) {
+                    if ($targetMachine->isWasher()) {
+                        if ($oldWasherId && $oldWasherId !== $targetMachine->id) {
+                            $this->releaseMachine($oldWasherId, $booking->booking_code);
+                        }
+                        $updates['assigned_washer_id'] = $targetMachine->id;
+                        $updates['assigned_machine_id'] = $targetMachine->id;
+
+                        if (in_array($booking->service_type, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true) && ! $booking->assigned_dryer_id) {
+                            $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $targetMachine->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                            if ($pairedDryer) {
+                                $updates['assigned_dryer_id'] = $pairedDryer->id;
+                                $this->reserveMachine($pairedDryer->id, $booking);
+                            }
+                        }
+                    } elseif ($targetMachine->isDryer()) {
+                        if ($oldDryerId && $oldDryerId !== $targetMachine->id) {
+                            $this->releaseMachine($oldDryerId, $booking->booking_code);
+                        }
+                        $updates['assigned_dryer_id'] = $targetMachine->id;
+                        $updates['assigned_machine_id'] = $targetMachine->id;
+                    } else {
+                        if ($oldMachineId && $oldMachineId !== $machineId) {
+                            $this->releaseMachine($oldMachineId, $booking->booking_code);
+                        }
+                        $updates['assigned_machine_id'] = $machineId;
+                    }
                 }
 
-                $updates['assigned_machine_id'] = $machineId;
                 $updates['slot_status'] = BookingSlotStatus::SLOT_SECURED;
 
                 // If booking is already in progress, start cycle; otherwise reserve machine bay
@@ -224,7 +311,7 @@ class BookingService
             }
 
             if (! empty($updates)) {
-                if ($booking->status === BookingStatus::PENDING && ($staffId || $machineId)) {
+                if ($booking->status === BookingStatus::PENDING && ($staffId || $machineId || $washerId || $dryerId)) {
                     $updates['status'] = BookingStatus::ASSIGNED;
                 }
                 if ($staffId !== null) {
@@ -256,16 +343,25 @@ class BookingService
             $this->assertValidTransition($booking, $newStatus);
             $updates = ['status' => $newStatus];
 
+            $allAssignedIds = array_values(array_unique(array_filter([
+                $booking->assigned_washer_id,
+                $booking->assigned_dryer_id,
+                $booking->assigned_machine_id,
+            ])));
+
             if ($newStatus === BookingStatus::IN_PROGRESS) {
-                // When status advances to In Progress, start the physical machine timer
-                if ($booking->assigned_machine_id) {
-                    $this->startMachineCycle($booking->assigned_machine_id, $booking);
+                // When status advances to In Progress, start physical machine timer
+                $activeId = $booking->assigned_washer_id ?: $booking->assigned_dryer_id ?: $booking->assigned_machine_id;
+                if ($activeId) {
+                    $this->startMachineCycle($activeId, $booking);
+                }
+                if ($booking->assigned_washer_id && $booking->assigned_dryer_id) {
+                    $this->reserveMachine($booking->assigned_dryer_id, $booking);
                 }
             } elseif ($newStatus === BookingStatus::READY_FOR_PICKUP) {
                 $updates['completed_at'] = Carbon::now();
-                // Mark machine as completed; cycle finished but laundry is awaiting unload
-                if ($booking->assigned_machine_id) {
-                    $this->completeMachineCycle($booking->assigned_machine_id, $booking->booking_code);
+                foreach ($allAssignedIds as $mid) {
+                    $this->completeMachineCycle($mid, $booking->booking_code);
                 }
             } elseif ($newStatus === BookingStatus::COMPLETED) {
                 if (! $booking->completed_at) {
@@ -274,14 +370,12 @@ class BookingService
                 $updates['claimed_at'] = Carbon::now();
                 $updates['payment_status'] = 'paid';
 
-                // Release machine if still held
-                if ($booking->assigned_machine_id) {
-                    $this->releaseMachine($booking->assigned_machine_id, $booking->booking_code);
+                foreach ($allAssignedIds as $mid) {
+                    $this->releaseMachine($mid, $booking->booking_code);
                 }
             } elseif ($newStatus === BookingStatus::CANCELLED) {
-                // Release machine
-                if ($booking->assigned_machine_id) {
-                    $this->releaseMachine($booking->assigned_machine_id, $booking->booking_code);
+                foreach ($allAssignedIds as $mid) {
+                    $this->releaseMachine($mid, $booking->booking_code);
                 }
 
                 // Restore inventory stock for attached supplies if previously not cancelled
@@ -446,13 +540,8 @@ class BookingService
         }
 
         if ($targetMachine) {
-            $cycleMode = match ($booking->service_type) {
-                BookingServiceType::WASH => MachineCycleMode::WASH,
-                BookingServiceType::DRY => MachineCycleMode::DRY,
-                BookingServiceType::WASH_AND_DRY => MachineCycleMode::WASH_AND_DRY,
-                BookingServiceType::WASH_AND_DRY_AND_FOLD => MachineCycleMode::WASH_AND_DRY_AND_FOLD,
-            };
-            $duration = $cycleMode->defaultDurationMinutes();
+            $cycleMode = $targetMachine->isDryer() ? MachineCycleMode::DRY : MachineCycleMode::WASH;
+            $duration = $targetMachine->duration_minutes ?: $cycleMode->defaultDurationMinutes();
 
             $this->machineRepo->update($targetMachine, [
                 'status' => MachineStatus::RUNNING,

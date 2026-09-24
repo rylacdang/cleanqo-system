@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Clock, Pencil, User, Waves, Wind, Zap } from 'lucide-react';
+import { Clock, Pencil, User, Waves, Wind } from 'lucide-react';
 import { useMachineTimer } from '@/hooks/use-machine-timer';
 import { Button } from '@/components/ui/button';
 import type { MachineItem } from '../index';
@@ -39,11 +39,15 @@ function CompactMachineCard({
     const isMaintenance = effectiveStatus === 'maintenance';
     const isOutOfOrder = effectiveStatus === 'out_of_order';
 
+    const isDryer = machine.type === 'dryer';
+
     return (
         <div
             className={`flex h-full flex-col justify-between rounded-2xl border p-3 shadow-xs transition-all hover:shadow-md sm:rounded-3xl sm:p-5 ${
                 isRunning
-                    ? 'border-sky-200 bg-white ring-2 ring-sky-400/20 dark:border-sky-900/50 dark:bg-slate-900'
+                    ? isDryer
+                        ? 'border-amber-200 bg-white ring-2 ring-amber-400/20 dark:border-amber-900/50 dark:bg-slate-900'
+                        : 'border-sky-200 bg-white ring-2 ring-sky-400/20 dark:border-sky-900/50 dark:bg-slate-900'
                     : isReserved
                       ? 'border-blue-200 bg-white ring-2 ring-blue-400/20 dark:border-blue-900/50 dark:bg-slate-900'
                       : isCompleted
@@ -59,21 +63,40 @@ function CompactMachineCard({
             <div>
                 <div className="flex items-start justify-between gap-1.5 sm:gap-3">
                     <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-                        <div className="flex h-6.5 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] px-1.5 text-[10px] font-black whitespace-nowrap text-white shadow-xs sm:h-8 sm:rounded-xl sm:px-2.5 sm:text-xs">
+                        <div
+                            className={`flex h-6.5 shrink-0 items-center justify-center rounded-lg px-1.5 text-[10px] font-black whitespace-nowrap text-white shadow-xs sm:h-8 sm:rounded-xl sm:px-2.5 sm:text-xs ${
+                                isDryer
+                                    ? 'bg-gradient-to-br from-amber-400 to-orange-500'
+                                    : 'bg-gradient-to-br from-sky-400 to-[#01B5E5]'
+                            }`}
+                        >
                             {machine.code}
                         </div>
                         <div className="min-w-0">
-                            <div className="flex items-center gap-1 sm:gap-2">
-                                <h3 className="hidden truncate text-xs font-extrabold text-slate-900 sm:block sm:text-sm dark:text-white">
-                                    {machine.name}
-                                </h3>
+                            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                                <span
+                                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8.5px] font-black tracking-wide uppercase sm:text-[9px] ${
+                                        isDryer
+                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                            : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                    }`}
+                                >
+                                    {isDryer ? 'Dryer' : 'Washer'}
+                                </span>
+                                {machine.stack_bay ? (
+                                    <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-extrabold text-slate-500 sm:text-[9px] dark:bg-slate-800 dark:text-slate-300">
+                                        Bay {machine.stack_bay}
+                                    </span>
+                                ) : null}
                                 <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-bold whitespace-nowrap text-slate-600 sm:px-1.5 sm:text-[10px] dark:bg-slate-800 dark:text-slate-300">
                                     {machine.capacity_formatted}
                                 </span>
                             </div>
                             <p className="hidden truncate text-[11px] text-slate-400 sm:block">
                                 {machine.model_number ||
-                                    'CleanQo Commercial Combo Pro'}
+                                    (isDryer
+                                        ? 'CleanQo Commercial Dryer'
+                                        : 'CleanQo Commercial Washer')}
                             </p>
                         </div>
                     </div>
@@ -135,18 +158,16 @@ function CompactMachineCard({
                     <div className="mt-2.5 flex h-[78px] flex-col justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 sm:mt-4 sm:h-[88px] sm:rounded-2xl sm:p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
                         <div className="flex items-center justify-between">
                             <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-700 sm:gap-1.5 sm:text-xs dark:text-slate-200">
-                                {machine.current_cycle.mode === 'wash' && (
+                                {isDryer ? (
+                                    <Wind className="size-3 shrink-0 text-amber-500 sm:size-3.5" />
+                                ) : (
                                     <Waves className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
                                 )}
-                                {machine.current_cycle.mode === 'dry' && (
-                                    <Wind className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
-                                )}
-                                {machine.current_cycle.mode ===
-                                    'wash_and_dry' && (
-                                    <Zap className="size-3 shrink-0 text-sky-500 sm:size-3.5" />
-                                )}
                                 <span className="max-w-[65px] truncate sm:max-w-none">
-                                    {machine.current_cycle.mode_label}
+                                    {machine.current_cycle.mode_label ||
+                                        (isDryer
+                                            ? 'Commercial Dry'
+                                            : 'Commercial Wash')}
                                 </span>
                             </span>
                             <span
@@ -154,7 +175,9 @@ function CompactMachineCard({
                                 className={`text-[10.5px] font-extrabold whitespace-nowrap sm:text-xs ${
                                     isCompleted
                                         ? 'text-amber-600 dark:text-amber-400'
-                                        : 'text-[#01B5E5]'
+                                        : isDryer
+                                          ? 'text-amber-500'
+                                          : 'text-[#01B5E5]'
                                 }`}
                             >
                                 {isCompleted ? 'Finished' : timer.displayLabel}
@@ -172,7 +195,9 @@ function CompactMachineCard({
                                 className={`h-full rounded-full transition-all duration-700 ease-linear ${
                                     isCompleted
                                         ? 'bg-amber-500'
-                                        : 'bg-gradient-to-r from-sky-400 to-[#01B5E5]'
+                                        : isDryer
+                                          ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                                          : 'bg-gradient-to-r from-sky-400 to-[#01B5E5]'
                                 }`}
                             />
                         </div>
@@ -254,6 +279,9 @@ function CompactMachineCard({
                             Sanitized & Standby
                         </span>
                         <span className="mt-0.5 line-clamp-1 text-[9.5px] text-slate-400 sm:text-[11px]">
+                            {machine.duration_minutes
+                                ? `${machine.duration_minutes}m default • `
+                                : ''}
                             Ready for laundry load
                         </span>
                     </div>

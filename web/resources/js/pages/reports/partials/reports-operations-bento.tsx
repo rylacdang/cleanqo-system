@@ -138,9 +138,33 @@ export default function ReportsOperationsBento({
                                                 <span className="truncate font-bold text-slate-800 dark:text-slate-200">
                                                     {m.name}
                                                 </span>
+                                                {m.stack_bay ? (
+                                                    <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                                        Bay {m.stack_bay}
+                                                    </span>
+                                                ) : null}
+                                                {m.type ? (
+                                                    <span
+                                                        className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                                            m.type === 'dryer'
+                                                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                                                : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                                                        }`}
+                                                    >
+                                                        {m.type === 'dryer'
+                                                            ? 'Dryer'
+                                                            : 'Washer'}
+                                                    </span>
+                                                ) : null}
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                                                <span className="text-[10.5px] font-extrabold text-[#01B5E5] sm:text-[11px]">
+                                                <span
+                                                    className={`text-[10.5px] font-extrabold sm:text-[11px] ${
+                                                        m.type === 'dryer'
+                                                            ? 'text-amber-500'
+                                                            : 'text-[#01B5E5]'
+                                                    }`}
+                                                >
                                                     {m.period_cycles} cycles
                                                 </span>
                                                 <span className="text-[9px] text-slate-400 sm:text-[10px]">
@@ -151,7 +175,11 @@ export default function ReportsOperationsBento({
                                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/60 dark:bg-slate-700">
                                             <div
                                                 style={{ width: `${percent}%` }}
-                                                className="h-full bg-[#01B5E5]"
+                                                className={`h-full ${
+                                                    m.type === 'dryer'
+                                                        ? 'bg-amber-500'
+                                                        : 'bg-[#01B5E5]'
+                                                }`}
                                             />
                                         </div>
                                     </div>

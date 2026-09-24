@@ -62,14 +62,20 @@ export default function NewBookingModal({
         return machines.filter((m) => m.status === 'available');
     }, [machines]);
 
-    const firstAvailableMachine = useMemo(() => {
-        return machines.find((m) => m.status === 'available');
+    const firstAvailableWasher = useMemo(() => {
+        return (
+            machines.find(
+                (m) =>
+                    (m.type === 'washer' || m.code?.startsWith('W')) &&
+                    m.status === 'available',
+            ) ?? machines.find((m) => m.status === 'available')
+        );
     }, [machines]);
 
     const initialMachineId = preselectedMachineId
         ? String(preselectedMachineId)
-        : firstAvailableMachine
-          ? String(firstAvailableMachine.id)
+        : firstAvailableWasher
+          ? String(firstAvailableWasher.id)
           : '';
 
     const form = useForm({
@@ -97,9 +103,12 @@ export default function NewBookingModal({
                     String(preselectedMachineId),
                 );
             } else {
-                const firstAvailable = machines.find(
-                    (m) => m.status === 'available',
-                );
+                const firstAvailable =
+                    machines.find(
+                        (m) =>
+                            (m.type === 'washer' || m.code?.startsWith('W')) &&
+                            m.status === 'available',
+                    ) ?? machines.find((m) => m.status === 'available');
                 form.setData(
                     'assigned_machine_id',
                     firstAvailable ? String(firstAvailable.id) : '',

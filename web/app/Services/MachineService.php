@@ -26,6 +26,14 @@ class MachineService
         /** @var Machine $machine */
         $machine = $this->machineRepo->findOrFail($id);
 
+        if (! isset($data['duration_minutes'])) {
+            if ($machine->isWasher() && isset($data['wash_duration_minutes'])) {
+                $data['duration_minutes'] = (int) $data['wash_duration_minutes'];
+            } elseif ($machine->isDryer() && isset($data['dry_duration_minutes'])) {
+                $data['duration_minutes'] = (int) $data['dry_duration_minutes'];
+            }
+        }
+
         $this->machineRepo->update($machine, $data);
 
         return $machine;
@@ -97,8 +105,10 @@ class MachineService
                         );
                     }
                 } elseif ($newStatus === MachineStatus::AVAILABLE) {
-                    // Machine unloaded and freed -> self-service session is completed!
-                    if ($activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::READY_FOR_PICKUP], true)) {
+                    // Machine unloaded and freed
+                    $isFinalPhase = $locked->isDryer() || ! $activeBooking->assigned_dryer_id || $activeBooking->service_type->value === 'wash';
+
+                    if ($isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::READY_FOR_PICKUP], true)) {
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
                             'status' => BookingStatus::COMPLETED,
@@ -121,6 +131,7 @@ class MachineService
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
                             'status' => BookingStatus::IN_PROGRESS,
+                            'assigned_machine_id' => $locked->id,
                         ]);
                         $this->bookingRepo->recordStatusChange(
                             $activeBooking,

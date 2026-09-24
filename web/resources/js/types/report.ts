@@ -71,6 +71,9 @@ export interface MachineUtilizationItem {
     id: number;
     name: string;
     code: string;
+    type?: 'washer' | 'dryer';
+    stack_bay?: number;
+    stack_position?: 'top' | 'bottom';
     status: string;
     capacity_kg: number;
     period_cycles: number;

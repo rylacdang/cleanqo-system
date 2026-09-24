@@ -7,7 +7,6 @@ import {
     Waves,
     Wind,
     Wrench,
-    Zap,
 } from 'lucide-react';
 import { useMachineTimer } from '@/hooks/use-machine-timer';
 import { Button } from '@/components/ui/button';
@@ -49,17 +48,18 @@ function AnimatedMachineUnit({
     const isMaintenance = effectiveStatus === 'maintenance';
     const isOutOfOrder = effectiveStatus === 'out_of_order';
 
-    const cycleMode = machine.current_cycle?.mode;
-    const isWash =
-        isRunning && (cycleMode === 'wash' || cycleMode === 'wash_and_dry');
-    const isDry =
-        isRunning && (cycleMode === 'dry' || cycleMode === 'wash_and_dry');
+    const isDryer = machine.type === 'dryer';
+    const isWasher = machine.type === 'washer';
+    const isWash = isRunning && isWasher;
+    const isDry = isRunning && isDryer;
 
     return (
         <div
             className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white p-2.5 shadow-xs transition-all duration-300 hover:shadow-lg sm:rounded-3xl sm:p-4 dark:bg-slate-900 ${
                 isRunning
-                    ? 'border-sky-300/80 ring-2 ring-sky-400/20 dark:border-sky-800'
+                    ? isDryer
+                        ? 'border-amber-300/80 ring-2 ring-amber-400/20 dark:border-amber-800'
+                        : 'border-sky-300/80 ring-2 ring-sky-400/20 dark:border-sky-800'
                     : isReserved
                       ? 'border-blue-300/80 ring-2 ring-blue-400/20 dark:border-blue-800'
                       : isCompleted
@@ -71,17 +71,34 @@ function AnimatedMachineUnit({
                             : 'border-slate-100 hover:border-slate-200 dark:border-slate-800'
             }`}
         >
-            {/* Top Bar: Code, Name, Capacity & Action Menu */}
+            {/* Top Bar: Code, Stack Bay & Position, Capacity & Action Menu */}
             <div>
                 <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                     <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                        <span className="flex h-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-[#01B5E5] px-1.5 text-[10px] font-black tracking-wide whitespace-nowrap text-white shadow-xs sm:h-7 sm:rounded-xl sm:px-2.5 sm:text-[11px]">
+                        <span
+                            className={`flex h-6 shrink-0 items-center justify-center rounded-lg px-1.5 text-[10px] font-black tracking-wide whitespace-nowrap text-white shadow-xs sm:h-7 sm:rounded-xl sm:px-2.5 sm:text-[11px] ${
+                                isDryer
+                                    ? 'bg-gradient-to-br from-amber-400 to-orange-500'
+                                    : 'bg-gradient-to-br from-sky-400 to-[#01B5E5]'
+                            }`}
+                        >
                             {machine.code}
                         </span>
                         <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-                            <span className="hidden truncate text-xs font-extrabold text-slate-800 sm:inline-block dark:text-slate-100">
-                                {machine.name}
+                            <span
+                                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8.5px] font-black tracking-wide uppercase sm:text-[9px] ${
+                                    isDryer
+                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                        : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                }`}
+                            >
+                                {isDryer ? 'Dryer' : 'Washer'}
                             </span>
+                            {machine.stack_bay ? (
+                                <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-extrabold text-slate-500 sm:text-[9px] dark:bg-slate-800 dark:text-slate-300">
+                                    Bay {machine.stack_bay}
+                                </span>
+                            ) : null}
                             <span className="shrink-0 rounded-md bg-slate-100 px-1 py-0.5 text-[8.5px] font-extrabold whitespace-nowrap text-slate-600 sm:text-[9px] dark:bg-slate-800 dark:text-slate-300">
                                 {machine.capacity_formatted}
                             </span>
@@ -146,20 +163,39 @@ function AnimatedMachineUnit({
                 <div className="dark:to-slate-850 relative flex h-[195px] w-[148px] flex-col justify-between rounded-2xl border-2 border-slate-200/90 bg-gradient-to-b from-slate-50 to-slate-100 p-2 shadow-inner select-none sm:h-[242px] sm:w-[196px] sm:rounded-3xl sm:p-2.5 dark:border-slate-700 dark:from-slate-800">
                     {/* Top Control Panel */}
                     <div className="dark:border-slate-750 dark:from-slate-850 dark:to-slate-850 relative flex h-9 w-full items-center justify-between rounded-xl border border-slate-200/70 bg-gradient-to-r from-slate-100 via-slate-50 to-slate-200 px-1.5 shadow-xs sm:h-11 sm:rounded-2xl sm:px-2.5 dark:via-slate-800">
-                        {/* Detergent Tray Handle */}
-                        <div className="dark:bg-slate-750 flex h-5 w-7 flex-col justify-center rounded-md border border-slate-300/80 bg-slate-200/60 px-0.5 sm:h-6 sm:w-9 sm:rounded-lg sm:px-1 dark:border-slate-700">
-                            <div className="dark:bg-slate-650 h-0.5 w-full rounded-full bg-slate-300 sm:h-1" />
-                            <span className="mt-0.5 text-[4.5px] font-extrabold text-slate-400 uppercase sm:text-[5.5px]">
-                                TRAY
-                            </span>
-                        </div>
+                        {/* Detergent Tray / Lint Filter Handle */}
+                        {isDryer ? (
+                            <div
+                                title="Dryer Lint Trap"
+                                className="flex h-5 w-7 flex-col justify-center rounded-md border border-amber-300/80 bg-amber-100/60 px-0.5 sm:h-6 sm:w-9 sm:rounded-lg sm:px-1 dark:border-amber-700/80 dark:bg-amber-950/40"
+                            >
+                                <div className="h-0.5 w-full rounded-full bg-amber-400 sm:h-1 dark:bg-amber-600" />
+                                <span className="mt-0.5 text-[4.5px] font-extrabold text-amber-700 uppercase sm:text-[5.5px] dark:text-amber-300">
+                                    LINT
+                                </span>
+                            </div>
+                        ) : (
+                            <div
+                                title="Detergent Tray"
+                                className="dark:bg-slate-750 flex h-5 w-7 flex-col justify-center rounded-md border border-slate-300/80 bg-slate-200/60 px-0.5 sm:h-6 sm:w-9 sm:rounded-lg sm:px-1 dark:border-slate-700"
+                            >
+                                <div className="dark:bg-slate-650 h-0.5 w-full rounded-full bg-slate-300 sm:h-1" />
+                                <span className="mt-0.5 text-[4.5px] font-extrabold text-slate-400 uppercase sm:text-[5.5px]">
+                                    TRAY
+                                </span>
+                            </div>
+                        )}
 
                         {/* Rotary Knob */}
                         <div className="relative flex size-5 items-center justify-center rounded-full border border-slate-300 bg-gradient-to-tr from-slate-300 to-white shadow-xs sm:size-6 dark:border-slate-600 dark:from-slate-700 dark:to-slate-600">
                             <div className="size-3 rounded-full border border-slate-400/50 bg-slate-100 sm:size-3.5 dark:border-slate-500 dark:bg-slate-800" />
                             <div
                                 className={`absolute top-0.5 size-1 rounded-full ${
-                                    isRunning ? 'bg-[#01B5E5]' : 'bg-slate-400'
+                                    isRunning
+                                        ? isDryer
+                                            ? 'bg-amber-500'
+                                            : 'bg-[#01B5E5]'
+                                        : 'bg-slate-400'
                                 }`}
                             />
                         </div>
@@ -168,7 +204,11 @@ function AnimatedMachineUnit({
                         <div className="flex h-6 min-w-[56px] flex-col items-center justify-center rounded-lg border border-sky-950/40 bg-slate-900 px-1 shadow-inner sm:h-7 sm:min-w-[70px] sm:rounded-xl sm:px-1.5">
                             <span
                                 suppressHydrationWarning
-                                className="font-mono text-[8px] leading-none font-black tracking-widest text-[#01B5E5] sm:text-[9.5px]"
+                                className={`font-mono text-[8px] leading-none font-black tracking-widest sm:text-[9.5px] ${
+                                    isDryer
+                                        ? 'text-amber-400'
+                                        : 'text-[#01B5E5]'
+                                }`}
                             >
                                 {isRunning
                                     ? timer.formattedTime
@@ -183,7 +223,7 @@ function AnimatedMachineUnit({
                             <span className="mt-0.5 max-w-full truncate text-[4.5px] leading-none font-bold tracking-wider whitespace-nowrap text-slate-400 uppercase sm:text-[5.5px]">
                                 {isRunning
                                     ? machine.current_cycle?.mode_label ||
-                                      'ACTIVE'
+                                      (isDryer ? 'DRYING' : 'WASHING')
                                     : isAvailable
                                       ? 'STANDBY'
                                       : isCompleted
@@ -305,10 +345,18 @@ function AnimatedMachineUnit({
                         <div className="flex items-center gap-1 text-[7.5px] font-extrabold text-slate-400">
                             <span>CleanQo</span>
                             <span className="size-1 rounded-full bg-slate-400" />
-                            <span>8KG</span>
+                            <span>{isDryer ? 'Dryer' : 'Washer'}</span>
+                            <span className="size-1 rounded-full bg-slate-400" />
+                            <span>{machine.capacity_formatted}</span>
                         </div>
-                        {/* Round Lint Filter Hatch */}
-                        <div className="dark:bg-slate-750 size-3 rounded-full border border-slate-300 bg-slate-200 shadow-inner dark:border-slate-700" />
+                        {/* Round Filter Hatch */}
+                        <div
+                            className={`size-3 rounded-full border shadow-inner ${
+                                isDryer
+                                    ? 'border-amber-300 bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40'
+                                    : 'dark:bg-slate-750 border-slate-300 bg-slate-200 dark:border-slate-700'
+                            }`}
+                        />
                     </div>
                 </div>
 
@@ -325,33 +373,16 @@ function AnimatedMachineUnit({
                     <div className="flex min-h-[66px] flex-col justify-between rounded-xl bg-slate-50/80 p-2 sm:h-[72px] sm:rounded-2xl sm:p-2.5 dark:bg-slate-800/60">
                         <div className="flex items-center justify-between text-[11px] sm:text-xs">
                             <span className="inline-flex min-w-0 items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
-                                {machine.current_cycle.mode === 'wash' && (
+                                {isDryer ? (
+                                    <Wind className="size-3 shrink-0 text-amber-500" />
+                                ) : (
                                     <Waves className="size-3 shrink-0 text-sky-500" />
                                 )}
-                                {machine.current_cycle.mode === 'dry' && (
-                                    <Wind className="size-3 shrink-0 text-sky-500" />
-                                )}
-                                {machine.current_cycle.mode ===
-                                    'wash_and_dry' && (
-                                    <Zap className="size-3 shrink-0 text-sky-500" />
-                                )}
                                 <span className="truncate text-[10px] sm:text-xs">
-                                    {machine.current_cycle.mode ===
-                                    'wash_and_dry' ? (
-                                        <>
-                                            <span className="sm:hidden">
-                                                Wash/Dry
-                                            </span>
-                                            <span className="hidden sm:inline">
-                                                {
-                                                    machine.current_cycle
-                                                        .mode_label
-                                                }
-                                            </span>
-                                        </>
-                                    ) : (
-                                        machine.current_cycle.mode_label
-                                    )}
+                                    {machine.current_cycle.mode_label ||
+                                        (isDryer
+                                            ? 'Commercial Dry'
+                                            : 'Commercial Wash')}
                                 </span>
                             </span>
                             <span
@@ -359,7 +390,9 @@ function AnimatedMachineUnit({
                                 className={`shrink-0 text-[10px] font-extrabold whitespace-nowrap sm:text-xs ${
                                     isCompleted
                                         ? 'text-amber-600 dark:text-amber-400'
-                                        : 'text-[#01B5E5]'
+                                        : isDryer
+                                          ? 'text-amber-500'
+                                          : 'text-[#01B5E5]'
                                 }`}
                             >
                                 {isCompleted ? 'Finished' : timer.displayLabel}
@@ -377,7 +410,9 @@ function AnimatedMachineUnit({
                                 className={`h-full rounded-full transition-all duration-700 ease-linear ${
                                     isCompleted
                                         ? 'bg-amber-500'
-                                        : 'bg-gradient-to-r from-sky-400 to-[#01B5E5]'
+                                        : isDryer
+                                          ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                                          : 'bg-gradient-to-r from-sky-400 to-[#01B5E5]'
                                 }`}
                             />
                         </div>

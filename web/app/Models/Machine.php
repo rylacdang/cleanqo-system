@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Policies\MachinePolicy;
 use Database\Factories\MachineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,10 +19,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'name',
     'code',
+    'type',
+    'stack_position',
+    'stack_bay',
     'status',
     'capacity_kg',
     'model_number',
     'serial_number',
+    'duration_minutes',
     'wash_duration_minutes',
     'dry_duration_minutes',
     'current_cycle_mode',
@@ -48,11 +54,12 @@ class Machine extends Model
     protected function casts(): array
     {
         return [
+            'type' => MachineType::class,
             'status' => MachineStatus::class,
             'current_cycle_mode' => MachineCycleMode::class,
             'capacity_kg' => 'decimal:2',
-            'wash_duration_minutes' => 'integer',
-            'dry_duration_minutes' => 'integer',
+            'duration_minutes' => 'integer',
+            'stack_bay' => 'integer',
             'current_cycle_duration_minutes' => 'integer',
             'total_cycles_count' => 'integer',
             'current_cycle_started_at' => 'datetime',
@@ -213,5 +220,73 @@ class Machine extends Model
 
             return (int) min(100, max(0, round($percentage)));
         });
+    }
+
+    /**
+     * Check if machine is a washer.
+     */
+    public function isWasher(): bool
+    {
+        return $this->type === MachineType::WASHER;
+    }
+
+    /**
+     * Check if machine is a dryer.
+     */
+    public function isDryer(): bool
+    {
+        return $this->type === MachineType::DRYER;
+    }
+
+    /**
+     * Backward-compatible accessor and mutator for wash duration in minutes.
+     */
+    protected function washDurationMinutes(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->isWasher() ? $this->duration_minutes : null,
+            set: fn ($value) => $value !== null ? ['duration_minutes' => (int) $value] : [],
+        );
+    }
+
+    /**
+     * Backward-compatible accessor and mutator for dry duration in minutes.
+     */
+    protected function dryDurationMinutes(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->isDryer() ? $this->duration_minutes : null,
+            set: fn ($value) => $value !== null ? ['duration_minutes' => (int) $value] : [],
+        );
+    }
+
+    /**
+     * Scope query to only washers.
+     *
+     * @param  Builder<Machine>  $query
+     */
+    public function scopeWashers(Builder $query): void
+    {
+        $query->where('type', MachineType::WASHER);
+    }
+
+    /**
+     * Scope query to only dryers.
+     *
+     * @param  Builder<Machine>  $query
+     */
+    public function scopeDryers(Builder $query): void
+    {
+        $query->where('type', MachineType::DRYER);
+    }
+
+    /**
+     * Scope query to a specific stack bay (1 to 5).
+     *
+     * @param  Builder<Machine>  $query
+     */
+    public function scopeBay(Builder $query, int $bay): void
+    {
+        $query->where('stack_bay', $bay);
     }
 }

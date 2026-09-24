@@ -15,6 +15,16 @@ interface MachineRepositoryInterface extends BaseRepositoryInterface
     public function getAllForMonitoring(): Collection;
 
     /**
+     * Get all commercial washers.
+     */
+    public function getWashers(): Collection;
+
+    /**
+     * Get all commercial dryers.
+     */
+    public function getDryers(): Collection;
+
+    /**
      * Get current operational status metrics for machines.
      */
     public function getMetrics(?Collection $machines = null): array;

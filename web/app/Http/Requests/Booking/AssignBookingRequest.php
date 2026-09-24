@@ -16,6 +16,8 @@ class AssignBookingRequest extends FormRequest
         return [
             'assigned_staff_id' => ['nullable', 'integer', 'exists:users,id'],
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
+            'assigned_washer_id' => ['nullable', 'integer', 'exists:machines,id'],
+            'assigned_dryer_id' => ['nullable', 'integer', 'exists:machines,id'],
         ];
     }
 }

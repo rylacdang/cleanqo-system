@@ -6,6 +6,9 @@ export type MachineStatus =
     | 'maintenance'
     | 'out_of_order';
 
+export type MachineType = 'washer' | 'dryer';
+export type StackPosition = 'top' | 'bottom';
+
 export interface MachineCycle {
     mode: 'wash' | 'dry' | 'wash_and_dry';
     mode_label: string;
@@ -27,6 +30,11 @@ export interface MachineItem {
     id: number;
     name: string;
     code: string;
+    type: MachineType;
+    type_label?: string;
+    stack_bay: number;
+    stack_position: StackPosition;
+    duration_minutes: number;
     status: MachineStatus;
     status_label: string;
     status_badge: string;
@@ -34,8 +42,8 @@ export interface MachineItem {
     capacity_formatted: string;
     model_number: string | null;
     serial_number: string | null;
-    wash_duration_minutes: number;
-    dry_duration_minutes: number;
+    wash_duration_minutes?: number | null;
+    dry_duration_minutes?: number | null;
     current_customer_name?: string | null;
     current_order_reference?: string | null;
     current_cycle: MachineCycle | null;
@@ -47,10 +55,34 @@ export interface MachineItem {
     updated_at: string;
 }
 
+export interface MachineMetrics {
+    total: number;
+    available: number;
+    reserved?: number;
+    running: number;
+    completed: number;
+    maintenance: number;
+    out_of_order: number;
+    washers_total?: number;
+    washers_available?: number;
+    washers_running?: number;
+    dryers_total?: number;
+    dryers_available?: number;
+    dryers_running?: number;
+}
+
 export interface MachineStatusOption {
     value: string;
     label: string;
     badge: string;
+}
+
+export interface MachineTypeOption {
+    value: string;
+    label: string;
+    default_position: string;
+    default_minutes: number;
+    default_cycle_mode: string;
 }
 
 export interface CycleModeOption {
@@ -63,6 +95,9 @@ export interface MachineOption {
     id: number;
     name: string;
     code: string;
+    type?: MachineType;
+    stack_bay?: number;
+    stack_position?: StackPosition;
     status: string;
     capacity_kg: string | number;
 }

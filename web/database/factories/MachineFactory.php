@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Models\Machine;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,22 +20,66 @@ class MachineFactory extends Factory
      */
     public function definition(): array
     {
-        static $number = 1;
-        $code = sprintf('M-%02d', $number++);
+        $type = fake()->randomElement([MachineType::WASHER, MachineType::DRYER]);
+        $prefix = $type === MachineType::WASHER ? 'W' : 'D';
+        $code = fake()->unique()->bothify("{$prefix}-####");
+        $bay = fake()->numberBetween(1, 5);
 
         return [
-            'name' => 'Machine '.sprintf('%02d', $number - 1),
+            'name' => "Bay {$bay} - ".($type === MachineType::WASHER ? 'Washer' : 'Dryer'),
             'code' => $code,
+            'type' => $type,
+            'stack_bay' => $bay,
+            'stack_position' => $type->defaultPosition(),
+            'duration_minutes' => $type->defaultDurationMinutes(),
             'status' => MachineStatus::AVAILABLE,
             'capacity_kg' => 8.00,
-            'model_number' => 'LG Commercial Combo Washer-Dryer Pro',
+            'model_number' => $type === MachineType::WASHER ? 'LG Titan-C Commercial Washer' : 'LG Titan-C Commercial Dryer',
             'serial_number' => fake()->regexify('[A-Z]{3}-[0-9]{6}'),
-            'wash_duration_minutes' => 37,
-            'dry_duration_minutes' => 40,
             'total_cycles_count' => fake()->numberBetween(10, 150),
             'last_maintenance_at' => fake()->optional()->dateTimeBetween('-30 days', 'now'),
             'notes' => null,
         ];
+    }
+
+    /**
+     * State for washer machine.
+     */
+    public function washer(?int $bay = null): static
+    {
+        return $this->state(function (array $attributes) use ($bay) {
+            $bayNum = $bay ?? ($attributes['stack_bay'] ?? 1);
+
+            return [
+                'type' => MachineType::WASHER,
+                'stack_bay' => $bayNum,
+                'stack_position' => 'bottom',
+                'name' => "Bay {$bayNum} - Washer",
+                'code' => sprintf('W-%02d', $bayNum),
+                'duration_minutes' => 37,
+                'model_number' => 'LG Titan-C Commercial Washer',
+            ];
+        });
+    }
+
+    /**
+     * State for dryer machine.
+     */
+    public function dryer(?int $bay = null): static
+    {
+        return $this->state(function (array $attributes) use ($bay) {
+            $bayNum = $bay ?? ($attributes['stack_bay'] ?? 1);
+
+            return [
+                'type' => MachineType::DRYER,
+                'stack_bay' => $bayNum,
+                'stack_position' => 'top',
+                'name' => "Bay {$bayNum} - Dryer",
+                'code' => sprintf('D-%02d', $bayNum),
+                'duration_minutes' => 40,
+                'model_number' => 'LG Titan-C Commercial Dryer',
+            ];
+        });
     }
 
     /**

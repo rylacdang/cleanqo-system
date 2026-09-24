@@ -376,7 +376,14 @@ export default function Dashboard({
                                                     {/* Machine Header */}
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex items-center gap-2">
-                                                            <div className="flex size-9 items-center justify-center rounded-xl bg-[#01B5E5]/10 text-[#01B5E5]">
+                                                            <div
+                                                                className={`flex size-9 items-center justify-center rounded-xl ${
+                                                                    bay.type ===
+                                                                    'dryer'
+                                                                        ? 'bg-amber-500/10 text-amber-500 dark:bg-amber-500/20'
+                                                                        : 'bg-[#01B5E5]/10 text-[#01B5E5] dark:bg-sky-500/20'
+                                                                }`}
+                                                            >
                                                                 {bay.type ===
                                                                 'washer' ? (
                                                                     <RefreshCw className="size-4 animate-spin [animation-duration:8s]" />
@@ -385,9 +392,32 @@ export default function Dashboard({
                                                                 )}
                                                             </div>
                                                             <div>
-                                                                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                    {bay.name}
-                                                                </h3>
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                        {bay.id}
+                                                                    </h3>
+                                                                    {bay.stack_bay ? (
+                                                                        <span className="rounded bg-slate-100 px-1 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                                                            Bay{' '}
+                                                                            {
+                                                                                bay.stack_bay
+                                                                            }
+                                                                        </span>
+                                                                    ) : null}
+                                                                    <span
+                                                                        className={`rounded px-1 py-0.5 text-[9px] font-bold ${
+                                                                            bay.type ===
+                                                                            'dryer'
+                                                                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                                                                : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                                                                        }`}
+                                                                    >
+                                                                        {bay.type ===
+                                                                        'dryer'
+                                                                            ? 'Dryer'
+                                                                            : 'Washer'}
+                                                                    </span>
+                                                                </div>
                                                                 <span className="text-[10px] text-slate-400">
                                                                     Capacity:{' '}
                                                                     {
@@ -441,13 +471,25 @@ export default function Dashboard({
                                                             <span className="font-semibold text-slate-500">
                                                                 Progress
                                                             </span>
-                                                            <span className="font-bold text-[#01B5E5]">
+                                                            <span
+                                                                className={`font-bold ${
+                                                                    bay.type ===
+                                                                    'dryer'
+                                                                        ? 'text-amber-500'
+                                                                        : 'text-[#01B5E5]'
+                                                                }`}
+                                                            >
                                                                 {bay.progress}%
                                                             </span>
                                                         </div>
                                                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                                                             <div
-                                                                className="h-full rounded-full bg-[#01B5E5] transition-all duration-500"
+                                                                className={`h-full rounded-full transition-all duration-500 ${
+                                                                    bay.type ===
+                                                                    'dryer'
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-[#01B5E5]'
+                                                                }`}
                                                                 style={{
                                                                     width: `${bay.progress}%`,
                                                                 }}
