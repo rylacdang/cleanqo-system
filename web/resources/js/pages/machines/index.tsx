@@ -143,18 +143,19 @@ export default function MachineMonitorIndex({
         syncUrl(selectedTab, '', viewMode);
     };
 
-    // Set of recently toasted machine IDs to prevent duplicate toasts between local timer and server polling
-    const recentlyToastedRef = useRef<Set<number>>(new Set());
+    // Set of recently toasted machine status keys to prevent duplicate toasts between local timer and server polling
+    const recentlyToastedRef = useRef<Set<string>>(new Set());
 
     // Unified notification helper for machine cycle completions
     const notifyCycleCompleted = useCallback(
         (machine: { id: number; code?: string; name?: string }) => {
-            if (recentlyToastedRef.current.has(machine.id)) {
+            const toastKey = `${machine.id}-completed`;
+            if (recentlyToastedRef.current.has(toastKey)) {
                 return;
             }
-            recentlyToastedRef.current.add(machine.id);
+            recentlyToastedRef.current.add(toastKey);
             setTimeout(() => {
-                recentlyToastedRef.current.delete(machine.id);
+                recentlyToastedRef.current.delete(toastKey);
             }, 8000);
 
             const unitName = machine.code
@@ -168,51 +169,163 @@ export default function MachineMonitorIndex({
         [],
     );
 
+    // Notification helper when machine is unloaded and released to available
+    const notifyMachineUnloaded = useCallback(
+        (machine: { id: number; code?: string; name?: string }) => {
+            const toastKey = `${machine.id}-available`;
+            if (recentlyToastedRef.current.has(toastKey)) {
+                return;
+            }
+            recentlyToastedRef.current.add(toastKey);
+            setTimeout(() => {
+                recentlyToastedRef.current.delete(toastKey);
+            }, 8000);
+
+            const unitName = machine.code
+                ? `${machine.code} (${machine.name})`
+                : `Machine #${machine.id}`;
+
+            gooeyToast.success('Machine Unloaded', {
+                description: `${unitName} is now empty and available for next customer.`,
+            });
+        },
+        [],
+    );
+
+    // Notification helper for other operational status changes (e.g., maintenance, out of order, in cycle)
+    const notifyMachineStatusChanged = useCallback(
+        (
+            machine: {
+                id: number;
+                code?: string;
+                name?: string;
+                status: string;
+            },
+            _prevStatus: string,
+        ) => {
+            const toastKey = `${machine.id}-${machine.status}`;
+            if (recentlyToastedRef.current.has(toastKey)) {
+                return;
+            }
+            recentlyToastedRef.current.add(toastKey);
+            setTimeout(() => {
+                recentlyToastedRef.current.delete(toastKey);
+            }, 8000);
+
+            const unitName = machine.code
+                ? `${machine.code} (${machine.name})`
+                : `Machine #${machine.id}`;
+
+            const statusLabels: Record<string, string> = {
+                available: 'Available',
+                running: 'In Cycle',
+                completed: 'Completed',
+                maintenance: 'Under Maintenance',
+                out_of_order: 'Out of Order',
+                reserved: 'Reserved',
+            };
+
+            const newLabel = statusLabels[machine.status] || machine.status;
+
+            if (
+                machine.status === 'maintenance' ||
+                machine.status === 'out_of_order'
+            ) {
+                gooeyToast.warning('Machine Status Updated', {
+                    description: `${unitName} marked as ${newLabel}.`,
+                });
+            } else if (machine.status === 'running') {
+                gooeyToast.info('Cycle Started', {
+                    description: `${unitName} started a new cycle.`,
+                });
+            } else {
+                gooeyToast.info('Machine Status Updated', {
+                    description: `${unitName} status adjusted to ${newLabel}.`,
+                });
+            }
+        },
+        [],
+    );
+
     // Track previous machine statuses to detect remote updates from mobile
     const prevMachineStatusRef = useRef<Map<number, string>>(new Map());
     const isFirstMountRef = useRef(true);
 
+    const machineList = useMemo(() => {
+        return Array.isArray(machines) ? machines : (machines?.data ?? []);
+    }, [machines]);
+
     useEffect(() => {
+        if (machineList.length === 0) return;
+
         if (isFirstMountRef.current) {
             isFirstMountRef.current = false;
             const initialMap = new Map<number, string>();
-            machines.data.forEach((m) => {
+            machineList.forEach((m) => {
                 initialMap.set(m.id, m.status);
             });
             prevMachineStatusRef.current = initialMap;
             return;
         }
 
-        machines.data.forEach((m) => {
+        machineList.forEach((m) => {
             const prevStatus = prevMachineStatusRef.current.get(m.id);
-            if (
-                prevStatus &&
-                prevStatus !== 'completed' &&
-                m.status === 'completed'
-            ) {
-                notifyCycleCompleted(m);
+            if (prevStatus && prevStatus !== m.status) {
+                if (m.status === 'completed') {
+                    notifyCycleCompleted(m);
+                } else if (
+                    prevStatus === 'completed' &&
+                    m.status === 'available'
+                ) {
+                    notifyMachineUnloaded(m);
+                } else {
+                    notifyMachineStatusChanged(m, prevStatus);
+                }
             }
         });
 
         const updatedMap = new Map<number, string>();
-        machines.data.forEach((m) => {
+        machineList.forEach((m) => {
             updatedMap.set(m.id, m.status);
         });
         prevMachineStatusRef.current = updatedMap;
-    }, [machines.data, notifyCycleCompleted]);
+    }, [
+        machineList,
+        notifyCycleCompleted,
+        notifyMachineUnloaded,
+        notifyMachineStatusChanged,
+    ]);
 
-    // Live Server Telemetry Polling (every 5s when machines running, 10s otherwise)
+    // Live Server Telemetry Polling (every 3s when machines running, 5s otherwise)
     useEffect(() => {
-        const pollInterval = metrics.running > 0 ? 5000 : 10000;
-        const interval = setInterval(() => {
+        const poll = () => {
             if (document.visibilityState === 'visible') {
                 router.reload({
                     only: ['machines', 'metrics'],
                 });
             }
-        }, pollInterval);
+        };
 
-        return () => clearInterval(interval);
+        const pollInterval = metrics.running > 0 ? 3000 : 5000;
+        const interval = setInterval(poll, pollInterval);
+
+        const handleVisibilityOrFocus = () => {
+            if (document.visibilityState === 'visible') {
+                poll();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.addEventListener('focus', handleVisibilityOrFocus);
+
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityOrFocus,
+            );
+            window.removeEventListener('focus', handleVisibilityOrFocus);
+        };
     }, [metrics.running]);
 
     // Ref to debounce server reload requests upon cycle completions
@@ -223,7 +336,7 @@ export default function MachineMonitorIndex({
     // Automatic transition callback when any machine countdown finishes during active session
     const handleCycleFinished = useCallback(
         (machineId: number) => {
-            const targetMachine = machines.data.find((m) => m.id === machineId);
+            const targetMachine = machineList.find((m) => m.id === machineId);
             notifyCycleCompleted(
                 targetMachine || {
                     id: machineId,
@@ -243,7 +356,7 @@ export default function MachineMonitorIndex({
                 });
             }, 1200);
         },
-        [machines.data, notifyCycleCompleted],
+        [machineList, notifyCycleCompleted],
     );
 
     const handleOpenEdit = useCallback((machine: MachineItem) => {
@@ -260,12 +373,12 @@ export default function MachineMonitorIndex({
         }> = [];
 
         for (let bay = 1; bay <= 5; bay++) {
-            const dryer = machines.data.find(
+            const dryer = machineList.find(
                 (m) =>
                     m.stack_bay === bay &&
                     (m.type === 'dryer' || m.stack_position === 'top'),
             );
-            const washer = machines.data.find(
+            const washer = machineList.find(
                 (m) =>
                     m.stack_bay === bay &&
                     (m.type === 'washer' || m.stack_position === 'bottom'),
@@ -274,11 +387,11 @@ export default function MachineMonitorIndex({
         }
 
         return bays;
-    }, [machines.data]);
+    }, [machineList]);
 
     // Filter machines based on selected tab and search
     const filteredMachines = useMemo(() => {
-        return machines.data.filter((m) => {
+        return machineList.filter((m) => {
             // Equipment Type filter
             if (selectedTab === 'washers' && m.type !== 'washer') return false;
             if (selectedTab === 'dryers' && m.type !== 'dryer') return false;
@@ -332,7 +445,7 @@ export default function MachineMonitorIndex({
 
             return true;
         });
-    }, [machines.data, selectedTab, appliedSearch]);
+    }, [machineList, selectedTab, appliedSearch]);
 
     const attentionCount =
         metrics.completed + metrics.maintenance + metrics.out_of_order;
