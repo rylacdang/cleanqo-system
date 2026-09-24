@@ -34,6 +34,10 @@ export interface BookingMachine {
   status_label?: string;
   capacity_kg?: number;
   capacity_formatted?: string;
+  type?: 'washer' | 'dryer';
+  type_label?: string;
+  stack_bay?: number;
+  stack_position?: 'top' | 'bottom';
 }
 
 export interface BookingItem {
@@ -57,6 +61,10 @@ export interface Booking {
   assigned_staff: BookingStaff | null;
   assigned_machine_id: number | null;
   assigned_machine: BookingMachine | null;
+  assigned_washer_id?: number | null;
+  assigned_washer?: BookingMachine | null;
+  assigned_dryer_id?: number | null;
+  assigned_dryer?: BookingMachine | null;
   service_mode: BookingServiceMode;
   service_mode_label: string;
   is_drop_off: boolean;

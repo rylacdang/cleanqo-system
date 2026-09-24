@@ -49,12 +49,15 @@ export function useWalkInIntake() {
         const list = await machineService.getMachineList();
         setMachines(list);
 
-        // Preserve user selection if still available; otherwise pick first available.
+        // Preserve user selection if still available; otherwise prioritize first available washer, fallback to any available machine.
         setAssignedMachineId((prev) => {
           if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
             return prev;
           }
-          const firstAvailable = list.find((m) => isAvailableStatus(m.status));
+          const availableWasher = list.find(
+            (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
+          );
+          const firstAvailable = availableWasher ?? list.find((m) => isAvailableStatus(m.status));
           return firstAvailable?.id ?? null;
         });
       } catch {
@@ -164,7 +167,14 @@ export function useWalkInIntake() {
     setPaymentStatus('paid');
     setPaymentMethod('cash');
     setSpecialNotes('');
-    setAssignedMachineId(machines.find((machine) => isAvailableStatus(machine.status))?.id ?? null);
+    const availableWasher = machines.find(
+      (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
+    );
+    setAssignedMachineId(
+      availableWasher?.id ??
+        machines.find((machine) => isAvailableStatus(machine.status))?.id ??
+        null,
+    );
     setSelectedSupplies({});
     setSelectedCategory('all');
   }, [machines, isAvailableStatus]);

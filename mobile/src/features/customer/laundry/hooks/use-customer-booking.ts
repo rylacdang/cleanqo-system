@@ -63,12 +63,15 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
         const list = await machineService.getMachineList();
         setMachines(list);
 
-        // Keep selection if still valid; otherwise pick first available machine bay
+        // Keep selection if still valid; otherwise prioritize first available washer, fallback to any available machine
         setAssignedMachineId((prev) => {
           if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
             return prev;
           }
-          const firstAvailable = list.find((m) => isAvailableStatus(m.status));
+          const availableWasher = list.find(
+            (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
+          );
+          const firstAvailable = availableWasher ?? list.find((m) => isAvailableStatus(m.status));
           return firstAvailable?.id ?? null;
         });
       } catch (err) {
@@ -166,7 +169,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     setWeight('8');
     setServiceType(props?.initialServiceType ?? 'wash_and_dry_and_fold');
     setServiceMode('drop_off');
-    setAssignedMachineId(machines.find((m) => isAvailableStatus(m.status))?.id ?? null);
+    const availableWasher = machines.find(
+      (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
+    );
+    setAssignedMachineId(
+      availableWasher?.id ?? machines.find((m) => isAvailableStatus(m.status))?.id ?? null,
+    );
     setPaymentMethod('cash');
     setSpecialNotes('');
     setSelectedSupplies({});

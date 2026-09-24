@@ -87,13 +87,41 @@ export const BookingCard = React.memo(function BookingCard({
       </View>
 
       <View className="mt-3 flex-row items-center rounded-xl border border-slate-100 bg-white px-3 py-2">
-        <Feather name="disc" size={13} color={booking.assigned_machine ? '#01B5E5' : '#94A3B8'} />
+        <Feather
+          name="disc"
+          size={13}
+          color={
+            booking.assigned_washer || booking.assigned_dryer || booking.assigned_machine
+              ? '#01B5E5'
+              : '#94A3B8'
+          }
+        />
         <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-          Machine
+          {booking.assigned_washer && booking.assigned_dryer ? 'Units' : 'Machine'}
         </Text>
-        <Text className="ml-2 text-xs font-black text-slate-700">
-          {booking.assigned_machine?.code || 'Not assigned'}
-        </Text>
+        <View className="ml-2 flex-1 flex-row flex-wrap items-center gap-1.5">
+          {booking.assigned_washer ? (
+            <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
+              <Feather name="droplet" size={10} color="#0284C7" />
+              <Text className="ml-1 text-[11px] font-black text-sky-700">
+                {booking.assigned_washer.code}
+              </Text>
+            </View>
+          ) : null}
+          {booking.assigned_dryer ? (
+            <View className="flex-row items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5">
+              <Feather name="wind" size={10} color="#D97706" />
+              <Text className="ml-1 text-[11px] font-black text-amber-700">
+                {booking.assigned_dryer.code}
+              </Text>
+            </View>
+          ) : null}
+          {!booking.assigned_washer && !booking.assigned_dryer ? (
+            <Text className="text-xs font-black text-slate-700">
+              {booking.assigned_machine?.code || 'Not assigned'}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
       <View className="mt-4 flex-row rounded-2xl bg-slate-50 px-3 py-3">

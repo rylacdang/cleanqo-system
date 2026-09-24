@@ -115,14 +115,34 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
 
       {/* Machine, staff & operational tags */}
       <View className="mt-4 flex-row flex-wrap gap-2 border-t border-slate-100 pt-3.5">
-        <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
-          <Feather name="disc" size={13} color="#01B5E5" />
-          <Text className="ml-1.5 text-xs font-bold text-slate-700">
-            {booking.assigned_machine
-              ? `${booking.assigned_machine.name} (${booking.assigned_machine.code})`
-              : 'Machine: Unassigned'}
-          </Text>
-        </View>
+        {booking.assigned_washer ? (
+          <View className="flex-row items-center rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-1.5">
+            <Feather name="droplet" size={13} color="#0284C7" />
+            <Text className="ml-1.5 text-xs font-black text-sky-800">
+              Washer: {booking.assigned_washer.code}
+            </Text>
+          </View>
+        ) : null}
+
+        {booking.assigned_dryer ? (
+          <View className="flex-row items-center rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5">
+            <Feather name="wind" size={13} color="#D97706" />
+            <Text className="ml-1.5 text-xs font-black text-amber-800">
+              Dryer: {booking.assigned_dryer.code}
+            </Text>
+          </View>
+        ) : null}
+
+        {!booking.assigned_washer && !booking.assigned_dryer && (
+          <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
+            <Feather name="disc" size={13} color="#01B5E5" />
+            <Text className="ml-1.5 text-xs font-bold text-slate-700">
+              {booking.assigned_machine
+                ? `Unit: ${booking.assigned_machine.code}`
+                : 'Machine: Unassigned'}
+            </Text>
+          </View>
+        )}
 
         <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
           <Feather name="user" size={13} color="#64748B" />

@@ -24,10 +24,36 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
     [machines, assignedMachineId],
   );
 
+  const selectedMachineIsDryer = useMemo(() => {
+    if (!selectedMachine) return false;
+    return selectedMachine.type === 'dryer' || selectedMachine.code.startsWith('D');
+  }, [selectedMachine]);
+
+  const selectedMachineBay = useMemo(() => {
+    if (!selectedMachine) return '';
+    return (
+      selectedMachine.stack_bay ??
+      (selectedMachine.name ? selectedMachine.name.match(/\d+/)?.[0] : null) ??
+      selectedMachine.code.replace(/^[DW]-?0?/, '')
+    );
+  }, [selectedMachine]);
+
   const availableMachineCount = useMemo(
     () => machines.filter((machine) => machine.status?.toLowerCase().trim() === 'available').length,
     [machines],
   );
+
+  const dryers = useMemo(() => {
+    return machines
+      .filter((m) => m.type === 'dryer' || m.code.startsWith('D'))
+      .sort((a, b) => a.code.localeCompare(b.code));
+  }, [machines]);
+
+  const washers = useMemo(() => {
+    return machines
+      .filter((m) => m.type === 'washer' || m.code.startsWith('W'))
+      .sort((a, b) => a.code.localeCompare(b.code));
+  }, [machines]);
 
   const toggleDropdown = useCallback(() => {
     setIsOpen((prev) => !prev);
@@ -39,6 +65,104 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
       setIsOpen(false);
     },
     [onSelectMachine],
+  );
+
+  const renderMachineRow = useCallback(
+    (m: BookingMachine) => {
+      const isSelected = assignedMachineId === m.id;
+      const isAvailable = m.status?.toLowerCase().trim() === 'available';
+      const isDryer = m.type === 'dryer' || m.code.startsWith('D');
+      const bayNumber =
+        m.stack_bay ??
+        (m.name ? m.name.match(/\d+/)?.[0] : null) ??
+        m.code.replace(/^[DW]-?0?/, '');
+
+      return (
+        <TouchableOpacity
+          key={m.id}
+          activeOpacity={isAvailable ? 0.75 : 1}
+          disabled={!isAvailable}
+          onPress={() => handleSelect(m.id)}
+          className={`flex-row items-center justify-between rounded-xl p-2.5 my-0.5 ${
+            isSelected
+              ? 'bg-sky-50 border border-primary/30'
+              : !isAvailable
+                ? 'opacity-40 bg-slate-50/50'
+                : 'bg-white'
+          }`}
+        >
+          <View className="flex-row items-center flex-1 mr-2">
+            <View
+              className={`h-8 w-8 items-center justify-center rounded-lg mr-2.5 ${
+                isSelected
+                  ? 'bg-primary'
+                  : isAvailable
+                    ? isDryer
+                      ? 'bg-amber-50'
+                      : 'bg-sky-50'
+                    : 'bg-slate-100'
+              }`}
+            >
+              <Feather
+                name={isDryer ? 'wind' : 'droplet'}
+                size={14}
+                color={
+                  isSelected
+                    ? '#FFFFFF'
+                    : isAvailable
+                      ? isDryer
+                        ? '#D97706'
+                        : '#0284C7'
+                      : '#94A3B8'
+                }
+              />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-xs font-black text-slate-900">{m.code}</Text>
+                <View className="rounded bg-slate-100 px-1 py-0.2">
+                  <Text className="text-[9px] font-extrabold text-slate-600">Bay {bayNumber}</Text>
+                </View>
+                <View className={`rounded px-1 py-0.2 ${isDryer ? 'bg-amber-50' : 'bg-sky-50'}`}>
+                  <Text
+                    className={`text-[8.5px] font-bold ${
+                      isDryer ? 'text-amber-700' : 'text-sky-700'
+                    }`}
+                  >
+                    {isDryer ? 'Dryer' : 'Washer'}
+                  </Text>
+                </View>
+              </View>
+              <Text className="text-[10px] font-medium text-slate-400 mt-0.5">
+                Capacity: {m.capacity_kg ? `${m.capacity_kg} kg` : '8.0 kg'}
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row items-center gap-2">
+            <View
+              className={`rounded-full px-2 py-0.5 ${
+                isAvailable ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-100'
+              }`}
+            >
+              <Text
+                className={`text-[9px] font-extrabold ${
+                  isAvailable ? 'text-emerald-700' : 'text-slate-500'
+                }`}
+              >
+                {isAvailable ? 'Available' : m.status_label || m.status}
+              </Text>
+            </View>
+            {isSelected ? (
+              <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
+                <Feather name="check" size={12} color="#FFFFFF" />
+              </View>
+            ) : null}
+          </View>
+        </TouchableOpacity>
+      );
+    },
+    [assignedMachineId, handleSelect],
   );
 
   return (
@@ -76,11 +200,15 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           <View className="flex-row items-center flex-1 pr-2">
             <View
               className={`h-10 w-10 items-center justify-center rounded-xl ${
-                selectedMachine ? 'bg-primary' : 'bg-white border border-slate-200'
+                selectedMachine
+                  ? selectedMachineIsDryer
+                    ? 'bg-amber-600'
+                    : 'bg-primary'
+                  : 'bg-white border border-slate-200'
               }`}
             >
               <Feather
-                name={selectedMachine ? 'disc' : 'inbox'}
+                name={selectedMachine ? (selectedMachineIsDryer ? 'wind' : 'droplet') : 'inbox'}
                 size={17}
                 color={selectedMachine ? '#FFFFFF' : '#64748B'}
               />
@@ -91,7 +219,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
               </Text>
               <Text className="text-xs font-black text-slate-900 mt-0.5" numberOfLines={1}>
                 {selectedMachine
-                  ? `${selectedMachine.code} • ${selectedMachine.name}`
+                  ? `${selectedMachine.code} • Bay ${selectedMachineBay} (${
+                      selectedMachineIsDryer ? 'Dryer' : 'Washer'
+                    })`
                   : 'Queue / Assign Later'}
               </Text>
             </View>
@@ -117,7 +247,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         </View>
       </TouchableOpacity>
 
-      {/* Expandable Dropdown Menu with Instant Pre-Mounted Transition */}
+      {/* Expandable Dropdown Menu */}
       <View
         style={[{ display: isOpen ? 'flex' : 'none' }, shadows.card]}
         className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2"
@@ -150,13 +280,6 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
 
         <View className="h-px bg-slate-100 my-1.5 mx-2" />
 
-        <View className="px-2 py-1 flex-row items-center justify-between">
-          <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Floor Machine Bays
-          </Text>
-          <Text className="text-[10px] font-semibold text-slate-400">Tap bay to assign</Text>
-        </View>
-
         {/* Machines List */}
         {machines.length === 0 ? (
           <View className="py-4 items-center">
@@ -165,72 +288,48 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
             </Text>
           </View>
         ) : (
-          machines.map((m) => {
-            const isSelected = assignedMachineId === m.id;
-            const isAvailable = m.status?.toLowerCase().trim() === 'available';
-
-            return (
-              <TouchableOpacity
-                key={m.id}
-                activeOpacity={isAvailable ? 0.75 : 1}
-                disabled={!isAvailable}
-                onPress={() => handleSelect(m.id)}
-                className={`flex-row items-center justify-between rounded-xl p-2.5 my-0.5 ${
-                  isSelected
-                    ? 'bg-sky-50 border border-primary/30'
-                    : !isAvailable
-                      ? 'opacity-40 bg-slate-50/50'
-                      : 'bg-white'
-                }`}
-              >
-                <View className="flex-row items-center flex-1 mr-2">
-                  <View
-                    className={`h-8 w-8 items-center justify-center rounded-lg mr-2.5 ${
-                      isSelected ? 'bg-primary' : isAvailable ? 'bg-sky-50' : 'bg-slate-100'
-                    }`}
-                  >
-                    <Feather
-                      name="disc"
-                      size={14}
-                      color={isSelected ? '#FFFFFF' : isAvailable ? '#0284C7' : '#94A3B8'}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <View className="flex-row items-center">
-                      <Text className="text-xs font-black text-slate-900">{m.code}</Text>
-                      <Text className="ml-1.5 text-[11px] font-semibold text-slate-500">
-                        • {m.name}
-                      </Text>
-                    </View>
-                    <Text className="text-[10px] font-medium text-slate-400 mt-0.5">
-                      Capacity: {m.capacity_kg ? `${m.capacity_kg} kg` : '8.0 kg'}
+          <>
+            {/* Group 1: Dryers */}
+            {dryers.length > 0 && (
+              <View className="mb-2">
+                <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
+                  <View className="flex-row items-center">
+                    <Feather name="wind" size={11} color="#D97706" />
+                    <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
+                      Dryers (
+                      {dryers.filter((m) => m.status?.toLowerCase().trim() === 'available').length}{' '}
+                      Available)
                     </Text>
                   </View>
+                  <Text className="text-[9.5px] font-semibold text-slate-400">D-01 to D-05</Text>
                 </View>
+                {dryers.map(renderMachineRow)}
+              </View>
+            )}
 
-                <View className="flex-row items-center gap-2">
-                  <View
-                    className={`rounded-full px-2 py-0.5 ${
-                      isAvailable ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-100'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[9px] font-extrabold ${
-                        isAvailable ? 'text-emerald-700' : 'text-slate-500'
-                      }`}
-                    >
-                      {isAvailable ? 'Available' : m.status_label || m.status}
+            {/* Separator between groups */}
+            {dryers.length > 0 && washers.length > 0 && (
+              <View className="h-px bg-slate-100 my-1 mx-2" />
+            )}
+
+            {/* Group 2: Washers */}
+            {washers.length > 0 && (
+              <View>
+                <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
+                  <View className="flex-row items-center">
+                    <Feather name="droplet" size={11} color="#0284C7" />
+                    <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
+                      Washers (
+                      {washers.filter((m) => m.status?.toLowerCase().trim() === 'available').length}{' '}
+                      Available)
                     </Text>
                   </View>
-                  {isSelected ? (
-                    <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
-                      <Feather name="check" size={12} color="#FFFFFF" />
-                    </View>
-                  ) : null}
+                  <Text className="text-[9.5px] font-semibold text-slate-400">W-01 to W-05</Text>
                 </View>
-              </TouchableOpacity>
-            );
-          })
+                {washers.map(renderMachineRow)}
+              </View>
+            )}
+          </>
         )}
       </View>
     </View>

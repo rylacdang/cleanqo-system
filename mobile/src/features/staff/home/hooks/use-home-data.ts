@@ -165,7 +165,7 @@ export function useStaffHomeData() {
         id: 'available' as const,
         label: 'Available',
         count: String(metrics.available),
-        sub: 'Ready bays',
+        sub: 'Ready units',
         icon: 'check-circle' as const,
         color: '#10B981',
         bgColor: '#D1FAE5',
@@ -317,8 +317,38 @@ export function useStaffHomeData() {
       ? 'Loading today’s queue…'
       : `${displayTotal} booking${displayTotal === 1 ? '' : 's'} • ${totalKg.toFixed(1)} KG in queue`;
 
+  const washersRunning = useMemo(
+    () =>
+      metrics.washers_running ??
+      safeMachines.filter(
+        (m) => (m.type === 'washer' || m.code.startsWith('W')) && m.status === 'running',
+      ).length,
+    [metrics, safeMachines],
+  );
+
+  const dryersRunning = useMemo(
+    () =>
+      metrics.dryers_running ??
+      safeMachines.filter(
+        (m) => (m.type === 'dryer' || m.code.startsWith('D')) && m.status === 'running',
+      ).length,
+    [metrics, safeMachines],
+  );
+
   const nextUpConfig = nextUp ? STATUS_CONFIG[nextUp.status] : null;
-  const nextUpBay = nextUp?.assigned_machine?.code ?? 'Unassigned bay';
+  const nextUpBay = useMemo(() => {
+    if (!nextUp) return 'Unassigned bay';
+    if (nextUp.assigned_washer && nextUp.assigned_dryer) {
+      return `${nextUp.assigned_washer.code} & ${nextUp.assigned_dryer.code}`;
+    }
+    if (nextUp.assigned_washer) {
+      return nextUp.assigned_washer.code;
+    }
+    if (nextUp.assigned_dryer) {
+      return nextUp.assigned_dryer.code;
+    }
+    return nextUp.assigned_machine?.code ?? 'Unassigned bay';
+  }, [nextUp]);
   const nextUpWhen = nextUp?.estimated_pickup_formatted ?? nextUp?.created_at_formatted ?? 'Today';
 
   return {
@@ -341,6 +371,8 @@ export function useStaffHomeData() {
     attentionCount,
     // machines
     metrics,
+    washersRunning,
+    dryersRunning,
     bayCapsules,
     safeMachines,
     startableMachines,

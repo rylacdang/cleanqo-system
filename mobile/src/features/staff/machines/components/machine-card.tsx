@@ -49,13 +49,23 @@ export const MachineCard = React.memo(function MachineCard({
   const isOutOfOrder = effectiveStatus === 'out_of_order';
   const isReserved = effectiveStatus === 'reserved';
 
+  const isDryer = machine.type === 'dryer' || machine.code.startsWith('D');
+  const bayNumber =
+    machine.stack_bay ??
+    (machine.name ? machine.name.match(/\d+/)?.[0] : null) ??
+    machine.code.replace(/^[DW]-?0?/, '');
+
   const cycleMode = machine.current_cycle?.mode;
   const isWash =
     isRunning &&
+    !isDryer &&
     (cycleMode === 'wash' || cycleMode === 'wash_and_dry' || cycleMode === 'wash_and_dry_and_fold');
   const isDry =
     isRunning &&
-    (cycleMode === 'dry' || cycleMode === 'wash_and_dry' || cycleMode === 'wash_and_dry_and_fold');
+    (isDryer ||
+      cycleMode === 'dry' ||
+      cycleMode === 'wash_and_dry' ||
+      cycleMode === 'wash_and_dry_and_fold');
 
   // Continuous spinning animation for active tumbling laundry garments
   const rotation = useSharedValue(0);
@@ -153,32 +163,41 @@ export const MachineCard = React.memo(function MachineCard({
       }`}
       style={shadows.card}
     >
-      {/* Top Header: Code, Name, Capacity & Status Badge */}
+      {/* Top Header: Code & Type on Row 1, Bay info & Status on Row 2 */}
       <View>
-        <View className="flex-row items-center justify-between gap-1">
-          <View className="flex-row items-center gap-1.5 flex-1 pr-1">
-            <View className="h-6 items-center justify-center rounded-lg bg-primary px-1.5">
-              <Text className="text-[10px] font-black tracking-wide text-white">
-                {machine.code}
-              </Text>
-            </View>
-            <Text className="text-[11px] font-extrabold text-slate-800 flex-1" numberOfLines={1}>
-              {machine.name}
-            </Text>
+        <View className="flex-row items-center justify-between">
+          <View
+            className={`h-6 items-center justify-center rounded-lg px-2 ${
+              isDryer ? 'bg-amber-600' : 'bg-primary'
+            }`}
+          >
+            <Text className="text-[10px] font-black tracking-wide text-white">{machine.code}</Text>
           </View>
 
-          <View className="rounded-md bg-slate-100 px-1 py-0.5">
-            <Text className="text-[8px] font-extrabold text-slate-500">
+          {isDryer ? (
+            <View className="flex-row items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5">
+              <Feather name="wind" size={9} color="#D97706" />
+              <Text className="ml-1 text-[8.5px] font-black text-amber-700">Dryer</Text>
+            </View>
+          ) : (
+            <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
+              <Feather name="droplet" size={9} color="#0284C7" />
+              <Text className="ml-1 text-[8.5px] font-black text-sky-700">Washer</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Sub Header: Bay Info & Live Status Badge */}
+        <View className="mt-2 flex-row items-center justify-between border-t border-slate-100 pt-1.5">
+          <View className="flex-row items-center gap-1.5">
+            <View className="rounded-md bg-slate-100 px-1.5 py-0.5">
+              <Text className="text-[9px] font-extrabold text-slate-600">Bay {bayNumber}</Text>
+            </View>
+            <Text className="text-[8.5px] font-bold text-slate-400">
               {machine.capacity_formatted}
             </Text>
           </View>
-        </View>
 
-        {/* Status Strip */}
-        <View className="mt-2 flex-row items-center justify-between border-t border-slate-100 pt-1.5">
-          <Text className="text-[8px] font-black tracking-wider text-slate-400 uppercase">
-            Status
-          </Text>
           <View
             className={`flex-row items-center rounded-full border px-2 py-0.5 ${badge.bg} ${badge.border}`}
           >
@@ -190,30 +209,45 @@ export const MachineCard = React.memo(function MachineCard({
         </View>
       </View>
 
-      {/* 3D Washing Machine Physical Body (Exact Web Representation scaled for 2-column mobile) */}
+      {/* 3D Physical Machine Body (Distinguished for Washer & Dryer) */}
       <View className="my-2.5 items-center justify-center">
         <View className="w-full rounded-2xl border-2 border-slate-200/90 bg-slate-100/90 p-2">
           {/* Top Control Panel */}
           <View className="flex-row items-center justify-between rounded-xl border border-slate-200/70 bg-white px-1.5 py-1">
-            {/* Detergent Tray */}
-            <View className="h-5 w-7 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-0.5">
-              <View className="h-0.5 w-full rounded-full bg-slate-300" />
-              <Text className="mt-0.5 text-[5px] font-black text-slate-400">TRAY</Text>
-            </View>
+            {/* Detergent Tray (Washer) or Lint Filter (Dryer) */}
+            {isDryer ? (
+              <View className="h-5 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-0.5">
+                <View className="h-0.5 w-full rounded-full bg-amber-400" />
+                <Text className="mt-0.5 text-[5px] font-black text-amber-700">LINT</Text>
+              </View>
+            ) : (
+              <View className="h-5 w-7 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-0.5">
+                <View className="h-0.5 w-full rounded-full bg-slate-300" />
+                <Text className="mt-0.5 text-[5px] font-black text-slate-400">TRAY</Text>
+              </View>
+            )}
 
             {/* Rotary Knob */}
             <View className="h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-200">
               <View className="h-2.5 w-2.5 rounded-full bg-slate-100" />
               <View
                 className={`absolute top-0.5 h-1 w-1 rounded-full ${
-                  isRunning ? 'bg-primary' : 'bg-slate-400'
+                  isRunning ? (isDryer ? 'bg-amber-500' : 'bg-primary') : 'bg-slate-400'
                 }`}
               />
             </View>
 
             {/* Digital LED Screen */}
-            <View className="h-5 min-w-[50px] items-center justify-center rounded-lg bg-slate-900 px-1 border border-sky-950">
-              <Text className="font-mono text-[8.5px] font-black tracking-widest text-[#01B5E5]">
+            <View
+              className={`h-5 min-w-[50px] items-center justify-center rounded-lg border bg-slate-900 px-1 ${
+                isDryer ? 'border-amber-950' : 'border-sky-950'
+              }`}
+            >
+              <Text
+                className={`font-mono text-[8.5px] font-black tracking-widest ${
+                  isDryer ? 'text-amber-400' : 'text-[#01B5E5]'
+                }`}
+              >
                 {isRunning
                   ? timer.formattedTime
                   : isCompleted
@@ -235,7 +269,9 @@ export const MachineCard = React.memo(function MachineCard({
             <View
               className={`h-24 w-24 items-center justify-center rounded-full border-[3px] ${
                 isRunning
-                  ? 'border-sky-300 bg-sky-950/90'
+                  ? isDryer
+                    ? 'border-amber-300 bg-amber-950/90'
+                    : 'border-sky-300 bg-sky-950/90'
                   : isCompleted
                     ? 'border-amber-300 bg-amber-950/80'
                     : isAvailable
@@ -255,9 +291,7 @@ export const MachineCard = React.memo(function MachineCard({
                 ) : null}
 
                 {/* Heat glow for Dry */}
-                {isDry && !isWash ? (
-                  <View className="absolute inset-0 rounded-full bg-amber-500/25" />
-                ) : null}
+                {isDry ? <View className="absolute inset-0 rounded-full bg-amber-500/25" /> : null}
 
                 {/* Swirling Tumbling Laundry Clothes when In Cycle */}
                 {isRunning ? (
@@ -277,7 +311,7 @@ export const MachineCard = React.memo(function MachineCard({
                 ) : isCompleted ? (
                   /* Completed: Clean folded items & sparkles */
                   <View className="items-center justify-center">
-                    <View className="flex-row items-center gap-0.5 mb-1">
+                    <View className="mb-1 flex-row items-center gap-0.5">
                       <View className="h-3.5 w-3.5 rounded-md bg-cyan-400" />
                       <View className="h-4 w-4 rounded-lg bg-indigo-500" />
                     </View>
@@ -328,13 +362,15 @@ export const MachineCard = React.memo(function MachineCard({
 
           {/* Bottom Base / Service Filter Hatch */}
           <View className="flex-row items-center justify-between px-1">
-            <Text className="text-[6.5px] font-extrabold text-slate-400">CleanQo 8KG</Text>
+            <Text className="text-[6.5px] font-extrabold text-slate-400">
+              {isDryer ? 'Dryer 8KG' : 'Washer 8KG'}
+            </Text>
             <View className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200" />
           </View>
         </View>
 
         {/* Rubber Vibration Feet */}
-        <View className="flex-row w-28 items-center justify-between px-2">
+        <View className="w-28 flex-row items-center justify-between px-2">
           <View className="h-1 w-2 rounded-b-xs bg-slate-600" />
           <View className="h-1 w-2 rounded-b-xs bg-slate-600" />
         </View>

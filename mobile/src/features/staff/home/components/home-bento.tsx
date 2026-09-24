@@ -16,6 +16,8 @@ interface StaffHomeBentoProps {
   availableBays: number;
   runningBays: number;
   completedBays: number;
+  washersRunning?: number;
+  dryersRunning?: number;
   onAvailabilityPress: () => void;
   onIntakePress: () => void;
   onStartPress: () => void;
@@ -33,6 +35,8 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
   availableBays,
   runningBays,
   completedBays,
+  washersRunning,
+  dryersRunning,
   onAvailabilityPress,
   onIntakePress,
   onStartPress,
@@ -103,7 +107,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
           >
             <View className="flex-row items-center justify-between mb-2">
               <View style={styles.badgePillCool}>
-                <Text style={styles.badgePillCoolText}>{totalBays} Combo Bays</Text>
+                <Text style={styles.badgePillCoolText}>5 Stacked Bays</Text>
               </View>
 
               <View
@@ -115,13 +119,16 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </View>
 
             <Text className="text-base font-black text-slate-900 leading-tight">
-              {availableBays} Available{'\n'}Bays
+              {availableBays} Available{'\n'}Units
             </Text>
             <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
-              {runningBays} In-Use (Wash & Dry)
+              {runningBays} In Cycle
+              {washersRunning !== undefined && dryersRunning !== undefined
+                ? ` (${washersRunning}W • ${dryersRunning}D)`
+                : ''}
             </Text>
             <Text className="text-[11px] font-semibold text-slate-800/80">
-              {totalBays} Units Total
+              {totalBays || 10} Units Total
             </Text>
             <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
               {completedBays > 0 ? `${completedBays} finished • ready to unload` : 'Ready for load'}

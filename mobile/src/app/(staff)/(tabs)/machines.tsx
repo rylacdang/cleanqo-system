@@ -68,6 +68,14 @@ export default function StaffMachinesScreen() {
 
     return machines.filter((machine) => {
       // Filter by tab
+      if (filter === 'washers') {
+        const isWasher = machine.type === 'washer' || machine.code.startsWith('W');
+        if (!isWasher) return false;
+      }
+      if (filter === 'dryers') {
+        const isDryer = machine.type === 'dryer' || machine.code.startsWith('D');
+        if (!isDryer) return false;
+      }
       if (filter === 'running' && machine.status !== 'running') return false;
       if (filter === 'available' && machine.status !== 'available') return false;
       if (filter === 'completed' && machine.status !== 'completed') return false;
@@ -202,6 +210,12 @@ export default function StaffMachinesScreen() {
           onSelectFilter={setFilter}
           counts={{
             all: metrics.total,
+            washers:
+              metrics.washers_total ??
+              machines.filter((m) => m.type === 'washer' || m.code.startsWith('W')).length,
+            dryers:
+              metrics.dryers_total ??
+              machines.filter((m) => m.type === 'dryer' || m.code.startsWith('D')).length,
             running: metrics.running,
             available: metrics.available,
             completed: metrics.completed,
@@ -215,7 +229,7 @@ export default function StaffMachinesScreen() {
             <View>
               <Text className="text-lg font-black text-slate-900">Commercial Bays</Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                Washing and drying bays
+                5 Stacked Bays • 10 Units
               </Text>
             </View>
             <Text className="text-xs font-black text-primary">

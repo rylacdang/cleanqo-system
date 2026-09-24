@@ -103,6 +103,8 @@ export default function StaffHomeScreen() {
           availableBays={home.metrics.available}
           runningBays={home.metrics.running}
           completedBays={home.metrics.completed}
+          washersRunning={home.washersRunning}
+          dryersRunning={home.dryersRunning}
           onAvailabilityPress={() => home.goToMachines('all')}
           onIntakePress={() => home.setShowIntake(true)}
           onStartPress={() => home.setShowStartPicker(true)}

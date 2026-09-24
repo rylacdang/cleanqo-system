@@ -41,6 +41,22 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
     }
   };
 
+  const getMachineDisplay = () => {
+    if (booking.assigned_washer && booking.assigned_dryer) {
+      return `Washer ${booking.assigned_washer.code} & Dryer ${booking.assigned_dryer.code}`;
+    }
+    if (booking.assigned_washer) {
+      return `Washer ${booking.assigned_washer.code}`;
+    }
+    if (booking.assigned_dryer) {
+      return `Dryer ${booking.assigned_dryer.code}`;
+    }
+    if (booking.assigned_machine) {
+      return `Bay ${booking.assigned_machine.code}`;
+    }
+    return null;
+  };
+
   const STORE_HOTLINE = '09171234567';
 
   const handleCallStore = () => {
@@ -120,22 +136,17 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               <>
                 Your DIY laundry cycle is active in{' '}
                 <Text className="font-black text-slate-900">
-                  {booking.assigned_machine
-                    ? `Bay ${booking.assigned_machine.code}`
-                    : 'assigned bay'}
+                  {getMachineDisplay() || 'assigned bay'}
                 </Text>
                 .
               </>
             ) : (
               <>
                 Our specialist is actively washing, drying, and caring for your items
-                {booking.assigned_machine ? (
+                {getMachineDisplay() ? (
                   <>
                     {' '}
-                    in{' '}
-                    <Text className="font-black text-slate-900">
-                      Bay {booking.assigned_machine.code}
-                    </Text>
+                    in <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
                   </>
                 ) : null}
                 .
@@ -147,7 +158,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                 Machine cycle finished! Please unload{' '}
                 <Text className="font-black text-slate-900">
                   &quot;
-                  {booking.assigned_machine ? `Bay ${booking.assigned_machine.code}` : 'your bay'}
+                  {getMachineDisplay() || 'your bay'}
                   &quot;
                 </Text>{' '}
                 to finish your session.
@@ -160,13 +171,10 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               </>
             )
           ) : booking.status === 'assigned' ? (
-            booking.assigned_machine ? (
+            getMachineDisplay() ? (
               <>
-                Queued for {booking.assigned_machine.name} (
-                <Text className="font-black text-slate-900">
-                  &quot;Bay {booking.assigned_machine.code}&quot;
-                </Text>
-                ). Ready to begin.
+                Queued for <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>.
+                Ready to begin.
               </>
             ) : (
               'Your order is queued and will be loaded into an available bay shortly.'

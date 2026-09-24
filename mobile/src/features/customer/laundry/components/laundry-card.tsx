@@ -110,17 +110,49 @@ export const BookingCard = React.memo(function BookingCard({
 
       {/* Machine / Bay Strip */}
       <View className="mt-3 flex-row items-center rounded-xl border border-slate-100 bg-white px-3 py-2">
-        <Feather name="disc" size={13} color={booking.assigned_machine ? '#01B5E5' : '#94A3B8'} />
+        <Feather
+          name="disc"
+          size={13}
+          color={
+            booking.assigned_washer || booking.assigned_dryer || booking.assigned_machine
+              ? '#01B5E5'
+              : '#94A3B8'
+          }
+        />
         <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-          {isSelfService ? 'Bay' : 'Machine'}
-        </Text>
-        <Text className="ml-2 text-xs font-black text-slate-700" numberOfLines={1}>
-          {booking.assigned_machine
-            ? `${booking.assigned_machine.code} · ${booking.assigned_machine.name}`
+          {booking.assigned_washer && booking.assigned_dryer
+            ? 'Bays'
             : isSelfService
-              ? 'Select at counter'
-              : 'Not assigned'}
+              ? 'Bay'
+              : 'Machine'}
         </Text>
+        <View className="ml-2 flex-1 flex-row flex-wrap items-center gap-1.5">
+          {booking.assigned_washer ? (
+            <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
+              <Feather name="droplet" size={10} color="#0284C7" />
+              <Text className="ml-1 text-[11px] font-black text-sky-700">
+                {booking.assigned_washer.code}
+              </Text>
+            </View>
+          ) : null}
+          {booking.assigned_dryer ? (
+            <View className="flex-row items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5">
+              <Feather name="wind" size={10} color="#D97706" />
+              <Text className="ml-1 text-[11px] font-black text-amber-700">
+                {booking.assigned_dryer.code}
+              </Text>
+            </View>
+          ) : null}
+          {!booking.assigned_washer && !booking.assigned_dryer && (
+            <Text className="text-xs font-black text-slate-700" numberOfLines={1}>
+              {booking.assigned_machine?.code
+                ? booking.assigned_machine.code
+                : isSelfService
+                  ? 'Select at counter'
+                  : 'Not assigned'}
+            </Text>
+          )}
+        </View>
       </View>
 
       {/* 3-Col Bento: Service, Load, Total */}

@@ -20,6 +20,9 @@ export interface MachineCurrentCycle {
   progress_percentage: number;
 }
 
+export type MachineType = 'washer' | 'dryer';
+export type StackPosition = 'top' | 'bottom';
+
 export interface MachineItem {
   id: number;
   name: string;
@@ -29,6 +32,11 @@ export interface MachineItem {
   status_badge: string;
   capacity_kg: number;
   capacity_formatted: string;
+  type?: MachineType;
+  type_label?: string;
+  stack_bay?: number;
+  stack_position?: StackPosition;
+  duration_minutes?: number;
   model_number: string | null;
   serial_number: string | null;
   wash_duration_minutes: number;
@@ -52,9 +60,16 @@ export interface MachineMetrics {
   completed: number;
   maintenance: number;
   out_of_order: number;
+  washers_total?: number;
+  washers_available?: number;
+  washers_running?: number;
+  dryers_total?: number;
+  dryers_available?: number;
+  dryers_running?: number;
 }
 
-export type MachineFilter = 'all' | 'running' | 'reserved' | 'available' | 'completed' | 'issues';
+export type MachineFilter =
+  'all' | 'washers' | 'dryers' | 'running' | 'reserved' | 'available' | 'completed' | 'issues';
 
 export interface UpdateMachineStatusPayload {
   status: MachineStatus;

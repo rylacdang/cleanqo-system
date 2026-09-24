@@ -8,6 +8,8 @@ export interface MachineFilterTabsProps {
   onSelectFilter: (filter: MachineFilter) => void;
   counts?: {
     all: number;
+    washers?: number;
+    dryers?: number;
     running: number;
     reserved?: number;
     available: number;
@@ -23,6 +25,8 @@ const TABS: {
   activeColor: string;
 }[] = [
   { value: 'all', label: 'All Units', icon: 'grid', activeColor: '#01B5E5' },
+  { value: 'washers', label: 'Washers', icon: 'droplet', activeColor: '#0284C7' },
+  { value: 'dryers', label: 'Dryers', icon: 'wind', activeColor: '#D97706' },
   { value: 'running', label: 'In Cycle', icon: 'play', activeColor: '#01B5E5' },
   { value: 'available', label: 'Available', icon: 'check-circle', activeColor: '#10B981' },
   { value: 'completed', label: 'Completed', icon: 'check', activeColor: '#F59E0B' },
@@ -64,11 +68,15 @@ export const MachineFilterTabs = React.memo(function MachineFilterTabs({
                       ? '#10B981'
                       : value === 'running'
                         ? '#01B5E5'
-                        : value === 'completed'
-                          ? '#F59E0B'
-                          : value === 'issues'
-                            ? '#EF4444'
-                            : '#64748B'
+                        : value === 'washers'
+                          ? '#0284C7'
+                          : value === 'dryers'
+                            ? '#D97706'
+                            : value === 'completed'
+                              ? '#F59E0B'
+                              : value === 'issues'
+                                ? '#EF4444'
+                                : '#64748B'
                 }
               />
               <Text
