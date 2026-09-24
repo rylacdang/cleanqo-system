@@ -156,7 +156,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </TouchableOpacity>
 
             <TouchableOpacity
-              accessibilityLabel="Mark booking ready or complete"
+              accessibilityLabel="Packaging and customer handover"
               onPress={onReleasePress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}

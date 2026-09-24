@@ -123,12 +123,14 @@ export default function StaffHomeScreen() {
 
       <StaffHomeStartSheet
         visible={home.showStartPicker}
-        machines={home.startableMachines}
+        queue={home.startQueue}
+        isMutating={home.isBookingMutating}
+        actingId={home.startActingId}
         onClose={() => home.setShowStartPicker(false)}
-        onPick={home.handlePickStartMachine}
-        onOpenMachines={() => {
+        onStartBooking={home.handleStartBooking}
+        onOpenBookings={() => {
           home.setShowStartPicker(false);
-          home.goToMachines('all');
+          home.goToBookings();
         }}
       />
 

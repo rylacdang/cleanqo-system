@@ -1,80 +1,141 @@
 import React from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
-import { MachineItem } from '@/types/machine';
+import { Booking } from '@/types/booking';
+import { getNextBookingTransition } from '@/features/shared/booking';
 import { staffHomeStyles as styles } from './home-styles';
 
-interface StaffHomeStartSheetProps {
+export interface StaffHomeStartSheetProps {
   visible: boolean;
-  machines: MachineItem[];
+  queue: Booking[];
+  isMutating: boolean;
+  actingId: number | null;
   onClose: () => void;
-  onPick: (machine: MachineItem) => void;
-  onOpenMachines: () => void;
+  onStartBooking: (booking: Booking) => void;
+  onOpenBookings: () => void;
 }
 
 export const StaffHomeStartSheet = React.memo(function StaffHomeStartSheet({
   visible,
-  machines,
+  queue,
+  isMutating,
+  actingId,
   onClose,
-  onPick,
-  onOpenMachines,
+  onStartBooking,
+  onOpenBookings,
 }: StaffHomeStartSheetProps) {
   return (
     <BaseModal
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Start a machine"
+      title="Start machine cycle"
       subtitle={
-        machines.length
-          ? `${machines.length} bay(s) available or reserved`
-          : 'No bays ready to start'
+        queue.length
+          ? `${queue.length} ticket(s) waiting for washer or dryer`
+          : 'No tickets waiting to start'
       }
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingVertical: 12, gap: 8 }}
-        style={{ maxHeight: 340 }}
+        style={{ maxHeight: 380 }}
       >
-        {machines.length ? (
-          machines.map((machine) => (
-            <TouchableOpacity
-              key={machine.id}
-              onPress={() => onPick(machine)}
-              activeOpacity={0.8}
-              style={styles.pickerRow}
-            >
-              <View style={styles.pickerCodeBadge}>
-                <Text style={styles.pickerCodeText}>{machine.code}</Text>
+        {queue.length ? (
+          queue.map((booking) => {
+            const transition = getNextBookingTransition(booking);
+            const isWashing = transition?.nextStatus === 'washing';
+            const isDrying = transition?.nextStatus === 'drying';
+            const acting = actingId === booking.id;
+            const busy = isMutating && acting;
+
+            const targetBay = isWashing
+              ? (booking.assigned_washer?.code ?? 'Washer bay')
+              : (booking.assigned_dryer?.code ?? 'Dryer unassigned');
+
+            const buttonLabel = isWashing
+              ? 'Start Wash'
+              : booking.assigned_dryer_id
+                ? 'Start Dryer'
+                : 'Select Dryer';
+
+            const buttonBg = isWashing ? '#0284C7' : '#D97706';
+
+            return (
+              <View key={booking.id} style={styles.pickerRow}>
+                <View className="flex-1 pr-2">
+                  <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                    {booking.booking_code} · {booking.customer_name}
+                  </Text>
+
+                  <Text
+                    className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                    numberOfLines={1}
+                  >
+                    {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)} KG •{' '}
+                    {targetBay}
+                  </Text>
+
+                  <View className="mt-1.5 flex-row items-center gap-1.5">
+                    <View
+                      className="flex-row items-center rounded-full px-2 py-0.5"
+                      style={{
+                        backgroundColor: isWashing ? '#E0F2FE' : '#FEF3C7',
+                      }}
+                    >
+                      <Feather
+                        name={isWashing ? 'droplet' : 'wind'}
+                        size={10}
+                        color={isWashing ? '#0284C7' : '#D97706'}
+                      />
+                      <Text
+                        className="ml-1 text-[10px] font-extrabold"
+                        style={{ color: isWashing ? '#0369A1' : '#B45309' }}
+                      >
+                        {isWashing ? 'Washer Cycle' : 'Dryer Cycle'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  disabled={isMutating}
+                  onPress={() => onStartBooking(booking)}
+                  activeOpacity={0.8}
+                  style={[styles.releaseActionBtn, { backgroundColor: buttonBg }]}
+                >
+                  {busy ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <Feather
+                        name={isWashing ? 'play' : isDrying ? 'wind' : 'play'}
+                        size={13}
+                        color="#FFFFFF"
+                      />
+                      <Text style={styles.releaseActionText}>{buttonLabel}</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
               </View>
-              <View className="flex-1 px-2.5">
-                <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
-                  {machine.name}
-                </Text>
-                <Text className="text-[11px] font-semibold text-slate-400 mt-0.5" numberOfLines={1}>
-                  {machine.capacity_formatted} •{' '}
-                  {machine.status === 'reserved' ? 'Reserved' : 'Available'}
-                </Text>
-              </View>
-              <View style={styles.pickerPlayBtn}>
-                <Feather name="play" size={13} color="#FFFFFF" />
-              </View>
-            </TouchableOpacity>
-          ))
+            );
+          })
         ) : (
           <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
-            <Feather name="disc" size={22} color="#94A3B8" />
-            <Text className="mt-2 text-sm font-black text-slate-700">All bays are busy</Text>
+            <Feather name="play-circle" size={26} color="#94A3B8" />
+            <Text className="mt-2 text-sm font-black text-slate-700">
+              No tickets waiting to start
+            </Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              Check the Machines tab for running cycles or completed loads to unload.
+              All active tickets are either already running in bays or ready for pickup.
             </Text>
             <TouchableOpacity
-              onPress={onOpenMachines}
+              onPress={onOpenBookings}
               activeOpacity={0.8}
               className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5"
             >
-              <Text className="text-xs font-bold text-white">Open Machines</Text>
+              <Text className="text-xs font-bold text-white">View Bookings</Text>
             </TouchableOpacity>
           </View>
         )}

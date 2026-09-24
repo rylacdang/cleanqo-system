@@ -28,11 +28,11 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Ready for release"
+      title="Packaging & Release"
       subtitle={
         queue.length
-          ? 'Mark washed loads ready, then complete pickup handover'
-          : 'No loads waiting for release'
+          ? 'Pack finished loads or complete customer pickup handover'
+          : 'No loads waiting for packaging or pickup'
       }
     >
       <ScrollView
@@ -45,6 +45,16 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
             const isReadyStage = booking.status === 'ready_for_pickup';
             const acting = actingId === booking.id;
             const busy = isMutating && acting;
+            const bayCode =
+              booking.assigned_dryer?.code ||
+              booking.assigned_washer?.code ||
+              booking.assigned_machine?.code;
+            const locationInfo = isReadyStage
+              ? 'Pickup shelf'
+              : bayCode
+                ? `From ${bayCode}`
+                : 'Folding station';
+
             return (
               <View key={booking.id} style={styles.pickerRow}>
                 <View className="flex-1 pr-2">
@@ -56,7 +66,7 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
                     numberOfLines={1}
                   >
                     {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)} KG •{' '}
-                    {booking.assigned_machine?.code ?? 'No bay'}
+                    {locationInfo}
                   </Text>
                   <View
                     className="self-start rounded-full px-2 py-0.5 mt-1.5"
@@ -91,7 +101,7 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
                         color="#FFFFFF"
                       />
                       <Text style={styles.releaseActionText}>
-                        {isReadyStage ? 'Complete' : 'Set Ready'}
+                        {isReadyStage ? 'Handover' : 'Mark Ready'}
                       </Text>
                     </>
                   )}
@@ -102,9 +112,11 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
         ) : (
           <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
             <Feather name="package" size={22} color="#94A3B8" />
-            <Text className="mt-2 text-sm font-black text-slate-700">Nothing to release</Text>
+            <Text className="mt-2 text-sm font-black text-slate-700">
+              Nothing to package or release
+            </Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              Loads in progress will show up here once washing finishes.
+              Loads finished with machine cycles will show up here for folding or pickup handover.
             </Text>
           </View>
         )}

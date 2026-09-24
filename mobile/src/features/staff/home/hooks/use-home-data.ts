@@ -81,6 +81,7 @@ export function useStaffHomeData() {
   const [showReleaseSheet, setShowReleaseSheet] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [releaseActingId, setReleaseActingId] = useState<number | null>(null);
+  const [startActingId, setStartActingId] = useState<number | null>(null);
 
   const unreadMessageCount = useChatStore((state) => state.unreadCount);
   const loadConversations = useChatStore((state) => state.loadConversations);
@@ -143,11 +144,28 @@ export function useStaffHomeData() {
     [safeMachines],
   );
 
+  const startQueue = useMemo(() => {
+    return safeQueue
+      .filter((b) => {
+        if (b.status === 'assigned') return true;
+        if (
+          (b.status === 'washing' || b.status === 'in_progress') &&
+          (b.service_type === 'wash_and_dry' || b.service_type === 'wash_and_dry_and_fold')
+        ) {
+          return true;
+        }
+        return false;
+      })
+      .sort((a, b) => {
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return ta - tb;
+      });
+  }, [safeQueue]);
+
   const releaseQueue = useMemo(() => {
     return safeQueue
-      .filter((b) =>
-        ['in_progress', 'washing', 'drying', 'folding', 'ready_for_pickup'].includes(b.status),
-      )
+      .filter((b) => ['folding', 'ready_for_pickup'].includes(b.status))
       .sort((a, b) => {
         const isAProcessing = a.status !== 'ready_for_pickup';
         const isBProcessing = b.status !== 'ready_for_pickup';
@@ -288,12 +306,15 @@ export function useStaffHomeData() {
       setReleaseActingId(booking.id);
       try {
         await updateBookingStatus(booking.id, { status: target });
-        toast.success(
-          target === 'ready_for_pickup' ? 'Marked ready for pickup' : 'Status advanced',
-          {
-            description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
-          },
-        );
+        const successTitle =
+          target === 'ready_for_pickup'
+            ? 'Marked ready for pickup'
+            : target === 'completed'
+              ? 'Handover completed'
+              : 'Status advanced';
+        toast.success(successTitle, {
+          description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
+        });
       } catch {
         toast.error('Release failed', {
           description:
@@ -301,6 +322,48 @@ export function useStaffHomeData() {
         });
       } finally {
         setReleaseActingId(null);
+      }
+    },
+    [updateBookingStatus, goToBookingDetail],
+  );
+
+  const handleStartBooking = useCallback(
+    async (booking: Booking) => {
+      const transition = getNextBookingTransition(booking);
+      if (!transition) return;
+
+      if (transition.requiresDryerSelection) {
+        setShowStartPicker(false);
+        setTimeout(() => goToBookingDetail(booking.id), 150);
+        return;
+      }
+
+      const targetMachineId =
+        transition.nextStatus === 'washing'
+          ? (booking.assigned_washer_id ?? booking.assigned_machine_id ?? undefined)
+          : transition.nextStatus === 'drying'
+            ? (booking.assigned_dryer_id ?? undefined)
+            : undefined;
+
+      setStartActingId(booking.id);
+      try {
+        await updateBookingStatus(booking.id, {
+          status: transition.nextStatus,
+          machine_id: targetMachineId,
+        });
+        toast.success(
+          transition.nextStatus === 'washing' ? 'Washer cycle started' : 'Dryer cycle started',
+          {
+            description: `${booking.booking_code} • ${booking.customer_name} is now ${transition.nextStatus === 'washing' ? 'washing' : 'drying'}.`,
+          },
+        );
+      } catch {
+        toast.error('Cycle start failed', {
+          description:
+            useStaffBookingStore.getState().error || 'Could not start machine cycle right now.',
+        });
+      } finally {
+        setStartActingId(null);
       }
     },
     [updateBookingStatus, goToBookingDetail],
@@ -371,6 +434,8 @@ export function useStaffHomeData() {
     nextUpLabel: nextUpConfig?.label ?? 'Next ticket',
     nextUpBay,
     nextUpWhen,
+    startQueue,
+    startActingId,
     releaseQueue,
     unassignedBookings,
     readyBookings,
@@ -419,6 +484,7 @@ export function useStaffHomeData() {
     handleNotificationOpenBooking,
     handleNotificationOpenMachines,
     handleMachineStatusSubmit,
+    handleStartBooking,
     handleReleaseBooking,
     handlePickStartMachine,
     handleIntakeClose,
