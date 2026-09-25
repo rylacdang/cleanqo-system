@@ -97,7 +97,7 @@ export default function BaseModal({
                 )}
             >
                 {(title || description || Icon) && (
-                    <DialogHeader className="shrink-0 gap-1 p-4 pb-2 text-left sm:p-6 sm:pb-2">
+                    <DialogHeader className="shrink-0 gap-1 p-4 pr-10 pb-2 text-left sm:p-6 sm:pr-6 sm:pb-2">
                         {renderIcon()}
                         {title && (
                             <DialogTitle className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">

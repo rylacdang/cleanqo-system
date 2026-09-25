@@ -130,37 +130,55 @@ export default function ForecastModal({
         switch (urgency) {
             case 'critical':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-                        <AlertCircle className="size-3 text-rose-600" />
-                        Critical (&lt; 3 Days)
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 sm:gap-1.5 sm:px-2.5 sm:text-[11px] dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                        <AlertCircle className="size-2.5 shrink-0 text-rose-600 sm:size-3" />
+                        <span>
+                            Critical{' '}
+                            <span className="hidden sm:inline">
+                                (&lt; 3 Days)
+                            </span>
+                        </span>
                     </span>
                 );
             case 'urgent':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-                        <AlertTriangle className="size-3 text-amber-600" />
-                        Urgent (3–7 Days)
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 sm:gap-1.5 sm:px-2.5 sm:text-[11px] dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                        <AlertTriangle className="size-2.5 shrink-0 text-amber-600 sm:size-3" />
+                        <span>
+                            Urgent{' '}
+                            <span className="hidden sm:inline">(3–7 Days)</span>
+                        </span>
                     </span>
                 );
             case 'normal':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
-                        <Clock className="size-3 text-sky-600" />
-                        Normal (7–14 Days)
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-700 sm:gap-1.5 sm:px-2.5 sm:text-[11px] dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
+                        <Clock className="size-2.5 shrink-0 text-sky-600 sm:size-3" />
+                        <span>
+                            Normal{' '}
+                            <span className="hidden sm:inline">
+                                (7–14 Days)
+                            </span>
+                        </span>
                     </span>
                 );
             case 'safe':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-                        <CheckCircle2 className="size-3 text-emerald-600" />
-                        Safe (&gt; 14 Days)
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 sm:gap-1.5 sm:px-2.5 sm:text-[11px] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <CheckCircle2 className="size-2.5 shrink-0 text-emerald-600 sm:size-3" />
+                        <span>
+                            Safe{' '}
+                            <span className="hidden sm:inline">
+                                (&gt; 14 Days)
+                            </span>
+                        </span>
                     </span>
                 );
             default:
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
-                        <HelpCircle className="size-3 text-slate-400" />
-                        No Recent Usage
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 sm:gap-1.5 sm:px-2.5 sm:text-[11px] dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
+                        <HelpCircle className="size-2.5 shrink-0 text-slate-400 sm:size-3" />
+                        <span>No Usage</span>
                     </span>
                 );
         }
@@ -185,13 +203,14 @@ export default function ForecastModal({
             open={open}
             onOpenChange={onOpenChange}
             maxWidth="3xl"
-            className="h-[86vh] max-h-[92vh] sm:h-[88vh]"
+            className="h-[88dvh] max-h-[92dvh] w-full sm:h-[88vh] sm:max-h-[90vh]"
+            footerClassName="px-3.5 py-2.5 sm:px-6 sm:py-3.5"
             icon={Sparkles}
             title="AI Supply Restock Forecasting"
             description="Smart restock predictions based on 90-day booking item consumption trends and live inventory levels."
             footer={
-                <div className="flex w-full items-center justify-between">
-                    <div className="text-[11px] text-slate-400">
+                <div className="flex w-full items-center justify-between gap-2">
+                    <div className="min-w-0 truncate text-[10px] text-slate-400 sm:text-[11px]">
                         {data?.generated_at && (
                             <span>
                                 Updated:{' '}
@@ -202,24 +221,24 @@ export default function ForecastModal({
                             </span>
                         )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => void fetchForecast()}
                             disabled={isLoading}
-                            className="h-8 gap-1.5 rounded-xl text-xs font-semibold"
+                            className="h-7 gap-1 rounded-xl px-2.5 text-[11px] font-semibold sm:h-8 sm:gap-1.5 sm:px-3 sm:text-xs"
                         >
                             <RefreshCw
-                                className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                                className={`size-3 sm:size-3.5 ${isLoading ? 'animate-spin' : ''}`}
                             />
                             <span>Refresh</span>
                         </Button>
                         <Button
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            className="h-8 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+                            className="h-7 rounded-xl bg-slate-900 px-3 text-[11px] font-bold text-white hover:bg-slate-800 sm:h-8 sm:px-4 sm:text-xs dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                         >
                             Close
                         </Button>
@@ -227,13 +246,13 @@ export default function ForecastModal({
                 </div>
             }
         >
-            <div className="space-y-4 pt-2">
+            <div className="space-y-3 pt-1.5 sm:space-y-4 sm:pt-2">
                 {/* AI Executive Summary Card */}
                 {data?.summary && (
-                    <div className="relative overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/5 via-sky-500/10 to-indigo-500/5 p-4 sm:p-5 dark:border-sky-500/30 dark:from-sky-950/30 dark:via-slate-900 dark:to-indigo-950/20">
-                        <div className="flex items-start gap-3">
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#01B5E5]/20 text-[#01B5E5]">
-                                <Sparkles className="size-4" />
+                    <div className="relative overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/5 via-sky-500/10 to-indigo-500/5 p-3.5 sm:p-5 dark:border-sky-500/30 dark:from-sky-950/30 dark:via-slate-900 dark:to-indigo-950/20">
+                        <div className="flex items-start gap-2.5 sm:gap-3">
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#01B5E5]/20 text-[#01B5E5] sm:size-8 sm:rounded-xl">
+                                <Sparkles className="size-3.5 sm:size-4" />
                             </div>
                             <div className="space-y-1">
                                 <h3 className="text-xs font-extrabold tracking-tight text-slate-900 uppercase sm:text-sm dark:text-white">
@@ -246,12 +265,12 @@ export default function ForecastModal({
                         </div>
 
                         {/* Urgency Pill Counters */}
-                        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-sky-500/10 pt-2 dark:border-sky-500/20">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-sky-500/10 pt-2 sm:mt-3.5 sm:gap-2 sm:pt-2.5 dark:border-sky-500/20">
                             {counts.critical > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setUrgencyFilter('critical')}
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 transition hover:bg-rose-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-rose-300"
                                 >
                                     <span className="size-1.5 rounded-full bg-rose-500" />
                                     {counts.critical} Critical
@@ -261,7 +280,7 @@ export default function ForecastModal({
                                 <button
                                     type="button"
                                     onClick={() => setUrgencyFilter('urgent')}
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 transition hover:bg-amber-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-amber-300"
                                 >
                                     <span className="size-1.5 rounded-full bg-amber-500" />
                                     {counts.urgent} Urgent
@@ -271,7 +290,7 @@ export default function ForecastModal({
                                 <button
                                     type="button"
                                     onClick={() => setUrgencyFilter('normal')}
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-sky-300"
                                 >
                                     <span className="size-1.5 rounded-full bg-sky-500" />
                                     {counts.normal} Normal
@@ -281,7 +300,7 @@ export default function ForecastModal({
                                 <button
                                     type="button"
                                     onClick={() => setUrgencyFilter('safe')}
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-emerald-300"
                                 >
                                     <span className="size-1.5 rounded-full bg-emerald-500" />
                                     {counts.safe} Safe
@@ -292,7 +311,7 @@ export default function ForecastModal({
                 )}
 
                 {/* Search & Filter Toolbar */}
-                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="relative flex-1">
                         <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400" />
                         <Input
@@ -304,11 +323,11 @@ export default function ForecastModal({
                         />
                     </div>
 
-                    <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+                    <div className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto pb-1 [-ms-overflow-style:none] sm:pb-0 [&::-webkit-scrollbar]:hidden">
                         <button
                             type="button"
                             onClick={() => setUrgencyFilter('all')}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
+                            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold whitespace-nowrap transition-all sm:text-[11px] ${
                                 urgencyFilter === 'all'
                                     ? 'bg-[#01B5E5] text-white shadow-xs'
                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -320,7 +339,7 @@ export default function ForecastModal({
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('needs_action')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
+                                className={`rounded-lg px-2.5 py-1 text-[10px] font-bold whitespace-nowrap transition-all sm:text-[11px] ${
                                     urgencyFilter === 'needs_action'
                                         ? 'bg-amber-600 text-white shadow-xs'
                                         : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'
@@ -334,7 +353,7 @@ export default function ForecastModal({
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('normal')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
+                                className={`rounded-lg px-2.5 py-1 text-[10px] font-bold whitespace-nowrap transition-all sm:text-[11px] ${
                                     urgencyFilter === 'normal'
                                         ? 'bg-sky-600 text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -347,7 +366,7 @@ export default function ForecastModal({
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('safe')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
+                                className={`rounded-lg px-2.5 py-1 text-[10px] font-bold whitespace-nowrap transition-all sm:text-[11px] ${
                                     urgencyFilter === 'safe'
                                         ? 'bg-emerald-600 text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -414,11 +433,11 @@ export default function ForecastModal({
                     </div>
                 )}
 
-                <div className="space-y-3 pb-2">
+                <div className="space-y-2.5 pb-2 sm:space-y-3">
                     {filteredForecasts.map((item: SupplyForecastItem) => (
                         <div
                             key={item.supply_id}
-                            className={`rounded-2xl border p-3.5 transition-all sm:p-4 ${
+                            className={`rounded-2xl border p-3 transition-all sm:p-4 ${
                                 item.urgency === 'critical'
                                     ? 'border-rose-200 bg-rose-50/30 dark:border-rose-900/50 dark:bg-rose-950/10'
                                     : item.urgency === 'urgent'
@@ -426,14 +445,14 @@ export default function ForecastModal({
                                       : 'border-slate-100 bg-white hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900/80'
                             }`}
                         >
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <h4 className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                            <div className="flex items-start justify-between gap-2.5">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                                        <h4 className="text-xs font-extrabold break-words text-slate-900 sm:text-sm dark:text-white">
                                             {item.supply_name}
                                         </h4>
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase">
-                                            ({item.category})
+                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 uppercase sm:bg-transparent sm:p-0 sm:text-[10px] sm:text-slate-400 dark:bg-slate-800 dark:text-slate-400 sm:dark:bg-transparent">
+                                            {item.category}
                                         </span>
                                     </div>
                                 </div>
@@ -443,42 +462,42 @@ export default function ForecastModal({
                             </div>
 
                             {/* Metrics Bento Grid */}
-                            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+                            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-3 sm:grid-cols-4 sm:gap-2.5">
                                 {/* Current Stock */}
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2 sm:p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase sm:text-[10px]">
                                         Current Stock
                                     </span>
-                                    <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                                    <div className="mt-0.5 truncate text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
                                         {item.current_stock}{' '}
-                                        <span className="text-[10px] font-normal text-slate-400">
+                                        <span className="text-[9px] font-normal text-slate-400 sm:text-[10px]">
                                             {item.unit}
                                         </span>
                                     </div>
-                                    <span className="text-[10px] text-slate-400">
+                                    <span className="block truncate text-[9px] text-slate-400 sm:text-[10px]">
                                         Alert at {item.min_stock_alert}
                                     </span>
                                 </div>
 
                                 {/* Daily Usage */}
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2 sm:p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase sm:text-[10px]">
                                         Avg Daily Burn
                                     </span>
-                                    <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                                    <div className="mt-0.5 truncate text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
                                         {item.avg_daily_usage}{' '}
-                                        <span className="text-[10px] font-normal text-slate-400">
+                                        <span className="text-[9px] font-normal text-slate-400 sm:text-[10px]">
                                             {item.unit}/day
                                         </span>
                                     </div>
-                                    <span className="text-[10px] text-slate-400">
+                                    <span className="block truncate text-[9px] text-slate-400 sm:text-[10px]">
                                         Based on bookings
                                     </span>
                                 </div>
 
                                 {/* Days Until Out */}
                                 <div
-                                    className={`rounded-xl border p-2.5 ${
+                                    className={`rounded-xl border p-2 sm:p-2.5 ${
                                         item.urgency === 'critical'
                                             ? 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200'
                                             : item.urgency === 'urgent'
@@ -486,17 +505,17 @@ export default function ForecastModal({
                                               : 'border-slate-100 bg-slate-50/60 text-slate-900 dark:border-slate-800/60 dark:bg-slate-800/40 dark:text-white'
                                     }`}
                                 >
-                                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
-                                        <TrendingDown className="size-3" />
-                                        Estimated Run-Out
+                                    <span className="flex items-center gap-1 text-[9px] font-bold text-slate-400 uppercase sm:text-[10px]">
+                                        <TrendingDown className="size-2.5 sm:size-3" />
+                                        Est. Run-Out
                                     </span>
-                                    <div className="mt-0.5 text-xs font-extrabold sm:text-sm">
+                                    <div className="mt-0.5 truncate text-xs font-extrabold sm:text-sm">
                                         {item.estimated_days_until_stockout !==
                                         null
                                             ? `${item.estimated_days_until_stockout} Days`
                                             : 'No burn rate'}
                                     </div>
-                                    <span className="text-[10px] opacity-75">
+                                    <span className="block truncate text-[9px] opacity-75 sm:text-[10px]">
                                         {item.estimated_days_until_stockout !==
                                             null &&
                                         item.estimated_days_until_stockout <= 0
@@ -509,19 +528,19 @@ export default function ForecastModal({
                                 </div>
 
                                 {/* Recommended Restock */}
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
-                                        <Calendar className="size-3 text-[#01B5E5]" />
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2 sm:p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="flex items-center gap-1 text-[9px] font-bold text-slate-400 uppercase sm:text-[10px]">
+                                        <Calendar className="size-2.5 text-[#01B5E5] sm:size-3" />
                                         Restock By
                                     </span>
-                                    <div className="mt-0.5 text-xs font-extrabold text-[#01B5E5] sm:text-sm">
+                                    <div className="mt-0.5 truncate text-xs font-extrabold text-[#01B5E5] sm:text-sm">
                                         {item.recommended_restock_date
                                             ? formatDate(
                                                   item.recommended_restock_date,
                                               )
                                             : 'As needed'}
                                     </div>
-                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    <span className="block truncate text-[9px] text-slate-500 sm:text-[10px] dark:text-slate-400">
                                         {item.suggested_restock_quantity
                                             ? `Order +${item.suggested_restock_quantity} ${item.unit}`
                                             : 'Stock is healthy'}
@@ -531,9 +550,11 @@ export default function ForecastModal({
 
                             {/* AI Recommendation Bubble */}
                             {item.recommendation && (
-                                <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50/90 px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                                <div className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-slate-50/90 p-2 text-[10px] leading-relaxed text-slate-600 sm:mt-2.5 sm:gap-2 sm:px-3 sm:py-2 sm:text-[11px] dark:bg-slate-800/60 dark:text-slate-300">
                                     <Sparkles className="mt-0.5 size-3 shrink-0 text-[#01B5E5]" />
-                                    <span>{item.recommendation}</span>
+                                    <span className="break-words">
+                                        {item.recommendation}
+                                    </span>
                                 </div>
                             )}
                         </div>
