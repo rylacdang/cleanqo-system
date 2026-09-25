@@ -1,5 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
-import { Booking, BookingStatus, BookingStatusHistory } from '@/types/booking';
+import { Booking, BookingStatusHistory } from '@/types/booking';
 import {
   formatFullDateTime as formatFullDateTimeUtil,
   formatRelativeTime as formatRelativeUtil,

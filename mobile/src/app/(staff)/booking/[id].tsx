@@ -104,7 +104,7 @@ export default function StaffBookingDetailScreen() {
       }
     }
     setShowStatusModal(true);
-  }, [nextTransition, loadMachines, booking?.assigned_dryer_id, availableDryers]);
+  }, [nextTransition, loadMachines, booking, availableDryers]);
 
   const handleConfirmAdvance = async () => {
     if (nextTransition?.nextStatus === 'drying' && !selectedDryerId) {

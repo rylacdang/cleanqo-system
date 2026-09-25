@@ -11,7 +11,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
-import { STATUS_CONFIG } from '../constants/bookings';
 
 interface BookingStageStepperProps {
   booking: Booking;

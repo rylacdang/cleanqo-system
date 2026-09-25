@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -25,11 +28,27 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
 
         if ($this->app->environment('local')) {
             DevCommands::artisan('serve --host=0.0.0.0 --port=8000', 'server');
             DevCommands::artisan('reverb:start --debug', 'reverb')->purple();
         }
+    }
+
+    /**
+     * Configure rate limiters for API endpoints.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('bubbles', function (Request $request): array {
+            $key = (string) ($request->user()?->id ?: $request->ip());
+
+            return [
+                Limit::perMinute(20)->by('bubbles-min:'.$key),
+                Limit::perSecond(5, 10)->by('bubbles-burst:'.$key),
+            ];
+        });
     }
 
     /**
