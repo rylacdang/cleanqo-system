@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 export function MobileAppQrPanel() {
     return (
         <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center sm:p-10 lg:p-14">
-            {/* Centered Compact QR Code Box matching sogon.png */}
+            {/* Centered Compact QR Code Box */}
             <div className="relative rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-white">
                 <svg
                     viewBox="0 0 160 160"

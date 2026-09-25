@@ -72,7 +72,7 @@ export function ConversationList({
         });
     }, [conversations, search]);
 
-    // Group into unread/pinned and others, matching sogon.webp visual structure
+    // Group into unread/pinned and others
     const { pinned, other } = useMemo(() => {
         const pinnedList: Conversation[] = [];
         const otherList: Conversation[] = [];
@@ -194,7 +194,7 @@ export function ConversationList({
         <div
             className={`flex h-full min-h-0 flex-col overflow-hidden border-r border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900/60 ${className}`}
         >
-            {/* Header: Matches sogon.webp top bar */}
+            {/* Header */}
             <div className="flex shrink-0 items-center justify-between p-3.5 pb-2.5 sm:p-4.5 sm:pb-3">
                 <div className="flex items-center gap-2">
                     <h2 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl dark:text-white">
@@ -242,7 +242,7 @@ export function ConversationList({
                     </div>
                 ) : (
                     <>
-                        {/* Pinned / Unread section (sogon.webp style) */}
+                        {/* Pinned / Unread section */}
                         {pinned.length > 0 && (
                             <div className="space-y-1">
                                 <div className="flex items-center gap-1 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-slate-400 uppercase sm:gap-1.5 sm:px-3 sm:text-[10px] dark:text-slate-500">

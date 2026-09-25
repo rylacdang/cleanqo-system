@@ -143,7 +143,7 @@ export function ChatMessages({
             ) : (
                 groupedMessages.map((group) => (
                     <div key={group.date} className="space-y-4">
-                        {/* Date Divider (sogon.webp style) */}
+                        {/* Date Divider */}
                         <div className="relative my-4 flex items-center justify-center">
                             <div className="absolute inset-0 flex items-center">
                                 <div className="w-full border-t border-slate-100 dark:border-slate-800/80" />

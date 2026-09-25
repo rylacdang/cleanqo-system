@@ -144,7 +144,7 @@ export function ChatInput({
                 </div>
             )}
 
-            {/* Input Bar (sogon.webp style capsule) */}
+            {/* Input Bar Capsule */}
             <div className="flex items-end gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-1.5 transition-all focus-within:border-[#01B5E5]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#01B5E5]/20 sm:gap-2 sm:rounded-2xl sm:p-2 dark:border-slate-800 dark:bg-slate-950 dark:focus-within:border-[#01B5E5]/60 dark:focus-within:bg-slate-900">
                 {/* Hidden File Input */}
                 <input

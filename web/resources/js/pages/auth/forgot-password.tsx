@@ -12,7 +12,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
         <div className="w-full">
             <Head title="Reset Password" />
 
-            {/* Minimalist Heading matching sogon.png */}
+            {/* Minimalist Heading */}
             <div className="mb-6 text-center">
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                     Reset Password
