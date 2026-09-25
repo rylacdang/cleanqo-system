@@ -34,7 +34,12 @@ export interface SupplyOption {
     unit_price: number;
 }
 
-export type ForecastUrgency = 'critical' | 'urgent' | 'normal' | 'safe' | 'no_data';
+export type ForecastUrgency =
+    | 'critical'
+    | 'urgent'
+    | 'normal'
+    | 'safe'
+    | 'no_data';
 
 export interface SupplyForecastItem {
     supply_id: number;
@@ -62,4 +67,3 @@ export interface SupplyForecastResponse {
     message: string;
     data: SupplyForecastData;
 }
-

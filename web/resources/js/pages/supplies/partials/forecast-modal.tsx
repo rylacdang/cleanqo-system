@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     Clock,
     HelpCircle,
-    Package,
     RefreshCw,
     Search,
     Sparkles,
@@ -29,14 +28,19 @@ interface ForecastModalProps {
     onOpenChange: (open: boolean) => void;
 }
 
-export default function ForecastModal({ open, onOpenChange }: ForecastModalProps) {
+export default function ForecastModal({
+    open,
+    onOpenChange,
+}: ForecastModalProps) {
     const [data, setData] = useState<SupplyForecastData | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
-    const [urgencyFilter, setUrgencyFilter] = useState<'all' | 'needs_action' | ForecastUrgency>('all');
+    const [urgencyFilter, setUrgencyFilter] = useState<
+        'all' | 'needs_action' | ForecastUrgency
+    >('all');
 
-    const fetchForecast = async (forceRefresh = false) => {
+    const fetchForecast = async () => {
         setIsLoading(true);
         setError(null);
 
@@ -50,7 +54,9 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
             });
 
             if (response.status === 429) {
-                setError('Forecast rate limit reached (max 5 requests/hour). Please wait before refreshing.');
+                setError(
+                    'Forecast rate limit reached (max 5 requests/hour). Please wait before refreshing.',
+                );
                 setIsLoading(false);
                 return;
             }
@@ -63,10 +69,15 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
             if (json.success && json.data) {
                 setData(json.data);
             } else {
-                throw new Error(json.message || 'Failed to parse forecast data.');
+                throw new Error(
+                    json.message || 'Failed to parse forecast data.',
+                );
             }
         } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'An unexpected error occurred while fetching the forecast.';
+            const message =
+                err instanceof Error
+                    ? err.message
+                    : 'An unexpected error occurred while fetching the forecast.';
             setError(message);
         } finally {
             setIsLoading(false);
@@ -76,15 +87,17 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
     // Auto-fetch on modal open if not already fetched
     useEffect(() => {
         if (open && !data && !isLoading) {
-            fetchForecast();
+            void fetchForecast();
         }
     }, [open]);
 
     // Metrics counts
     const counts = useMemo(() => {
-        if (!data?.forecasts) return { critical: 0, urgent: 0, normal: 0, safe: 0, total: 0 };
+        if (!data?.forecasts)
+            return { critical: 0, urgent: 0, normal: 0, safe: 0, total: 0 };
         return {
-            critical: data.forecasts.filter((f) => f.urgency === 'critical').length,
+            critical: data.forecasts.filter((f) => f.urgency === 'critical')
+                .length,
             urgent: data.forecasts.filter((f) => f.urgency === 'urgent').length,
             normal: data.forecasts.filter((f) => f.urgency === 'normal').length,
             safe: data.forecasts.filter((f) => f.urgency === 'safe').length,
@@ -98,7 +111,9 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
 
         return data.forecasts.filter((item) => {
             const matchesSearch =
-                item.supply_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                item.supply_name
+                    .toLowerCase()
+                    .includes(searchTerm.toLowerCase()) ||
                 item.category.toLowerCase().includes(searchTerm.toLowerCase());
 
             if (!matchesSearch) return false;
@@ -170,7 +185,7 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
             open={open}
             onOpenChange={onOpenChange}
             maxWidth="3xl"
-            className="h-[86vh] sm:h-[88vh] max-h-[92vh]"
+            className="h-[86vh] max-h-[92vh] sm:h-[88vh]"
             icon={Sparkles}
             title="AI Supply Restock Forecasting"
             description="Smart restock predictions based on 90-day booking item consumption trends and live inventory levels."
@@ -179,7 +194,11 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                     <div className="text-[11px] text-slate-400">
                         {data?.generated_at && (
                             <span>
-                                Updated: {new Date(data.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                Updated:{' '}
+                                {new Date(data.generated_at).toLocaleTimeString(
+                                    [],
+                                    { hour: '2-digit', minute: '2-digit' },
+                                )}
                             </span>
                         )}
                     </div>
@@ -188,11 +207,13 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => fetchForecast(true)}
+                            onClick={() => void fetchForecast()}
                             disabled={isLoading}
                             className="h-8 gap-1.5 rounded-xl text-xs font-semibold"
                         >
-                            <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                            <RefreshCw
+                                className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                            />
                             <span>Refresh</span>
                         </Button>
                         <Button
@@ -225,7 +246,7 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                         </div>
 
                         {/* Urgency Pill Counters */}
-                        <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-2 border-t border-sky-500/10 dark:border-sky-500/20">
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-sky-500/10 pt-2 dark:border-sky-500/20">
                             {counts.critical > 0 && (
                                 <button
                                     type="button"
@@ -273,13 +294,13 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                 {/* Search & Filter Toolbar */}
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+                        <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-slate-400" />
                         <Input
                             type="text"
                             placeholder="Search forecast results..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="h-8 pl-8 text-xs rounded-xl border-slate-200 dark:border-slate-800"
+                            className="h-8 rounded-xl border-slate-200 pl-8 text-xs dark:border-slate-800"
                         />
                     </div>
 
@@ -287,7 +308,7 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                         <button
                             type="button"
                             onClick={() => setUrgencyFilter('all')}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all whitespace-nowrap ${
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
                                 urgencyFilter === 'all'
                                     ? 'bg-[#01B5E5] text-white shadow-xs'
                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -299,20 +320,21 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('needs_action')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all whitespace-nowrap ${
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
                                     urgencyFilter === 'needs_action'
                                         ? 'bg-amber-600 text-white shadow-xs'
                                         : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'
                                 }`}
                             >
-                                Needs Restock ({counts.critical + counts.urgent})
+                                Needs Restock ({counts.critical + counts.urgent}
+                                )
                             </button>
                         )}
                         {counts.normal > 0 && (
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('normal')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all whitespace-nowrap ${
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
                                     urgencyFilter === 'normal'
                                         ? 'bg-sky-600 text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -325,7 +347,7 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                             <button
                                 type="button"
                                 onClick={() => setUrgencyFilter('safe')}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all whitespace-nowrap ${
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all ${
                                     urgencyFilter === 'safe'
                                         ? 'bg-emerald-600 text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -347,7 +369,7 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => fetchForecast(true)}
+                                onClick={() => void fetchForecast()}
                                 className="mt-2 h-7 rounded-lg border-rose-300 text-xs font-bold text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:text-rose-200"
                             >
                                 Retry
@@ -367,7 +389,8 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                             Generating AI Restock Forecast...
                         </h4>
                         <p className="mt-1 max-w-sm text-[11px] text-slate-500 dark:text-slate-400">
-                            Analyzing recent consumption patterns, run-out velocity, and lead times with AI.
+                            Analyzing recent consumption patterns, run-out
+                            velocity, and lead times with AI.
                         </p>
                     </div>
                 )}
@@ -379,7 +402,9 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                             <CheckCircle2 className="size-6" />
                         </div>
                         <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                            {counts.total === 0 ? 'No Restock Issues Detected' : 'No supplies matching this filter'}
+                            {counts.total === 0
+                                ? 'No Restock Issues Detected'
+                                : 'No supplies matching this filter'}
                         </h4>
                         <p className="mt-1 max-w-sm text-[11px] text-slate-500 dark:text-slate-400">
                             {counts.total === 0
@@ -390,118 +415,129 @@ export default function ForecastModal({ open, onOpenChange }: ForecastModalProps
                 )}
 
                 <div className="space-y-3 pb-2">
-                    {filteredForecasts.map((item: SupplyForecastItem) => {
-                        const isDepletedSoon =
-                            item.urgency === 'critical' || item.urgency === 'urgent';
-
-                        return (
-                            <div
-                                key={item.supply_id}
-                                className={`rounded-2xl border p-3.5 transition-all sm:p-4 ${
-                                    item.urgency === 'critical'
-                                        ? 'border-rose-200 bg-rose-50/30 dark:border-rose-900/50 dark:bg-rose-950/10'
-                                        : item.urgency === 'urgent'
-                                          ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-950/10'
-                                          : 'border-slate-100 bg-white hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900/80'
-                                }`}
-                            >
-                                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h4 className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
-                                                {item.supply_name}
-                                            </h4>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase">
-                                                ({item.category})
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="shrink-0">
-                                        {getUrgencyBadge(item.urgency)}
+                    {filteredForecasts.map((item: SupplyForecastItem) => (
+                        <div
+                            key={item.supply_id}
+                            className={`rounded-2xl border p-3.5 transition-all sm:p-4 ${
+                                item.urgency === 'critical'
+                                    ? 'border-rose-200 bg-rose-50/30 dark:border-rose-900/50 dark:bg-rose-950/10'
+                                    : item.urgency === 'urgent'
+                                      ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-950/10'
+                                      : 'border-slate-100 bg-white hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900/80'
+                            }`}
+                        >
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h4 className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                                            {item.supply_name}
+                                        </h4>
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                            ({item.category})
+                                        </span>
                                     </div>
                                 </div>
+                                <div className="shrink-0">
+                                    {getUrgencyBadge(item.urgency)}
+                                </div>
+                            </div>
 
-                                {/* Metrics Bento Grid */}
-                                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
-                                    {/* Current Stock */}
-                                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase">
-                                            Current Stock
-                                        </span>
-                                        <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
-                                            {item.current_stock} <span className="text-[10px] font-normal text-slate-400">{item.unit}</span>
-                                        </div>
-                                        <span className="text-[10px] text-slate-400">
-                                            Alert at {item.min_stock_alert}
+                            {/* Metrics Bento Grid */}
+                            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+                                {/* Current Stock */}
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                        Current Stock
+                                    </span>
+                                    <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                                        {item.current_stock}{' '}
+                                        <span className="text-[10px] font-normal text-slate-400">
+                                            {item.unit}
                                         </span>
                                     </div>
+                                    <span className="text-[10px] text-slate-400">
+                                        Alert at {item.min_stock_alert}
+                                    </span>
+                                </div>
 
-                                    {/* Daily Usage */}
-                                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase">
-                                            Avg Daily Burn
-                                        </span>
-                                        <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
-                                            {item.avg_daily_usage} <span className="text-[10px] font-normal text-slate-400">{item.unit}/day</span>
-                                        </div>
-                                        <span className="text-[10px] text-slate-400">
-                                            Based on bookings
+                                {/* Daily Usage */}
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                        Avg Daily Burn
+                                    </span>
+                                    <div className="mt-0.5 text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                                        {item.avg_daily_usage}{' '}
+                                        <span className="text-[10px] font-normal text-slate-400">
+                                            {item.unit}/day
                                         </span>
                                     </div>
+                                    <span className="text-[10px] text-slate-400">
+                                        Based on bookings
+                                    </span>
+                                </div>
 
-                                    {/* Days Until Out */}
-                                    <div className={`rounded-xl border p-2.5 ${
+                                {/* Days Until Out */}
+                                <div
+                                    className={`rounded-xl border p-2.5 ${
                                         item.urgency === 'critical'
                                             ? 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200'
                                             : item.urgency === 'urgent'
                                               ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200'
                                               : 'border-slate-100 bg-slate-50/60 text-slate-900 dark:border-slate-800/60 dark:bg-slate-800/40 dark:text-white'
-                                    }`}>
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                                            <TrendingDown className="size-3" />
-                                            Estimated Run-Out
-                                        </span>
-                                        <div className="mt-0.5 text-xs font-extrabold sm:text-sm">
-                                            {item.estimated_days_until_stockout !== null
-                                                ? `${item.estimated_days_until_stockout} Days`
-                                                : 'No burn rate'}
-                                        </div>
-                                        <span className="text-[10px] opacity-75">
-                                            {item.estimated_days_until_stockout !== null && item.estimated_days_until_stockout <= 0
-                                                ? 'Depleted now'
-                                                : item.estimated_days_until_stockout !== null
-                                                  ? `Until 0 ${item.unit}`
-                                                  : 'Safe catalog item'}
-                                        </span>
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
+                                        <TrendingDown className="size-3" />
+                                        Estimated Run-Out
+                                    </span>
+                                    <div className="mt-0.5 text-xs font-extrabold sm:text-sm">
+                                        {item.estimated_days_until_stockout !==
+                                        null
+                                            ? `${item.estimated_days_until_stockout} Days`
+                                            : 'No burn rate'}
                                     </div>
-
-                                    {/* Recommended Restock */}
-                                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                                            <Calendar className="size-3 text-[#01B5E5]" />
-                                            Restock By
-                                        </span>
-                                        <div className="mt-0.5 text-xs font-extrabold text-[#01B5E5] sm:text-sm">
-                                            {item.recommended_restock_date ? formatDate(item.recommended_restock_date) : 'As needed'}
-                                        </div>
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                                            {item.suggested_restock_quantity
-                                                ? `Order +${item.suggested_restock_quantity} ${item.unit}`
-                                                : 'Stock is healthy'}
-                                        </span>
-                                    </div>
+                                    <span className="text-[10px] opacity-75">
+                                        {item.estimated_days_until_stockout !==
+                                            null &&
+                                        item.estimated_days_until_stockout <= 0
+                                            ? 'Depleted now'
+                                            : item.estimated_days_until_stockout !==
+                                                null
+                                              ? `Until 0 ${item.unit}`
+                                              : 'Safe catalog item'}
+                                    </span>
                                 </div>
 
-                                {/* AI Recommendation Bubble */}
-                                {item.recommendation && (
-                                    <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50/90 px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                                        <Sparkles className="mt-0.5 size-3 shrink-0 text-[#01B5E5]" />
-                                        <span>{item.recommendation}</span>
+                                {/* Recommended Restock */}
+                                <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800/60 dark:bg-slate-800/40">
+                                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
+                                        <Calendar className="size-3 text-[#01B5E5]" />
+                                        Restock By
+                                    </span>
+                                    <div className="mt-0.5 text-xs font-extrabold text-[#01B5E5] sm:text-sm">
+                                        {item.recommended_restock_date
+                                            ? formatDate(
+                                                  item.recommended_restock_date,
+                                              )
+                                            : 'As needed'}
                                     </div>
-                                )}
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                        {item.suggested_restock_quantity
+                                            ? `Order +${item.suggested_restock_quantity} ${item.unit}`
+                                            : 'Stock is healthy'}
+                                    </span>
+                                </div>
                             </div>
-                        );
-                    })}
+
+                            {/* AI Recommendation Bubble */}
+                            {item.recommendation && (
+                                <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50/90 px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                                    <Sparkles className="mt-0.5 size-3 shrink-0 text-[#01B5E5]" />
+                                    <span>{item.recommendation}</span>
+                                </div>
+                            )}
+                        </div>
+                    ))}
                 </div>
             </div>
         </BaseModal>
