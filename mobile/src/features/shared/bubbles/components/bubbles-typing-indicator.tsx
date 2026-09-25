@@ -44,14 +44,22 @@ export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator
   }, [dot1, dot2, dot3]);
 
   return (
-    <View className="my-1.5 flex-row justify-start px-4">
-      <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-[#01B5E5]/10 border border-[#01B5E5]/20 self-end mb-1">
-        <Image source={MASCOT_IMAGE} style={{ width: 20, height: 20 }} contentFit="contain" />
+    <View className="my-2 flex-row items-center justify-start px-4">
+      {/* Bot Mascot Avatar on Left matching BubblesBubble */}
+      <View className="mr-2.5 h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden">
+        <Image source={MASCOT_IMAGE} style={{ width: 34, height: 34 }} contentFit="contain" />
       </View>
 
-      <View className="flex-row items-center rounded-2xl rounded-tl-xs border border-slate-200/90 bg-slate-50 px-4 py-3 shadow-xs">
-        <Text className="mr-2.5 text-xs font-semibold text-slate-500">Bubbles is thinking</Text>
-        <View className="flex-row items-center gap-1">
+      {/* Spacious Thinking Bubble with generous padding */}
+      <View
+        className="flex-row items-center rounded-2xl border border-slate-100 bg-white shadow-xs"
+        style={{
+          paddingHorizontal: 18,
+          paddingVertical: 11,
+        }}
+      >
+        <Text className="mr-3 text-xs font-medium text-slate-600">Bubbles is thinking</Text>
+        <View className="flex-row items-center" style={{ gap: 4 }}>
           <Animated.View
             style={{ opacity: dot1 }}
             className="h-1.5 w-1.5 rounded-full bg-[#01B5E5]"

@@ -101,7 +101,7 @@ export function useCustomerHomeData() {
   }, [router]);
 
   const goToBubbles = useCallback(() => {
-    router.push('/(customer)/(tabs)/bubbles');
+    router.push('/(customer)/bubbles');
   }, [router]);
 
   const handleBellPress = useCallback(() => {

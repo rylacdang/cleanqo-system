@@ -1,8 +1,10 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { BottomNavbar } from '@/components/bottom-navbar';
 
 export default function StaffTabsLayout() {
+  const router = useRouter();
+
   return (
     <Tabs
       tabBar={(props) => {
@@ -27,7 +29,7 @@ export default function StaffTabsLayout() {
             centerAction={{
               label: 'Bubbles',
               onPress: () => {
-                props.navigation.navigate('bubbles');
+                router.push('/(staff)/bubbles');
               },
             }}
           />
@@ -39,7 +41,6 @@ export default function StaffTabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="bookings" />
-      <Tabs.Screen name="bubbles" />
       <Tabs.Screen name="machines" />
       <Tabs.Screen name="profile" />
     </Tabs>

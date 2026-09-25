@@ -7,6 +7,9 @@ export default function CustomerLayout() {
         headerShown: false,
         contentStyle: { backgroundColor: '#FFFFFF' },
       }}
-    />
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="bubbles" options={{ animation: 'slide_from_bottom' }} />
+    </Stack>
   );
 }

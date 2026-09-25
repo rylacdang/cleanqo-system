@@ -13,11 +13,14 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
+import { BubblesAmbientBackground } from './components/bubbles-ambient-background';
+import { BubblesHomeHub } from './components/bubbles-home-hub';
 import { BubblesHeader } from './components/bubbles-header';
 import { BubblesBubble } from './components/bubbles-bubble';
 import { BubblesTypingIndicator } from './components/bubbles-typing-indicator';
 import { BubblesSuggestionChips } from './components/bubbles-suggestion-chips';
 import { BubblesInputBar } from './components/bubbles-input-bar';
+import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesMessage } from '@/types/bubbles';
 
 interface BubblesChatViewProps {
@@ -28,9 +31,21 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList<BubblesMessage>>(null);
   const [kbHeight, setKbHeight] = useState(0);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [isViewingHub, setIsViewingHub] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
-  const { messages, isLoading, error, sendMessage, resetConversation, clearError } =
-    useBubblesStore();
+  const {
+    messages,
+    isLoading,
+    error,
+    sendMessage,
+    startNewChat,
+    openRecentChat,
+    resetConversation,
+    clearError,
+  } = useBubblesStore();
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
@@ -38,61 +53,110 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     });
   }, []);
 
-  // Bulletproof Android keyboard tracking
+  // Keyboard tracking for Android & iOS
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const show = Keyboard.addListener('keyboardDidShow', (e) => {
-      setKbHeight(e.endCoordinates.height);
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setIsKeyboardVisible(true);
+      if (Platform.OS === 'android') {
+        setKbHeight(e.endCoordinates.height);
+      }
       setTimeout(() => scrollToBottom(true), 60);
     });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKbHeight(0));
+
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setIsKeyboardVisible(false);
+      if (Platform.OS === 'android') {
+        setKbHeight(0);
+      }
+    });
+
     return () => {
-      show.remove();
-      hide.remove();
+      showSub.remove();
+      hideSub.remove();
     };
   }, [scrollToBottom]);
 
   useEffect(() => {
-    if (messages.length > 0) {
+    if (messages.length > 0 && !isViewingHub) {
       scrollToBottom(true);
     }
-  }, [messages.length, isLoading, scrollToBottom]);
+  }, [messages.length, isLoading, isViewingHub, scrollToBottom]);
 
   const handleReset = useCallback(() => {
     Alert.alert(
       'New Conversation',
-      'Start a new conversation with Bubbles? This will clear current messages.',
+      'Start a new conversation with Bubbles? This will return to the discovery screen.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Start New', style: 'destructive', onPress: resetConversation },
+        {
+          text: 'Start New',
+          style: 'destructive',
+          onPress: () => {
+            resetConversation();
+            setIsViewingHub(true);
+            setShowSuggestions(false);
+          },
+        },
       ],
     );
   }, [resetConversation]);
 
+  // Always creates a brand new conversation session when initiated from the Hub/Index
+  const handleStartNewChat = useCallback(
+    (text: string) => {
+      setIsViewingHub(false);
+      setShowSuggestions(false);
+      startNewChat(text);
+    },
+    [startNewChat],
+  );
+
+  // Continues the current active conversation thread
   const handleSend = useCallback(
     (text: string) => {
+      setIsViewingHub(false);
+      setShowSuggestions(false);
       sendMessage(text);
     },
     [sendMessage],
   );
 
-  // Clearance above floating bottom navbar (64px bar + ~20px offset + insets)
-  const bottomBarClearance = Math.max(insets.bottom, 12) + 72;
-  const bottomPadding = Platform.OS === 'android' && kbHeight > 0 ? 0 : bottomBarClearance;
+  const handleOpenConversation = useCallback(
+    (chatId: string) => {
+      openRecentChat(chatId);
+      setIsViewingHub(false);
+      setShowSuggestions(false);
+    },
+    [openRecentChat],
+  );
+
+  const handleBackFromChat = useCallback(() => {
+    setIsViewingHub(true);
+  }, []);
+
+  // Generous floating cushion above keyboard (avoids input sticking to keyboard) or safe area when closed
+  const isKeyboardActive = isKeyboardVisible || kbHeight > 0;
+  const bottomPadding = isKeyboardActive ? 26 : Math.max(insets.bottom, 16) + 12;
+
+  // Derive title for chat header based on role or latest inquiry
+  const chatTitle = role === 'staff' ? 'Staff Operations AI' : 'Bubbles AI Assistant';
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top']}>
+      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-      {/* Header */}
-      <BubblesHeader onReset={handleReset} hasMessages={messages.length > 0} />
+      {/* Luminous Ambient Background matching CleanQo colors */}
+      <BubblesAmbientBackground />
 
-      {/* Error notice if API or rate limit error occurred */}
+      {/* Error Banner */}
       {error ? (
         <TouchableOpacity
           onPress={clearError}
           activeOpacity={0.8}
-          className="mx-4 mt-2 flex-row items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5"
+          className="mx-4 mt-2 flex-row items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 shadow-xs"
         >
           <View className="flex-1 flex-row items-center">
             <Feather name="alert-circle" size={15} color="#E11D48" />
@@ -102,39 +166,99 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         </TouchableOpacity>
       ) : null}
 
-      {/* Main chat area or suggestions */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
         className="flex-1"
       >
-        <View className="flex-1">
-          {messages.length === 0 ? (
-            <BubblesSuggestionChips role={role} onSelectPrompt={handleSend} disabled={isLoading} />
-          ) : (
+        {isViewingHub ? (
+          /* ===================================================
+           * SCREEN 1: Ask Anything Hub
+           * =================================================== */
+          <View className="flex-1">
+            <BubblesHomeHub
+              role={role}
+              onSelectPrompt={handleStartNewChat}
+              onOpenConversation={handleOpenConversation}
+              onOpenHistory={() => setShowHistory(true)}
+              onNewChat={handleReset}
+              disabled={isLoading}
+            />
+
+            {/* Bottom Input Bar on Screen 1 */}
+            <View
+              style={{
+                paddingBottom: bottomPadding,
+                marginBottom: Platform.OS === 'android' ? kbHeight : 0,
+              }}
+            >
+              <BubblesInputBar
+                onSendMessage={handleStartNewChat}
+                onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
+                showSuggestions={showSuggestions}
+                isLoading={isLoading}
+              />
+            </View>
+          </View>
+        ) : (
+          /* ===================================================
+           * SCREEN 2: Active Chat Screen
+           * =================================================== */
+          <View className="flex-1">
+            {/* Top Chat Header with circular Back button, Centered Title, and ••• More Menu */}
+            <BubblesHeader
+              title={chatTitle}
+              onBack={handleBackFromChat}
+              onReset={handleReset}
+              onOpenHistory={() => setShowHistory(true)}
+            />
+
+            {/* Chat Stream */}
             <FlatList
               ref={flatListRef}
               data={messages}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <BubblesBubble message={item} />}
+              renderItem={({ item }) => <BubblesBubble message={item} onRetry={handleSend} />}
               contentContainerStyle={{ paddingTop: 12, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               ListFooterComponent={isLoading ? <BubblesTypingIndicator /> : null}
             />
-          )}
-        </View>
 
-        {/* Input Bar with bottom navbar clearance */}
-        <View
-          style={{
-            paddingBottom: bottomPadding,
-            marginBottom: Platform.OS === 'android' ? kbHeight : 0,
-          }}
-        >
-          <BubblesInputBar onSendMessage={handleSend} isLoading={isLoading} />
-        </View>
+            {/* Quick Suggestions Chips above input bar */}
+            {showSuggestions ? (
+              <BubblesSuggestionChips
+                role={role}
+                onSelectPrompt={handleSend}
+                disabled={isLoading}
+              />
+            ) : null}
+
+            {/* Floating Pill Input Bar with circular send button */}
+            <View
+              style={{
+                paddingBottom: bottomPadding,
+                marginBottom: Platform.OS === 'android' ? kbHeight : 0,
+              }}
+            >
+              <BubblesInputBar
+                onSendMessage={handleSend}
+                onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
+                showSuggestions={showSuggestions}
+                isLoading={isLoading}
+              />
+            </View>
+          </View>
+        )}
       </KeyboardAvoidingView>
+
+      {/* History & Quick Guides Sheet (accessible from Bell, "See All", and More Menu) */}
+      <BubblesHistorySheet
+        visible={showHistory}
+        onClose={() => setShowHistory(false)}
+        onSelectPrompt={isViewingHub ? handleStartNewChat : handleSend}
+        role={role}
+      />
     </SafeAreaView>
   );
 }

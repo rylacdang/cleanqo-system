@@ -1,16 +1,25 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
+import Feather from '@expo/vector-icons/Feather';
 import { BubblesMessage } from '@/types/bubbles';
 
 const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
 
 interface BubblesBubbleProps {
   message: BubblesMessage;
+  onRetry?: (text: string) => void;
+  onCopy?: (text: string) => void;
 }
 
-export const BubblesBubble = React.memo(function BubblesBubble({ message }: BubblesBubbleProps) {
+export const BubblesBubble = React.memo(function BubblesBubble({
+  message,
+  onRetry,
+  onCopy,
+}: BubblesBubbleProps) {
   const isUser = message.sender === 'user';
+  const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const formattedTime = (() => {
     try {
@@ -21,12 +30,21 @@ export const BubblesBubble = React.memo(function BubblesBubble({ message }: Bubb
     }
   })();
 
+  const handleCopy = () => {
+    setCopied(true);
+    onCopy?.(message.text);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   if (isUser) {
     return (
-      <View className="my-1.5 flex-row justify-end px-4">
-        <View className="max-w-[82%]">
-          <View className="rounded-2xl rounded-tr-xs bg-[#01B5E5] px-4 py-3 shadow-xs">
-            <Text className="text-sm font-medium leading-5 text-white">{message.text}</Text>
+      <View className="my-2.5 flex-row justify-end items-end px-4">
+        {/* User Message Bubble */}
+        <View className="max-w-[78%] mr-2">
+          <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
+            <Text className="text-sm font-normal leading-relaxed text-slate-800">
+              {message.text}
+            </Text>
           </View>
           {formattedTime ? (
             <Text className="mr-1 mt-1 text-right text-[10px] font-medium text-slate-400">
@@ -34,25 +52,87 @@ export const BubblesBubble = React.memo(function BubblesBubble({ message }: Bubb
             </Text>
           ) : null}
         </View>
+
+        {/* User Circular Avatar on the Right */}
+        <View
+          className="h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 overflow-hidden"
+          style={{ marginBottom: 18 }}
+        >
+          <Feather name="user" size={18} color="#0284A8" />
+        </View>
       </View>
     );
   }
 
   return (
-    <View className="my-1.5 flex-row justify-start px-4">
-      <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-[#01B5E5]/10 border border-[#01B5E5]/20 self-end mb-4">
-        <Image source={MASCOT_IMAGE} style={{ width: 20, height: 20 }} contentFit="contain" />
+    <View className="my-2.5 flex-row justify-start items-start px-4">
+      {/* Bot Mascot Avatar on Left */}
+      <View className="mr-2.5 h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden mt-0.5">
+        <Image source={MASCOT_IMAGE} style={{ width: 34, height: 34 }} contentFit="contain" />
       </View>
 
-      <View className="max-w-[80%]">
-        <View className="rounded-2xl rounded-tl-xs border border-slate-200/90 bg-slate-50 px-4 py-3 shadow-xs">
-          <Text className="text-sm font-normal leading-5 text-slate-800">{message.text}</Text>
+      <View className="max-w-[78%]">
+        {/* Bubbles Message Card */}
+        <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
+          <Text className="text-sm font-normal leading-relaxed text-slate-800">{message.text}</Text>
         </View>
-        {formattedTime ? (
-          <Text className="ml-1 mt-1 text-left text-[10px] font-medium text-slate-400">
-            {formattedTime}
-          </Text>
-        ) : null}
+
+        {/* Action icons row under bot response */}
+        <View className="flex-row items-center gap-3.5 mt-2 ml-1">
+          {/* Copy Icon */}
+          <TouchableOpacity
+            onPress={handleCopy}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather
+              name={copied ? 'check' : 'copy'}
+              size={13}
+              color={copied ? '#01B5E5' : '#94A3B8'}
+            />
+          </TouchableOpacity>
+
+          {/* Thumbs Up */}
+          <TouchableOpacity
+            onPress={() => setFeedback(feedback === 'liked' ? null : 'liked')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather
+              name="thumbs-up"
+              size={13}
+              color={feedback === 'liked' ? '#01B5E5' : '#94A3B8'}
+            />
+          </TouchableOpacity>
+
+          {/* Thumbs Down */}
+          <TouchableOpacity
+            onPress={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather
+              name="thumbs-down"
+              size={13}
+              color={feedback === 'disliked' ? '#E11D48' : '#94A3B8'}
+            />
+          </TouchableOpacity>
+
+          {/* Regenerate / Retry */}
+          {onRetry ? (
+            <TouchableOpacity
+              onPress={() => onRetry(message.text)}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="rotate-cw" size={13} color="#94A3B8" />
+            </TouchableOpacity>
+          ) : null}
+
+          {formattedTime ? (
+            <Text className="ml-auto text-[10px] font-medium text-slate-400">{formattedTime}</Text>
+          ) : null}
+        </View>
       </View>
     </View>
   );

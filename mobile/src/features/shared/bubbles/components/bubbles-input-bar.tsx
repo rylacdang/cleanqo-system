@@ -6,11 +6,15 @@ const MAX_CHAR_COUNT = 500;
 
 interface BubblesInputBarProps {
   onSendMessage: (text: string) => void;
+  onToggleSuggestions?: () => void;
+  showSuggestions?: boolean;
   isLoading?: boolean;
 }
 
 export const BubblesInputBar = React.memo(function BubblesInputBar({
   onSendMessage,
+  onToggleSuggestions,
+  showSuggestions = false,
   isLoading = false,
 }: BubblesInputBarProps) {
   const [text, setText] = useState('');
@@ -28,9 +32,9 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
   };
 
   return (
-    <View className="border-t border-slate-100 bg-white px-4 pt-2.5 pb-2">
+    <View className="px-4 py-2">
       {isNearLimit ? (
-        <View className="mb-1 flex-row justify-end pr-2">
+        <View className="mb-1 flex-row justify-end pr-4">
           <Text
             className={`text-[10px] font-bold ${
               text.length >= MAX_CHAR_COUNT ? 'text-rose-500' : 'text-amber-500'
@@ -41,38 +45,66 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
         </View>
       ) : null}
 
-      <View className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 focus:border-[#01B5E5]">
-        <TextInput
-          ref={inputRef}
-          value={text}
-          onChangeText={setText}
-          placeholder="Ask Bubbles anything..."
-          placeholderTextColor="#94A3B8"
-          maxLength={MAX_CHAR_COUNT}
-          multiline
-          editable={!isLoading}
-          className="max-h-24 min-h-[38px] flex-1 text-sm font-medium text-slate-800"
+      {/* Floating Input + Circular Action Button */}
+      <View className="flex-row items-end gap-2.5">
+        {/* Main Input Container */}
+        <View
+          className="flex-1 flex-row items-end bg-white px-3.5 py-1.5 shadow-sm border border-slate-100"
           style={{
-            paddingTop: Platform.OS === 'ios' ? 8 : 4,
-            paddingBottom: Platform.OS === 'ios' ? 8 : 4,
+            borderRadius: 24,
+            minHeight: 46,
           }}
-          returnKeyType="send"
-          onSubmitEditing={handleSend}
-          blurOnSubmit={false}
-        />
+        >
+          {/* Plus / Toggle Button */}
+          {onToggleSuggestions ? (
+            <TouchableOpacity
+              onPress={onToggleSuggestions}
+              activeOpacity={0.7}
+              className={`mr-1.5 h-8 w-8 items-center justify-center rounded-full mb-0.5 ${
+                showSuggestions ? 'bg-primary/20' : 'bg-[#E0F7FC]'
+              }`}
+            >
+              <Feather name={showSuggestions ? 'x' : 'plus'} size={16} color="#01B5E5" />
+            </TouchableOpacity>
+          ) : (
+            <View className="mr-1.5 h-8 w-8 items-center justify-center rounded-full bg-[#E0F7FC] mb-0.5">
+              <Feather name="paperclip" size={15} color="#01B5E5" />
+            </View>
+          )}
 
+          {/* Text Input */}
+          <TextInput
+            ref={inputRef}
+            value={text}
+            onChangeText={setText}
+            placeholder="Type your message..."
+            placeholderTextColor="#94A3B8"
+            maxLength={MAX_CHAR_COUNT}
+            multiline
+            editable={!isLoading}
+            className="max-h-28 flex-1 px-1.5 text-sm font-medium text-slate-800"
+            style={{
+              textAlignVertical: 'top',
+              paddingTop: Platform.OS === 'ios' ? 8 : 6,
+              paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+              minHeight: 34,
+            }}
+            returnKeyType="default"
+            blurOnSubmit={false}
+          />
+        </View>
+
+        {/* Circular Action / Send Button (Always Primary Cyan matching CleanQo theme) */}
         <TouchableOpacity
           onPress={handleSend}
-          disabled={!canSend}
+          disabled={!canSend && !isLoading}
           activeOpacity={0.8}
-          className={`ml-2 h-9 w-9 items-center justify-center rounded-xl ${
-            canSend ? 'bg-[#01B5E5]' : 'bg-slate-200'
-          }`}
+          className="h-11 w-11 items-center justify-center rounded-full shadow-sm bg-[#01B5E5] mb-0.5"
         >
           {isLoading ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Feather name="send" size={16} color={canSend ? '#FFFFFF' : '#94A3B8'} />
+            <Feather name={canSend ? 'arrow-up' : 'mic'} size={18} color="#FFFFFF" />
           )}
         </TouchableOpacity>
       </View>

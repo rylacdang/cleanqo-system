@@ -1,0 +1,364 @@
+import React, { useState } from 'react';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
+import { useBubblesStore } from '@/store/use-bubbles-store';
+
+const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-angle-pose.avif');
+
+const CUSTOMER_CAROUSEL_CARDS = [
+  {
+    id: 'c-card-1',
+    title: 'Services &\nPricing',
+    prompt: 'What laundry services do you offer and how much do they cost?',
+    iconName: 'tag' as const,
+    badgeBg: 'bg-[#E0F7FC]',
+    badgeBorder: 'border-[#01B5E5]/25',
+    iconColor: '#0284A8',
+  },
+  {
+    id: 'c-card-2',
+    title: 'Machine Bay\nStatus',
+    prompt: 'Which washing machines and dryers are currently available?',
+    iconName: 'disc' as const,
+    badgeBg: 'bg-[#E6FAF6]',
+    badgeBorder: 'border-[#0F766E]/25',
+    iconColor: '#0F766E',
+  },
+  {
+    id: 'c-card-3',
+    title: 'Track Active\nOrders',
+    prompt: 'What is the status of my active laundry orders?',
+    iconName: 'inbox' as const,
+    badgeBg: 'bg-[#F1ECFF]',
+    badgeBorder: 'border-[#7352C7]/25',
+    iconColor: '#7352C7',
+  },
+  {
+    id: 'c-card-4',
+    title: 'Stain Removal\nGuide',
+    prompt: 'How do I remove tough coffee, grease, and ink stains?',
+    iconName: 'feather' as const,
+    badgeBg: 'bg-[#FFF4D6]',
+    badgeBorder: 'border-[#B45309]/25',
+    iconColor: '#B45309',
+  },
+  {
+    id: 'c-card-5',
+    title: 'Operating Hours\n& GCash',
+    prompt: 'What are your operating hours and payment methods?',
+    iconName: 'clock' as const,
+    badgeBg: 'bg-[#EDF3FD]',
+    badgeBorder: 'border-[#1D4ED8]/25',
+    iconColor: '#1D4ED8',
+  },
+  {
+    id: 'c-card-6',
+    title: 'Store Location\nDetails',
+    prompt: 'Where is your shop located and how do I get there?',
+    iconName: 'map-pin' as const,
+    badgeBg: 'bg-[#E0F7FC]',
+    badgeBorder: 'border-[#01B5E5]/25',
+    iconColor: '#0284A8',
+  },
+];
+
+const STAFF_CAROUSEL_CARDS = [
+  {
+    id: 's-card-1',
+    title: 'Available\nDryers',
+    prompt: 'Which dryers are available right now for transfer?',
+    iconName: 'disc' as const,
+    badgeBg: 'bg-[#E0F7FC]',
+    badgeBorder: 'border-[#01B5E5]/25',
+    iconColor: '#0284A8',
+  },
+  {
+    id: 's-card-2',
+    title: 'Supply &\nInventory',
+    prompt: 'Are we running low on any detergents, softeners, or bleach?',
+    iconName: 'package' as const,
+    badgeBg: 'bg-[#E6FAF6]',
+    badgeBorder: 'border-[#0F766E]/25',
+    iconColor: '#0F766E',
+  },
+  {
+    id: 's-card-3',
+    title: 'Lookup Customer\nBooking',
+    prompt: 'Can you help me look up a customer booking code?',
+    iconName: 'search' as const,
+    badgeBg: 'bg-[#F1ECFF]',
+    badgeBorder: 'border-[#7352C7]/25',
+    iconColor: '#7352C7',
+  },
+  {
+    id: 's-card-4',
+    title: 'Machine Telemetry\n& Bays',
+    prompt: 'Show all machine bays and current running status.',
+    iconName: 'activity' as const,
+    badgeBg: 'bg-[#FFF4D6]',
+    badgeBorder: 'border-[#B45309]/25',
+    iconColor: '#B45309',
+  },
+  {
+    id: 's-card-5',
+    title: 'Low Stock\nAlerts',
+    prompt: 'Are we running low on any detergents or softeners?',
+    iconName: 'alert-triangle' as const,
+    badgeBg: 'bg-[#FEF2F2]',
+    badgeBorder: 'border-[#EF4444]/25',
+    iconColor: '#DC2626',
+  },
+  {
+    id: 's-card-6',
+    title: 'Store Hours &\nProcedures',
+    prompt: 'What are the shop operating hours and daily procedures?',
+    iconName: 'clock' as const,
+    badgeBg: 'bg-[#EDF3FD]',
+    badgeBorder: 'border-[#1D4ED8]/25',
+    iconColor: '#1D4ED8',
+  },
+];
+
+const BADGE_PALETTES = [
+  {
+    bg: 'bg-[#E0F7FC]',
+    border: 'border-[#01B5E5]/25',
+    color: '#0284A8',
+    icon: 'message-square' as const,
+  },
+  {
+    bg: 'bg-[#F1ECFF]',
+    border: 'border-[#7352C7]/25',
+    color: '#7352C7',
+    icon: 'help-circle' as const,
+  },
+  { bg: 'bg-[#FFF4D6]', border: 'border-[#B45309]/25', color: '#B45309', icon: 'clock' as const },
+  { bg: 'bg-[#E6FAF6]', border: 'border-[#0F766E]/25', color: '#0F766E', icon: 'droplet' as const },
+  { bg: 'bg-[#EDF3FD]', border: 'border-[#1D4ED8]/25', color: '#1D4ED8', icon: 'tag' as const },
+];
+
+interface BubblesHomeHubProps {
+  role: 'customer' | 'staff';
+  onSelectPrompt: (prompt: string) => void;
+  onOpenConversation: (chatId: string) => void;
+  onOpenHistory: () => void;
+  onNewChat: () => void;
+  disabled?: boolean;
+}
+
+export const BubblesHomeHub = React.memo(function BubblesHomeHub({
+  role,
+  onSelectPrompt,
+  onOpenConversation,
+  onOpenHistory,
+  onNewChat,
+  disabled = false,
+}: BubblesHomeHubProps) {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
+  const { recentChats } = useBubblesStore();
+
+  const carouselCards = role === 'staff' ? STAFF_CAROUSEL_CARDS : CUSTOMER_CAROUSEL_CARDS;
+
+  const handleSearchSubmit = () => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    setSearchQuery('');
+    Keyboard.dismiss();
+    onSelectPrompt(trimmed);
+  };
+
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerStyle={{
+        paddingHorizontal: 20,
+        paddingTop: 12,
+        paddingBottom: 24,
+      }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Top Header: Clean circular Back button */}
+      <View className="flex-row items-center mb-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
+        >
+          <Feather name="arrow-left" size={18} color="#0F172A" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Hero Headline Area: Big bold "Ask Anything" on the left, Prominent Mascot on the right */}
+      <View className="relative min-h-[165px] justify-center mb-4">
+        {/* Text on Left (nudged slightly to the right) */}
+        <View className="z-10 max-w-[55%] ml-3.5">
+          <Text className="text-4xl font-extrabold tracking-tight text-slate-900 leading-none">
+            Ask
+          </Text>
+          <Text className="text-4xl font-extrabold tracking-tight text-slate-900 leading-none mt-1">
+            Anything
+          </Text>
+          <Text className="mt-2.5 text-xs font-medium text-slate-500 leading-relaxed">
+            {role === 'staff'
+              ? 'Your real-time operations assistant'
+              : 'Your 24/7 CleanQo laundry assistant'}
+          </Text>
+        </View>
+
+        {/* Large Prominent Mascot Illustration on Right */}
+        <View
+          pointerEvents="none"
+          className="items-center justify-center"
+          style={{
+            position: 'absolute',
+            right: -32,
+            bottom: -4,
+            width: 240,
+            height: 185,
+          }}
+        >
+          <Image
+            source={MASCOT_SIDE_IMAGE}
+            style={{ width: 240, height: 185 }}
+            contentFit="contain"
+          />
+        </View>
+      </View>
+
+      {/* Search Input Bar with primary search icon */}
+      <View className="flex-row items-center rounded-full bg-white/95 border border-slate-200/80 px-4 py-2.5 shadow-2xs mb-6">
+        <Feather name="search" size={16} color="#01B5E5" />
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search topics, stain tips, machine status..."
+          placeholderTextColor="#94A3B8"
+          returnKeyType="search"
+          onSubmitEditing={handleSearchSubmit}
+          className="ml-2.5 flex-1 text-sm font-medium text-slate-800"
+          style={{ paddingVertical: Platform.OS === 'ios' ? 4 : 2 }}
+        />
+        {searchQuery.trim().length > 0 ? (
+          <TouchableOpacity onPress={handleSearchSubmit} activeOpacity={0.7}>
+            <Feather name="arrow-right" size={16} color="#01B5E5" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Top Carousel for Quick Capabilities / Guides (dryers, supplies, stain guides, etc.) */}
+      <View className="mb-7">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingRight: 20, gap: 12 }}
+          className="-mr-5"
+        >
+          {carouselCards.map((card) => (
+            <TouchableOpacity
+              key={card.id}
+              disabled={disabled}
+              onPress={() => onSelectPrompt(card.prompt)}
+              activeOpacity={0.8}
+              className="w-[155px] rounded-3xl bg-white p-4 shadow-xs border border-slate-100 flex-col justify-between min-h-[142px]"
+            >
+              {/* Top Icon Circle with theme background tint */}
+              <View
+                className={`h-10 w-10 items-center justify-center rounded-full ${card.badgeBg} border ${card.badgeBorder}`}
+              >
+                <Feather name={card.iconName} size={18} color={card.iconColor} />
+              </View>
+
+              {/* Bottom: Title & Right Arrow */}
+              <View className="flex-row items-end justify-between mt-3">
+                <Text className="text-xs font-bold text-slate-900 leading-snug flex-1 mr-1">
+                  {card.title}
+                </Text>
+                <Feather name="arrow-right" size={15} color={card.iconColor} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Recent Conversations Section: Displays strictly the user's conversation history */}
+      <View className="mb-2">
+        <View className="flex-row items-center justify-between mb-3">
+          <Text className="text-sm font-bold text-slate-900 tracking-tight">
+            Recent Conversations
+          </Text>
+          {recentChats.length > 0 ? (
+            <TouchableOpacity onPress={onOpenHistory} activeOpacity={0.7}>
+              <Text className="text-xs font-semibold text-slate-400">See All</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {recentChats.length === 0 ? (
+          <View className="rounded-3xl bg-white p-6 border border-slate-100 items-center justify-center shadow-xs">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/20 mb-3">
+              <Feather name="message-square" size={20} color="#0284A8" />
+            </View>
+            <Text className="text-sm font-bold text-slate-800">No recent conversations</Text>
+            <Text className="mt-1 text-center text-xs text-slate-400 max-w-[240px]">
+              Ask a question below or pick any topic from the carousel above to start chatting.
+            </Text>
+          </View>
+        ) : (
+          <View className="gap-2.5">
+            {recentChats.map((chat, index) => {
+              const badge = BADGE_PALETTES[index % BADGE_PALETTES.length];
+
+              return (
+                <TouchableOpacity
+                  key={chat.id}
+                  disabled={disabled}
+                  onPress={() => onOpenConversation(chat.id)}
+                  activeOpacity={0.75}
+                  className="flex-row items-center rounded-2xl bg-white p-3.5 shadow-2xs border border-slate-100/90 active:bg-slate-50"
+                >
+                  {/* Circular Icon with colored badge background */}
+                  <View
+                    className={`h-10 w-10 items-center justify-center rounded-full ${badge.bg} border ${badge.border} mr-3`}
+                  >
+                    <Feather name={badge.icon} size={16} color={badge.color} />
+                  </View>
+
+                  {/* Title & Subtitle */}
+                  <View className="flex-1 pr-2">
+                    <Text
+                      className="text-xs font-bold text-slate-900 leading-tight"
+                      numberOfLines={1}
+                    >
+                      {chat.query}
+                    </Text>
+                    <Text
+                      className="mt-0.5 text-[11px] font-normal text-slate-500 leading-tight"
+                      numberOfLines={1}
+                    >
+                      {chat.responseSnippet || 'Tap to continue conversation'}
+                    </Text>
+                  </View>
+
+                  {/* Right Chevron */}
+                  <Feather name="chevron-right" size={16} color="#CBD5E1" />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+});

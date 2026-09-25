@@ -9,6 +9,7 @@ export default function StaffLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="bubbles" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="booking/[id]" />
       <Stack.Screen name="messages" />
       <Stack.Screen name="chat/[id]" />
