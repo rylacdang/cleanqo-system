@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesMessage } from '@/types/bubbles';
+import { BubblesMarkdown } from './bubbles-markdown';
 
 const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
 
@@ -55,10 +56,10 @@ export const BubblesBubble = React.memo(function BubblesBubble({
 
         {/* User Circular Avatar on the Right */}
         <View
-          className="h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 overflow-hidden"
+          className="h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 overflow-hidden"
           style={{ marginBottom: 18 }}
         >
-          <Feather name="user" size={18} color="#0284A8" />
+          <Feather name="user" size={19} color="#0284A8" />
         </View>
       </View>
     );
@@ -67,14 +68,18 @@ export const BubblesBubble = React.memo(function BubblesBubble({
   return (
     <View className="my-2.5 flex-row justify-start items-start px-4">
       {/* Bot Mascot Avatar on Left */}
-      <View className="mr-2.5 h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden mt-0.5">
-        <Image source={MASCOT_IMAGE} style={{ width: 34, height: 34 }} contentFit="contain" />
+      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden mt-0.5">
+        <Image
+          source={MASCOT_IMAGE}
+          style={{ width: 44, height: 44, transform: [{ scale: 1.15 }] }}
+          contentFit="contain"
+        />
       </View>
 
       <View className="max-w-[78%]">
         {/* Bubbles Message Card */}
         <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
-          <Text className="text-sm font-normal leading-relaxed text-slate-800">{message.text}</Text>
+          <BubblesMarkdown content={message.text} />
         </View>
 
         {/* Action icons row under bot response */}

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { BubblesMessage } from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
+import { stripMarkdown } from '@/features/shared/bubbles/components/bubbles-markdown';
 
 export interface RecentChatItem {
   id: string;
@@ -103,7 +104,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
           c.id === currentChatId
             ? {
                 ...c,
-                responseSnippet: response.response.slice(0, 75).trim(),
+                responseSnippet: stripMarkdown(response.response).slice(0, 85).trim(),
                 messages: finalMessages,
                 conversationId: finalConversationId,
               }
@@ -182,7 +183,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
           c.id === newChatId
             ? {
                 ...c,
-                responseSnippet: response.response.slice(0, 75).trim(),
+                responseSnippet: stripMarkdown(response.response).slice(0, 85).trim(),
                 messages: finalMessages,
                 conversationId: finalConversationId,
               }

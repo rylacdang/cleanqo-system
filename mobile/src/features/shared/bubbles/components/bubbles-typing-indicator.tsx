@@ -46,8 +46,12 @@ export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator
   return (
     <View className="my-2 flex-row items-center justify-start px-4">
       {/* Bot Mascot Avatar on Left matching BubblesBubble */}
-      <View className="mr-2.5 h-10 w-10 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden">
-        <Image source={MASCOT_IMAGE} style={{ width: 34, height: 34 }} contentFit="contain" />
+      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden">
+        <Image
+          source={MASCOT_IMAGE}
+          style={{ width: 44, height: 44, transform: [{ scale: 1.15 }] }}
+          contentFit="contain"
+        />
       </View>
 
       {/* Spacious Thinking Bubble with generous padding */}

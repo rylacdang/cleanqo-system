@@ -12,6 +12,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
+import { stripMarkdown } from './bubbles-markdown';
 
 const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-angle-pose.avif');
 
@@ -347,7 +348,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
                       className="mt-0.5 text-[11px] font-normal text-slate-500 leading-tight"
                       numberOfLines={1}
                     >
-                      {chat.responseSnippet || 'Tap to continue conversation'}
+                      {stripMarkdown(chat.responseSnippet || '') || 'Tap to continue conversation'}
                     </Text>
                   </View>
 
