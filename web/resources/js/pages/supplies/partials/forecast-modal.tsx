@@ -14,7 +14,6 @@ import { useEffect, useMemo, useState } from 'react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
 import { forecast } from '@/routes/supplies';
 import type {
     ForecastUrgency,
@@ -104,6 +103,8 @@ export default function ForecastModal({
             total: data.forecasts.length,
         };
     }, [data]);
+
+    const hasRestockNeeds = counts.critical > 0 || counts.urgent > 0;
 
     // Filtered forecasts
     const filteredForecasts = useMemo(() => {
@@ -249,63 +250,93 @@ export default function ForecastModal({
             <div className="space-y-3 pt-1.5 sm:space-y-4 sm:pt-2">
                 {/* AI Executive Summary Card */}
                 {data?.summary && (
-                    <div className="relative overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/5 via-sky-500/10 to-indigo-500/5 p-3.5 sm:p-5 dark:border-sky-500/30 dark:from-sky-950/30 dark:via-slate-900 dark:to-indigo-950/20">
-                        <div className="flex items-start gap-2.5 sm:gap-3">
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#01B5E5]/20 text-[#01B5E5] sm:size-8 sm:rounded-xl">
-                                <Sparkles className="size-3.5 sm:size-4" />
-                            </div>
-                            <div className="space-y-1">
-                                <h3 className="text-xs font-extrabold tracking-tight text-slate-900 uppercase sm:text-sm dark:text-white">
-                                    AI Restock Assessment
-                                </h3>
+                    <div className="overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/5 via-sky-500/10 to-indigo-500/5 p-3.5 sm:p-5 dark:border-sky-500/30 dark:from-sky-950/30 dark:via-slate-900 dark:to-indigo-950/20">
+                        <div className="flex items-center justify-between gap-3 sm:gap-4">
+                            {/* Left: Summary and Urgency Pills */}
+                            <div className="min-w-0 flex-1 space-y-2">
+                                <div className="flex items-center gap-1.5">
+                                    <h3 className="text-xs font-extrabold tracking-tight text-slate-900 uppercase sm:text-sm dark:text-white">
+                                        AI Restock Assessment
+                                    </h3>
+                                    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#01B5E5]/15 px-2 py-0.5 text-[9px] font-black text-[#01B5E5]">
+                                        <Sparkles className="size-2.5" />
+                                        AI Advisor
+                                    </span>
+                                </div>
+
                                 <p className="text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300">
                                     {data.summary}
                                 </p>
-                            </div>
-                        </div>
 
-                        {/* Urgency Pill Counters */}
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-sky-500/10 pt-2 sm:mt-3.5 sm:gap-2 sm:pt-2.5 dark:border-sky-500/20">
-                            {counts.critical > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setUrgencyFilter('critical')}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 transition hover:bg-rose-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-rose-300"
-                                >
-                                    <span className="size-1.5 rounded-full bg-rose-500" />
-                                    {counts.critical} Critical
-                                </button>
-                            )}
-                            {counts.urgent > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setUrgencyFilter('urgent')}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 transition hover:bg-amber-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-amber-300"
-                                >
-                                    <span className="size-1.5 rounded-full bg-amber-500" />
-                                    {counts.urgent} Urgent
-                                </button>
-                            )}
-                            {counts.normal > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setUrgencyFilter('normal')}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-sky-300"
-                                >
-                                    <span className="size-1.5 rounded-full bg-sky-500" />
-                                    {counts.normal} Normal
-                                </button>
-                            )}
-                            {counts.safe > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setUrgencyFilter('safe')}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-emerald-300"
-                                >
-                                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                                    {counts.safe} Safe
-                                </button>
-                            )}
+                                {/* Urgency Pill Counters */}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1 sm:gap-2">
+                                    {counts.critical > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setUrgencyFilter('critical')
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 transition hover:bg-rose-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-rose-300"
+                                        >
+                                            <span className="size-1.5 rounded-full bg-rose-500" />
+                                            {counts.critical} Critical
+                                        </button>
+                                    )}
+                                    {counts.urgent > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setUrgencyFilter('urgent')
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 transition hover:bg-amber-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-amber-300"
+                                        >
+                                            <span className="size-1.5 rounded-full bg-amber-500" />
+                                            {counts.urgent} Urgent
+                                        </button>
+                                    )}
+                                    {counts.normal > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setUrgencyFilter('normal')
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-lg bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition hover:bg-sky-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-sky-300"
+                                        >
+                                            <span className="size-1.5 rounded-full bg-sky-500" />
+                                            {counts.normal} Normal
+                                        </button>
+                                    )}
+                                    {counts.safe > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setUrgencyFilter('safe')
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] dark:text-emerald-300"
+                                        >
+                                            <span className="size-1.5 rounded-full bg-emerald-500" />
+                                            {counts.safe} Safe
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Right: Mascot hidden on mobile, visible on desktop with tight gap to text */}
+                            <div className="hidden shrink-0 items-center justify-end md:-my-3 md:-mr-3 md:-ml-8 md:flex lg:-ml-12">
+                                <img
+                                    src={
+                                        hasRestockNeeds
+                                            ? '/img/mascot-supplies-sad.avif'
+                                            : '/img/mascot-supplies-happy.avif'
+                                    }
+                                    alt={
+                                        hasRestockNeeds
+                                            ? 'CleanQo Restock Needed'
+                                            : 'CleanQo Supplies Healthy'
+                                    }
+                                    className="w-auto object-contain drop-shadow-md md:h-42 lg:h-44"
+                                />
+                            </div>
                         </div>
                     </div>
                 )}
@@ -399,30 +430,51 @@ export default function ForecastModal({
 
                 {/* Loading State */}
                 {isLoading && !data && (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <div className="relative mb-3 flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-[#01B5E5]">
-                            <Sparkles className="size-6 animate-pulse" />
-                            <Spinner className="absolute -top-1 -right-1 size-4 text-[#01B5E5]" />
+                    <div className="flex flex-col items-center justify-center py-10 text-center sm:py-14">
+                        <div className="relative mb-4">
+                            {/* Ambient glow behind mascot */}
+                            <div className="absolute -inset-4 animate-pulse rounded-full bg-[#01B5E5]/20 blur-xl" />
+                            <img
+                                src="/img/side-angle-pose.avif"
+                                alt="CleanQo AI Mascot"
+                                className="relative h-28 w-auto animate-bounce object-contain drop-shadow-xl sm:h-36"
+                                style={{ animationDuration: '2.5s' }}
+                            />
+                            <div className="absolute -right-2 -bottom-1 flex size-7 items-center justify-center rounded-full bg-[#01B5E5] text-white shadow-md ring-2 ring-white dark:ring-slate-900">
+                                <Sparkles className="size-3.5 animate-spin" />
+                            </div>
                         </div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                            Generating AI Restock Forecast...
+                        <h4 className="text-xs font-extrabold text-slate-900 sm:text-sm dark:text-white">
+                            Calculating AI Restock Forecast...
                         </h4>
-                        <p className="mt-1 max-w-sm text-[11px] text-slate-500 dark:text-slate-400">
-                            Analyzing recent consumption patterns, run-out
-                            velocity, and lead times with AI.
+                        <p className="mt-1 max-w-xs text-[11px] text-slate-500 sm:max-w-sm sm:text-xs dark:text-slate-400">
+                            Bubble Buddy is analyzing 90-day booking velocity,
+                            burn rates, and restock timelines.
                         </p>
                     </div>
                 )}
 
                 {/* Forecast Cards List */}
                 {!isLoading && filteredForecasts.length === 0 && !error && (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
-                            <CheckCircle2 className="size-6" />
+                    <div className="flex flex-col items-center justify-center py-10 text-center sm:py-12">
+                        <div className="relative mb-3">
+                            <img
+                                src={
+                                    hasRestockNeeds && counts.total > 0
+                                        ? '/img/mascot-supplies-sad.avif'
+                                        : '/img/mascot-supplies-happy.avif'
+                                }
+                                alt={
+                                    hasRestockNeeds && counts.total > 0
+                                        ? 'CleanQo Restock Needed'
+                                        : 'CleanQo Stock Healthy'
+                                }
+                                className="h-24 w-auto object-contain drop-shadow-md sm:h-28"
+                            />
                         </div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                        <h4 className="text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
                             {counts.total === 0
-                                ? 'No Restock Issues Detected'
+                                ? 'All Supplies Fully Stocked!'
                                 : 'No supplies matching this filter'}
                         </h4>
                         <p className="mt-1 max-w-sm text-[11px] text-slate-500 dark:text-slate-400">
@@ -550,8 +602,14 @@ export default function ForecastModal({
 
                             {/* AI Recommendation Bubble */}
                             {item.recommendation && (
-                                <div className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-slate-50/90 p-2 text-[10px] leading-relaxed text-slate-600 sm:mt-2.5 sm:gap-2 sm:px-3 sm:py-2 sm:text-[11px] dark:bg-slate-800/60 dark:text-slate-300">
-                                    <Sparkles className="mt-0.5 size-3 shrink-0 text-[#01B5E5]" />
+                                <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50/90 p-2 text-[10px] leading-relaxed text-slate-600 sm:mt-2.5 sm:px-3 sm:py-2 sm:text-[11px] dark:bg-slate-800/60 dark:text-slate-300">
+                                    <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/15 p-0.5">
+                                        <img
+                                            src="/img/dynamic-pose-action.avif"
+                                            alt="CleanQo Mascot"
+                                            className="size-full object-contain"
+                                        />
+                                    </div>
                                     <span className="break-words">
                                         {item.recommendation}
                                     </span>
