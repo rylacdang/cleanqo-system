@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Keyboard,
   Platform,
@@ -171,13 +171,18 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
 
   const carouselCards = role === 'staff' ? STAFF_CAROUSEL_CARDS : CUSTOMER_CAROUSEL_CARDS;
 
-  const handleSearchSubmit = () => {
-    const trimmed = searchQuery.trim();
-    if (!trimmed) return;
-    setSearchQuery('');
-    Keyboard.dismiss();
-    onSelectPrompt(trimmed);
-  };
+  // Filter recent conversations in real-time as user types in search bar
+  const filteredRecentChats = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return recentChats;
+    return recentChats.filter((chat) => {
+      const queryMatch = chat.query.toLowerCase().includes(query);
+      const snippetMatch = chat.responseSnippet
+        ? chat.responseSnippet.toLowerCase().includes(query)
+        : false;
+      return queryMatch || snippetMatch;
+    });
+  }, [recentChats, searchQuery]);
 
   return (
     <ScrollView
@@ -238,22 +243,26 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
         </View>
       </View>
 
-      {/* Search Input Bar with primary search icon */}
+      {/* Search Input Bar (filters Recent Conversations) */}
       <View className="flex-row items-center rounded-full bg-white/95 border border-slate-200/80 px-4 py-2.5 shadow-2xs mb-6">
         <Feather name="search" size={16} color="#01B5E5" />
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search topics, stain tips, machine status..."
+          placeholder="Search recent conversations..."
           placeholderTextColor="#94A3B8"
           returnKeyType="search"
-          onSubmitEditing={handleSearchSubmit}
+          onSubmitEditing={() => Keyboard.dismiss()}
           className="ml-2.5 flex-1 text-sm font-medium text-slate-800"
           style={{ paddingVertical: Platform.OS === 'ios' ? 4 : 2 }}
         />
         {searchQuery.trim().length > 0 ? (
-          <TouchableOpacity onPress={handleSearchSubmit} activeOpacity={0.7}>
-            <Feather name="arrow-right" size={16} color="#01B5E5" />
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="x" size={16} color="#94A3B8" />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -316,9 +325,19 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
               Ask a question below or pick any topic from the carousel above to start chatting.
             </Text>
           </View>
+        ) : filteredRecentChats.length === 0 ? (
+          <View className="rounded-3xl bg-white p-6 border border-slate-100 items-center justify-center shadow-xs">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-slate-100 mb-3">
+              <Feather name="search" size={20} color="#94A3B8" />
+            </View>
+            <Text className="text-sm font-bold text-slate-800">No conversations found</Text>
+            <Text className="mt-1 text-center text-xs text-slate-400 max-w-[240px]">
+              No past conversations match &ldquo;{searchQuery.trim()}&rdquo;.
+            </Text>
+          </View>
         ) : (
           <View className="gap-2.5">
-            {recentChats.map((chat, index) => {
+            {filteredRecentChats.map((chat, index) => {
               const badge = BADGE_PALETTES[index % BADGE_PALETTES.length];
 
               return (
