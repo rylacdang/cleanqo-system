@@ -1,8 +1,13 @@
 {
-    "agents": ["codex", "antigravity", "opencode"],
+    "agents": [
+        "codex",
+        "antigravity",
+        "opencode"
+    ],
     "cloud": false,
     "guidelines": true,
     "skills": [
+        "ai-sdk-development",
         "fortify-development",
         "testing-best-practices",
         "wayfinder-development",
