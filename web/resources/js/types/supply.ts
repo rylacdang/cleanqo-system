@@ -33,3 +33,33 @@ export interface SupplyOption {
     unit: string;
     unit_price: number;
 }
+
+export type ForecastUrgency = 'critical' | 'urgent' | 'normal' | 'safe' | 'no_data';
+
+export interface SupplyForecastItem {
+    supply_id: number;
+    supply_name: string;
+    category: string;
+    current_stock: number;
+    unit: string;
+    min_stock_alert: number;
+    avg_daily_usage: number;
+    estimated_days_until_stockout: number | null;
+    recommended_restock_date: string | null;
+    suggested_restock_quantity: number | null;
+    urgency: ForecastUrgency;
+    recommendation: string;
+}
+
+export interface SupplyForecastData {
+    forecasts: SupplyForecastItem[];
+    summary: string;
+    generated_at: string;
+}
+
+export interface SupplyForecastResponse {
+    success: boolean;
+    message: string;
+    data: SupplyForecastData;
+}
+

@@ -33,4 +33,14 @@ interface SupplyRepositoryInterface extends BaseRepositoryInterface
      * Find and lock a supply record for atomic inventory updates.
      */
     public function findForUpdate(int $id): ?Supply;
+
+    /**
+     * Get daily consumption aggregates for all (or one) supply from booking items.
+     */
+    public function getConsumptionHistory(int $days = 90, ?int $supplyId = null): Collection;
+
+    /**
+     * Get supply inventory data for AI forecasting.
+     */
+    public function getSuppliesForForecasting(?int $supplyId = null): Collection;
 }

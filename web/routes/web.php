@@ -8,6 +8,7 @@ use App\Http\Controllers\MachineController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SupplyController;
+use App\Http\Controllers\SupplyForecastController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -33,6 +34,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
 
     Route::get('supplies', [SupplyController::class, 'index'])->name('supplies.index');
+    Route::get('supplies/forecast', SupplyForecastController::class)->middleware('throttle:5,60')->name('supplies.forecast');
     Route::post('supplies', [SupplyController::class, 'store'])->name('supplies.store');
     Route::put('supplies/{supply}', [SupplyController::class, 'update'])->name('supplies.update');
     Route::delete('supplies/{supply}', [SupplyController::class, 'destroy'])->name('supplies.destroy');

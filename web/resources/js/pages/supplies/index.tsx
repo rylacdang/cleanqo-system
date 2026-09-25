@@ -7,6 +7,7 @@ import {
     Package,
     Pencil,
     Plus,
+    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -33,6 +34,7 @@ import type {
 import Create from './partials/create';
 import Delete from './partials/delete';
 import Edit from './partials/edit';
+import ForecastModal from './partials/forecast-modal';
 
 export type { CategoryOption, SupplyItem };
 
@@ -82,6 +84,7 @@ export default function SuppliesIndex({
         filters?.status || 'all',
     );
     const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [isForecastOpen, setIsForecastOpen] = useState(false);
     const [editingSupply, setEditingSupply] = useState<SupplyItem | null>(null);
     const [deletingSupply, setDeletingSupply] = useState<SupplyItem | null>(
         null,
@@ -166,7 +169,16 @@ export default function SuppliesIndex({
                         </p>
                     </div>
 
-                    <div className="flex w-full items-center gap-3 sm:w-auto">
+                    <div className="flex w-full items-center gap-2.5 sm:w-auto">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsForecastOpen(true)}
+                            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-sky-200/80 bg-sky-50/50 px-3.5 text-xs font-bold text-[#01B5E5] transition-all hover:border-sky-300 hover:bg-sky-100/60 dark:border-sky-900/50 dark:bg-sky-950/20 dark:text-sky-300 dark:hover:bg-sky-950/40 sm:h-10 sm:w-auto sm:rounded-2xl sm:px-4"
+                        >
+                            <Sparkles className="size-4 text-[#01B5E5]" />
+                            <span>AI Forecast</span>
+                        </Button>
                         <Button
                             onClick={() => setIsCreateOpen(true)}
                             className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-3.5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:h-10 sm:w-auto sm:rounded-2xl sm:px-4"
@@ -433,6 +445,11 @@ export default function SuppliesIndex({
                 supply={deletingSupply}
                 open={!!deletingSupply}
                 onOpenChange={(open) => !open && setDeletingSupply(null)}
+            />
+
+            <ForecastModal
+                open={isForecastOpen}
+                onOpenChange={setIsForecastOpen}
             />
         </>
     );
