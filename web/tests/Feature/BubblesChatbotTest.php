@@ -127,6 +127,22 @@ test('get customer bookings tool only returns bookings for authenticated custome
         ->and($result['bookings'][0]['booking_code'])->toBe($booking1->booking_code);
 });
 
+test('get machine status tool separates available machines from completed ones needing unloading', function () {
+    Machine::factory()->washer(1)->available()->create(['code' => 'W-01']);
+    Machine::factory()->washer(5)->completed()->create(['code' => 'W-05']);
+    Machine::factory()->dryer(2)->running()->create(['code' => 'D-02']);
+
+    $tool = new GetMachineStatusTool;
+    $result = json_decode((string) $tool->handle(new ToolRequest([])), true);
+
+    expect($result)->toHaveKeys(['summary', 'available_machines', 'needs_unloading', 'in_use', 'machines'])
+        ->and($result['summary']['available'])->toBe(1)
+        ->and($result['summary']['needs_unloading'])->toBe(1)
+        ->and(collect($result['available_machines'])->pluck('code')->all())->toBe(['W-01'])
+        ->and(collect($result['needs_unloading'])->pluck('code')->all())->toBe(['W-05'])
+        ->and(collect($result['available_machines'])->pluck('code')->all())->not->toContain('W-05');
+});
+
 test('get machine status tool returns summary and details', function () {
     Machine::factory()->create([
         'code' => 'W1',

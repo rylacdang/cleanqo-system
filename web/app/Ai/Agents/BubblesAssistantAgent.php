@@ -20,6 +20,7 @@ use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Stringable;
@@ -97,6 +98,11 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Always clearly report the assigned machine bay (e.g., "Assigned to Washer W1 & Dryer D1 in Bay 1") so the customer or staff knows exactly where to load laundry.
             - If all machines are currently in use, the booking will be placed in the queued waiting status.
 
+            Machine Availability Reporting:
+            - Call GetMachineStatusTool fresh on every availability question — never reuse an earlier result from this conversation.
+            - Only machines in the tool's "available_machines" list may be described as available, quoting their exact codes.
+            - Machines under "needs_unloading" finished their cycle and are waiting to be unloaded — do NOT offer these as available; mention them separately if relevant.
+
             Customer Booking Flow:
             - The customer is ALREADY logged in to their account as "{$userName}". Their identity is fully verified.
             - NEVER ask the customer for their name or phone number — you already know their name is {$userName}, and CreateBookingTool automatically associates the booking with their account and name.
@@ -132,7 +138,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
     /**
      * Get the tools available to the agent.
      *
-     * @return list<\Laravel\Ai\Contracts\Tool>
+     * @return list<Tool>
      */
     public function tools(): iterable
     {

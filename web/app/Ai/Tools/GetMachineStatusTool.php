@@ -33,19 +33,32 @@ class GetMachineStatusTool implements Tool
             'available' => $machines->where('status', MachineStatus::AVAILABLE)->count(),
             'running' => $machines->where('status', MachineStatus::RUNNING)->count(),
             'completed' => $machines->where('status', MachineStatus::COMPLETED)->count(),
+            'needs_unloading' => $machines->where('status', MachineStatus::COMPLETED)->count(),
             'maintenance' => $machines->filter(fn (Machine $m) => in_array($m->status, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true))->count(),
         ];
 
-        $machineDetails = $machines->map(fn (Machine $m) => [
+        $format = fn (Machine $m) => [
             'code' => $m->code,
             'name' => $m->name,
             'type' => $m->type->value,
             'status' => $m->status->value,
+            'status_label' => $m->status->label(),
             'bay' => $m->stack_bay,
-        ])->all();
+        ];
+
+        $availableMachines = $machines->filter(fn (Machine $m) => $m->status === MachineStatus::AVAILABLE)->values();
+        $needsUnloading = $machines->filter(fn (Machine $m) => $m->status === MachineStatus::COMPLETED)->values();
+        $inUse = $machines->filter(fn (Machine $m) => in_array($m->status, [MachineStatus::RUNNING, MachineStatus::RESERVED], true))->values();
+        $down = $machines->filter(fn (Machine $m) => in_array($m->status, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true))->values();
+
+        $machineDetails = $machines->map($format)->all();
 
         return (string) json_encode([
             'summary' => $summary,
+            'available_machines' => $availableMachines->map($format)->all(),
+            'needs_unloading' => $needsUnloading->map($format)->all(),
+            'in_use' => $inUse->map($format)->all(),
+            'down' => $down->map($format)->all(),
             'machines' => $machineDetails,
         ]);
     }
