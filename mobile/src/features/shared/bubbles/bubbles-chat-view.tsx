@@ -102,13 +102,17 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     if (dismissedAiMessageId === lastMsg.id) return;
 
     const missing = detectMissingBookingSteps(messages, role);
-    if (missing && missing.length > 0) {
-      setCustomSteps(missing);
-      setShowQuestionCard(true);
-    } else {
-      setShowQuestionCard(false);
-      setCustomSteps(undefined);
-    }
+    // Deferred so this stays a subscription-style update, not a cascading render.
+    const timer = setTimeout(() => {
+      if (missing && missing.length > 0) {
+        setCustomSteps(missing);
+        setShowQuestionCard(true);
+      } else {
+        setShowQuestionCard(false);
+        setCustomSteps(undefined);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [messages, isLoading, isViewingHub, role, dismissedAiMessageId]);
 
   const handleReset = useCallback(() => {
@@ -141,7 +145,9 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       setShowSuggestions(false);
       setDismissedAiMessageId(null);
 
-      if (isBareBookingIntent(text, role)) {
+      // Staff keeps instant wizard for fast counter intake. Customer messages
+      // always send first so Bubbles can greet before the form appears.
+      if (role === 'staff' && isBareBookingIntent(text, role)) {
         setCustomSteps(undefined);
         setShowQuestionCard(true);
         return;
@@ -182,7 +188,8 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       setShowSuggestions(false);
       setDismissedAiMessageId(null);
 
-      if (isBareBookingIntent(text, role)) {
+      // Same as above: staff keeps instant form, customer sends first.
+      if (role === 'staff' && isBareBookingIntent(text, role)) {
         setCustomSteps(undefined);
         setShowQuestionCard(true);
         return;
