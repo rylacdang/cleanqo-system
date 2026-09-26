@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesQuestionStep } from '@/types/bubbles';
 
@@ -220,25 +220,38 @@ export const STAFF_BOOKING_STEPS: BubblesQuestionStep[] = [
 
 interface BubblesQuestionCardProps {
   role: 'customer' | 'staff';
+  steps?: BubblesQuestionStep[];
   onClose: () => void;
   onSubmit: (compiledMessage: string) => void;
-  onCustomReply: () => void;
+  onCustomReply?: () => void;
 }
 
 export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
   role,
+  steps: stepsProp,
   onClose,
   onSubmit,
-  onCustomReply,
 }: BubblesQuestionCardProps) {
-  const steps = role === 'staff' ? STAFF_BOOKING_STEPS : CUSTOMER_BOOKING_STEPS;
+  const defaultSteps = role === 'staff' ? STAFF_BOOKING_STEPS : CUSTOMER_BOOKING_STEPS;
+  const steps = stepsProp && stepsProp.length > 0 ? stepsProp : defaultSteps;
+
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [isCustomInputActive, setIsCustomInputActive] = useState(false);
+  const [customInputText, setCustomInputText] = useState('');
 
   const currentStep = steps[currentStepIndex] || steps[0];
   const totalSteps = steps.length;
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === totalSteps - 1;
+
+  const handleApplyCustomAnswer = () => {
+    const trimmed = customInputText.trim();
+    if (!trimmed) return;
+    setIsCustomInputActive(false);
+    setCustomInputText('');
+    handleSelectOption(trimmed);
+  };
 
   const handleSelectOption = (value: string) => {
     const updatedAnswers = {
@@ -246,9 +259,19 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       [currentStep.id]: value,
     };
     setAnswers(updatedAnswers);
+    setIsCustomInputActive(false);
+    setCustomInputText('');
 
     if (isLastStep) {
-      // Compile collected answers into a natural prompt for Bubbles AI
+      const isPartialFlow = steps.length < 4;
+
+      if (isPartialFlow) {
+        const parts = Object.values(updatedAnswers);
+        onSubmit(`For the booking: ${parts.join(', ')}.`);
+        return;
+      }
+
+      // Full wizard compilation
       const service = updatedAnswers.service_type || 'Wash & Dry';
       const mode = updatedAnswers.service_mode || 'Drop-off';
       const loads = updatedAnswers.weight_loads || '1 load (8kg)';
@@ -267,12 +290,16 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
 
   const handlePrevStep = () => {
     if (!isFirstStep) {
+      setIsCustomInputActive(false);
+      setCustomInputText('');
       setCurrentStepIndex((prev) => Math.max(prev - 1, 0));
     }
   };
 
   const handleNextStep = () => {
     if (!isLastStep) {
+      setIsCustomInputActive(false);
+      setCustomInputText('');
       setCurrentStepIndex((prev) => Math.min(prev + 1, totalSteps - 1));
     }
   };
@@ -328,53 +355,97 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
         </View>
       </View>
 
-      {/* Numbered Options List */}
-      <View className="py-1">
-        {currentStep.options.map((opt, index) => {
-          const isSelected = answers[currentStep.id] === opt.value;
-          const isLastItem = index === currentStep.options.length - 1;
-
-          return (
+      {/* Options or Inline Custom Input */}
+      {isCustomInputActive ? (
+        <View className="py-2.5">
+          <View className="flex-row items-center rounded-xl bg-slate-50 border border-[#01B5E5]/40 px-3 py-2 shadow-2xs">
+            <TextInput
+              value={customInputText}
+              onChangeText={setCustomInputText}
+              placeholder="Type your custom answer..."
+              placeholderTextColor="#94A3B8"
+              autoFocus
+              returnKeyType={isLastStep ? 'done' : 'next'}
+              onSubmitEditing={handleApplyCustomAnswer}
+              className="flex-1 text-xs font-semibold text-slate-800"
+              style={{ paddingVertical: Platform.OS === 'ios' ? 4 : 2 }}
+            />
             <TouchableOpacity
-              key={opt.id}
-              onPress={() => handleSelectOption(opt.value)}
+              disabled={!customInputText.trim()}
+              onPress={handleApplyCustomAnswer}
               activeOpacity={0.7}
-              className={`flex-row items-center py-2.5 px-2 ${
-                !isLastItem ? 'border-b border-slate-100' : ''
-              } ${isSelected ? 'bg-[#E0F7FC]/50 rounded-xl' : ''}`}
+              className={`ml-2 h-7 w-7 rounded-lg items-center justify-center ${
+                customInputText.trim() ? 'bg-[#01B5E5]' : 'bg-slate-200'
+              }`}
             >
-              {/* Number Badge */}
-              <View className="h-6 w-6 rounded-md bg-[#E0F7FC] border border-[#BAE6FD] items-center justify-center mr-3">
-                <Text className="text-xs font-bold text-[#01B5E5]">{opt.number}</Text>
-              </View>
-
-              {/* Option Text and Sublabel */}
-              <View className="flex-1 pr-2">
-                <Text className="text-xs font-bold text-slate-800">{opt.label}</Text>
-                {opt.sublabel ? (
-                  <Text className="text-[10px] font-normal text-slate-500 mt-0.5">
-                    {opt.sublabel}
-                  </Text>
-                ) : null}
-              </View>
-
-              {/* Selection Arrow */}
-              <Feather name="arrow-right" size={13} color="#01B5E5" />
+              <Feather name="check" size={14} color="#FFFFFF" />
             </TouchableOpacity>
-          );
-        })}
-      </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => {
+              setIsCustomInputActive(false);
+              setCustomInputText('');
+            }}
+            activeOpacity={0.7}
+            className="mt-2.5 flex-row items-center self-start px-1"
+          >
+            <Feather name="arrow-left" size={12} color="#64748B" />
+            <Text className="ml-1 text-xs font-semibold text-slate-500">Back to options</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View className="py-1">
+          {currentStep.options.map((opt, index) => {
+            const isSelected = answers[currentStep.id] === opt.value;
+            const isLastItem = index === currentStep.options.length - 1;
+
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => handleSelectOption(opt.value)}
+                activeOpacity={0.7}
+                className={`flex-row items-center py-2.5 px-2 ${
+                  !isLastItem ? 'border-b border-slate-100' : ''
+                } ${isSelected ? 'bg-[#E0F7FC]/50 rounded-xl' : ''}`}
+              >
+                {/* Number Badge */}
+                <View className="h-6 w-6 rounded-md bg-[#E0F7FC] border border-[#BAE6FD] items-center justify-center mr-3">
+                  <Text className="text-xs font-bold text-[#01B5E5]">{opt.number}</Text>
+                </View>
+
+                {/* Option Text and Sublabel */}
+                <View className="flex-1 pr-2">
+                  <Text className="text-xs font-bold text-slate-800">{opt.label}</Text>
+                  {opt.sublabel ? (
+                    <Text className="text-[10px] font-normal text-slate-500 mt-0.5">
+                      {opt.sublabel}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {/* Selection Arrow */}
+                <Feather name="arrow-right" size={13} color="#01B5E5" />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* Footer Controls: "Something else" on Left, "Skip" on Right */}
       <View className="flex-row items-center justify-between pt-2.5 mt-0.5 border-t border-slate-100">
-        <TouchableOpacity
-          onPress={onCustomReply}
-          activeOpacity={0.7}
-          className="flex-row items-center py-1 px-1.5"
-        >
-          <Feather name="edit-2" size={12} color="#64748B" />
-          <Text className="ml-1.5 text-xs font-medium text-slate-500">Something else</Text>
-        </TouchableOpacity>
+        {!isCustomInputActive ? (
+          <TouchableOpacity
+            onPress={() => setIsCustomInputActive(true)}
+            activeOpacity={0.7}
+            className="flex-row items-center py-1 px-1.5"
+          >
+            <Feather name="edit-2" size={12} color="#64748B" />
+            <Text className="ml-1.5 text-xs font-medium text-slate-500">Something else</Text>
+          </TouchableOpacity>
+        ) : (
+          <View />
+        )}
 
         <TouchableOpacity
           onPress={handleNextStep}

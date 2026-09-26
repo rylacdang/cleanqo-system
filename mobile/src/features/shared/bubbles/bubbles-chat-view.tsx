@@ -23,8 +23,8 @@ import { BubblesSuggestionChips } from './components/bubbles-suggestion-chips';
 import { BubblesInputBar } from './components/bubbles-input-bar';
 import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesQuestionCard } from './components/bubbles-question-card';
-import { isBareBookingIntent } from './utils/booking-intent';
-import { BubblesMessage } from '@/types/bubbles';
+import { detectMissingBookingSteps, isBareBookingIntent } from './utils/booking-intent';
+import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
 
 interface BubblesChatViewProps {
   role: 'customer' | 'staff';
@@ -40,6 +40,8 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const [showHistory, setShowHistory] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showQuestionCard, setShowQuestionCard] = useState(false);
+  const [customSteps, setCustomSteps] = useState<BubblesQuestionStep[] | undefined>(undefined);
+  const [dismissedAiMessageId, setDismissedAiMessageId] = useState<string | null>(null);
 
   const session = useBubblesStore((state) => state.sessions[role]);
   const messages = session.messages;
@@ -89,6 +91,26 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     }
   }, [messages.length, isLoading, isViewingHub, scrollToBottom]);
 
+  // Automatically show the multi-step form for any missing booking fields after AI responds
+  useEffect(() => {
+    if (isLoading || isViewingHub || messages.length === 0) return;
+
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.sender !== 'bubbles') return;
+
+    // Avoid reopening if user explicitly dismissed the card for this specific AI message
+    if (dismissedAiMessageId === lastMsg.id) return;
+
+    const missing = detectMissingBookingSteps(messages, role);
+    if (missing && missing.length > 0) {
+      setCustomSteps(missing);
+      setShowQuestionCard(true);
+    } else {
+      setShowQuestionCard(false);
+      setCustomSteps(undefined);
+    }
+  }, [messages, isLoading, isViewingHub, role, dismissedAiMessageId]);
+
   const handleReset = useCallback(() => {
     Alert.alert(
       'New Conversation',
@@ -103,6 +125,8 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             setIsViewingHub(true);
             setShowSuggestions(false);
             setShowQuestionCard(false);
+            setCustomSteps(undefined);
+            setDismissedAiMessageId(null);
           },
         },
       ],
@@ -115,13 +139,16 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       resetConversation(role);
       setIsViewingHub(false);
       setShowSuggestions(false);
+      setDismissedAiMessageId(null);
 
       if (isBareBookingIntent(text, role)) {
+        setCustomSteps(undefined);
         setShowQuestionCard(true);
         return;
       }
 
       setShowQuestionCard(false);
+      setCustomSteps(undefined);
       startNewChat(role, text);
     },
     [resetConversation, startNewChat, role],
@@ -133,13 +160,16 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       resetConversation(role);
       setIsViewingHub(false);
       setShowSuggestions(false);
+      setDismissedAiMessageId(null);
 
       if (card.isWizard || isBareBookingIntent(card.prompt, role)) {
+        setCustomSteps(undefined);
         setShowQuestionCard(true);
         return;
       }
 
       setShowQuestionCard(false);
+      setCustomSteps(undefined);
       startNewChat(role, card.prompt);
     },
     [resetConversation, role, startNewChat],
@@ -150,8 +180,10 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     (text: string) => {
       setIsViewingHub(false);
       setShowSuggestions(false);
+      setDismissedAiMessageId(null);
 
       if (isBareBookingIntent(text, role)) {
+        setCustomSteps(undefined);
         setShowQuestionCard(true);
         return;
       }
@@ -165,6 +197,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const handleQuestionSubmit = useCallback(
     (compiledMessage: string) => {
       setShowQuestionCard(false);
+      setCustomSteps(undefined);
       if (messages.length === 0) {
         startNewChat(role, compiledMessage);
       } else {
@@ -176,7 +209,11 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
   const handleQuestionClose = useCallback(() => {
     setShowQuestionCard(false);
-  }, []);
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg && lastMsg.sender === 'bubbles') {
+      setDismissedAiMessageId(lastMsg.id);
+    }
+  }, [messages]);
 
   const handleCustomReply = useCallback(() => {
     inputRef.current?.focus();
@@ -186,6 +223,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     resetConversation(role);
     setIsViewingHub(false);
     setShowSuggestions(false);
+    setCustomSteps(undefined);
     setShowQuestionCard(true);
   }, [resetConversation, role]);
 
@@ -195,6 +233,8 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       setIsViewingHub(false);
       setShowSuggestions(false);
       setShowQuestionCard(false);
+      setCustomSteps(undefined);
+      setDismissedAiMessageId(null);
     },
     [openRecentChat, role],
   );
@@ -308,6 +348,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             {showQuestionCard ? (
               <BubblesQuestionCard
                 role={role}
+                steps={customSteps}
                 onClose={handleQuestionClose}
                 onSubmit={handleQuestionSubmit}
                 onCustomReply={handleCustomReply}
