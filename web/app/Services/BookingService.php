@@ -145,6 +145,56 @@ class BookingService
                 }
             }
 
+            if ($washerId && ! $dryerId && in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+                $washer = $this->machineRepo->find($washerId);
+                if ($washer) {
+                    $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $washer->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                    if (! $pairedDryer) {
+                        $pairedDryer = $this->machineRepo->query()->dryers()->where('status', MachineStatus::AVAILABLE)->first();
+                    }
+                    if ($pairedDryer) {
+                        $dryerId = $pairedDryer->id;
+                    }
+                }
+            }
+
+            if ($dryerId && ! $washerId && in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+                $dryer = $this->machineRepo->find($dryerId);
+                if ($dryer) {
+                    $pairedWasher = $this->machineRepo->query()->washers()->where('stack_bay', $dryer->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                    if (! $pairedWasher) {
+                        $pairedWasher = $this->machineRepo->query()->washers()->where('status', MachineStatus::AVAILABLE)->first();
+                    }
+                    if ($pairedWasher) {
+                        $washerId = $pairedWasher->id;
+                    }
+                }
+            }
+
+            // Auto-assign available washer and/or dryer if requested (e.g. AI booking) and no machines specified
+            $shouldAutoAssign = ! empty($data['auto_assign_machines']);
+            if ($shouldAutoAssign && ! $washerId && ! $dryerId && ! $machineId) {
+                if (in_array($serviceType, [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+                    $availableWasher = $this->machineRepo->query()->washers()->where('status', MachineStatus::AVAILABLE)->orderBy('stack_bay')->orderBy('code')->first();
+                    if ($availableWasher) {
+                        $washerId = $availableWasher->id;
+                    }
+                }
+
+                if (in_array($serviceType, [BookingServiceType::DRY, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+                    $pairedDryer = null;
+                    if (isset($availableWasher) && $availableWasher) {
+                        $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $availableWasher->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                    }
+                    if (! $pairedDryer) {
+                        $pairedDryer = $this->machineRepo->query()->dryers()->where('status', MachineStatus::AVAILABLE)->orderBy('stack_bay')->orderBy('code')->first();
+                    }
+                    if ($pairedDryer) {
+                        $dryerId = $pairedDryer->id;
+                    }
+                }
+            }
+
             $primaryMachineId = $washerId ?: $dryerId ?: $machineId;
             $staffId = ! empty($data['assigned_staff_id']) ? (int) $data['assigned_staff_id'] : null;
 
@@ -165,6 +215,16 @@ class BookingService
                 // Drop-off with slot secured at counter
                 $slotStatus = BookingSlotStatus::SLOT_SECURED;
                 $initialStatus = $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
+            }
+
+            // Staff intake guarantee: if staff is assigned, immediately mark ASSIGNED (or IN_PROGRESS for self-service)
+            if ($staffId) {
+                $initialStatus = ($serviceMode->isSelfService() && $primaryMachineId)
+                    ? BookingStatus::IN_PROGRESS
+                    : BookingStatus::ASSIGNED;
+                if ($primaryMachineId) {
+                    $slotStatus = BookingSlotStatus::SLOT_SECURED;
+                }
             }
 
             /** @var Booking $booking */

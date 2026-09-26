@@ -22,7 +22,7 @@ class BubblesMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => ['required', 'string', 'max:500'],
+            'message' => ['required', 'string', 'max:1000'],
             'conversation_id' => ['nullable', 'string', 'max:255'],
         ];
     }

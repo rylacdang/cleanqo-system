@@ -8,3 +8,5 @@ export * from './components/bubbles-suggestion-chips';
 export * from './components/bubbles-input-bar';
 export * from './components/bubbles-history-sheet';
 export * from './components/bubbles-markdown';
+export * from './components/bubbles-question-card';
+export * from './utils/booking-intent';

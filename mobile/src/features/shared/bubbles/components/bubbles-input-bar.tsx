@@ -2,13 +2,15 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 
-const MAX_CHAR_COUNT = 500;
+const MAX_CHAR_COUNT = 1000;
 
 interface BubblesInputBarProps {
   onSendMessage: (text: string) => void;
   onToggleSuggestions?: () => void;
   showSuggestions?: boolean;
   isLoading?: boolean;
+  placeholder?: string;
+  inputRef?: React.RefObject<TextInput | null>;
 }
 
 export const BubblesInputBar = React.memo(function BubblesInputBar({
@@ -16,13 +18,16 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
   onToggleSuggestions,
   showSuggestions = false,
   isLoading = false,
+  placeholder,
+  inputRef: externalInputRef,
 }: BubblesInputBarProps) {
   const [text, setText] = useState('');
-  const inputRef = useRef<TextInput>(null);
+  const internalInputRef = useRef<TextInput>(null);
+  const inputRef = externalInputRef || internalInputRef;
 
   const trimmed = text.trim();
   const canSend = trimmed.length > 0 && !isLoading && trimmed.length <= MAX_CHAR_COUNT;
-  const isNearLimit = text.length > 400;
+  const isNearLimit = text.length > 850;
 
   const handleSend = () => {
     if (!canSend) return;
@@ -77,7 +82,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
             ref={inputRef}
             value={text}
             onChangeText={setText}
-            placeholder="Type your message..."
+            placeholder={placeholder || 'Type your message...'}
             placeholderTextColor="#94A3B8"
             maxLength={MAX_CHAR_COUNT}
             multiline

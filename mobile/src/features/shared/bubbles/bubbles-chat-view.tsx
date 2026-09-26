@@ -7,6 +7,7 @@ import {
   Platform,
   StatusBar,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -21,6 +22,8 @@ import { BubblesTypingIndicator } from './components/bubbles-typing-indicator';
 import { BubblesSuggestionChips } from './components/bubbles-suggestion-chips';
 import { BubblesInputBar } from './components/bubbles-input-bar';
 import { BubblesHistorySheet } from './components/bubbles-history-sheet';
+import { BubblesQuestionCard } from './components/bubbles-question-card';
+import { isBareBookingIntent } from './utils/booking-intent';
 import { BubblesMessage } from '@/types/bubbles';
 
 interface BubblesChatViewProps {
@@ -30,11 +33,13 @@ interface BubblesChatViewProps {
 export function BubblesChatView({ role }: BubblesChatViewProps) {
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList<BubblesMessage>>(null);
+  const inputRef = useRef<TextInput>(null);
   const [kbHeight, setKbHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isViewingHub, setIsViewingHub] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showQuestionCard, setShowQuestionCard] = useState(false);
 
   const {
     messages,
@@ -98,6 +103,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             resetConversation();
             setIsViewingHub(true);
             setShowSuggestions(false);
+            setShowQuestionCard(false);
           },
         },
       ],
@@ -109,9 +115,16 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     (text: string) => {
       setIsViewingHub(false);
       setShowSuggestions(false);
+
+      if (isBareBookingIntent(text, role)) {
+        setShowQuestionCard(true);
+        return;
+      }
+
+      setShowQuestionCard(false);
       startNewChat(text);
     },
-    [startNewChat],
+    [startNewChat, role],
   );
 
   // Continues the current active conversation thread
@@ -119,22 +132,57 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     (text: string) => {
       setIsViewingHub(false);
       setShowSuggestions(false);
+
+      if (isBareBookingIntent(text, role)) {
+        setShowQuestionCard(true);
+        return;
+      }
+
+      setShowQuestionCard(false);
       sendMessage(text);
     },
-    [sendMessage],
+    [sendMessage, role],
   );
+
+  const handleQuestionSubmit = useCallback(
+    (compiledMessage: string) => {
+      setShowQuestionCard(false);
+      if (messages.length === 0) {
+        startNewChat(compiledMessage);
+      } else {
+        sendMessage(compiledMessage);
+      }
+    },
+    [messages.length, startNewChat, sendMessage],
+  );
+
+  const handleQuestionClose = useCallback(() => {
+    setShowQuestionCard(false);
+  }, []);
+
+  const handleCustomReply = useCallback(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const handleStartBookingWizard = useCallback(() => {
+    setIsViewingHub(false);
+    setShowSuggestions(false);
+    setShowQuestionCard(true);
+  }, []);
 
   const handleOpenConversation = useCallback(
     (chatId: string) => {
       openRecentChat(chatId);
       setIsViewingHub(false);
       setShowSuggestions(false);
+      setShowQuestionCard(false);
     },
     [openRecentChat],
   );
 
   const handleBackFromChat = useCallback(() => {
     setIsViewingHub(true);
+    setShowQuestionCard(false);
   }, []);
 
   // Generous floating cushion above keyboard (avoids input sticking to keyboard) or safe area when closed
@@ -182,6 +230,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               onOpenConversation={handleOpenConversation}
               onOpenHistory={() => setShowHistory(true)}
               onNewChat={handleReset}
+              onStartBookingWizard={handleStartBookingWizard}
               disabled={isLoading}
             />
 
@@ -197,6 +246,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
                 onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
                 showSuggestions={showSuggestions}
                 isLoading={isLoading}
+                inputRef={inputRef}
               />
             </View>
           </View>
@@ -234,6 +284,16 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               />
             ) : null}
 
+            {/* Interactive Question Card */}
+            {showQuestionCard ? (
+              <BubblesQuestionCard
+                role={role}
+                onClose={handleQuestionClose}
+                onSubmit={handleQuestionSubmit}
+                onCustomReply={handleCustomReply}
+              />
+            ) : null}
+
             {/* Floating Pill Input Bar with circular send button */}
             <View
               style={{
@@ -246,6 +306,8 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
                 onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
                 showSuggestions={showSuggestions}
                 isLoading={isLoading}
+                placeholder={showQuestionCard ? 'Or reply directly...' : 'Type your message...'}
+                inputRef={inputRef}
               />
             </View>
           </View>

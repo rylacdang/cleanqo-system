@@ -22,3 +22,24 @@ export interface BubblesSuggestion {
   prompt: string;
   iconName?: string;
 }
+
+export interface BubblesQuestionOption {
+  id: string;
+  number: number;
+  label: string;
+  value: string;
+  sublabel?: string;
+}
+
+export interface BubblesQuestionStep {
+  id: string;
+  question: string;
+  options: BubblesQuestionOption[];
+  allowCustom?: boolean;
+}
+
+export interface BubblesQuestionFlow {
+  id: string;
+  title: string;
+  steps: BubblesQuestionStep[];
+}

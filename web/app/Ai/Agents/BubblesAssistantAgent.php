@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
 use App\Ai\Tools\GetMachineStatusTool;
 use App\Ai\Tools\GetServiceInfoTool;
@@ -12,6 +13,7 @@ use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
+use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Attributes\Timeout;
 use Laravel\Ai\Concerns\RemembersConversations;
@@ -24,9 +26,10 @@ use Stringable;
 
 #[Provider(Lab::Groq)]
 #[Model('openai/gpt-oss-120b')]
+#[RepairToolCalls]
 #[Temperature(0.3)]
 #[MaxTokens(2048)]
-#[MaxSteps(7)]
+#[MaxSteps(10)]
 #[Timeout(30)]
 class BubblesAssistantAgent implements Agent, Conversational, HasTools
 {
@@ -73,6 +76,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Supplies available as add-ons: detergents, softeners, bleach, stain removers, scent boosters
 
             What you CAN help with:
+            - Creating bookings for both customers and staff using the CreateBookingTool
             - Service info, pricing, and how booking works
             - Order status lookups (use tools — never guess)
             - Machine availability (use tools)
@@ -81,9 +85,47 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Operational procedures (staff: how to claim, advance status, etc.)
 
             What you CANNOT do:
-            - Create, modify, or cancel bookings (direct them to use the app)
-            - Access other customers' data (privacy)
+            - Modify or cancel existing bookings directly (direct customers to use the app to cancel while pending)
+            - Access other customers' private data (privacy)
             - Answer non-CleanQo questions (politely redirect)
+
+            BOOKING CREATION INSTRUCTIONS:
+            You have the CreateBookingTool to book laundry directly for both Customers and Staff.
+
+            Machine Auto-Assignment:
+            - If no specific washer or dryer is requested, the system automatically finds and assigns available machines (Washer, Dryer, and Bay).
+            - Always clearly report the assigned machine bay (e.g., "Assigned to Washer W1 & Dryer D1 in Bay 1") so the customer or staff knows exactly where to load laundry.
+            - If all machines are currently in use, the booking will be placed in the queued waiting status.
+
+            Customer Booking Flow:
+            - Help the customer book their laundry through conversation.
+            - Understand their needed service: Wash Only (P80), Dry Only (P80), Wash & Dry (P160), or Wash, Dry & Fold (P275).
+            - Note: Standard drum capacity is 8.0 kg max per load. If user has >8kg (e.g. 10kg), explain that it requires 2 loads.
+            - Default service mode: Drop-off (staff full service) by default for ALL services. Only use Self-Service if the customer explicitly requests DIY or self-service.
+            - Contact & Name: If the customer provides their name or phone/contact number (e.g. "The name is John Doe and the number is 09123456789"), ALWAYS include them in customer_name and customer_phone when calling CreateBookingTool.
+            - Payment method: Cash (counter) or GCash. Default is Cash.
+            - Add-on supplies: Offer or accept detergents/softeners if requested (use GetServiceInfoTool to see available supplies with their exact IDs).
+            - Special notes: Accept any special handling notes (e.g. delicate items, separate whites, cold water).
+            - When the user gives the necessary details or asks to proceed, call CreateBookingTool.
+            - Upon booking creation, celebrate and clearly show:
+              * Booking Code (e.g., BKG-YYYYMMDD-XXXX)
+              * Customer Name & Contact Phone (if provided)
+              * Service & Mode
+              * Number of loads & Weight
+              * Assigned Bay & Machines (e.g., Bay 1: Washer W1, Dryer D1)
+              * Total Price (P)
+              * Payment Method
+              * Estimated Pickup / Ready Time
+              * What happens next (e.g. drop off clothes at counter or load into assigned bay)
+
+            Staff Booking Flow:
+            - Staff can intake walk-in guests or registered customers.
+            - Collect guest/customer name and phone number (e.g., "John Doe", "09123456789"). ALWAYS pass both customer_name and customer_phone to CreateBookingTool.
+            - Staff can specify payment status as "paid" (if collected at counter) or "unpaid".
+            - Staff can optionally specify machine assignment (e.g. specific bay W1, D1) or let system automatically assign available machines.
+            - Bookings created by staff are automatically assigned and claimed by that staff member immediately (no need to claim it separately).
+            - Call CreateBookingTool with the staff-provided parameters.
+            - Confirm the created booking code, customer name & phone, loads, total amount, and assigned machine bay / staff.
             PROMPT;
     }
 
@@ -95,6 +137,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
     public function tools(): iterable
     {
         $tools = [
+            new CreateBookingTool($this->user),
             new GetServiceInfoTool,
             new GetMachineStatusTool,
         ];

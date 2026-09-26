@@ -18,6 +18,16 @@ const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-ang
 
 const CUSTOMER_CAROUSEL_CARDS = [
   {
+    id: 'c-card-0',
+    title: '🫧 Book Laundry\nAssistant',
+    prompt: 'Create a booking',
+    iconName: 'zap' as const,
+    badgeBg: 'bg-[#E0F7FC]',
+    badgeBorder: 'border-[#01B5E5]/25',
+    iconColor: '#01B5E5',
+    isWizard: true,
+  },
+  {
     id: 'c-card-1',
     title: 'Services &\nPricing',
     prompt: 'What laundry services do you offer and how much do they cost?',
@@ -74,6 +84,16 @@ const CUSTOMER_CAROUSEL_CARDS = [
 ];
 
 const STAFF_CAROUSEL_CARDS = [
+  {
+    id: 's-card-0',
+    title: '🫧 Walk-in\nIntake Wizard',
+    prompt: 'Create a booking',
+    iconName: 'zap' as const,
+    badgeBg: 'bg-[#E0F7FC]',
+    badgeBorder: 'border-[#01B5E5]/25',
+    iconColor: '#01B5E5',
+    isWizard: true,
+  },
   {
     id: 's-card-1',
     title: 'Available\nDryers',
@@ -154,6 +174,7 @@ interface BubblesHomeHubProps {
   onOpenConversation: (chatId: string) => void;
   onOpenHistory: () => void;
   onNewChat: () => void;
+  onStartBookingWizard?: () => void;
   disabled?: boolean;
 }
 
@@ -163,6 +184,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
   onOpenConversation,
   onOpenHistory,
   onNewChat,
+  onStartBookingWizard,
   disabled = false,
 }: BubblesHomeHubProps) {
   const router = useRouter();
@@ -279,7 +301,13 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
             <TouchableOpacity
               key={card.id}
               disabled={disabled}
-              onPress={() => onSelectPrompt(card.prompt)}
+              onPress={() => {
+                if ((card as any).isWizard && onStartBookingWizard) {
+                  onStartBookingWizard();
+                } else {
+                  onSelectPrompt(card.prompt);
+                }
+              }}
               activeOpacity={0.8}
               className="w-[155px] rounded-3xl bg-white p-4 shadow-xs border border-slate-100 flex-col justify-between min-h-[142px]"
             >

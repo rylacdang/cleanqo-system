@@ -4,6 +4,7 @@ namespace App\Ai\Tools;
 
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
+use App\Models\Supply;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -39,10 +40,25 @@ class GetServiceInfoTool implements Tool
             },
         ]);
 
+        $supplies = Supply::query()
+            ->where('stock', '>', 0)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get(['id', 'name', 'category', 'stock', 'unit_price', 'unit'])
+            ->map(fn (Supply $s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'category' => $s->category->value,
+                'unit_price' => 'P'.number_format((float) $s->unit_price, 2),
+                'stock' => $s->stock,
+                'unit' => $s->unit,
+            ]);
+
         return (string) json_encode([
             'services' => $services->values()->all(),
             'service_modes' => $modes->values()->all(),
             'payment_methods' => ['Cash (counter)', 'GCash'],
+            'available_supplies' => $supplies->values()->all(),
         ]);
     }
 

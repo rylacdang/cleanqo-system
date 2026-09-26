@@ -23,6 +23,18 @@ export const BubblesSuggestionChips = React.memo(function BubblesSuggestionChips
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
       >
+        {/* Quick Action Wizard Chip */}
+        <TouchableOpacity
+          disabled={disabled}
+          onPress={() => onSelectPrompt('Create a booking')}
+          activeOpacity={0.75}
+          className="flex-row items-center rounded-full border border-[#01B5E5]/40 bg-[#E0F7FC] px-3.5 py-1.5 shadow-2xs"
+        >
+          <Feather name="zap" size={12} color="#01B5E5" style={{ marginRight: 6 }} />
+          <Text className="text-xs font-bold text-[#01B5E5]">
+            {role === 'staff' ? '🫧 Walk-in Intake' : '🫧 Book Laundry'}
+          </Text>
+        </TouchableOpacity>
         {suggestions.map((item) => (
           <TouchableOpacity
             key={item.id}
