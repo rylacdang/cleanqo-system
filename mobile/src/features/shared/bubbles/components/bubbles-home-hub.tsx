@@ -12,6 +12,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
+import { useAuthStore } from '@/store/use-auth-store';
 import { stripMarkdown } from './bubbles-markdown';
 
 const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-angle-pose.avif');
@@ -175,6 +176,12 @@ interface BubblesHomeHubProps {
   onOpenHistory: () => void;
   onNewChat: () => void;
   onStartBookingWizard?: () => void;
+  onSelectCarouselCard?: (card: {
+    id: string;
+    title: string;
+    prompt: string;
+    isWizard?: boolean;
+  }) => void;
   disabled?: boolean;
 }
 
@@ -185,6 +192,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
   onOpenHistory,
   onNewChat,
   onStartBookingWizard,
+  onSelectCarouselCard,
   disabled = false,
 }: BubblesHomeHubProps) {
   const router = useRouter();
@@ -192,19 +200,30 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
   const { recentChats } = useBubblesStore();
 
   const carouselCards = role === 'staff' ? STAFF_CAROUSEL_CARDS : CUSTOMER_CAROUSEL_CARDS;
+  const currentUserId = useAuthStore((state) => state.user?.id ?? null);
+
+  const roleRecentChats = useMemo(() => {
+    return recentChats.filter((chat) => {
+      if (chat.role !== role) return false;
+      if (chat.userId && currentUserId && chat.userId !== currentUserId) {
+        return false;
+      }
+      return true;
+    });
+  }, [recentChats, role, currentUserId]);
 
   // Filter recent conversations in real-time as user types in search bar
   const filteredRecentChats = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return recentChats;
-    return recentChats.filter((chat) => {
+    if (!query) return roleRecentChats;
+    return roleRecentChats.filter((chat) => {
       const queryMatch = chat.query.toLowerCase().includes(query);
       const snippetMatch = chat.responseSnippet
         ? chat.responseSnippet.toLowerCase().includes(query)
         : false;
       return queryMatch || snippetMatch;
     });
-  }, [recentChats, searchQuery]);
+  }, [roleRecentChats, searchQuery]);
 
   return (
     <ScrollView
@@ -302,7 +321,9 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
               key={card.id}
               disabled={disabled}
               onPress={() => {
-                if ((card as any).isWizard && onStartBookingWizard) {
+                if (onSelectCarouselCard) {
+                  onSelectCarouselCard(card);
+                } else if ((card as any).isWizard && onStartBookingWizard) {
                   onStartBookingWizard();
                 } else {
                   onSelectPrompt(card.prompt);
@@ -336,14 +357,14 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
           <Text className="text-sm font-bold text-slate-900 tracking-tight">
             Recent Conversations
           </Text>
-          {recentChats.length > 0 ? (
+          {roleRecentChats.length > 0 ? (
             <TouchableOpacity onPress={onOpenHistory} activeOpacity={0.7}>
               <Text className="text-xs font-semibold text-slate-400">See All</Text>
             </TouchableOpacity>
           ) : null}
         </View>
 
-        {recentChats.length === 0 ? (
+        {roleRecentChats.length === 0 ? (
           <View className="rounded-3xl bg-white p-6 border border-slate-100 items-center justify-center shadow-xs">
             <View className="h-12 w-12 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/20 mb-3">
               <Feather name="message-square" size={20} color="#0284A8" />

@@ -98,18 +98,18 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - If all machines are currently in use, the booking will be placed in the queued waiting status.
 
             Customer Booking Flow:
-            - Help the customer book their laundry through conversation.
-            - Understand their needed service: Wash Only (P80), Dry Only (P80), Wash & Dry (P160), or Wash, Dry & Fold (P275).
-            - Note: Standard drum capacity is 8.0 kg max per load. If user has >8kg (e.g. 10kg), explain that it requires 2 loads.
+            - The customer is ALREADY logged in to their account as "{$userName}". Their identity is fully verified.
+            - NEVER ask the customer for their name or phone number — you already know their name is {$userName}, and CreateBookingTool automatically associates the booking with their account and name.
+            - Only if the customer explicitly volunteers a different recipient name or specific phone number should you pass customer_name or customer_phone to CreateBookingTool.
             - Default service mode: Drop-off (staff full service) by default for ALL services. Only use Self-Service if the customer explicitly requests DIY or self-service.
-            - Contact & Name: If the customer provides their name or phone/contact number (e.g. "The name is John Doe and the number is 09123456789"), ALWAYS include them in customer_name and customer_phone when calling CreateBookingTool.
-            - Payment method: Cash (counter) or GCash. Default is Cash.
-            - Add-on supplies: Offer or accept detergents/softeners if requested (use GetServiceInfoTool to see available supplies with their exact IDs).
+            - Default load count: 1 load (8.0 kg max per drum) if not specified.
+            - Default payment method: Cash (counter) by default, or GCash if requested.
             - Special notes: Accept any special handling notes (e.g. delicate items, separate whites, cold water).
-            - When the user gives the necessary details or asks to proceed, call CreateBookingTool.
+            - Add-on supplies: Offer or accept detergents/softeners if requested (use GetServiceInfoTool to see available supplies with their exact IDs).
+            - As soon as the customer indicates the service they want (or submits from the interactive intake wizard with service, mode, load, and payment), IMMEDIATELY call CreateBookingTool to create the booking. Do NOT ask for their name, phone, or confirmation!
             - Upon booking creation, celebrate and clearly show:
               * Booking Code (e.g., BKG-YYYYMMDD-XXXX)
-              * Customer Name & Contact Phone (if provided)
+              * Customer Name ({$userName})
               * Service & Mode
               * Number of loads & Weight
               * Assigned Bay & Machines (e.g., Bay 1: Washer W1, Dryer D1)

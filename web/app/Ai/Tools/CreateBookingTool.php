@@ -213,9 +213,9 @@ class CreateBookingTool implements Tool
                 ->enum(['unpaid', 'paid'])
                 ->description('Payment status (staff only): "unpaid" or "paid". Default is "unpaid".'),
             'customer_name' => $schema->string()
-                ->description('Customer or guest name (e.g. "John Doe"). Always include when provided by the user.'),
+                ->description('Customer or guest name (e.g. "John Doe"). For logged-in customers, this defaults to their account name automatically. NEVER ask logged-in customers for their name.'),
             'customer_phone' => $schema->string()
-                ->description('Customer phone or mobile contact number (e.g. "09123456789"). Always include whenever provided by the user.'),
+                ->description('Customer phone or mobile contact number (e.g. "09123456789"). Optional for logged-in customers; only include if voluntarily provided.'),
             'customer_id' => $schema->integer()
                 ->description('Registered customer user ID if known (staff intake only).'),
             'assigned_machine_id' => $schema->integer()

@@ -17,7 +17,8 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
   onSelectPrompt,
   role,
 }: BubblesHistorySheetProps) {
-  const { promptHistory, clearHistory } = useBubblesStore();
+  const promptHistory = useBubblesStore((state) => state.sessions[role].promptHistory);
+  const clearHistory = useBubblesStore((state) => state.clearHistory);
   const guides = role === 'staff' ? STAFF_WELCOME_CARDS : CUSTOMER_WELCOME_CARDS;
 
   const handleSelect = (text: string) => {
@@ -65,7 +66,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
                   <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Recent Questions
                   </Text>
-                  <TouchableOpacity onPress={clearHistory} activeOpacity={0.7}>
+                  <TouchableOpacity onPress={() => clearHistory(role)} activeOpacity={0.7}>
                     <Text className="text-xs font-semibold text-rose-500">Clear</Text>
                   </TouchableOpacity>
                 </View>

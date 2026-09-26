@@ -41,16 +41,15 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showQuestionCard, setShowQuestionCard] = useState(false);
 
-  const {
-    messages,
-    isLoading,
-    error,
-    sendMessage,
-    startNewChat,
-    openRecentChat,
-    resetConversation,
-    clearError,
-  } = useBubblesStore();
+  const session = useBubblesStore((state) => state.sessions[role]);
+  const messages = session.messages;
+  const isLoading = useBubblesStore((state) => state.isLoading);
+  const error = useBubblesStore((state) => state.error);
+  const sendMessage = useBubblesStore((state) => state.sendMessage);
+  const startNewChat = useBubblesStore((state) => state.startNewChat);
+  const openRecentChat = useBubblesStore((state) => state.openRecentChat);
+  const resetConversation = useBubblesStore((state) => state.resetConversation);
+  const clearError = useBubblesStore((state) => state.clearError);
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
@@ -100,7 +99,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
           text: 'Start New',
           style: 'destructive',
           onPress: () => {
-            resetConversation();
+            resetConversation(role);
             setIsViewingHub(true);
             setShowSuggestions(false);
             setShowQuestionCard(false);
@@ -108,11 +107,12 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         },
       ],
     );
-  }, [resetConversation]);
+  }, [resetConversation, role]);
 
   // Always creates a brand new conversation session when initiated from the Hub/Index
   const handleStartNewChat = useCallback(
     (text: string) => {
+      resetConversation(role);
       setIsViewingHub(false);
       setShowSuggestions(false);
 
@@ -122,9 +122,27 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       }
 
       setShowQuestionCard(false);
-      startNewChat(text);
+      startNewChat(role, text);
     },
-    [startNewChat, role],
+    [resetConversation, startNewChat, role],
+  );
+
+  // When clicking any top carousel card, explicitly create a fresh conversation
+  const handleSelectCarouselCard = useCallback(
+    (card: { id: string; title: string; prompt: string; isWizard?: boolean }) => {
+      resetConversation(role);
+      setIsViewingHub(false);
+      setShowSuggestions(false);
+
+      if (card.isWizard || isBareBookingIntent(card.prompt, role)) {
+        setShowQuestionCard(true);
+        return;
+      }
+
+      setShowQuestionCard(false);
+      startNewChat(role, card.prompt);
+    },
+    [resetConversation, role, startNewChat],
   );
 
   // Continues the current active conversation thread
@@ -139,7 +157,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       }
 
       setShowQuestionCard(false);
-      sendMessage(text);
+      sendMessage(role, text);
     },
     [sendMessage, role],
   );
@@ -148,12 +166,12 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
     (compiledMessage: string) => {
       setShowQuestionCard(false);
       if (messages.length === 0) {
-        startNewChat(compiledMessage);
+        startNewChat(role, compiledMessage);
       } else {
-        sendMessage(compiledMessage);
+        sendMessage(role, compiledMessage);
       }
     },
-    [messages.length, startNewChat, sendMessage],
+    [messages.length, startNewChat, sendMessage, role],
   );
 
   const handleQuestionClose = useCallback(() => {
@@ -165,19 +183,20 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   }, []);
 
   const handleStartBookingWizard = useCallback(() => {
+    resetConversation(role);
     setIsViewingHub(false);
     setShowSuggestions(false);
     setShowQuestionCard(true);
-  }, []);
+  }, [resetConversation, role]);
 
   const handleOpenConversation = useCallback(
     (chatId: string) => {
-      openRecentChat(chatId);
+      openRecentChat(role, chatId);
       setIsViewingHub(false);
       setShowSuggestions(false);
       setShowQuestionCard(false);
     },
-    [openRecentChat],
+    [openRecentChat, role],
   );
 
   const handleBackFromChat = useCallback(() => {
@@ -231,6 +250,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               onOpenHistory={() => setShowHistory(true)}
               onNewChat={handleReset}
               onStartBookingWizard={handleStartBookingWizard}
+              onSelectCarouselCard={handleSelectCarouselCard}
               disabled={isLoading}
             />
 
