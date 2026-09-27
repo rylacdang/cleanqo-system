@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
+import { BubblesMarkdown } from './bubbles-markdown';
 import { useBubblesVoiceCommand } from '../hooks/use-bubbles-voice-command';
 
 const MASCOT_FRONTAL = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
@@ -321,15 +322,11 @@ export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: Bubble
               <Text style={styles.thinkingText}>Bubbles is thinking...</Text>
             </View>
           ) : aiResponse ? (
-            <ScrollView
-              style={styles.responseScroll}
-              contentContainerStyle={styles.responseScrollContent}
-              showsVerticalScrollIndicator={false}
-            >
-              {/* User Spoken Input in Siri Typography */}
+            <View style={styles.responseWrapper}>
+              {/* Sticky / Fixed at top: User Spoken Input */}
               {transcription ? (
                 <View style={styles.userQueryContainer}>
-                  <Text style={styles.userQueryLabel}>You said</Text>
+                  <Text style={styles.userQueryLabel}>YOU SAID</Text>
                   <Text style={styles.userQueryText}>&ldquo;{transcription}&rdquo;</Text>
                 </View>
               ) : null}
@@ -358,9 +355,18 @@ export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: Bubble
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.glassCardBody}>{aiResponse}</Text>
+                {/* ONLY Bubbles' response is scrollable! */}
+                <ScrollView
+                  style={styles.bubblesResponseScroll}
+                  contentContainerStyle={styles.bubblesResponseScrollContent}
+                  showsVerticalScrollIndicator={true}
+                  nestedScrollEnabled={true}
+                  bounces={true}
+                >
+                  <BubblesMarkdown content={aiResponse} theme="dark" size="lg" />
+                </ScrollView>
               </View>
-            </ScrollView>
+            </View>
           ) : error ? (
             <View style={styles.errorContainer}>
               <Feather name="alert-circle" size={20} color="#FB7185" />
@@ -597,36 +603,39 @@ const styles = StyleSheet.create({
     color: '#E0F2FE',
     letterSpacing: -0.2,
   },
-  responseScroll: {
+  responseWrapper: {
     width: '100%',
-    maxHeight: SCREEN_HEIGHT * 0.45,
-  },
-  responseScrollContent: {
-    paddingVertical: 10,
-    gap: 14,
+    maxHeight: SCREEN_HEIGHT * 0.5,
+    gap: 12,
   },
   userQueryContainer: {
     paddingHorizontal: 4,
+    flexShrink: 0,
+    marginBottom: 2,
   },
   userQueryLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     textTransform: 'uppercase',
     color: '#38BDF8',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     marginBottom: 4,
   },
   userQueryText: {
-    fontSize: 21,
+    fontSize: 22,
     fontWeight: '300',
     color: '#FFFFFF',
     letterSpacing: -0.4,
-    lineHeight: 28,
+    lineHeight: 29,
   },
   glassCard: {
+    width: '100%',
+    maxHeight: SCREEN_HEIGHT * 0.38,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 24,
-    padding: 18,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.16)',
     shadowColor: '#000000',
@@ -638,7 +647,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 12,
+    flexShrink: 0,
+  },
+  bubblesResponseScroll: {
+    maxHeight: SCREEN_HEIGHT * 0.3,
+  },
+  bubblesResponseScrollContent: {
+    paddingBottom: 8,
+    flexGrow: 1,
   },
   mascotBadge: {
     flexDirection: 'row',
@@ -674,12 +691,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#CBD5E1',
-  },
-  glassCardBody: {
-    fontSize: 15,
-    color: '#F1F5F9',
-    lineHeight: 22,
-    fontWeight: '400',
   },
   errorContainer: {
     flexDirection: 'row',
