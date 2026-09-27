@@ -1,10 +1,6 @@
 import { apiClient } from '@/api/client';
 import { ApiResponse } from '@/types/auth';
-import {
-  BubblesChatPayload,
-  BubblesChatResponse,
-  BubblesVoiceResponse,
-} from '@/types/bubbles';
+import { BubblesChatPayload, BubblesChatResponse, BubblesVoiceResponse } from '@/types/bubbles';
 
 export const bubblesApi = {
   /**

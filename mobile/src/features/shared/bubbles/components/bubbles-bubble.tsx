@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesMessage } from '@/types/bubbles';
@@ -62,6 +62,14 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             <Text className="text-sm font-normal leading-relaxed text-slate-800">
               {message.text}
             </Text>
+            {message.status === 'sending' ? (
+              <View className="mt-1.5 flex-row items-center gap-1.5">
+                <ActivityIndicator size={11} color="#01B5E5" />
+                <Text className="text-[11px] font-medium text-slate-400">
+                  Transcribing voice...
+                </Text>
+              </View>
+            ) : null}
           </View>
           {formattedTime ? (
             <Text className="mr-1 mt-1 text-right text-[10px] font-medium text-slate-400">

@@ -71,9 +71,15 @@ export function useBubblesVoiceCommand({
       setRecordingSeconds(0);
 
       if (timerRef.current) clearInterval(timerRef.current);
+      const startTime = Date.now();
+      let lastSec = 0;
       timerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
-      }, 1000);
+        const sec = Math.floor((Date.now() - startTime) / 1000);
+        if (sec !== lastSec) {
+          lastSec = sec;
+          setRecordingSeconds(sec);
+        }
+      }, 100);
 
       return true;
     } catch (err) {
@@ -113,8 +119,7 @@ export function useBubblesVoiceCommand({
       if (!result || !result.transcription) {
         setTranscription(null);
         setAiResponse(
-          result?.response ||
-            "I couldn't quite hear what you said. Please try speaking again!",
+          result?.response || "I couldn't quite hear what you said. Please try speaking again!",
         );
         setIsProcessing(false);
         return;

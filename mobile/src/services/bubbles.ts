@@ -1,9 +1,5 @@
 import { bubblesApi } from '@/api/bubbles';
-import {
-  BubblesChatPayload,
-  BubblesChatResponse,
-  BubblesVoiceResponse,
-} from '@/types/bubbles';
+import { BubblesChatPayload, BubblesChatResponse, BubblesVoiceResponse } from '@/types/bubbles';
 import { ApiError } from '@/types/auth';
 
 export const bubblesService = {
@@ -37,9 +33,7 @@ export const bubblesService = {
           'Bubbles is catching its breath! Please wait a few seconds before asking again.',
         );
       }
-      throw new Error(
-        apiErr?.message || 'Bubbles could not process your voice command right now.',
-      );
+      throw new Error(apiErr?.message || 'Bubbles could not process your voice command right now.');
     }
   },
 };

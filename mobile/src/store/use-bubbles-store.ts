@@ -36,6 +36,7 @@ interface BubblesState {
   sendVoiceMessage: (
     role: 'customer' | 'staff',
     audioUri: string,
+    durationSeconds?: number,
   ) => Promise<BubblesVoiceResponse | null>;
   startNewChat: (role: 'customer' | 'staff', text: string) => Promise<void>;
   openRecentChat: (role: 'customer' | 'staff', chatId: string) => void;
@@ -170,30 +171,79 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
     }
   },
 
-  sendVoiceMessage: async (role: 'customer' | 'staff', audioUri: string) => {
+  sendVoiceMessage: async (
+    role: 'customer' | 'staff',
+    audioUri: string,
+    durationSeconds?: number,
+  ) => {
     if (get().isLoading) return null;
 
     const currentSession = get().sessions[role];
     const currentUserId = useAuthStore.getState().user?.id ?? null;
-    const formData = audioRecorderService.createAudioFormData(audioUri, currentSession.conversationId);
+    const formData = audioRecorderService.createAudioFormData(
+      audioUri,
+      currentSession.conversationId,
+    );
 
-    set({ isLoading: true, error: null });
+    const formatTimer = (s: number) => {
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    };
+
+    const durationLabel =
+      typeof durationSeconds === 'number' && durationSeconds > 0
+        ? ` (${formatTimer(durationSeconds)})`
+        : '';
+
+    const tempUserMessageId = `user-${Date.now()}`;
+    const optimisticMessage: BubblesMessage = {
+      id: tempUserMessageId,
+      sender: 'user',
+      text: `🎙️ Voice note${durationLabel}`,
+      createdAt: new Date().toISOString(),
+      status: 'sending',
+    };
+
+    const currentChatId = currentSession.activeChatId || `chat-${Date.now()}`;
+    const initialMessages = [...currentSession.messages, optimisticMessage];
+
+    set((state) => ({
+      sessions: {
+        ...state.sessions,
+        [role]: {
+          ...state.sessions[role],
+          messages: initialMessages,
+          activeChatId: currentChatId,
+        },
+      },
+      isLoading: true,
+      error: null,
+    }));
 
     try {
       const response = await bubblesService.sendVoiceMessage(formData);
       const transcribedText = response.transcription?.trim();
 
       if (!transcribedText) {
-        set({ isLoading: false });
+        set((state) => ({
+          sessions: {
+            ...state.sessions,
+            [role]: {
+              ...state.sessions[role],
+              messages: currentSession.messages,
+            },
+          },
+          isLoading: false,
+        }));
         return response;
       }
 
-      const userMessageId = `user-${Date.now()}`;
       const userMessage: BubblesMessage = {
-        id: userMessageId,
+        id: tempUserMessageId,
         sender: 'user',
         text: transcribedText,
-        createdAt: new Date().toISOString(),
+        createdAt: optimisticMessage.createdAt,
         status: 'sent',
       };
 
@@ -205,7 +255,6 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         status: 'sent',
       };
 
-      const currentChatId = currentSession.activeChatId || `chat-${Date.now()}`;
       const updatedMessages = [...currentSession.messages, userMessage, bubblesMessage];
       const existingChat = get().recentChats.find((c) => c.id === currentChatId && c.role === role);
 
@@ -240,22 +289,28 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
               promptHistory: updatedPromptHistory,
             },
           },
-          recentChats: [
-            chatItem,
-            ...state.recentChats.filter((c) => c.id !== currentChatId),
-          ].slice(0, 20),
+          recentChats: [chatItem, ...state.recentChats.filter((c) => c.id !== currentChatId)].slice(
+            0,
+            20,
+          ),
           isLoading: false,
         };
       });
 
       return response;
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : 'Voice command failed.';
-      set({
+      const errorMessage = err instanceof Error ? err.message : 'Voice command failed.';
+      set((state) => ({
+        sessions: {
+          ...state.sessions,
+          [role]: {
+            ...state.sessions[role],
+            messages: currentSession.messages,
+          },
+        },
         isLoading: false,
         error: errorMessage,
-      });
+      }));
       return null;
     }
   },

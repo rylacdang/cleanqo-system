@@ -113,12 +113,7 @@ export function BottomNavbar({
       className={className}
       pointerEvents="box-none"
     >
-      <View
-        style={[
-          styles.islandBar,
-          isListening && styles.islandBarListening,
-        ]}
-      >
+      <View style={[styles.islandBar, isListening && styles.islandBarListening]}>
         {/* Left 2 Tabs */}
         {leftTabs.map(renderTab)}
 
@@ -162,7 +157,7 @@ export function BottomNavbar({
             }`}
             numberOfLines={1}
           >
-            {isListening ? 'Listening...' : centerAction.label ?? 'Bubbles'}
+            {isListening ? 'Listening...' : (centerAction.label ?? 'Bubbles')}
           </Text>
         </View>
 

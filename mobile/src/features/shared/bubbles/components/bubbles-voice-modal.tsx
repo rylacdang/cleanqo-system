@@ -30,12 +30,7 @@ interface BubblesVoiceModalProps {
   onOpenChat?: () => void;
 }
 
-export function BubblesVoiceModal({
-  visible,
-  role,
-  onClose,
-  onOpenChat,
-}: BubblesVoiceModalProps) {
+export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: BubblesVoiceModalProps) {
   const router = useRouter();
 
   const {
@@ -289,10 +284,7 @@ export function BubblesVoiceModal({
       <View style={styles.backdrop}>
         {/* Apple Intelligence / Siri Radiant Edge Glow */}
         <Animated.View
-          style={[
-            styles.siriPerimeterGlow,
-            { opacity: screenEdgeGlow },
-          ]}
+          style={[styles.siriPerimeterGlow, { opacity: screenEdgeGlow }]}
           pointerEvents="none"
         />
 
@@ -338,9 +330,7 @@ export function BubblesVoiceModal({
               {transcription ? (
                 <View style={styles.userQueryContainer}>
                   <Text style={styles.userQueryLabel}>You said</Text>
-                  <Text style={styles.userQueryText}>
-                    &ldquo;{transcription}&rdquo;
-                  </Text>
+                  <Text style={styles.userQueryText}>&ldquo;{transcription}&rdquo;</Text>
                 </View>
               ) : null}
 
