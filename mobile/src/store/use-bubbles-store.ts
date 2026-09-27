@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { BubblesMessage } from '@/types/bubbles';
+import { BubblesMessage, BubblesVoiceResponse } from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
+import { audioRecorderService } from '@/services/voice/audio-recorder.service';
 import { stripMarkdown } from '@/features/shared/bubbles/components/bubbles-markdown';
 import { useAuthStore } from './use-auth-store';
 
@@ -32,6 +33,10 @@ interface BubblesState {
   error: string | null;
 
   sendMessage: (role: 'customer' | 'staff', text: string) => Promise<void>;
+  sendVoiceMessage: (
+    role: 'customer' | 'staff',
+    audioUri: string,
+  ) => Promise<BubblesVoiceResponse | null>;
   startNewChat: (role: 'customer' | 'staff', text: string) => Promise<void>;
   openRecentChat: (role: 'customer' | 'staff', chatId: string) => void;
   resetConversation: (role: 'customer' | 'staff') => void;
@@ -162,6 +167,96 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         isLoading: false,
         error: errorMessage,
       });
+    }
+  },
+
+  sendVoiceMessage: async (role: 'customer' | 'staff', audioUri: string) => {
+    if (get().isLoading) return null;
+
+    const currentSession = get().sessions[role];
+    const currentUserId = useAuthStore.getState().user?.id ?? null;
+    const formData = audioRecorderService.createAudioFormData(audioUri, currentSession.conversationId);
+
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await bubblesService.sendVoiceMessage(formData);
+      const transcribedText = response.transcription?.trim();
+
+      if (!transcribedText) {
+        set({ isLoading: false });
+        return response;
+      }
+
+      const userMessageId = `user-${Date.now()}`;
+      const userMessage: BubblesMessage = {
+        id: userMessageId,
+        sender: 'user',
+        text: transcribedText,
+        createdAt: new Date().toISOString(),
+        status: 'sent',
+      };
+
+      const bubblesMessage: BubblesMessage = {
+        id: `bubbles-${Date.now()}`,
+        sender: 'bubbles',
+        text: response.response,
+        createdAt: new Date().toISOString(),
+        status: 'sent',
+      };
+
+      const currentChatId = currentSession.activeChatId || `chat-${Date.now()}`;
+      const updatedMessages = [...currentSession.messages, userMessage, bubblesMessage];
+      const existingChat = get().recentChats.find((c) => c.id === currentChatId && c.role === role);
+
+      const chatItem: RecentChatItem = {
+        id: currentChatId,
+        role,
+        userId: currentUserId,
+        query: existingChat ? existingChat.query : transcribedText,
+        responseSnippet: stripMarkdown(response.response).slice(0, 85).trim(),
+        timestamp: new Date().toISOString(),
+        messages: updatedMessages,
+        conversationId: response.conversation_id ?? currentSession.conversationId,
+      };
+
+      set((state) => {
+        const session = state.sessions[role];
+        const updatedPromptHistory = [
+          transcribedText,
+          ...session.promptHistory.filter(
+            (item) => item.toLowerCase() !== transcribedText.toLowerCase(),
+          ),
+        ].slice(0, 15);
+
+        return {
+          sessions: {
+            ...state.sessions,
+            [role]: {
+              ...session,
+              messages: updatedMessages,
+              activeChatId: currentChatId,
+              conversationId: response.conversation_id ?? session.conversationId,
+              promptHistory: updatedPromptHistory,
+            },
+          },
+          recentChats: [
+            chatItem,
+            ...state.recentChats.filter((c) => c.id !== currentChatId),
+          ].slice(0, 20),
+          isLoading: false,
+        };
+      });
+
+      return response;
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'Voice command failed.';
+      set({
+        isLoading: false,
+        error: errorMessage,
+      });
+      return null;
     }
   },
 

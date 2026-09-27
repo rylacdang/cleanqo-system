@@ -16,6 +16,12 @@ export interface BubblesChatResponse {
   conversation_id: string | null;
 }
 
+export interface BubblesVoiceResponse {
+  transcription: string;
+  response: string;
+  conversation_id: string | null;
+}
+
 export interface BubblesSuggestion {
   id: string;
   label: string;

@@ -1,48 +1,67 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { BottomNavbar } from '@/components/bottom-navbar';
+import { BubblesVoiceModal } from '@/features/shared/bubbles/components/bubbles-voice-modal';
 
 export default function CustomerTabsLayout() {
   const router = useRouter();
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
   return (
-    <Tabs
-      tabBar={(props) => {
-        const activeRoute = props.state.routes[props.state.index].name;
-        const currentTab = activeRoute === 'index' ? 'home' : activeRoute;
+    <>
+      <Tabs
+        tabBar={(props) => {
+          const activeRoute = props.state.routes[props.state.index].name;
+          const currentTab = activeRoute === 'index' ? 'home' : activeRoute;
 
-        return (
-          <BottomNavbar
-            activeTab={currentTab}
-            onTabChange={(tabId) => {
-              const routeName = tabId === 'home' ? 'index' : tabId;
-              props.navigation.navigate(routeName);
-            }}
-            leftTabs={[
-              { id: 'home', label: 'Home', iconName: 'home' },
-              { id: 'laundry', label: 'My Laundry', iconName: 'inbox' },
-            ]}
-            rightTabs={[
-              { id: 'history', label: 'History', iconName: 'clock' },
-              { id: 'profile', label: 'Profile', iconName: 'user' },
-            ]}
-            centerAction={{
-              label: 'Bubbles',
-              onPress: () => {
-                router.push('/(customer)/bubbles');
-              },
-            }}
-          />
-        );
-      }}
-      screenOptions={{
-        headerShown: false,
-      }}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="laundry" />
-      <Tabs.Screen name="history" />
-      <Tabs.Screen name="profile" />
-    </Tabs>
+          return (
+            <BottomNavbar
+              activeTab={currentTab}
+              onTabChange={(tabId) => {
+                const routeName = tabId === 'home' ? 'index' : tabId;
+                props.navigation.navigate(routeName);
+              }}
+              leftTabs={[
+                { id: 'home', label: 'Home', iconName: 'home' },
+                { id: 'laundry', label: 'My Laundry', iconName: 'inbox' },
+              ]}
+              rightTabs={[
+                { id: 'history', label: 'History', iconName: 'clock' },
+                { id: 'profile', label: 'Profile', iconName: 'user' },
+              ]}
+              centerAction={{
+                label: 'Bubbles',
+                isListening: isVoiceModalOpen,
+                onPress: () => {
+                  router.push('/(customer)/bubbles');
+                },
+                onLongPress: () => {
+                  setIsVoiceModalOpen(true);
+                },
+              }}
+            />
+          );
+        }}
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="laundry" />
+        <Tabs.Screen name="history" />
+        <Tabs.Screen name="profile" />
+      </Tabs>
+
+      {/* Voice Command Modal for Bubbles AI */}
+      <BubblesVoiceModal
+        visible={isVoiceModalOpen}
+        role="customer"
+        onClose={() => setIsVoiceModalOpen(false)}
+        onOpenChat={() => {
+          setIsVoiceModalOpen(false);
+          router.push('/(customer)/bubbles');
+        }}
+      />
+    </>
   );
 }

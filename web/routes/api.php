@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Controllers\Api\V1\BubblesController;
+use App\Http\Controllers\Api\V1\BubblesVoiceController;
 use App\Http\Controllers\Api\V1\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Api\V1\Customer\ChatController as CustomerChatController;
 use App\Http\Controllers\Api\V1\MachineController;
@@ -37,6 +38,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/machines', [MachineController::class, 'index']);
         Route::get('/supplies', SupplyController::class);
         Route::post('/bubbles', BubblesController::class)->middleware('throttle:bubbles');
+        Route::post('/bubbles/voice', BubblesVoiceController::class)->middleware('throttle:bubbles');
 
         Route::prefix('staff')->middleware('staff')->group(function () {
             Route::get('/bookings', [StaffBookingController::class, 'index']);

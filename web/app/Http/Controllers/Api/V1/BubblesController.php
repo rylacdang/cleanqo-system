@@ -18,11 +18,7 @@ class BubblesController extends Controller
      */
     public function __invoke(BubblesMessageRequest $request): JsonResponse
     {
-        $result = $this->bubblesService->chat(
-            user: $request->user(),
-            message: (string) $request->validated('message'),
-            conversationId: $request->validated('conversation_id'),
-        );
+        $result = $this->bubblesService->chat($request->user(), (string) $request->validated('message'), $request->validated('conversation_id'));
 
         return $this->successResponse($result, 'Bubbles responded successfully.');
     }

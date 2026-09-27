@@ -25,6 +25,8 @@ export interface CenterAction {
   iconName?: keyof typeof Feather.glyphMap;
   imageSource?: ImageSourcePropType | string | number;
   onPress?: () => void;
+  onLongPress?: () => void;
+  isListening?: boolean;
   bgColor?: string;
   iconColor?: string;
 }
@@ -99,6 +101,7 @@ export function BottomNavbar({
   };
 
   const imageSrc = centerAction.imageSource ?? DEFAULT_MASCOT;
+  const isListening = centerAction.isListening ?? false;
 
   return (
     <View
@@ -110,17 +113,31 @@ export function BottomNavbar({
       className={className}
       pointerEvents="box-none"
     >
-      <View style={styles.islandBar}>
+      <View
+        style={[
+          styles.islandBar,
+          isListening && styles.islandBarListening,
+        ]}
+      >
         {/* Left 2 Tabs */}
         {leftTabs.map(renderTab)}
 
-        {/* Center Floating Mascot (Bubbles) Button */}
+        {/* Center Floating Mascot (Bubbles) Button with Voice Long-Press */}
         <View className="flex-1 items-center justify-end pb-2.5">
           <View className="h-7 w-full items-center justify-center relative">
+            {/* Radiant glowing blue halo when listening */}
+            {isListening ? <View style={styles.listeningGlow} /> : null}
+
             <TouchableOpacity
               onPress={centerAction.onPress}
+              onLongPress={centerAction.onLongPress}
+              delayLongPress={350}
               activeOpacity={0.85}
-              style={[styles.centerButton, { backgroundColor: centerAction.bgColor || '#01B5E5' }]}
+              style={[
+                styles.centerButton,
+                { backgroundColor: centerAction.bgColor || '#01B5E5' },
+                isListening && styles.centerButtonListening,
+              ]}
             >
               {imageSrc ? (
                 <Image
@@ -140,10 +157,12 @@ export function BottomNavbar({
           </View>
 
           <Text
-            className="mt-1 text-xs font-bold text-primary text-center leading-tight"
+            className={`mt-1 text-xs font-bold text-center leading-tight ${
+              isListening ? 'text-[#0284C7]' : 'text-primary'
+            }`}
             numberOfLines={1}
           >
-            {centerAction.label ?? 'Bubbles'}
+            {isListening ? 'Listening...' : centerAction.label ?? 'Bubbles'}
           </Text>
         </View>
 
@@ -183,6 +202,14 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 12,
   },
+  islandBarListening: {
+    borderColor: '#38BDF8',
+    backgroundColor: '#F0F9FF',
+    shadowColor: '#0284C7',
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 14,
+  },
   centerButton: {
     position: 'absolute',
     bottom: 0,
@@ -199,6 +226,25 @@ const styles = StyleSheet.create({
     borderWidth: 3.5,
     borderColor: '#FFFFFF',
     overflow: 'hidden',
+  },
+  centerButtonListening: {
+    backgroundColor: '#0284C7',
+    borderColor: '#BAE6FD',
+    shadowColor: '#0284C7',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.55,
+    shadowRadius: 10,
+    elevation: 10,
+    transform: [{ scale: 1.08 }],
+  },
+  listeningGlow: {
+    position: 'absolute',
+    bottom: -6,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(1, 181, 229, 0.35)',
+    zIndex: -1,
   },
   mascotImage: {
     width: 58,

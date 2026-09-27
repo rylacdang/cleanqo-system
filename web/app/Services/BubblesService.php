@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Ai\Agents\BubblesAssistantAgent;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Transcription;
 
 class BubblesService
 {
@@ -36,6 +39,67 @@ class BubblesService
                 'response' => "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature.",
                 'conversation_id' => $conversationId,
             ];
+        }
+    }
+
+    /**
+     * Process a voice message: transcribe the audio via Groq Whisper and pass to Bubbles.
+     *
+     * @return array{transcription: string, response: string, conversation_id: string|null}
+     */
+    public function voiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null): array
+    {
+        try {
+            $transcriptionResponse = Transcription::of($audioFile)
+                ->generate(provider: Lab::Groq);
+
+            $transcription = trim((string) $transcriptionResponse->text);
+
+            if (empty($transcription)) {
+                return [
+                    'transcription' => '',
+                    'response' => "I couldn't quite catch what you said. Please try speaking again!",
+                    'conversation_id' => $conversationId,
+                ];
+            }
+
+            $chatResult = $this->chat($user, $transcription, $conversationId);
+
+            return [
+                'transcription' => $transcription,
+                'response' => $chatResult['response'],
+                'conversation_id' => $chatResult['conversation_id'],
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Bubbles AI voice chat failed.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'transcription' => '',
+                'response' => 'I had trouble processing that voice command. Please try speaking again or send a text message.',
+                'conversation_id' => $conversationId,
+            ];
+        }
+    }
+
+    /**
+     * Transcribe an audio file into text.
+     */
+    public function transcribe(UploadedFile $audioFile): string
+    {
+        try {
+            $transcriptionResponse = Transcription::of($audioFile)
+                ->generate(provider: Lab::Groq);
+
+            return trim((string) $transcriptionResponse->text);
+        } catch (\Throwable $e) {
+            Log::error('Bubbles audio transcription failed.', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return '';
         }
     }
 }

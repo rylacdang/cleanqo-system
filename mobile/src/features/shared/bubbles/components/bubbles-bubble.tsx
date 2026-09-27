@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesMessage } from '@/types/bubbles';
+import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { BubblesMarkdown } from './bubbles-markdown';
 
 const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
@@ -21,6 +22,21 @@ export const BubblesBubble = React.memo(function BubblesBubble({
   const isUser = message.sender === 'user';
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isSpeakingThis, setIsSpeakingThis] = useState(false);
+
+  const handleToggleSpeak = async () => {
+    if (isSpeakingThis) {
+      await bubblesVoiceService.stop();
+      setIsSpeakingThis(false);
+    } else {
+      setIsSpeakingThis(true);
+      await bubblesVoiceService.speak(message.text, {
+        onDone: () => setIsSpeakingThis(false),
+        onStopped: () => setIsSpeakingThis(false),
+        onError: () => setIsSpeakingThis(false),
+      });
+    }
+  };
 
   const formattedTime = (() => {
     try {
@@ -94,6 +110,19 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               name={copied ? 'check' : 'copy'}
               size={13}
               color={copied ? '#01B5E5' : '#94A3B8'}
+            />
+          </TouchableOpacity>
+
+          {/* Speaker / Listen to Bubbles Mascot Voice */}
+          <TouchableOpacity
+            onPress={handleToggleSpeak}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather
+              name={isSpeakingThis ? 'volume-2' : 'volume-1'}
+              size={13}
+              color={isSpeakingThis ? '#01B5E5' : '#94A3B8'}
             />
           </TouchableOpacity>
 

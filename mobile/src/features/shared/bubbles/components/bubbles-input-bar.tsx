@@ -7,8 +7,10 @@ const MAX_CHAR_COUNT = 1000;
 interface BubblesInputBarProps {
   onSendMessage: (text: string) => void;
   onToggleSuggestions?: () => void;
+  onStartVoiceCommand?: () => void;
   showSuggestions?: boolean;
   isLoading?: boolean;
+  isListeningVoice?: boolean;
   placeholder?: string;
   inputRef?: React.RefObject<TextInput | null>;
 }
@@ -16,8 +18,10 @@ interface BubblesInputBarProps {
 export const BubblesInputBar = React.memo(function BubblesInputBar({
   onSendMessage,
   onToggleSuggestions,
+  onStartVoiceCommand,
   showSuggestions = false,
   isLoading = false,
+  isListeningVoice = false,
   placeholder,
   inputRef: externalInputRef,
 }: BubblesInputBarProps) {
@@ -34,6 +38,14 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
     const content = trimmed;
     setText('');
     onSendMessage(content);
+  };
+
+  const handleActionPress = () => {
+    if (canSend) {
+      handleSend();
+    } else if (onStartVoiceCommand) {
+      onStartVoiceCommand();
+    }
   };
 
   return (
@@ -99,17 +111,23 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
           />
         </View>
 
-        {/* Circular Action / Send Button (Always Primary Cyan matching CleanQo theme) */}
+        {/* Circular Action / Send / Mic Button */}
         <TouchableOpacity
-          onPress={handleSend}
-          disabled={!canSend && !isLoading}
+          onPress={handleActionPress}
+          disabled={isLoading || (!canSend && !onStartVoiceCommand)}
           activeOpacity={0.8}
-          className="h-11 w-11 items-center justify-center rounded-full shadow-sm bg-[#01B5E5] mb-0.5"
+          className={`h-11 w-11 items-center justify-center rounded-full shadow-sm mb-0.5 ${
+            isListeningVoice ? 'bg-rose-500' : 'bg-[#01B5E5]'
+          }`}
         >
           {isLoading ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Feather name={canSend ? 'arrow-up' : 'mic'} size={18} color="#FFFFFF" />
+            <Feather
+              name={canSend ? 'arrow-up' : isListeningVoice ? 'square' : 'mic'}
+              size={18}
+              color="#FFFFFF"
+            />
           )}
         </TouchableOpacity>
       </View>

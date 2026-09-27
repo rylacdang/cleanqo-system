@@ -23,6 +23,7 @@ import { BubblesSuggestionChips } from './components/bubbles-suggestion-chips';
 import { BubblesInputBar } from './components/bubbles-input-bar';
 import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesQuestionCard } from './components/bubbles-question-card';
+import { BubblesVoiceModal } from './components/bubbles-voice-modal';
 import { detectMissingBookingSteps, isBareBookingIntent } from './utils/booking-intent';
 import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
 
@@ -40,6 +41,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const [showHistory, setShowHistory] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showQuestionCard, setShowQuestionCard] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [customSteps, setCustomSteps] = useState<BubblesQuestionStep[] | undefined>(undefined);
   const [dismissedAiMessageId, setDismissedAiMessageId] = useState<string | null>(null);
 
@@ -311,6 +313,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               <BubblesInputBar
                 onSendMessage={handleStartNewChat}
                 onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
+                onStartVoiceCommand={() => setShowVoiceModal(true)}
                 showSuggestions={showSuggestions}
                 isLoading={isLoading}
                 inputRef={inputRef}
@@ -318,9 +321,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             </View>
           </View>
         ) : (
-          /* ===================================================
-           * SCREEN 2: Active Chat Screen
-           * =================================================== */
+          // Active Chat Screen
           <View className="flex-1">
             {/* Top Chat Header with circular Back button, Centered Title, and ••• More Menu */}
             <BubblesHeader
@@ -372,6 +373,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               <BubblesInputBar
                 onSendMessage={handleSend}
                 onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
+                onStartVoiceCommand={() => setShowVoiceModal(true)}
                 showSuggestions={showSuggestions}
                 isLoading={isLoading}
                 placeholder={showQuestionCard ? 'Or reply directly...' : 'Type your message...'}
@@ -388,6 +390,17 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         onClose={() => setShowHistory(false)}
         onSelectPrompt={isViewingHub ? handleStartNewChat : handleSend}
         role={role}
+      />
+
+      {/* Voice Command HUD Modal */}
+      <BubblesVoiceModal
+        visible={showVoiceModal}
+        role={role}
+        onClose={() => setShowVoiceModal(false)}
+        onOpenChat={() => {
+          setShowVoiceModal(false);
+          setIsViewingHub(false);
+        }}
       />
     </SafeAreaView>
   );

@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Ai\BubblesVoiceRequest;
+use App\Services\BubblesService;
+use Illuminate\Http\JsonResponse;
+
+class BubblesVoiceController extends Controller
+{
+    public function __construct(
+        private readonly BubblesService $bubblesService,
+    ) {}
+
+    /**
+     * Handle a Bubbles AI voice command: transcribes audio and responds.
+     */
+    public function __invoke(BubblesVoiceRequest $request): JsonResponse
+    {
+        $result = $this->bubblesService->voiceChat($request->user(), $request->file('audio'), $request->validated('conversation_id'));
+
+        return $this->successResponse($result, 'Voice command processed successfully.');
+    }
+}
