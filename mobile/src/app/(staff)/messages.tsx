@@ -229,9 +229,9 @@ export default function StaffMessagesScreen() {
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
         >
-          <Feather name="arrow-left" size={18} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color="#0F172A" />
         </TouchableOpacity>
         <View className="items-center">
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
@@ -239,7 +239,7 @@ export default function StaffMessagesScreen() {
           </Text>
           <Text className="text-base font-black tracking-tight text-slate-900">Messages</Text>
         </View>
-        <View className="h-10 w-10" />
+        <View className="h-11 w-11" />
       </View>
 
       <FlatList

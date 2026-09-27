@@ -190,10 +190,10 @@ export function BaseModal({
                       onPress={onClose}
                       activeOpacity={0.7}
                       accessibilityLabel="Close modal"
-                      className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200 shrink-0"
+                      className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 shrink-0"
                       style={shadows.compact}
                     >
-                      <Feather name="x" size={18} color="#475569" />
+                      <Feather name="x" size={20} color="#475569" />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -274,9 +274,9 @@ export function BaseModal({
                     onPress={onClose}
                     activeOpacity={0.7}
                     accessibilityLabel="Close sheet"
-                    className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 shrink-0"
+                    className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
                   >
-                    <Feather name="x" size={16} color="#64748B" />
+                    <Feather name="x" size={20} color="#64748B" />
                   </TouchableOpacity>
                 )}
               </View>
@@ -357,9 +357,9 @@ export function BaseModal({
                   onPress={onClose}
                   activeOpacity={0.7}
                   accessibilityLabel="Close dialog"
-                  className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 shrink-0"
+                  className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
                 >
-                  <Feather name="x" size={16} color="#64748B" />
+                  <Feather name="x" size={20} color="#64748B" />
                 </TouchableOpacity>
               )}
             </View>

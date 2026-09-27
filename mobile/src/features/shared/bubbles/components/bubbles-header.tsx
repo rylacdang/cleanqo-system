@@ -43,7 +43,7 @@ export const BubblesHeader = React.memo(function BubblesHeader({
       <TouchableOpacity
         onPress={onBack}
         activeOpacity={0.7}
-        className="h-10 w-10 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
+        className="h-11 w-11 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
       >
         <Feather name="chevron-left" size={20} color="#0F172A" />
       </TouchableOpacity>
@@ -59,9 +59,9 @@ export const BubblesHeader = React.memo(function BubblesHeader({
       <TouchableOpacity
         onPress={handleMoreOptions}
         activeOpacity={0.7}
-        className="h-10 w-10 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
+        className="h-11 w-11 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
       >
-        <Feather name="more-horizontal" size={18} color="#0F172A" />
+        <Feather name="more-horizontal" size={20} color="#0F172A" />
       </TouchableOpacity>
     </View>
   );

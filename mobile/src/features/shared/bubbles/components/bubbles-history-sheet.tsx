@@ -49,9 +49,9 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.7}
-              className="h-8 w-8 items-center justify-center rounded-full bg-slate-100"
+              className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
             >
-              <Feather name="x" size={16} color="#64748B" />
+              <Feather name="x" size={20} color="#64748B" />
             </TouchableOpacity>
           </View>
 

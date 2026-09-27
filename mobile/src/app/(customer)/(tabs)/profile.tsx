@@ -355,9 +355,9 @@ export default function CustomerProfileScreen() {
             <TouchableOpacity
               onPress={() => setIsEditModalOpen(false)}
               style={shadows.compact}
-              className="w-9 h-9 rounded-full bg-white items-center justify-center border border-slate-100"
+              className="h-11 w-11 rounded-full bg-white items-center justify-center border border-slate-100"
             >
-              <Feather name="arrow-left" size={18} color="#0F172A" />
+              <Feather name="arrow-left" size={20} color="#0F172A" />
             </TouchableOpacity>
 
             <Text className="text-lg font-black text-slate-900 tracking-tight">Edit Profile</Text>

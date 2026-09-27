@@ -227,9 +227,9 @@ export default function StaffBookingDetailScreen() {
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
         >
-          <Feather name="arrow-left" size={18} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color="#0F172A" />
         </TouchableOpacity>
 
         <View className="items-center">
@@ -244,9 +244,9 @@ export default function StaffBookingDetailScreen() {
         <TouchableOpacity
           onPress={handleRefresh}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
         >
-          <Feather name="rotate-cw" size={16} color="#0F172A" />
+          <Feather name="rotate-cw" size={18} color="#0F172A" />
         </TouchableOpacity>
       </View>
 

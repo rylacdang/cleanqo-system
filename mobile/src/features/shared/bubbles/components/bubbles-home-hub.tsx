@@ -241,9 +241,9 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white shadow-xs border border-slate-100"
         >
-          <Feather name="arrow-left" size={18} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color="#0F172A" />
         </TouchableOpacity>
       </View>
 

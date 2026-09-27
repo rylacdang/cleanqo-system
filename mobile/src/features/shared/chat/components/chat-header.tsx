@@ -28,9 +28,9 @@ export const ChatHeader = React.memo(function ChatHeader({
       <TouchableOpacity
         onPress={onBack}
         activeOpacity={0.7}
-        className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+        className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
       >
-        <Feather name="arrow-left" size={18} color="#0F172A" />
+        <Feather name="arrow-left" size={20} color="#0F172A" />
       </TouchableOpacity>
 
       <View className="relative ml-2">
@@ -55,15 +55,15 @@ export const ChatHeader = React.memo(function ChatHeader({
       <View className="flex-row items-center gap-2">
         <TouchableOpacity
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
         >
-          <Feather name="phone" size={16} color="#0F172A" />
+          <Feather name="phone" size={18} color="#0F172A" />
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.7}
-          className="h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
         >
-          <Feather name="info" size={16} color="#0F172A" />
+          <Feather name="info" size={18} color="#0F172A" />
         </TouchableOpacity>
       </View>
     </View>
