@@ -14,22 +14,22 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
+import { CustomerBookingModal } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
+import { Booking, BookingServiceType } from '@/types/booking';
 
-/**
- * Status filter options for the order history list.
- */
-type HistoryFilter = 'all' | 'completed' | 'cancelled';
-
-const HISTORY_FILTER_TABS: {
-  value: HistoryFilter;
+interface MonthGroup {
+  key: string;
   label: string;
-  icon: keyof typeof Feather.glyphMap;
-}[] = [
-  { value: 'all', label: 'All', icon: 'layers' },
-  { value: 'completed', label: 'Completed', icon: 'check-circle' },
-  { value: 'cancelled', label: 'Cancelled', icon: 'x-circle' },
-];
+  bookings: Booking[];
+}
+
+const groupDateOf = (booking: Booking): Date | null => {
+  const raw = booking.completed_at || booking.dropped_off_at || booking.created_at;
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
 
 export default function OrderHistoryScreen() {
   const router = useRouter();
@@ -49,26 +49,23 @@ export default function OrderHistoryScreen() {
     );
   }, [bookings]);
 
-  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
   const [query, setQuery] = useState('');
+  const [rebookService, setRebookService] = useState<BookingServiceType | null>(null);
 
-  const historyCounts = useMemo(
-    () => ({
-      all: historyBookings.length,
-      completed: historyBookings.filter((b) => b.status === 'completed').length,
-      cancelled: historyBookings.filter((b) => b.status === 'cancelled').length,
-    }),
-    [historyBookings],
-  );
+  // Lifetime stats across all past orders (independent of search).
+  const summary = useMemo(() => {
+    const completed = historyBookings.filter((b) => b.status === 'completed');
+    return {
+      spent: completed.reduce((sum, b) => sum + (b.total_amount || 0), 0),
+      washes: completed.length,
+      kilos: completed.reduce((sum, b) => sum + (b.weight_kg || 0), 0),
+    };
+  }, [historyBookings]);
 
   const filteredHistory = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     return historyBookings.filter((booking) => {
-      if (historyFilter !== 'all' && booking.status !== historyFilter) {
-        return false;
-      }
-
       if (q) {
         const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
         const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
@@ -79,7 +76,36 @@ export default function OrderHistoryScreen() {
 
       return true;
     });
-  }, [historyBookings, historyFilter, query]);
+  }, [historyBookings, query]);
+
+  // Newest-first month groups for the timeline.
+  const monthGroups = useMemo<MonthGroup[]>(() => {
+    const buckets = new Map<string, { label: string; time: number; bookings: Booking[] }>();
+
+    filteredHistory.forEach((booking) => {
+      const date = groupDateOf(booking);
+      const key = date ? `${date.getFullYear()}-${date.getMonth()}` : 'undated';
+      const label = date
+        ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+        : 'Older records';
+      const time = date ? date.getTime() : 0;
+
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.bookings.push(booking);
+      } else {
+        buckets.set(key, { label, time, bookings: [booking] });
+      }
+    });
+
+    return Array.from(buckets.entries())
+      .map(([key, value]) => ({ key, label: value.label, bookings: value.bookings }))
+      .sort((a, b) => {
+        const timeA = buckets.get(a.key)?.time ?? 0;
+        const timeB = buckets.get(b.key)?.time ?? 0;
+        return timeB - timeA;
+      });
+  }, [filteredHistory]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
@@ -108,7 +134,7 @@ export default function OrderHistoryScreen() {
           />
         }
       >
-        {/* Top Header */}
+        {/* Top Header (untouched) */}
         <View className="px-5 pb-2 pt-3">
           <Text className="text-[28px] font-black tracking-tight text-slate-900">
             Laundry History
@@ -133,170 +159,169 @@ export default function OrderHistoryScreen() {
           </View>
         </View>
 
-        {/* Status Filter Pills */}
-        <View className="mt-3">
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-          >
-            {HISTORY_FILTER_TABS.map(({ value, label, icon }) => {
-              const isActive = historyFilter === value;
-              const count = historyCounts[value];
-
-              return (
-                <TouchableOpacity
-                  key={value}
-                  onPress={() => setHistoryFilter(value)}
-                  activeOpacity={0.8}
-                  className={`flex-row items-center rounded-full border px-3.5 py-2 ${
-                    isActive ? 'border-slate-900 bg-slate-900' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <Feather
-                    name={icon}
-                    size={12}
-                    color={
-                      isActive
-                        ? '#FFFFFF'
-                        : value === 'completed'
-                          ? '#059669'
-                          : value === 'cancelled'
-                            ? '#E11D48'
-                            : '#64748B'
-                    }
-                  />
-                  <Text
-                    className={`ml-1.5 text-xs font-extrabold ${
-                      isActive ? 'text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    {label}
-                  </Text>
-                  <View
-                    className={`ml-1.5 rounded-full px-1.5 py-0.2 ${
-                      isActive ? 'bg-white/20' : 'bg-slate-100'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[10px] font-black ${
-                        isActive ? 'text-white' : 'text-slate-500'
-                      }`}
-                    >
-                      {count}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* List of past bookings */}
-        <View className="px-5 pt-4">
-          <View className="mb-3 flex-row items-end justify-between">
-            <Text className="text-lg font-black text-slate-900">
-              {historyFilter === 'all'
-                ? 'Past Orders'
-                : historyFilter === 'completed'
-                  ? 'Completed Orders'
-                  : 'Cancelled Orders'}
+        {/* Lifetime Summary Strip */}
+        <View
+          className="mx-5 mt-3 rounded-[26px] bg-white border border-slate-100 p-4 flex-row items-center"
+          style={shadows.card}
+        >
+          <View className="flex-1 items-center">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
+              <Feather name="credit-card" size={18} color="#01B5E5" />
+            </View>
+            <Text className="mt-1.5 text-base font-black text-slate-900">
+              ₱{summary.spent.toFixed(2)}
             </Text>
-            <Text className="text-xs font-black text-primary">{filteredHistory.length} orders</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              Total spent
+            </Text>
           </View>
 
-          {filteredHistory.length > 0 ? (
-            filteredHistory.map((booking) => {
-              const isCompleted = booking.status === 'completed';
+          <View className="w-px self-stretch bg-slate-100" />
 
-              return (
-                <TouchableOpacity
-                  key={booking.id}
-                  activeOpacity={0.78}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/(customer)/laundry/receipt/[id]',
-                      params: { id: String(booking.id) },
-                    })
-                  }
-                  className="mb-3.5 rounded-[22px] bg-white border border-slate-100 p-4"
-                  style={shadows.card}
-                >
-                  <View className="flex-row items-start justify-between pb-2.5 border-b border-slate-100">
-                    <View className="flex-1 pr-2">
-                      <View className="flex-row items-center gap-1.5 flex-wrap">
-                        <Text className="text-base font-black text-slate-900" numberOfLines={1}>
-                          {booking.service_type_label}
-                        </Text>
-                        <View
-                          className={`rounded-full px-2 py-0.5 border ${
-                            isCompleted
-                              ? 'bg-emerald-50 border-emerald-100'
-                              : 'bg-rose-50 border-rose-100'
-                          }`}
-                        >
+          <View className="flex-1 items-center">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50">
+              <Feather name="package" size={18} color="#10B981" />
+            </View>
+            <Text className="mt-1.5 text-base font-black text-slate-900">{summary.washes}</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              Washes done
+            </Text>
+          </View>
+
+          <View className="w-px self-stretch bg-slate-100" />
+
+          <View className="flex-1 items-center">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber-50">
+              <Feather name="box" size={18} color="#F59E0B" />
+            </View>
+            <Text className="mt-1.5 text-base font-black text-slate-900">
+              {summary.kilos % 1 === 0 ? summary.kilos : summary.kilos.toFixed(1)} kg
+            </Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              Cleaned
+            </Text>
+          </View>
+        </View>
+
+        {/* Timeline */}
+        <View className="px-5 pt-5">
+          <View className="mb-4 flex-row items-end justify-between">
+            <View>
+              <Text className="text-lg font-black text-slate-900">Timeline</Text>
+              <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+                Your past wash records
+              </Text>
+            </View>
+            <Text className="text-xs font-black text-primary">
+              {filteredHistory.length} laundry
+            </Text>
+          </View>
+
+          {monthGroups.length > 0 ? (
+            monthGroups.map((group, groupIndex) => (
+              <View key={group.key} className="mb-6">
+                {/* Month marker */}
+                <View className="mb-3 flex-row items-center">
+                  <View
+                    className={`h-3 w-3 rounded-full border-2 border-white ${
+                      groupIndex === 0 ? 'bg-primary' : 'bg-slate-300'
+                    }`}
+                    style={shadows.compact}
+                  />
+                  <Text className="ml-2 text-sm font-black text-slate-900">
+                    {group.label}{' '}
+                    <Text className="text-xs font-bold text-slate-400">
+                      ({group.bookings.length} laundry)
+                    </Text>
+                  </Text>
+                </View>
+
+                {/* Rail + slim record cards */}
+                <View className="ml-[5px] border-l-2 border-slate-200/70 pl-4" style={{ gap: 12 }}>
+                  {group.bookings.map((booking) => {
+                    const isCompleted = booking.status === 'completed';
+
+                    return (
+                      <TouchableOpacity
+                        key={booking.id}
+                        activeOpacity={0.78}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/(customer)/laundry/receipt/[id]',
+                            params: { id: String(booking.id) },
+                          })
+                        }
+                        className="rounded-[22px] bg-white border border-slate-100 p-4"
+                        style={shadows.card}
+                      >
+                        <View className="flex-row items-start justify-between">
+                          <View className="flex-1 pr-2">
+                            <View className="flex-row items-center gap-1.5">
+                              <View
+                                className={`h-2 w-2 rounded-full ${
+                                  isCompleted ? 'bg-emerald-500' : 'bg-rose-500'
+                                }`}
+                              />
+                              <Text className="text-sm font-black text-slate-900" numberOfLines={1}>
+                                {booking.service_type_label}
+                              </Text>
+                            </View>
+                            <Text className="mt-1 text-xs font-semibold text-slate-400">
+                              #{booking.booking_code} •{' '}
+                              {booking.completed_formatted ||
+                                booking.dropped_off_formatted ||
+                                booking.created_at_formatted ||
+                                'Past order'}
+                            </Text>
+                          </View>
+
+                          <View className="items-end">
+                            <Text className="text-base font-black text-slate-900">
+                              ₱{booking.total_amount.toFixed(2)}
+                            </Text>
+                            <Text className="text-[10px] font-extrabold uppercase text-slate-400">
+                              {booking.payment_method?.toUpperCase() || 'CASH'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View className="mt-2 flex-row items-center justify-between">
+                          <Text className="text-xs font-semibold text-slate-500">
+                            {booking.weight_kg} kg • {booking.loads_count} Load
+                            {booking.loads_count === 1 ? '' : 's'}
+                          </Text>
                           <Text
-                            className={`text-[10px] font-extrabold ${
-                              isCompleted ? 'text-emerald-700' : 'text-rose-700'
+                            className={`text-[11px] font-black ${
+                              isCompleted ? 'text-emerald-600' : 'text-rose-500'
                             }`}
                           >
                             {booking.status_label}
                           </Text>
                         </View>
-                      </View>
-                      <Text className="text-xs font-bold text-slate-400 mt-0.5">
-                        Ref #{booking.booking_code}
-                      </Text>
-                    </View>
 
-                    <View className="items-end flex-row items-center gap-1.5">
-                      <View className="items-end">
-                        <Text className="text-base font-black text-slate-900">
-                          ₱{booking.total_amount.toFixed(2)}
-                        </Text>
-                        <Text className="text-[10px] font-extrabold uppercase text-slate-400">
-                          {booking.payment_method?.toUpperCase() || 'CASH'}
-                        </Text>
-                      </View>
-                      <Feather name="chevron-right" size={16} color="#94A3B8" />
-                    </View>
-                  </View>
+                        <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-slate-200 pt-3">
+                          <TouchableOpacity
+                            onPress={() => setRebookService(booking.service_type)}
+                            activeOpacity={0.8}
+                            className="flex-row items-center rounded-full bg-primary/10 px-3.5 py-2"
+                          >
+                            <Feather name="rotate-ccw" size={12} color="#01B5E5" />
+                            <Text className="ml-1.5 text-xs font-black text-primary">
+                              Book again
+                            </Text>
+                          </TouchableOpacity>
 
-                  {/* Summary row */}
-                  <View className="pt-2.5 flex-row items-center justify-between">
-                    <View className="flex-row items-center">
-                      <Feather name="calendar" size={12} color="#94A3B8" />
-                      <Text className="ml-1 text-xs font-medium text-slate-500">
-                        {booking.completed_formatted ||
-                          booking.dropped_off_formatted ||
-                          booking.created_at_formatted ||
-                          'Past order'}
-                      </Text>
-                    </View>
-
-                    <Text className="text-xs font-bold text-slate-600">
-                      {booking.weight_kg} kg • {booking.loads_count} Load
-                    </Text>
-                  </View>
-
-                  {/* Add-ons list if any */}
-                  {booking.items && booking.items.length > 0 ? (
-                    <View className="mt-2 pt-2 border-t border-slate-50 flex-row flex-wrap gap-1">
-                      {booking.items.map((item) => (
-                        <View
-                          key={item.id}
-                          className="rounded-lg bg-slate-50 px-2 py-0.5 border border-slate-100"
-                        >
-                          <Text className="text-[10px] font-semibold text-slate-600">
-                            {item.supply_name} x{item.quantity}
-                          </Text>
+                          <View className="flex-row items-center gap-0.5">
+                            <Text className="text-[11px] font-bold text-slate-400">Receipt</Text>
+                            <Feather name="chevron-right" size={14} color="#94A3B8" />
+                          </View>
                         </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ))
           ) : (
             /* Empty state */
             <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12">
@@ -321,6 +346,17 @@ export default function OrderHistoryScreen() {
           ) : null}
         </View>
       </ScrollView>
+
+      {/* Reusable Booking Modal (prefilled with the same service) */}
+      <CustomerBookingModal
+        visible={rebookService !== null}
+        initialServiceType={rebookService ?? undefined}
+        onClose={() => setRebookService(null)}
+        onSuccess={() => {
+          setRebookService(null);
+          loadBookings('history').catch(() => undefined);
+        }}
+      />
     </SafeAreaView>
   );
 }
