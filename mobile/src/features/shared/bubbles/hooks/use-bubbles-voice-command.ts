@@ -25,6 +25,7 @@ export function useBubblesVoiceCommand({
   const [error, setError] = useState<string | null>(null);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isCancelledRef = useRef(false);
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY, (status) => {
     if (status.isFinished && isRecording) {
@@ -34,9 +35,10 @@ export function useBubblesVoiceCommand({
 
   const sendVoiceMessage = useBubblesStore((state) => state.sendVoiceMessage);
 
-  // Clear timer on unmount
+  // Clear timer and cancel any active/pending speech on unmount
   useEffect(() => {
     return () => {
+      isCancelledRef.current = true;
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
@@ -45,6 +47,7 @@ export function useBubblesVoiceCommand({
   }, []);
 
   const startListening = useCallback(async () => {
+    isCancelledRef.current = false;
     setError(null);
     setTranscription(null);
     setAiResponse(null);
@@ -52,6 +55,9 @@ export function useBubblesVoiceCommand({
     // Stop active speech playback if any
     await bubblesVoiceService.stop();
     setIsPlayingVoice(false);
+
+    // Warm up local on-device mascot voice in background ahead of time
+    bubblesVoiceService.warmup().catch(() => {});
 
     const hasPermission = await audioRecorderService.ensurePermissions();
     if (!hasPermission) {
@@ -109,12 +115,25 @@ export function useBubblesVoiceCommand({
       await recorder.stop();
       await audioRecorderService.resetAudioMode();
 
+      // Bail out if user closed the modal or cancelled during stop
+      if (isCancelledRef.current) {
+        setIsProcessing(false);
+        return;
+      }
+
       const audioUri = recorder.uri;
       if (!audioUri) {
         throw new Error('No audio file was generated from recording.');
       }
 
       const result = await sendVoiceMessage(role, audioUri);
+
+      // CRITICAL: If the user navigated away or closed the modal while waiting for AI response,
+      // bail out immediately! Do not update UI and do not speak!
+      if (isCancelledRef.current) {
+        setIsProcessing(false);
+        return;
+      }
 
       if (!result || !result.transcription) {
         setTranscription(null);
@@ -130,7 +149,7 @@ export function useBubblesVoiceCommand({
       setIsProcessing(false);
       onSuccess?.(result.transcription, result.response);
 
-      if (autoSpeakResponse && result.response) {
+      if (autoSpeakResponse && result.response && !isCancelledRef.current) {
         setIsPlayingVoice(true);
         bubblesVoiceService.speak(result.response, {
           onDone: () => setIsPlayingVoice(false),
@@ -139,6 +158,7 @@ export function useBubblesVoiceCommand({
         });
       }
     } catch (err) {
+      if (isCancelledRef.current) return;
       const msg = err instanceof Error ? err.message : 'Voice command processing failed.';
       setError(msg);
       setIsProcessing(false);
@@ -146,6 +166,7 @@ export function useBubblesVoiceCommand({
   }, [recorder, role, sendVoiceMessage, autoSpeakResponse, onSuccess]);
 
   const cancelListening = useCallback(async () => {
+    isCancelledRef.current = true;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -162,7 +183,15 @@ export function useBubblesVoiceCommand({
 
     setIsRecording(false);
     setRecordingSeconds(0);
+    setIsPlayingVoice(false);
+    bubblesVoiceService.stop();
   }, [recorder]);
+
+  const stopSpeaking = useCallback(() => {
+    isCancelledRef.current = true;
+    setIsPlayingVoice(false);
+    bubblesVoiceService.stop();
+  }, []);
 
   const toggleSpeakResponse = useCallback(() => {
     if (!aiResponse) return;
@@ -192,5 +221,6 @@ export function useBubblesVoiceCommand({
     stopAndSend,
     cancelListening,
     toggleSpeakResponse,
+    stopSpeaking,
   };
 }

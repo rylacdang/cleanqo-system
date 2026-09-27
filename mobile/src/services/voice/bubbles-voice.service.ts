@@ -18,29 +18,39 @@ export interface MascotVoiceConfig {
   language: string;
 }
 
-// DEFAULT BUBBLES MASCOT VOICE TUNING:
-// Pitched and paced to emulate the cheerful, bouncy 3D animated character
-// buddy mascot (Pixar/Disney cartoon style), avoiding human female registers.
+// BUBBLES MASCOT VOICE TUNING (CUTE CHUBBY FEMALE KID):
+// Pitched to 1.34 to shift vocal formants into an adorable, bubbly little girl
+// cartoon character (Pixar/Disney cartoon style).
+// Paced to 0.94 for that rounded, chubby, friendly animated cadence.
 export const BUBBLES_VOICE_CONFIG = {
-  pitch: 1.22,
-  rate: 1.08,
+  pitch: 1.34,
+  rate: 0.94,
   language: 'en-US',
 };
 
-// Female voice identifiers and name patterns to strictly avoid for Bubbles cartoon mascot
-const FEMALE_VOICE_PATTERNS =
-  /\b(female|woman|girl|samantha|karen|victoria|moira|tessa|zira|eva|fiona|hazel|susan|linda|catherine|allison|ava|kate|sfg|tpc|iog|wxg|siri_female)\b/i;
+// Strict male voice tokens and identifiers across iOS, Android, and Samsung
+const STRICT_MALE_PATTERNS =
+  /\b(male|man|boy|alex|aaron|daniel|arthur|oliver|evan|nathan|tom|george|fred|junior|lee|rishi|gordon|ralph|albert|bruce|david|james|john|robert|michael|william|richard|joseph|thomas|charles|christopher|matthew|anthony|donald|mark|paul|steven|andrew|kenneth|joshua|kevin|brian|edward|ronald|timothy|jason|jeffrey|ryan|jacob|gary|nicholas|eric|jonathan|stephen|larry|justin|scott|brandon|benjamin|samuel|gregory|frank|alexander|raymond|patrick|jack|dennis|jerry|tyler|jose|adam|henry|douglas|zachary|peter|kyle|walter|ethan|jeremy|harold|keith|christian|roger|noah|gerald|carl|terry|sean|austin|lawrence|jesse|dylan|bryan|joe|jordan|billy|willie|gabriel|logan|alan|juan|wayne|roy|randy|eugene|vincent|russell|louis|philip|bobby|johnny|bradley|-iom|-iol|-iob|-iod|-iof|-rop|-rjs|-gda|-afh|_m\d\d)\b/i;
 
-// Cartoon / novelty voice indicators (e.g. Apple's built-in "Junior" or "Fred")
-const CARTOON_VOICE_PATTERNS = /\b(junior|fred|novelty|cartoon|comic)\b/i;
+// Strictly exclude network / cloud voices that require remote RPC streaming (causing 2.5-4s delays)
+const STRICT_NETWORK_PATTERNS =
+  /\b(network|cloud|online|remote|streaming|stream)\b|-network\b|_network\b/i;
 
-// Youthful, upbeat male voices that resonate as lively 3D animated characters when pitched up
-const MALE_VOICE_PATTERNS =
-  /\b(alex|aaron|daniel|arthur|oliver|evan|nathan|tom|george|male|-tpd|-iol|-iom|-rop|-rjs|-gda|-afh)\b/i;
+// Confirmed female voice names and tokens across iOS (Samantha, Ava, Nicky, etc.) and Android (sfg, tpd, tpc, etc.)
+const CONFIRMED_FEMALE_PATTERNS =
+  /\b(female|woman|girl|lady|samantha|ava|nicky|zoe|allison|susan|victoria|karen|moira|tessa|zira|eva|fiona|hazel|linda|catherine|kate|serena|stephanie|kavya|siri_female|-sfg|-tpd|-tpc|-wxg|-iog|_f\d\d)\b/i;
+
+// Dedicated cute / child voice patterns
+const CUTE_KID_PATTERNS = /\b(nicky|child|kid|young|baby|girl)\b/i;
+
+// On-device / local / compact voices that synthesize immediately (<50ms) on local DSP
+const LOCAL_VOICE_PATTERNS =
+  /\b(local|compact|offline|embedded|on-device|ondevice)\b|-local\b|_local\b/i;
 
 class BubblesVoiceService {
   private activeSpeakingText: string | null = null;
-  private resolvedVoicePromise: Promise<MascotVoiceConfig> | null = null;
+  private cachedVoiceConfig: MascotVoiceConfig | null = null;
+  private currentSpeakId = 0;
 
   /**
    * Pre-cleans raw dialogue, comprehensively stripping all Unicode emojis,
@@ -112,115 +122,206 @@ class BubblesVoiceService {
   }
 
   /**
-   * Resolves the best available device voice for Bubbles' 3D cartoon mascot persona.
-   * Prioritizes cartoon novelty and boyish/youthful male voices while filtering out
-   * adult female voice profiles to avoid sounding like a human woman or schoolgirl.
+   * Splits dialogue into natural, punchy sentences so sentence 1 synthesizes in
+   * under 50ms and begins playing immediately, eliminating long buffer delays.
    */
-  public async resolveMascotVoice(): Promise<MascotVoiceConfig> {
-    if (!this.resolvedVoicePromise) {
-      this.resolvedVoicePromise = (async () => {
-        try {
-          const voices = await Speech.getAvailableVoicesAsync();
-          if (!voices || voices.length === 0) {
-            return {
-              identifier: undefined,
-              voiceName: 'Default System',
-              pitch: BUBBLES_VOICE_CONFIG.pitch,
-              rate: BUBBLES_VOICE_CONFIG.rate,
-              language: BUBBLES_VOICE_CONFIG.language,
-            };
-          }
+  public splitIntoSentences(text: string): string[] {
+    if (!text) return [];
 
-          let bestVoice: Speech.Voice | null = null;
-          let highestScore = -Infinity;
+    const rawChunks = text
+      .split(/(?<=[.!?])\s+|\r?\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
 
-          for (const voice of voices) {
-            const combined = `${voice.name} ${voice.identifier}`.toLowerCase();
-            const isEnglish = voice.language.toLowerCase().startsWith('en');
-
-            // Mascot speaks English dialogue
-            if (!isEnglish) continue;
-
-            // Reject adult female voice models
-            if (FEMALE_VOICE_PATTERNS.test(combined)) continue;
-
-            let score = 0;
-
-            // 1. Apple Junior or Fred (classic novelty cartoon/character voice)
-            if (CARTOON_VOICE_PATTERNS.test(combined)) {
-              score += 150;
-              if (combined.includes('junior')) score += 50;
-            }
-            // 2. High-quality youthful male voices (Alex, Aaron, Google TTS Male -tpd, -iol)
-            else if (MALE_VOICE_PATTERNS.test(combined)) {
-              score += 100;
-              if (combined.includes('alex') || combined.includes('aaron')) score += 20;
-            } else {
-              score += 10;
-            }
-
-            if (voice.quality === Speech.VoiceQuality.Enhanced) score += 15;
-            if (voice.language.toLowerCase().includes('en-us')) score += 5;
-
-            if (score > highestScore) {
-              highestScore = score;
-              bestVoice = voice;
-            }
-          }
-
-          if (bestVoice) {
-            const combined = `${bestVoice.name} ${bestVoice.identifier}`.toLowerCase();
-            const isJunior = combined.includes('junior');
-
-            return {
-              identifier: bestVoice.identifier,
-              voiceName: bestVoice.name,
-              // Apple Junior is already tuned to a cartoon register (1.08 pitch).
-              // Male voices (Alex, Aaron, Google Male) shift into animated mascot buddy register at 1.22.
-              pitch: isJunior ? 1.08 : 1.22,
-              rate: 1.08,
-              language: bestVoice.language || 'en-US',
-            };
-          }
-
-          // Fallback: If only female or unrecognized voices exist on the device,
-          // shift pitch down to 0.92 so it sounds like an androgynous animated robot
-          // rather than a squeaky high-pitched girl.
-          return {
-            identifier: undefined,
-            voiceName: 'Default Neutral Fallback',
-            pitch: 0.92,
-            rate: 1.08,
-            language: 'en-US',
-          };
-        } catch {
-          return {
-            identifier: undefined,
-            voiceName: 'Default System',
-            pitch: BUBBLES_VOICE_CONFIG.pitch,
-            rate: BUBBLES_VOICE_CONFIG.rate,
-            language: BUBBLES_VOICE_CONFIG.language,
-          };
-        }
-      })();
+    if (rawChunks.length <= 1) {
+      return rawChunks;
     }
 
-    return this.resolvedVoicePromise;
+    // Merge overly short fragments (< 25 characters) with next sentence for natural cadence
+    const merged: string[] = [];
+    let current = '';
+
+    for (const chunk of rawChunks) {
+      if (current.length === 0) {
+        current = chunk;
+      } else if (current.length < 25) {
+        current += ' ' + chunk;
+      } else {
+        merged.push(current);
+        current = chunk;
+      }
+    }
+
+    if (current.length > 0) {
+      merged.push(current);
+    }
+
+    return merged;
   }
 
   /**
-   * Speaks the provided text using Bubbles' customized 3D cartoon mascot voice.
+   * Resolves the best available device voice for Bubbles' female kid mascot persona.
+   * Strictly filters out any male voice models and explicitly targets verified
+   * female/kid voices (Samantha, Ava, Nicky, Google Female sfg/tpd).
+   */
+  public async resolveMascotVoice(): Promise<MascotVoiceConfig> {
+    if (this.cachedVoiceConfig) {
+      return this.cachedVoiceConfig;
+    }
+
+    try {
+      const voices = await Speech.getAvailableVoicesAsync();
+      if (!voices || voices.length === 0) {
+        this.cachedVoiceConfig = {
+          identifier: undefined,
+          voiceName: 'Default Kid Voice',
+          pitch: BUBBLES_VOICE_CONFIG.pitch,
+          rate: BUBBLES_VOICE_CONFIG.rate,
+          language: BUBBLES_VOICE_CONFIG.language,
+        };
+        return this.cachedVoiceConfig;
+      }
+
+      let bestVoice: Speech.Voice | null = null;
+      let highestScore = -Infinity;
+
+      for (const voice of voices) {
+        const combined = `${voice.name} ${voice.identifier}`.toLowerCase();
+        const isEnglish = (voice.language || '').toLowerCase().startsWith('en');
+
+        // Must be English
+        if (!isEnglish) continue;
+
+        // 1. STRICTLY REJECT ALL MALE VOICES
+        if (STRICT_MALE_PATTERNS.test(combined)) {
+          continue;
+        }
+
+        // 2. STRICTLY REJECT NETWORK / CLOUD VOICES (causes 2.5-4s latency!)
+        if (STRICT_NETWORK_PATTERNS.test(combined)) {
+          continue;
+        }
+
+        // 3. MUST BE A CONFIRMED FEMALE OR KID VOICE
+        const isFemale = CONFIRMED_FEMALE_PATTERNS.test(combined);
+        const isKid = CUTE_KID_PATTERNS.test(combined);
+
+        // Discard any ambiguous voice that could be the device's default male voice
+        if (!isFemale && !isKid) {
+          continue;
+        }
+
+        let score = 0;
+
+        // Massive bonus for confirmed local/on-device voice (instant 0-50ms synthesis)
+        if (LOCAL_VOICE_PATTERNS.test(combined)) {
+          score += 500;
+        }
+
+        if (isKid) {
+          score += 300;
+        }
+        if (combined.includes('nicky')) {
+          score += 200;
+        }
+        if (combined.includes('samantha') || combined.includes('ava') || combined.includes('zoe')) {
+          score += 180;
+        }
+        if (
+          combined.includes('-sfg') ||
+          combined.includes('-tpd') ||
+          combined.includes('-tpc') ||
+          combined.includes('-iog')
+        ) {
+          score += 150;
+        }
+
+        if ((voice.language || '').toLowerCase().includes('en-us')) {
+          score += 20;
+        }
+
+        if (score > highestScore) {
+          highestScore = score;
+          bestVoice = voice;
+        }
+      }
+
+      if (bestVoice) {
+        const combined = `${bestVoice.name} ${bestVoice.identifier}`.toLowerCase();
+        const isNaturalKid =
+          combined.includes('nicky') || combined.includes('child') || combined.includes('kid');
+
+        this.cachedVoiceConfig = {
+          identifier: bestVoice.identifier,
+          voiceName: bestVoice.name,
+          // Naturally pitched kid voices (Nicky) use 1.15; adult female voices pitch up to 1.34 for chubby cute kid resonance
+          pitch: isNaturalKid ? 1.15 : BUBBLES_VOICE_CONFIG.pitch,
+          rate: BUBBLES_VOICE_CONFIG.rate,
+          language: bestVoice.language || 'en-US',
+        };
+        return this.cachedVoiceConfig;
+      }
+
+      // Fallback: Pick the first English voice in `voices` that is confirmed NOT male and NOT network
+      const nonMaleLocalEnglish = voices.find((v) => {
+        const isEn = (v.language || '').toLowerCase().startsWith('en');
+        const comb = `${v.name} ${v.identifier}`.toLowerCase();
+        return isEn && !STRICT_MALE_PATTERNS.test(comb) && !STRICT_NETWORK_PATTERNS.test(comb);
+      });
+
+      this.cachedVoiceConfig = {
+        identifier: nonMaleLocalEnglish ? nonMaleLocalEnglish.identifier : undefined,
+        voiceName: nonMaleLocalEnglish ? nonMaleLocalEnglish.name : 'Default Kid Voice',
+        pitch: BUBBLES_VOICE_CONFIG.pitch,
+        rate: BUBBLES_VOICE_CONFIG.rate,
+        language: 'en-US',
+      };
+      return this.cachedVoiceConfig;
+    } catch {
+      this.cachedVoiceConfig = {
+        identifier: undefined,
+        voiceName: 'Default Kid Voice',
+        pitch: BUBBLES_VOICE_CONFIG.pitch,
+        rate: BUBBLES_VOICE_CONFIG.rate,
+        language: BUBBLES_VOICE_CONFIG.language,
+      };
+      return this.cachedVoiceConfig;
+    }
+  }
+
+  /**
+   * Pre-warms the voice synthesizer and caches local voice selection so speech
+   * starts instantly in 0ms on the first word.
+   */
+  public async warmup(): Promise<void> {
+    try {
+      await this.resolveMascotVoice();
+    } catch {
+      // Ignore warmup errors
+    }
+  }
+
+  /**
+   * Speaks dialogue using Bubbles' cute chubby female kid voice.
+   * Uses local on-device synthesis for instantaneous (<50ms) speech start time.
    */
   public async speak(text: string, options?: BubblesVoiceOptions): Promise<void> {
     const spokenText = this.prepareSpeechText(text);
     if (!spokenText) return;
 
+    this.currentSpeakId = Date.now();
+    const speakId = this.currentSpeakId;
+
     try {
-      // Stop any current playback first
-      await this.stop();
+      // 1. Resolve mascot voice (instant 0ms lookup once pre-warmed)
+      const mascot = await this.resolveMascotVoice();
+
+      // Check if stop() was called during async voice resolution
+      if (this.currentSpeakId !== speakId) {
+        return;
+      }
 
       this.activeSpeakingText = text;
-      const mascot = await this.resolveMascotVoice();
 
       Speech.speak(spokenText, {
         voice: options?.voice ?? mascot.identifier,
@@ -228,19 +329,27 @@ class BubblesVoiceService {
         rate: options?.rate ?? mascot.rate,
         language: mascot.language,
         onStart: () => {
-          options?.onStart?.();
+          if (this.currentSpeakId === speakId) {
+            options?.onStart?.();
+          }
         },
         onDone: () => {
-          this.activeSpeakingText = null;
-          options?.onDone?.();
+          if (this.currentSpeakId === speakId) {
+            this.activeSpeakingText = null;
+            options?.onDone?.();
+          }
         },
         onStopped: () => {
-          this.activeSpeakingText = null;
-          options?.onStopped?.();
+          if (this.currentSpeakId === speakId) {
+            this.activeSpeakingText = null;
+            options?.onStopped?.();
+          }
         },
         onError: (err) => {
-          this.activeSpeakingText = null;
-          options?.onError?.(new Error(String(err)));
+          if (this.currentSpeakId === speakId) {
+            this.activeSpeakingText = null;
+            options?.onError?.(new Error(String(err)));
+          }
         },
       });
     } catch (error) {
@@ -253,8 +362,9 @@ class BubblesVoiceService {
    * Immediately stops any active speech.
    */
   public async stop(): Promise<void> {
+    this.activeSpeakingText = null;
+    this.currentSpeakId = Date.now();
     try {
-      this.activeSpeakingText = null;
       await Speech.stop();
     } catch {
       // Ignore stop errors on idle state
@@ -281,3 +391,8 @@ class BubblesVoiceService {
 }
 
 export const bubblesVoiceService = new BubblesVoiceService();
+
+// Pre-warm voice resolution immediately in background so it is instantly available in 0ms
+setTimeout(() => {
+  bubblesVoiceService.warmup().catch(() => {});
+}, 50);

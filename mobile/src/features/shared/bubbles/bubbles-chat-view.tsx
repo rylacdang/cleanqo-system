@@ -25,6 +25,7 @@ import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesQuestionCard } from './components/bubbles-question-card';
 import { detectMissingBookingSteps, isBareBookingIntent } from './utils/booking-intent';
 import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
+import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 
 interface BubblesChatViewProps {
   role: 'customer' | 'staff';
@@ -85,6 +86,13 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       hideSub.remove();
     };
   }, [scrollToBottom]);
+
+  // Immediately stop any active mascot speech when navigating away from chat
+  useEffect(() => {
+    return () => {
+      bubblesVoiceService.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (messages.length > 0 && !isViewingHub) {

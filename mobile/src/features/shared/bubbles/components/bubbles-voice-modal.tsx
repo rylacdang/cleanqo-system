@@ -18,6 +18,7 @@ import Feather from '@expo/vector-icons/Feather';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { BubblesMarkdown } from './bubbles-markdown';
 import { useBubblesVoiceCommand } from '../hooks/use-bubbles-voice-command';
+import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 
 const MASCOT_FRONTAL = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
 const MASCOT_DYNAMIC = require('../../../../../assets/images/mascots/dynamic-pose-action.avif');
@@ -46,6 +47,7 @@ export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: Bubble
     stopAndSend,
     cancelListening,
     toggleSpeakResponse,
+    stopSpeaking,
   } = useBubblesVoiceCommand({
     role,
     autoSpeakResponse: true,
@@ -238,7 +240,7 @@ export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: Bubble
     wavePhase,
   ]);
 
-  // Start listening automatically on open
+  // Start listening automatically on open; stop everything immediately on close
   useEffect(() => {
     if (visible) {
       const timer = setTimeout(() => {
@@ -247,15 +249,31 @@ export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: Bubble
       return () => clearTimeout(timer);
     } else {
       cancelListening();
+      stopSpeaking();
+      bubblesVoiceService.stop();
     }
-  }, [visible, startListening, cancelListening]);
+  }, [visible, startListening, cancelListening, stopSpeaking]);
+
+  // Ensure speech stops immediately if component unmounts while active
+  useEffect(() => {
+    return () => {
+      cancelListening();
+      stopSpeaking();
+      bubblesVoiceService.stop();
+    };
+  }, [cancelListening, stopSpeaking]);
 
   const handleClose = () => {
     cancelListening();
+    stopSpeaking();
+    bubblesVoiceService.stop();
     onClose();
   };
 
   const handleNavigateToChat = () => {
+    cancelListening();
+    stopSpeaking();
+    bubblesVoiceService.stop();
     handleClose();
     if (onOpenChat) {
       onOpenChat();
