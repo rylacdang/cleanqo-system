@@ -7,7 +7,7 @@ use App\Http\Requests\Ai\BubblesMessageRequest;
 use App\Services\BubblesService;
 use Illuminate\Http\JsonResponse;
 
-class BubblesController extends Controller
+class BubblesMessageController extends Controller
 {
     public function __construct(
         private readonly BubblesService $bubblesService,
