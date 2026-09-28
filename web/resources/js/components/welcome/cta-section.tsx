@@ -44,7 +44,7 @@ export function WelcomeCta() {
                 {/* Running Action Mascot - Prominent & Dynamic */}
                 <div className="gsap-cta-mascot xs:max-w-[260px] relative z-10 mt-2 flex w-full max-w-[220px] shrink-0 items-center justify-center overflow-visible sm:max-w-[320px] md:mt-0 md:w-[360px] md:max-w-none lg:w-[420px]">
                     <img
-                        src="/img/dynamic-pose-action.avif"
+                        src="/img/mascot/dynamic-pose-action.avif"
                         alt="Bubble Buddy carrying fresh folded laundry"
                         className="pointer-events-none h-auto w-full scale-100 object-contain drop-shadow-2xl transition-transform duration-300 select-none hover:scale-105 sm:scale-110 sm:hover:scale-125"
                     />

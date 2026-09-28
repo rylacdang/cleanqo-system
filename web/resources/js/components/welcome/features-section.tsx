@@ -155,7 +155,7 @@ export function WelcomeFeatures() {
                     {/* Mascot Illustration - Balanced size, clean without bg color */}
                     <div className="my-auto flex items-center justify-center overflow-hidden py-2">
                         <img
-                            src="/img/side-angle-pose.avif"
+                            src="/img/mascot/side-angle-pose.avif"
                             alt="Bubble Buddy pointing"
                             className="xs:max-w-[220px] pointer-events-none h-auto w-full max-w-[180px] object-contain transition-transform duration-300 select-none hover:scale-105 sm:max-w-[280px]"
                         />

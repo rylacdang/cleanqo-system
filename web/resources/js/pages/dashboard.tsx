@@ -166,7 +166,7 @@ export default function Dashboard({
                             {/* 3D Mascot Illustration */}
                             <div className="pointer-events-none absolute top-1/2 -right-6 hidden -translate-y-1/2 sm:block md:-right-2 lg:right-0 xl:right-4">
                                 <img
-                                    src="/img/dynamic-pose-action.avif"
+                                    src="/img/mascot/dynamic-pose-action.avif"
                                     alt="CleanQo Laundry Mascot"
                                     className="h-44 w-auto object-contain drop-shadow-2xl sm:h-52 md:h-56 lg:h-64"
                                 />

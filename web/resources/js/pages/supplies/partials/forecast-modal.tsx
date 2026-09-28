@@ -326,8 +326,8 @@ export default function ForecastModal({
                                 <img
                                     src={
                                         hasRestockNeeds
-                                            ? '/img/mascot-supplies-sad.avif'
-                                            : '/img/mascot-supplies-happy.avif'
+                                            ? '/img/mascot/mascot-supplies-sad.avif'
+                                            : '/img/mascot/mascot-supplies-happy.avif'
                                     }
                                     alt={
                                         hasRestockNeeds
@@ -435,7 +435,7 @@ export default function ForecastModal({
                             {/* Ambient glow behind mascot */}
                             <div className="absolute -inset-4 animate-pulse rounded-full bg-[#01B5E5]/20 blur-xl" />
                             <img
-                                src="/img/side-angle-pose.avif"
+                                src="/img/mascot/side-angle-pose.avif"
                                 alt="CleanQo AI Mascot"
                                 className="relative h-28 w-auto animate-bounce object-contain drop-shadow-xl sm:h-36"
                                 style={{ animationDuration: '2.5s' }}
@@ -461,8 +461,8 @@ export default function ForecastModal({
                             <img
                                 src={
                                     hasRestockNeeds && counts.total > 0
-                                        ? '/img/mascot-supplies-sad.avif'
-                                        : '/img/mascot-supplies-happy.avif'
+                                        ? '/img/mascot/mascot-supplies-sad.avif'
+                                        : '/img/mascot/mascot-supplies-happy.avif'
                                 }
                                 alt={
                                     hasRestockNeeds && counts.total > 0
@@ -605,7 +605,7 @@ export default function ForecastModal({
                                 <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-slate-50/90 p-2 text-[10px] leading-relaxed text-slate-600 sm:mt-2.5 sm:px-3 sm:py-2 sm:text-[11px] dark:bg-slate-800/60 dark:text-slate-300">
                                     <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-[#01B5E5]/15 p-0.5">
                                         <img
-                                            src="/img/dynamic-pose-action.avif"
+                                            src="/img/mascot/dynamic-pose-action.avif"
                                             alt="CleanQo Mascot"
                                             className="size-full object-contain"
                                         />
