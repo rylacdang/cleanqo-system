@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\BookingStatusHistory;
 use App\Models\Machine;
 use App\Models\User;
+use App\Services\Booking\BookingCalculator;
 use App\Services\BookingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -43,6 +44,7 @@ class BookingSeeder extends Seeder
         $d05 = $machines->firstWhere('code', 'D-05');
 
         $bookingService = app(BookingService::class);
+        $bookingCalculator = app(BookingCalculator::class);
 
         // 1. In Progress Booking -> Bay 1 Washer W-01 (Wash & Dry Combo - Self-Service, Customer Operated)
         $b01 = Booking::create([
@@ -171,7 +173,7 @@ class BookingSeeder extends Seeder
             'payment_method' => 'gcash',
             'dropped_off_at' => Carbon::now()->subMinutes(40),
             'accepted_at' => Carbon::now()->subMinutes(35),
-            'estimated_pickup_at' => $bookingService->calculateEstimatedPickup(BookingServiceType::WASH_AND_DRY_AND_FOLD, BookingServiceMode::DROP_OFF, Carbon::now()->subMinutes(40)),
+            'estimated_pickup_at' => $bookingCalculator->calculateEstimatedPickup(BookingServiceType::WASH_AND_DRY_AND_FOLD, BookingServiceMode::DROP_OFF, Carbon::now()->subMinutes(40)),
             'special_notes' => '2 bags: Whites and Colors. Extra fabric conditioner.',
         ]);
 
@@ -216,7 +218,7 @@ class BookingSeeder extends Seeder
             'payment_status' => 'unpaid',
             'payment_method' => 'cash',
             'dropped_off_at' => Carbon::now()->subMinutes(10),
-            'estimated_pickup_at' => $bookingService->calculateEstimatedPickup(BookingServiceType::WASH_AND_DRY_AND_FOLD, BookingServiceMode::DROP_OFF, Carbon::now()->subMinutes(10)),
+            'estimated_pickup_at' => $bookingCalculator->calculateEstimatedPickup(BookingServiceType::WASH_AND_DRY_AND_FOLD, BookingServiceMode::DROP_OFF, Carbon::now()->subMinutes(10)),
             'special_notes' => 'Gentle cycle requested for uniforms.',
         ]);
 

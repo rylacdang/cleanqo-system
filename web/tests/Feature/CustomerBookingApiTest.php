@@ -223,6 +223,7 @@ test('customer can start self-service cycle on assigned machine', function () {
         'customer_id' => $this->customer->id,
         'customer_name' => $this->customer->name,
         'service_mode' => 'self_service',
+        'service_type' => BookingServiceType::WASH->value,
         'status' => BookingStatus::ASSIGNED,
         'assigned_machine_id' => $this->machine->id,
     ]);

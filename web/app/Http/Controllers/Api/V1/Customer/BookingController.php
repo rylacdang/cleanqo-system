@@ -68,8 +68,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        $loadedBooking = $this->bookingRepo->findForCustomer($booking->id, (int) $request->user()->id)
-            ?? abort(404, 'Booking not found.');
+        $loadedBooking = $this->bookingRepo->findForCustomer($booking->id, (int) $request->user()->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($loadedBooking), 'Booking retrieved.');
     }
@@ -82,8 +81,7 @@ class BookingController extends Controller
         Gate::authorize('cancel', $booking);
 
         $cancelled = $this->bookingService->cancelBooking($booking, 'Cancelled by customer.', (int) $request->user()->id);
-        $cancelled = $this->bookingRepo->findForCustomer($cancelled->id, (int) $request->user()->id)
-            ?? abort(404, 'Booking not found.');
+        $cancelled = $this->bookingRepo->findForCustomer($cancelled->id, (int) $request->user()->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($cancelled), 'Booking cancelled successfully.');
     }
@@ -98,8 +96,7 @@ class BookingController extends Controller
         $newStatus = BookingStatus::from($request->string('status')->toString());
 
         $updated = $this->bookingService->updateSelfServiceStatus($booking, $newStatus, $request->input('notes'), (int) $request->user()->id);
-        $updated = $this->bookingRepo->findForCustomer($updated->id, (int) $request->user()->id)
-            ?? abort(404, 'Booking not found.');
+        $updated = $this->bookingRepo->findForCustomer($updated->id, (int) $request->user()->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($updated), 'Self-service booking status updated.');
     }

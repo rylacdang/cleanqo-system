@@ -7,7 +7,7 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
-use App\Services\BookingService;
+use App\Services\Booking\BookingCalculator;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
@@ -44,7 +44,7 @@ class BookingFactory extends Factory
         $totalAmount = $loadsCount * $pricePerLoad;
 
         $droppedOffAt = Carbon::now()->subMinutes(fake()->numberBetween(10, 480));
-        $estimatedPickupAt = app(BookingService::class)->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
+        $estimatedPickupAt = app(BookingCalculator::class)->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
         $status = fake()->randomElement([
             BookingStatus::PENDING,
