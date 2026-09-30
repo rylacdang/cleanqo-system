@@ -44,6 +44,7 @@ export default function CustomerTabsLayout() {
         }}
         screenOptions={{
           headerShown: false,
+          animation: 'none',
         }}
       >
         <Tabs.Screen name="index" />

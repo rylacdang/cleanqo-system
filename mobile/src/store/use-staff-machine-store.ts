@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isFresh, RefreshOptions } from '@/constants/cache';
 import { machineService } from '@/services/machine';
 import {
   MachineFilter,
@@ -17,6 +18,14 @@ const defaultMetrics: MachineMetrics = {
   out_of_order: 0,
 };
 
+export interface LoadMachinesOptions extends RefreshOptions {
+  /**
+   * Refresh without flipping the blocking `isLoading` flag. Defaults to
+   * true automatically once machines are cached.
+   */
+  silent?: boolean;
+}
+
 interface StaffMachineState {
   machines: MachineItem[];
   metrics: MachineMetrics;
@@ -25,10 +34,12 @@ interface StaffMachineState {
   selectedMachine: MachineItem | null;
   isStatusModalOpen: boolean;
   isLoading: boolean;
+  isRefreshing: boolean;
   isMutating: boolean;
   error: string | null;
+  lastFetchedAt: number | null;
 
-  loadMachines: (silent?: boolean) => Promise<void>;
+  loadMachines: (opts?: LoadMachinesOptions) => Promise<void>;
   updateStatus: (id: number, payload: UpdateMachineStatusPayload) => Promise<MachineItem>;
   setFilter: (filter: MachineFilter) => void;
   setSearchQuery: (query: string) => void;
@@ -53,16 +64,26 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
   selectedMachine: null,
   isStatusModalOpen: false,
   isLoading: false,
+  isRefreshing: false,
   isMutating: false,
   error: null,
+  lastFetchedAt: null,
 
   /**
    * Load all machine bays and calculate metrics from server.
+   *
+   * Cache-first: revisits within STALE_TIME_MS return instantly with no
+   * fetch. Stale revisits refresh silently so the bay grid never flashes —
+   * `isLoading` only flips on a true cold load. The 20s live monitor passes
+   * `{ silent: true, force: true }` to keep polling regardless of staleness.
    */
-  loadMachines: async (silent = false) => {
-    if (!silent) {
-      set({ isLoading: true, error: null });
-    }
+  loadMachines: async (opts) => {
+    const state = get();
+    if (state.isLoading || state.isRefreshing) return;
+    if (!opts?.force && state.machines.length > 0 && isFresh(state.lastFetchedAt)) return;
+
+    const silent = opts?.silent ?? state.machines.length > 0;
+    set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
     try {
       const result = await machineService.getMachines();
       const machinesList = Array.isArray(result?.machines)
@@ -76,9 +97,11 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
         machines: machinesList,
         metrics: metricsData,
         isLoading: false,
+        isRefreshing: false,
+        lastFetchedAt: Date.now(),
       });
     } catch (error) {
-      set({ isLoading: false, error: getErrorMessage(error) });
+      set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
       throw error;
     }
   },
@@ -104,7 +127,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
 
       // Background reload to guarantee freshest metrics & logs
       get()
-        .loadMachines(true)
+        .loadMachines({ silent: true, force: true })
         .catch(() => undefined);
 
       return updated;
@@ -161,7 +184,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
     // Debounced silent reload from server to sync backend state
     setTimeout(() => {
       get()
-        .loadMachines(true)
+        .loadMachines({ silent: true, force: true })
         .catch(() => undefined);
     }, 1500);
   },

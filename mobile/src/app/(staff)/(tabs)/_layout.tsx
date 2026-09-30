@@ -44,6 +44,7 @@ export default function StaffTabsLayout() {
         }}
         screenOptions={{
           headerShown: false,
+          animation: 'none',
         }}
       >
         <Tabs.Screen name="index" />

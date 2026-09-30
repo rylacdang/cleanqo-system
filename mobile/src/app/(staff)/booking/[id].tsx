@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Platform,
   RefreshControl,
@@ -17,6 +16,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { BaseModal } from '@/components/ui/modal';
+import { DetailSkeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/staff/booking';
 import {
@@ -26,7 +26,6 @@ import {
 } from '@/features/shared/booking';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
-import { chatService } from '@/services/chat';
 import { Booking } from '@/types/booking';
 
 export default function StaffBookingDetailScreen() {
@@ -45,6 +44,7 @@ export default function StaffBookingDetailScreen() {
     selectedBooking,
     queue,
     isLoading,
+    isRefreshing,
     isMutating,
     error,
     loadBooking,
@@ -52,6 +52,8 @@ export default function StaffBookingDetailScreen() {
     updateStatus,
     clearError,
   } = useStaffBookingStore();
+
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   // Sync / refresh booking data
   useEffect(() => {
@@ -119,9 +121,14 @@ export default function StaffBookingDetailScreen() {
     setShowStatusModal(false);
   };
 
-  const handleRefresh = useCallback(() => {
+  const handleRefresh = useCallback(async () => {
     if (bookingId) {
-      loadBooking(bookingId).catch(() => undefined);
+      setIsManualRefreshing(true);
+      try {
+        await loadBooking(bookingId, { force: true });
+      } finally {
+        setIsManualRefreshing(false);
+      }
     }
   }, [bookingId, loadBooking]);
 
@@ -135,7 +142,7 @@ export default function StaffBookingDetailScreen() {
     }
   }, [booking]);
 
-  const handleMessageCustomer = useCallback(async () => {
+  const handleMessageCustomer = useCallback(() => {
     if (!booking?.customer_id) {
       toast.info('Walk-in Booking', {
         description:
@@ -144,14 +151,12 @@ export default function StaffBookingDetailScreen() {
       return;
     }
 
-    try {
-      const conversation = await chatService.startStaffConversation(booking.customer_id);
-      router.push(`/(staff)/chat/${conversation.id}` as any);
-    } catch {
-      toast.error('Could not open chat', {
-        description: 'Unable to start conversation with customer.',
-      });
-    }
+    // Navigate immediately — the chat screen resolves (or creates) the
+    // conversation while showing a skeleton, so the tap never waits on network.
+    router.push({
+      pathname: '/(staff)/chat/[id]',
+      params: { id: 'new', peerId: String(booking.customer_id) },
+    });
   }, [booking, router]);
 
   const handleClaim = async () => {
@@ -188,11 +193,18 @@ export default function StaffBookingDetailScreen() {
     }
   };
 
-  if (isLoading && !booking) {
+  if ((isLoading || isRefreshing) && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center">
-        <ActivityIndicator size="large" color="#01B5E5" />
-        <Text className="mt-3 text-sm font-bold text-slate-500">Loading booking details...</Text>
+      <SafeAreaView className="flex-1 bg-[#F8FAFC]">
+        <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
+          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="items-center" style={{ gap: 6 }}>
+            <View className="h-2.5 w-16 rounded-full bg-slate-100" />
+            <View className="h-4 w-28 rounded-full bg-slate-100" />
+          </View>
+          <View className="h-11 w-11 rounded-full bg-slate-100" />
+        </View>
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }
@@ -257,7 +269,7 @@ export default function StaffBookingDetailScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
+            refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}

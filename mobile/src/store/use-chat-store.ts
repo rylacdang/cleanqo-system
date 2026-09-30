@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import { isFresh, RefreshOptions } from '@/constants/cache';
 import { chatService, SendMessagePayload } from '@/services/chat';
 import { ChatMessage, Conversation } from '@/types/chat';
+
+export type ChatRole = 'staff' | 'customer';
 
 interface ChatState {
   conversations: Conversation[];
@@ -8,11 +11,25 @@ interface ChatState {
   messages: ChatMessage[];
   unreadCount: number;
   isLoading: boolean;
+  isRefreshing: boolean;
   isSending: boolean;
   error: string | null;
+  loadedRole: ChatRole | null;
+  lastFetchedAt: Partial<Record<ChatRole, number>>;
+  conversationFetchedAt: Record<number, number>;
 
-  loadConversations: (role: 'staff' | 'customer') => Promise<void>;
-  loadConversation: (role: 'staff' | 'customer', conversationId: number) => Promise<void>;
+  loadConversations: (role: ChatRole, opts?: RefreshOptions) => Promise<void>;
+  loadConversation: (
+    role: ChatRole,
+    conversationId: number,
+    opts?: RefreshOptions,
+  ) => Promise<void>;
+  /**
+   * Resolve (reuse cached or create) a 1:1 conversation with a peer and warm
+   * it as the active conversation. Used by instant chat entry: screens
+   * navigate immediately and resolve inside the destination.
+   */
+  ensureConversation: (role: ChatRole, peerId: number) => Promise<Conversation>;
   sendMessage: (
     role: 'staff' | 'customer',
     conversationId: number,
@@ -32,11 +49,20 @@ export const useChatStore = create<ChatState>((set, get) => ({
   messages: [],
   unreadCount: 0,
   isLoading: false,
+  isRefreshing: false,
   isSending: false,
   error: null,
+  loadedRole: null,
+  lastFetchedAt: {},
+  conversationFetchedAt: {},
 
-  loadConversations: async (role: 'staff' | 'customer') => {
-    set({ isLoading: true, error: null });
+  loadConversations: async (role: ChatRole, opts) => {
+    const state = get();
+    if (state.isLoading || state.isRefreshing) return;
+    if (!opts?.force && state.loadedRole === role && isFresh(state.lastFetchedAt[role])) return;
+
+    const silent = state.loadedRole === role && state.conversations.length > 0;
+    set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
     try {
       const data =
         role === 'staff'
@@ -51,33 +77,90 @@ export const useChatStore = create<ChatState>((set, get) => ({
         conversations: data.data,
         unreadCount: unread,
         isLoading: false,
+        isRefreshing: false,
+        loadedRole: role,
+        lastFetchedAt: { ...get().lastFetchedAt, [role]: Date.now() },
       });
     } catch (err) {
       set({
         isLoading: false,
+        isRefreshing: false,
         error: err instanceof Error ? err.message : 'Failed to load conversations.',
       });
     }
   },
 
-  loadConversation: async (role: 'staff' | 'customer', conversationId: number) => {
-    set({ isLoading: true, error: null });
+  loadConversation: async (role: ChatRole, conversationId: number, opts) => {
+    const state = get();
+    const isSameConversation = state.activeConversation?.id === conversationId;
+    if (
+      !opts?.force &&
+      isSameConversation &&
+      isFresh(state.conversationFetchedAt[conversationId])
+    ) {
+      return;
+    }
+    if ((state.isLoading || state.isRefreshing) && isSameConversation) return;
+
+    const silent = isSameConversation && state.messages.length > 0;
+    set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
     try {
       const data =
         role === 'staff'
           ? await chatService.getStaffConversation(conversationId)
           : await chatService.getCustomerConversation(conversationId);
 
-      set({
+      set((prev) => ({
         activeConversation: data.conversation,
         messages: data.messages,
         isLoading: false,
-      });
+        isRefreshing: false,
+        conversationFetchedAt: { ...prev.conversationFetchedAt, [conversationId]: Date.now() },
+      }));
     } catch (err) {
       set({
         isLoading: false,
+        isRefreshing: false,
         error: err instanceof Error ? err.message : 'Failed to load messages.',
       });
+    }
+  },
+
+  ensureConversation: async (role: ChatRole, peerId: number) => {
+    const state = get();
+    const existing = state.conversations.find(
+      (conversation) => conversation.other_user?.id === peerId,
+    );
+    if (existing) {
+      await get().loadConversation(role, existing.id);
+      return (
+        get().conversations.find((conversation) => conversation.id === existing.id) ?? existing
+      );
+    }
+
+    set({ isLoading: true, error: null });
+    try {
+      const conversation =
+        role === 'staff'
+          ? await chatService.startStaffConversation(peerId)
+          : await chatService.startCustomerConversation(peerId);
+
+      set((prev) => ({
+        conversations: [
+          conversation,
+          ...prev.conversations.filter((item) => item.id !== conversation.id),
+        ],
+        isLoading: false,
+      }));
+
+      await get().loadConversation(role, conversation.id, { force: true });
+      return conversation;
+    } catch (err) {
+      set({
+        isLoading: false,
+        error: err instanceof Error ? err.message : 'Could not open chat.',
+      });
+      throw err;
     }
   },
 

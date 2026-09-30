@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StatusBar,
@@ -9,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { toast } from '@/components/ui/sonner';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
@@ -22,6 +23,7 @@ import {
 } from '@/features/staff/machines';
 
 export default function StaffMachinesScreen() {
+  const insets = useSafeAreaInsets();
   const {
     machines,
     metrics,
@@ -43,19 +45,24 @@ export default function StaffMachinesScreen() {
   } = useStaffMachineStore();
 
   const [localSearch, setLocalSearch] = useState(searchQuery);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  // Poll machine monitor every 20 seconds while screen is actively focused
+  // Poll machine monitor every 20 seconds while screen is actively focused.
+  // The poller always forces (live monitor) but stays silent; the focus load
+  // is cache-first via the store so revisits render instantly.
   useFocusEffect(
     useCallback(() => {
       loadMachines().catch(() => undefined);
 
       const interval = setInterval(() => {
-        loadMachines(true).catch(() => undefined);
+        loadMachines({ silent: true, force: true }).catch(() => undefined);
       }, 20000);
 
       return () => clearInterval(interval);
     }, [loadMachines]),
   );
+
+  const hasCache = machines.length > 0;
 
   const attentionCount = useMemo(
     () => metrics.completed + metrics.maintenance + metrics.out_of_order,
@@ -137,17 +144,28 @@ export default function StaffMachinesScreen() {
     [machines, markCycleFinished],
   );
 
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await loadMachines({ force: true });
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => loadMachines().catch(() => undefined)}
+            refreshing={isManualRefreshing}
+            onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
           />
@@ -249,7 +267,11 @@ export default function StaffMachinesScreen() {
           ) : null}
 
           {/* Machines Cards (2-Column Grid) */}
-          {filteredMachines.length ? (
+          {!hasCache && isLoading ? (
+            <View className="items-center justify-center py-24">
+              <ActivityIndicator size="small" color="#01B5E5" />
+            </View>
+          ) : filteredMachines.length ? (
             <View className="flex-row flex-wrap justify-between gap-y-3.5">
               {filteredMachines.map((machine) => (
                 <View key={machine.id} style={{ width: '48.5%' }}>
@@ -287,6 +309,6 @@ export default function StaffMachinesScreen() {
         onSubmit={handleStatusSubmit}
         isMutating={isMutating}
       />
-    </SafeAreaView>
+    </View>
   );
 }

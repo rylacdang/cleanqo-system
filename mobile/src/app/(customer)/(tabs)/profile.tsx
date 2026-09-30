@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -20,6 +20,7 @@ import { authService } from '@/services/auth';
 import { useAuthStore } from '@/store/use-auth-store';
 
 export default function CustomerProfileScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -77,13 +78,15 @@ export default function CustomerProfileScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
       >
         {/* Screen Header — scrolls with content like History / Laundry */}
         <View className="px-5 pb-2 pt-3 flex-row items-center justify-between">
@@ -468,6 +471,6 @@ export default function CustomerProfileScreen() {
           </ScrollView>
         </SafeAreaView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }

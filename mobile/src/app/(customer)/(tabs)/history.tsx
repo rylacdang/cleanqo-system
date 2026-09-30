@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 
@@ -32,9 +32,14 @@ const groupDateOf = (booking: Booking): Date | null => {
 };
 
 export default function OrderHistoryScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { bookings, isLoading, isLoadingMore, hasMore, loadBookings, loadMoreBookings } =
     useCustomerBookingStore();
+
+  const [query, setQuery] = useState('');
+  const [rebookService, setRebookService] = useState<BookingServiceType | null>(null);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -49,8 +54,7 @@ export default function OrderHistoryScreen() {
     );
   }, [bookings]);
 
-  const [query, setQuery] = useState('');
-  const [rebookService, setRebookService] = useState<BookingServiceType | null>(null);
+  const hasCache = historyBookings.length > 0;
 
   // Lifetime stats across all past orders (independent of search).
   const summary = useMemo(() => {
@@ -107,14 +111,25 @@ export default function OrderHistoryScreen() {
       });
   }, [filteredHistory]);
 
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await loadBookings('history', undefined, { force: true });
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         scrollEventThrottle={200}
         onScroll={({ nativeEvent }) => {
           const distanceFromBottom =
@@ -127,8 +142,8 @@ export default function OrderHistoryScreen() {
         }}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => loadBookings('history').catch(() => undefined)}
+            refreshing={isManualRefreshing}
+            onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
           />
@@ -217,7 +232,11 @@ export default function OrderHistoryScreen() {
             </Text>
           </View>
 
-          {monthGroups.length > 0 ? (
+          {!hasCache && isLoading ? (
+            <View className="items-center justify-center py-20">
+              <ActivityIndicator size="small" color="#01B5E5" />
+            </View>
+          ) : monthGroups.length > 0 ? (
             monthGroups.map((group, groupIndex) => (
               <View key={group.key} className="mb-6">
                 {/* Month marker */}
@@ -354,9 +373,9 @@ export default function OrderHistoryScreen() {
         onClose={() => setRebookService(null)}
         onSuccess={() => {
           setRebookService(null);
-          loadBookings('history').catch(() => undefined);
+          loadBookings('history', undefined, { force: true }).catch(() => undefined);
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }

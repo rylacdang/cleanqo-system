@@ -77,10 +77,31 @@ export const authService = {
       }
 
       if (cachedUser) {
+        // Fast path: cached session restored instantly (~30ms) without blocking on network.
         store.setAuth(cachedUser, token);
+
+        // Silent background verification (stale-while-revalidate)
+        authApi
+          .getMe()
+          .then(async (response) => {
+            const freshUser = response.data.user;
+            await storage.setUser(freshUser);
+            useAuthStore.getState().setUser(freshUser);
+          })
+          .catch(async (error) => {
+            // Only invalidate if the server explicitly rejected credentials (401/403)
+            const status =
+              error && typeof error === 'object' && 'status' in error ? error.status : null;
+            if (status === 401 || status === 403) {
+              await storage.clearAll();
+              useAuthStore.getState().clearAuth();
+            }
+          });
+
+        return true;
       }
 
-      // Verify token validity with backend
+      // Slow path: token exists but user profile was not cached; fetch before proceeding
       const response = await authApi.getMe();
       const freshUser = response.data.user;
 

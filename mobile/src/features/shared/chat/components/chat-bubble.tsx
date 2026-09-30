@@ -232,7 +232,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                 }}
               >
                 {isDownloading ? (
-                  <ActivityIndicator size="small" color="#01B5E5" />
+                  <ActivityIndicator size="small" color="#64748B" />
                 ) : (
                   <Feather name="download" size={15} color="#64748B" />
                 )}

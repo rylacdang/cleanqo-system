@@ -64,7 +64,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             </Text>
             {message.status === 'sending' ? (
               <View className="mt-1.5 flex-row items-center gap-1.5">
-                <ActivityIndicator size={11} color="#01B5E5" />
+                <ActivityIndicator size="small" color="#94A3B8" />
                 <Text className="text-[11px] font-medium text-slate-400">
                   Transcribing voice...
                 </Text>

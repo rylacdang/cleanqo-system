@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -9,13 +10,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
-import { chatService } from '@/services/chat';
 import { STATUS_CONFIG, nextStatus } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
@@ -28,6 +28,7 @@ import {
 } from '@/features/customer/laundry';
 
 export default function MyLaundryScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
     bookings,
@@ -43,6 +44,7 @@ export default function MyLaundryScreen() {
   const [filter, setFilter] = useState<Exclude<CustomerBookingFilter, 'completed'>>('all');
   const [search, setSearch] = useState('');
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -51,6 +53,7 @@ export default function MyLaundryScreen() {
   );
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
+  const hasCache = safeBookings.length > 0;
 
   // Finished orders live in History, never in the active laundry list.
   const activeBookings = useMemo(
@@ -137,7 +140,7 @@ export default function MyLaundryScreen() {
   };
 
   const handleMessage = useCallback(
-    async (booking: Booking) => {
+    (booking: Booking) => {
       if (!booking?.assigned_staff_id) {
         toast.info('Staff Not Assigned', {
           description:
@@ -146,14 +149,12 @@ export default function MyLaundryScreen() {
         return;
       }
 
-      try {
-        const conversation = await chatService.startCustomerConversation(booking.assigned_staff_id);
-        router.push(`/(customer)/chat/${conversation.id}` as any);
-      } catch {
-        toast.error('Could not open chat', {
-          description: 'Unable to start conversation with the assigned staff member.',
-        });
-      }
+      // Navigate immediately — the chat screen resolves (or creates) the
+      // conversation while showing a skeleton, so the tap never waits on network.
+      router.push({
+        pathname: '/(customer)/chat/[id]',
+        params: { id: 'new', peerId: String(booking.assigned_staff_id) },
+      });
     },
     [router],
   );
@@ -179,18 +180,29 @@ export default function MyLaundryScreen() {
     }
   };
 
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await loadBookings(undefined, undefined, { force: true });
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => loadBookings().catch(() => undefined)}
+            refreshing={isManualRefreshing}
+            onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
           />
@@ -277,7 +289,11 @@ export default function MyLaundryScreen() {
             </Text>
           </View>
 
-          {filteredBookings.length > 0 ? (
+          {!hasCache && isLoading ? (
+            <View className="items-center justify-center py-20">
+              <ActivityIndicator size="small" color="#01B5E5" />
+            </View>
+          ) : filteredBookings.length > 0 ? (
             filteredBookings.map((booking) => (
               <BookingCard
                 key={booking.id}
@@ -329,8 +345,8 @@ export default function MyLaundryScreen() {
       <CustomerBookingModal
         visible={isBookingModalOpen}
         onClose={() => setIsBookingModalOpen(false)}
-        onSuccess={() => loadBookings().catch(() => undefined)}
+        onSuccess={() => loadBookings(undefined, undefined, { force: true }).catch(() => undefined)}
       />
-    </SafeAreaView>
+    </View>
   );
 }

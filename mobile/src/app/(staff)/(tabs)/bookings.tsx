@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { toast } from '@/components/ui/sonner';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
@@ -24,6 +24,7 @@ import {
 import { getNextBookingTransition, nextStatus, QueueFilter } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
     queue,
@@ -42,6 +43,7 @@ export default function StaffBookingsScreen() {
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [search, setSearch] = useState('');
   const [showIntake, setShowIntake] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,6 +52,7 @@ export default function StaffBookingsScreen() {
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+  const hasCache = safeQueue.length > 0;
 
   const unassignedCount = useMemo(
     () =>
@@ -154,13 +157,24 @@ export default function StaffBookingsScreen() {
     }
   };
 
+  const handleRefresh = async () => {
+    setIsManualRefreshing(true);
+    try {
+      await loadQueue(undefined, { force: true });
+    } finally {
+      setIsManualRefreshing(false);
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         scrollEventThrottle={200}
         onScroll={({ nativeEvent }) => {
           const distanceFromBottom =
@@ -173,8 +187,8 @@ export default function StaffBookingsScreen() {
         }}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => loadQueue().catch(() => undefined)}
+            refreshing={isManualRefreshing}
+            onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
           />
@@ -248,7 +262,11 @@ export default function StaffBookingsScreen() {
             </TouchableOpacity>
           ) : null}
 
-          {filteredQueue.length ? (
+          {!hasCache && isLoading ? (
+            <View className="items-center justify-center py-20">
+              <ActivityIndicator size="small" color="#01B5E5" />
+            </View>
+          ) : filteredQueue.length ? (
             filteredQueue.map((booking) => (
               <BookingCard
                 key={booking.id}
@@ -300,6 +318,6 @@ export default function StaffBookingsScreen() {
       </ScrollView>
 
       <WalkInIntakeModal visible={showIntake} onClose={() => setShowIntake(false)} />
-    </SafeAreaView>
+    </View>
   );
 }

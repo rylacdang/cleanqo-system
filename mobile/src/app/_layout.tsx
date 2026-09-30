@@ -2,10 +2,15 @@ import '../global.css';
 
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { configureReanimatedLogger } from 'react-native-reanimated';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { Toaster } from '@/components/ui/sonner';
 import { authService } from '@/services/auth';
+
+// Prevent native splash screen from auto-hiding before auth session is resolved
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Sonner's animation worklets trigger strict-mode notices during parent rerenders.
 // Keep warning/error logs enabled while disabling only strict shared-value checks.
@@ -13,18 +18,35 @@ configureReanimatedLogger({ strict: false });
 
 export default function RootLayout() {
   useEffect(() => {
-    authService.restoreSession();
+    authService.restoreSession().finally(() => {
+      // Small frame delay to ensure the initial route has mounted its first render
+      requestAnimationFrame(() => {
+        SplashScreen.hideAsync().catch(() => undefined);
+      });
+    });
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: '#FFFFFF' },
-        }}
-      />
-      <Toaster position="top-center" />
-    </GestureHandlerRootView>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade',
+            contentStyle: { backgroundColor: '#FFFFFF' },
+          }}
+        >
+          <Stack.Screen name="index" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(auth)/login" options={{ animation: 'fade' }} />
+          <Stack.Screen
+            name="(auth)/register"
+            options={{ animation: 'slide_from_right', gestureEnabled: true }}
+          />
+          <Stack.Screen name="(customer)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(staff)" options={{ animation: 'fade' }} />
+        </Stack>
+        <Toaster position="top-center" />
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

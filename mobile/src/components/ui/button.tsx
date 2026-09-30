@@ -63,7 +63,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? '#FFFFFF' : '#01B5E5'} size="small" />
+        <ActivityIndicator size="small" color={isPrimary ? '#FFFFFF' : '#01B5E5'} />
       ) : (
         <>
           {leftIcon && <View className="mr-2.5">{leftIcon}</View>}

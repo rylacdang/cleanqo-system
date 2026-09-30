@@ -56,28 +56,20 @@ const DEFAULT_CENTER_ACTION: CenterAction = {
   imageSource: DEFAULT_MASCOT,
 };
 
-export function BottomNavbar({
-  activeTab = 'home',
-  onTabChange,
-  leftTabs = DEFAULT_LEFT_TABS,
-  rightTabs = DEFAULT_RIGHT_TABS,
-  centerAction = DEFAULT_CENTER_ACTION,
-  floating = true,
-  className = '',
-}: BottomNavbarProps) {
-  const insets = useSafeAreaInsets();
-  const bottomOffset = Math.max(insets.bottom + (Platform.OS === 'ios' ? 6 : 10), 16);
+interface NavTabButtonProps {
+  tab: TabItem;
+  isActive: boolean;
+  onPress: () => void;
+}
 
-  const renderTab = (tab: TabItem) => {
-    const isActive = activeTab === tab.id;
-
-    return (
-      <TouchableOpacity
-        key={tab.id}
-        onPress={() => onTabChange?.(tab.id)}
-        activeOpacity={0.7}
-        className="flex-1 items-center justify-end pb-2.5"
-      >
+function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      className="flex-1 items-center justify-end pb-2.5"
+    >
+      <View className="items-center w-full">
         <View className="h-7 w-full items-center justify-center relative">
           <Feather name={tab.iconName} size={24} color={isActive ? '#01B5E5' : '#94A3B8'} />
 
@@ -96,9 +88,22 @@ export function BottomNavbar({
         >
           {tab.label}
         </Text>
-      </TouchableOpacity>
-    );
-  };
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+export function BottomNavbar({
+  activeTab = 'home',
+  onTabChange,
+  leftTabs = DEFAULT_LEFT_TABS,
+  rightTabs = DEFAULT_RIGHT_TABS,
+  centerAction = DEFAULT_CENTER_ACTION,
+  floating = true,
+  className = '',
+}: BottomNavbarProps) {
+  const insets = useSafeAreaInsets();
+  const bottomOffset = Math.max(insets.bottom + (Platform.OS === 'ios' ? 6 : 10), 16);
 
   const imageSrc = centerAction.imageSource ?? DEFAULT_MASCOT;
   const isListening = centerAction.isListening ?? false;
@@ -115,7 +120,14 @@ export function BottomNavbar({
     >
       <View style={[styles.islandBar, isListening && styles.islandBarListening]}>
         {/* Left 2 Tabs */}
-        {leftTabs.map(renderTab)}
+        {leftTabs.map((tab) => (
+          <NavTabButton
+            key={tab.id}
+            tab={tab}
+            isActive={activeTab === tab.id}
+            onPress={() => onTabChange?.(tab.id)}
+          />
+        ))}
 
         {/* Center Floating Mascot (Bubbles) Button with Voice Long-Press */}
         <View className="flex-1 items-center justify-end pb-2.5">
@@ -162,7 +174,14 @@ export function BottomNavbar({
         </View>
 
         {/* Right 2 Tabs */}
-        {rightTabs.map(renderTab)}
+        {rightTabs.map((tab) => (
+          <NavTabButton
+            key={tab.id}
+            tab={tab}
+            isActive={activeTab === tab.id}
+            onPress={() => onTabChange?.(tab.id)}
+          />
+        ))}
       </View>
     </View>
   );

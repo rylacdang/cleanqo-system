@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -13,6 +12,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { ChatHeader, ChatBubble, ChatInputBar } from '@/features/shared/chat';
+import { Button } from '@/components/ui/button';
+import { ChatSkeleton } from '@/components/ui/skeleton';
 import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useAuthStore } from '@/store/use-auth-store';
@@ -41,35 +42,75 @@ function formatDayDivider(dateString?: string | null): string {
 export default function StaffChatDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `id` is either a conversation id, or 'new' with a `peerId` when entering
+  // a chat instantly before the conversation exists server-side.
+  const { id, peerId } = useLocalSearchParams<{ id: string; peerId?: string }>();
+  const isPending = id === 'new';
+  const pendingPeer = Number(peerId);
+  const invalidPeer = isPending && !Number.isFinite(pendingPeer);
   const conversationId = Number(id);
 
   const flatListRef =
     useRef<FlatList<{ msg: ChatMessage; isLastInGroup: boolean; showDivider: boolean }>>(null);
   const currentUser = useAuthStore((s) => s.user);
   const [kbHeight, setKbHeight] = useState(0);
+  const [resolveFailed, setResolveFailed] = useState(false);
+  const resolveError = invalidPeer || resolveFailed;
 
   const {
     activeConversation,
     messages,
     isLoading,
+    isRefreshing,
     isSending,
     loadConversation,
+    ensureConversation,
     sendMessage,
     clearActiveConversation,
   } = useChatStore();
 
-  const { isConnected } = useChatChannel(conversationId);
+  const { isConnected } = useChatChannel(Number.isFinite(conversationId) ? conversationId : null);
 
   useEffect(() => {
+    let isMounted = true;
+
+    if (isPending) {
+      if (invalidPeer) return;
+      ensureConversation('staff', pendingPeer)
+        .then((conversation) => {
+          if (isMounted) {
+            router.replace(`/(staff)/chat/${conversation.id}` as any);
+          }
+        })
+        .catch(() => {
+          if (isMounted) {
+            setResolveFailed(true);
+          }
+        });
+      return () => {
+        isMounted = false;
+        clearActiveConversation();
+      };
+    }
+
     if (conversationId && Number.isFinite(conversationId)) {
       loadConversation('staff', conversationId).catch(() => undefined);
     }
 
     return () => {
+      isMounted = false;
       clearActiveConversation();
     };
-  }, [conversationId, loadConversation, clearActiveConversation]);
+  }, [
+    isPending,
+    invalidPeer,
+    pendingPeer,
+    conversationId,
+    loadConversation,
+    ensureConversation,
+    clearActiveConversation,
+    router,
+  ]);
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
@@ -99,6 +140,8 @@ export default function StaffChatDetailScreen() {
 
   const handleSendMessage = useCallback(
     async (body: string, attachmentUri?: string) => {
+      // No-op while a pending conversation is still resolving.
+      if (!Number.isFinite(conversationId)) return;
       await sendMessage('staff', conversationId, {
         body: body || undefined,
         attachmentUri,
@@ -122,6 +165,30 @@ export default function StaffChatDetailScreen() {
     });
   }, [messages]);
 
+  if (resolveError) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-[#F8FAFC] px-6"
+        style={{ paddingTop: insets.top }}
+      >
+        <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50">
+          <Feather name="alert-circle" size={32} color="#E11D48" />
+        </View>
+        <Text className="mt-4 text-xl font-black text-slate-900">Could Not Open Chat</Text>
+        <Text className="mt-1 text-center text-sm font-medium text-slate-500">
+          The conversation could not be started. Please check your connection and try again.
+        </Text>
+        <Button
+          label="Go back"
+          variant="outline"
+          size="md"
+          className="mt-6"
+          onPress={() => router.back()}
+        />
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-[#F8FAFC]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
@@ -140,11 +207,8 @@ export default function StaffChatDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-        {isLoading && messages.length === 0 ? (
-          <View className="flex-1 items-center justify-center bg-[#F8FAFC]">
-            <ActivityIndicator size="large" color="#01B5E5" />
-            <Text className="mt-3 text-[13px] font-medium text-slate-500">Connecting...</Text>
-          </View>
+        {(isLoading || isRefreshing) && messages.length === 0 ? (
+          <ChatSkeleton />
         ) : (
           <FlatList
             ref={flatListRef}

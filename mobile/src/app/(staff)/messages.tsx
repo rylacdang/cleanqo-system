@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -89,8 +89,10 @@ export default function StaffMessagesScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [isStartingAdminChat, setIsStartingAdminChat] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   const { conversations, isLoading, loadConversations } = useChatStore();
+  const [adminPeerId, setAdminPeerId] = useState<number | null>(null);
 
   useInboxChannel('staff');
 
@@ -100,11 +102,51 @@ export default function StaffMessagesScreen() {
     }, [loadConversations]),
   );
 
-  const handleRefresh = useCallback(() => {
-    loadConversations('staff').catch(() => undefined);
+  // Resolve the store admin id in the background so tapping the admin row
+  // navigates instantly instead of waiting on network first.
+  useEffect(() => {
+    let cancelled = false;
+    chatService
+      .getStoreAdmins()
+      .then((admins) => {
+        if (!cancelled && admins && admins.length > 0) {
+          setAdminPeerId(admins[0].id);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const hasCache = conversations.length > 0;
+
+  const handleRefresh = useCallback(async () => {
+    setIsManualRefreshing(true);
+    try {
+      await loadConversations('staff', { force: true });
+    } finally {
+      setIsManualRefreshing(false);
+    }
   }, [loadConversations]);
 
   const handleChatWithAdmin = useCallback(async () => {
+    // Fast path: admin id already resolved — navigate immediately, the chat
+    // screen resolves (or creates) the conversation while showing a skeleton.
+    if (adminPeerId !== null) {
+      const existing = conversations.find((c) => c.other_user?.id === adminPeerId);
+      if (existing) {
+        router.push(`/(staff)/chat/${existing.id}` as any);
+      } else {
+        router.push({
+          pathname: '/(staff)/chat/[id]',
+          params: { id: 'new', peerId: String(adminPeerId) },
+        });
+      }
+      return;
+    }
+
+    // Slow path (background prefetch not finished yet): resolve, then navigate.
     setIsStartingAdminChat(true);
     try {
       const admins = await chatService.getStoreAdmins();
@@ -116,6 +158,7 @@ export default function StaffMessagesScreen() {
       }
 
       const admin = admins[0];
+      setAdminPeerId(admin.id);
       const existing = conversations.find((c) => c.other_user?.id === admin.id);
 
       if (existing) {
@@ -123,8 +166,10 @@ export default function StaffMessagesScreen() {
         return;
       }
 
-      const conversation = await chatService.startStaffConversation(admin.id);
-      router.push(`/(staff)/chat/${conversation.id}` as any);
+      router.push({
+        pathname: '/(staff)/chat/[id]',
+        params: { id: 'new', peerId: String(admin.id) },
+      });
     } catch {
       toast.error('Could not open chat', {
         description: 'Unable to start conversation with store administration.',
@@ -132,7 +177,7 @@ export default function StaffMessagesScreen() {
     } finally {
       setIsStartingAdminChat(false);
     }
-  }, [conversations, router]);
+  }, [adminPeerId, conversations, router]);
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
@@ -250,7 +295,7 @@ export default function StaffMessagesScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
+            refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}
@@ -285,7 +330,7 @@ export default function StaffMessagesScreen() {
             >
               <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
                 {isStartingAdminChat ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <Feather name="shield" size={19} color="#fff" />
                 )}
@@ -314,17 +359,23 @@ export default function StaffMessagesScreen() {
           </>
         }
         ListEmptyComponent={
-          <View className="flex-1 items-center justify-center px-8 py-16">
-            <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
-              <Feather name="message-circle" size={32} color="#01B5E5" />
+          !hasCache && isLoading ? (
+            <View className="flex-1 items-center justify-center py-20">
+              <ActivityIndicator size="small" color="#01B5E5" />
             </View>
-            <Text className="mt-4 text-[17px] font-bold text-slate-900">No chats yet</Text>
-            <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500">
-              {searchQuery.trim()
-                ? 'No conversations match your search.'
-                : 'Customer chats and admin messages will show up here.'}
-            </Text>
-          </View>
+          ) : (
+            <View className="flex-1 items-center justify-center px-8 py-16">
+              <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+                <Feather name="message-circle" size={32} color="#01B5E5" />
+              </View>
+              <Text className="mt-4 text-[17px] font-bold text-slate-900">No chats yet</Text>
+              <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500">
+                {searchQuery.trim()
+                  ? 'No conversations match your search.'
+                  : 'Customer chats and admin messages will show up here.'}
+              </Text>
+            </View>
+          )
         }
       />
     </SafeAreaView>

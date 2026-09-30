@@ -216,12 +216,20 @@ export function useStaffHomeData() {
     [metrics],
   );
 
-  const isRefreshing = isBookingsLoading || isMachinesLoading;
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  const isRefreshing = isManualRefreshing;
 
-  const onRefresh = useCallback(() => {
-    loadQueue(15).catch(() => undefined);
-    loadMachines().catch(() => undefined);
-    loadConversations('staff').catch(() => undefined);
+  const onRefresh = useCallback(async () => {
+    setIsManualRefreshing(true);
+    try {
+      await Promise.all([
+        loadQueue(15, { force: true }).catch(() => undefined),
+        loadMachines({ force: true }).catch(() => undefined),
+        loadConversations('staff', { force: true }).catch(() => undefined),
+      ]);
+    } finally {
+      setIsManualRefreshing(false);
+    }
   }, [loadQueue, loadMachines, loadConversations]);
 
   const staffName = user?.name || 'Sandra Alex';
@@ -380,7 +388,7 @@ export function useStaffHomeData() {
 
   const handleIntakeClose = useCallback(() => {
     setShowIntake(false);
-    loadMachines(true).catch(() => undefined);
+    loadMachines({ silent: true }).catch(() => undefined);
   }, [loadMachines]);
 
   const heroSubtitle =

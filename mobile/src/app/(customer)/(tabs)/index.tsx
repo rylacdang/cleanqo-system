@@ -1,6 +1,6 @@
 import React from 'react';
-import { ScrollView, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StatusBar, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CustomerBookingModal } from '@/features/customer/laundry';
 import {
   CustomerHomeBubblesHint,
@@ -14,16 +14,19 @@ import {
 } from '@/features/customer/home';
 
 export default function CustomerHomeScreen() {
+  const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
       >
         <CustomerHomeHeader
           initials={home.initials}
@@ -64,6 +67,6 @@ export default function CustomerHomeScreen() {
         onOpenLaundry={home.handleNotificationOpenLaundry}
         onOpenHistory={home.handleNotificationOpenHistory}
       />
-    </SafeAreaView>
+    </View>
   );
 }

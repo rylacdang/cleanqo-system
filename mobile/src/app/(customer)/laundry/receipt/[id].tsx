@@ -14,6 +14,7 @@ import Feather from '@expo/vector-icons/Feather';
 import ViewShot, { captureRef, type ViewShotRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { Button } from '@/components/ui/button';
+import { ReceiptSkeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { ReceiptCard } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
@@ -28,7 +29,8 @@ export default function CustomerOrderReceiptScreen() {
   const bookingId = Number(id);
   const insets = useSafeAreaInsets();
 
-  const { selectedBooking, bookings, isLoading, loadBooking } = useCustomerBookingStore();
+  const { selectedBooking, bookings, isLoading, isRefreshing, loadBooking } =
+    useCustomerBookingStore();
   const shotRef = useRef<ViewShotRef>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -54,7 +56,7 @@ export default function CustomerOrderReceiptScreen() {
 
   const handleRefresh = useCallback(() => {
     if (bookingId) {
-      loadBooking(bookingId).catch(() => undefined);
+      loadBooking(bookingId, { force: true }).catch(() => undefined);
     }
   }, [bookingId, loadBooking]);
 
@@ -93,11 +95,18 @@ export default function CustomerOrderReceiptScreen() {
     }
   }, [booking, isExporting]);
 
-  if (isLoading && !booking) {
+  if ((isLoading || isRefreshing) && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center">
-        <ActivityIndicator size="large" color="#01B5E5" />
-        <Text className="mt-3 text-sm font-bold text-slate-500">Loading your receipt...</Text>
+      <SafeAreaView className="flex-1 bg-[#F8FAFC]">
+        <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
+          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="items-center" style={{ gap: 6 }}>
+            <View className="h-2.5 w-16 rounded-full bg-slate-100" />
+            <View className="h-4 w-28 rounded-full bg-slate-100" />
+          </View>
+          <View className="h-11 w-11 rounded-full bg-slate-100" />
+        </View>
+        <ReceiptSkeleton />
       </SafeAreaView>
     );
   }
@@ -153,7 +162,7 @@ export default function CustomerOrderReceiptScreen() {
           className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
         >
           {isExporting ? (
-            <ActivityIndicator size="small" color="#01B5E5" />
+            <ActivityIndicator size="small" color="#0F172A" />
           ) : (
             <Feather name="download" size={18} color="#0F172A" />
           )}
@@ -167,7 +176,7 @@ export default function CustomerOrderReceiptScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading}
+            refreshing={isLoading || isRefreshing}
             onRefresh={handleRefresh}
             tintColor="#01B5E5"
             colors={['#01B5E5']}

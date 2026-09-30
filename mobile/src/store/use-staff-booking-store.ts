@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isFresh, RefreshOptions } from '@/constants/cache';
 import { bookingService } from '@/services/booking';
 import {
   Booking,
@@ -12,14 +13,17 @@ interface StaffBookingState {
   pagination: Omit<PaginatedBookings, 'data'> | null;
   selectedBooking: Booking | null;
   isLoading: boolean;
+  isRefreshing: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
   isMutating: boolean;
   error: string | null;
+  lastQueueFetchedAt: number | null;
+  detailFetchedAt: Record<number, number>;
 
-  loadQueue: (perPage?: number) => Promise<void>;
+  loadQueue: (perPage?: number, opts?: RefreshOptions) => Promise<void>;
   loadMoreQueue: () => Promise<void>;
-  loadBooking: (id: number) => Promise<Booking>;
+  loadBooking: (id: number, opts?: RefreshOptions) => Promise<Booking>;
   createWalkIn: (payload: StaffBookingCreatePayload) => Promise<Booking>;
   claimBooking: (id: number) => Promise<Booking>;
   updateStatus: (id: number, payload: StaffBookingStatusPayload) => Promise<Booking>;
@@ -46,21 +50,33 @@ const getErrorMessage = (error: unknown): string => {
   return 'Unable to complete the booking operation.';
 };
 
-export const useStaffBookingStore = create<StaffBookingState>((set) => ({
+export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
   queue: [],
   pagination: null,
   selectedBooking: null,
   isLoading: false,
+  isRefreshing: false,
   isLoadingMore: false,
   hasMore: true,
   isMutating: false,
   error: null,
+  lastQueueFetchedAt: null,
+  detailFetchedAt: {},
 
   /**
    * Load and replace the staff queue (page 1).
+   *
+   * Cache-first: revisits within STALE_TIME_MS return instantly with no
+   * fetch. Stale revisits fetch silently (`isRefreshing`) so cached content
+   * stays on screen — `isLoading` only flips on a true cold load.
    */
-  loadQueue: async (perPage = 15) => {
-    set({ isLoading: true, error: null });
+  loadQueue: async (perPage = 15, opts) => {
+    const state = get();
+    if (state.isLoading || state.isRefreshing || state.isLoadingMore) return;
+    if (!opts?.force && state.queue.length > 0 && isFresh(state.lastQueueFetchedAt)) return;
+
+    const silent = state.queue.length > 0;
+    set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
     try {
       const result = await bookingService.getStaffQueue(perPage, 1);
       const queueData = Array.isArray(result)
@@ -77,9 +93,17 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
             total: result?.total ?? queueData.length,
           };
       const hasMore = pagination ? pagination.current_page < pagination.last_page : false;
-      set({ queue: queueData, pagination, hasMore, isLoading: false, isLoadingMore: false });
+      set({
+        queue: queueData,
+        pagination,
+        hasMore,
+        isLoading: false,
+        isRefreshing: false,
+        isLoadingMore: false,
+        lastQueueFetchedAt: Date.now(),
+      });
     } catch (error) {
-      set({ isLoading: false, error: getErrorMessage(error) });
+      set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
       throw error;
     }
   },
@@ -88,8 +112,9 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
    * Load the next page of bookings and append to queue.
    */
   loadMoreQueue: async () => {
-    const { isLoading, isLoadingMore, pagination, queue } = useStaffBookingStore.getState();
-    if (isLoading || isLoadingMore) return;
+    const { isLoading, isRefreshing, isLoadingMore, pagination, queue } =
+      useStaffBookingStore.getState();
+    if (isLoading || isRefreshing || isLoadingMore) return;
     if (pagination && pagination.current_page >= pagination.last_page) return;
 
     const nextPage = (pagination?.current_page ?? 1) + 1;
@@ -134,19 +159,35 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
 
   /**
    * Load and select one booking.
+   *
+   * Cache-first: when the booking is already available from the queue (the
+   * usual list -> detail push), it renders instantly and the server sync
+   * happens silently unless the detail cache is fresh.
    */
-  loadBooking: async (id) => {
-    set({ isLoading: true, error: null });
+  loadBooking: async (id, opts) => {
+    const state = get();
+    const cached =
+      state.selectedBooking?.id === id
+        ? state.selectedBooking
+        : (state.queue.find((booking) => booking.id === id) ?? null);
+
+    if (!opts?.force && cached && isFresh(state.detailFetchedAt[id])) return cached;
+    if ((state.isLoading || state.isRefreshing) && cached) return cached;
+
+    const silent = cached !== null;
+    set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
     try {
       const booking = await bookingService.getStaffBooking(id);
-      set((state) => ({
+      set((prev) => ({
         selectedBooking: booking,
-        queue: replaceBooking(state.queue, booking),
+        queue: replaceBooking(prev.queue, booking),
         isLoading: false,
+        isRefreshing: false,
+        detailFetchedAt: { ...prev.detailFetchedAt, [id]: Date.now() },
       }));
       return booking;
     } catch (error) {
-      set({ isLoading: false, error: getErrorMessage(error) });
+      set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
       throw error;
     }
   },
@@ -158,10 +199,13 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
     set({ isMutating: true, error: null });
     try {
       const booking = await bookingService.createStaffBooking(payload);
+      const now = Date.now();
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
         isMutating: false,
+        lastQueueFetchedAt: now,
+        detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
       return booking;
     } catch (error) {
@@ -177,10 +221,13 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
     set({ isMutating: true, error: null });
     try {
       const booking = await bookingService.claimStaffBooking(id);
+      const now = Date.now();
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
         isMutating: false,
+        lastQueueFetchedAt: now,
+        detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
       return booking;
     } catch (error) {
@@ -196,10 +243,13 @@ export const useStaffBookingStore = create<StaffBookingState>((set) => ({
     set({ isMutating: true, error: null });
     try {
       const booking = await bookingService.updateStaffBookingStatus(id, payload);
+      const now = Date.now();
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
         isMutating: false,
+        lastQueueFetchedAt: now,
+        detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
       return booking;
     } catch (error) {

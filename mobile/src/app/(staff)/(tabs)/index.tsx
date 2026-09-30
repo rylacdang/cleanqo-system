@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WalkInIntakeModal } from '@/features/staff/booking';
 import { MachineStatusModal } from '@/features/staff/machines';
 import {
@@ -17,16 +17,19 @@ import {
 } from '@/features/staff/home';
 
 export default function StaffHomeScreen() {
+  const insets = useSafeAreaInsets();
   const home = useStaffHomeData();
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F4F6F9]" edges={['top']}>
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 115 }}
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         refreshControl={
           <RefreshControl
             refreshing={home.isRefreshing}
@@ -160,6 +163,6 @@ export default function StaffHomeScreen() {
         onOpenBooking={home.handleNotificationOpenBooking}
         onOpenMachines={home.handleNotificationOpenMachines}
       />
-    </SafeAreaView>
+    </View>
   );
 }
