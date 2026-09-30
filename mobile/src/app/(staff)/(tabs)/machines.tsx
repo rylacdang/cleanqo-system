@@ -31,7 +31,6 @@ export default function StaffMachinesScreen() {
     searchQuery,
     selectedMachine,
     isStatusModalOpen,
-    isLoading,
     isMutating,
     error,
     loadMachines,
@@ -42,6 +41,7 @@ export default function StaffMachinesScreen() {
     closeStatusModal,
     markCycleFinished,
     clearError,
+    lastFetchedAt,
   } = useStaffMachineStore();
 
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -62,7 +62,7 @@ export default function StaffMachinesScreen() {
     }, [loadMachines]),
   );
 
-  const hasCache = machines.length > 0;
+  const hasCache = lastFetchedAt !== null;
 
   const attentionCount = useMemo(
     () => metrics.completed + metrics.maintenance + metrics.out_of_order,
@@ -267,9 +267,9 @@ export default function StaffMachinesScreen() {
           ) : null}
 
           {/* Machines Cards (2-Column Grid) */}
-          {!hasCache && isLoading ? (
+          {!hasCache ? (
             <View className="items-center justify-center py-24">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="large" color="#01B5E5" />
             </View>
           ) : filteredMachines.length ? (
             <View className="flex-row flex-wrap justify-between gap-y-3.5">

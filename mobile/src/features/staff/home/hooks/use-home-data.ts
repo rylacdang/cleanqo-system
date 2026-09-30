@@ -58,6 +58,7 @@ export function useStaffHomeData() {
     loadQueue,
     updateStatus: updateBookingStatus,
     clearError: clearBookingError,
+    lastQueueFetchedAt,
   } = useStaffBookingStore();
 
   const {
@@ -74,7 +75,10 @@ export function useStaffHomeData() {
     openStatusModal,
     closeStatusModal,
     clearError: clearMachineError,
+    lastFetchedAt: lastMachineFetchedAt,
   } = useStaffMachineStore();
+
+  const hasCache = lastQueueFetchedAt !== null && lastMachineFetchedAt !== null;
 
   const [showIntake, setShowIntake] = useState(false);
   const [showStartPicker, setShowStartPicker] = useState(false);
@@ -470,6 +474,8 @@ export function useStaffHomeData() {
     clearBookingError,
     clearMachineError,
     onRefresh,
+    hasCache,
+    isLoading: isBookingsLoading || isMachinesLoading,
     // sheets
     showIntake,
     setShowIntake,

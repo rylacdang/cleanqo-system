@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StatusBar, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CustomerBookingModal } from '@/features/customer/laundry';
 import {
@@ -16,6 +16,18 @@ import {
 export default function CustomerHomeScreen() {
   const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
+
+  if (!home.hasCache) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-[#F4F6F9]"
+        style={{ paddingTop: insets.top }}
+      >
+        <StatusBar barStyle="dark-content" />
+        <ActivityIndicator size="large" color="#01B5E5" />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>

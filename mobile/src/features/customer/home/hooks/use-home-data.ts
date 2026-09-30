@@ -32,7 +32,8 @@ const IN_PROGRESS_STATUSES: Booking['status'][] = ['pending', 'assigned', 'in_pr
 export function useCustomerHomeData() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const { bookings, activeBooking, loadBookings } = useCustomerBookingStore();
+  const { bookings, activeBooking, loadBookings, isLoading, lastFetchedAt } =
+    useCustomerBookingStore();
 
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedServiceType, setSelectedServiceType] =
@@ -44,6 +45,8 @@ export function useCustomerHomeData() {
       loadBookings().catch(() => undefined);
     }, [loadBookings]),
   );
+
+  const hasCache = Boolean(lastFetchedAt['all'] !== undefined);
 
   const customerName = user?.name || 'Jeno';
   const firstName = customerName.split(' ')[0];
@@ -209,6 +212,8 @@ export function useCustomerHomeData() {
     readyBookings,
     recentDoneBookings,
     attentionCount,
+    hasCache,
+    isLoading,
     isBookingModalOpen,
     selectedServiceType,
     showNotifications,

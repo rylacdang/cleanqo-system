@@ -1,5 +1,13 @@
 import React from 'react';
-import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WalkInIntakeModal } from '@/features/staff/booking';
 import { MachineStatusModal } from '@/features/staff/machines';
@@ -19,6 +27,18 @@ import {
 export default function StaffHomeScreen() {
   const insets = useSafeAreaInsets();
   const home = useStaffHomeData();
+
+  if (!home.hasCache) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-[#F4F6F9]"
+        style={{ paddingTop: insets.top }}
+      >
+        <StatusBar barStyle="dark-content" />
+        <ActivityIndicator size="large" color="#01B5E5" />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>

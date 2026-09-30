@@ -32,13 +32,13 @@ export default function MyLaundryScreen() {
   const router = useRouter();
   const {
     bookings,
-    isLoading,
     isMutating,
     error,
     loadBookings,
     cancelBooking,
     advanceBookingStatus,
     clearError,
+    lastFetchedAt,
   } = useCustomerBookingStore();
 
   const [filter, setFilter] = useState<Exclude<CustomerBookingFilter, 'completed'>>('all');
@@ -53,7 +53,7 @@ export default function MyLaundryScreen() {
   );
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
-  const hasCache = safeBookings.length > 0;
+  const hasCache = Boolean(lastFetchedAt['all'] !== undefined);
 
   // Finished orders live in History, never in the active laundry list.
   const activeBookings = useMemo(
@@ -289,9 +289,9 @@ export default function MyLaundryScreen() {
             </Text>
           </View>
 
-          {!hasCache && isLoading ? (
+          {!hasCache ? (
             <View className="items-center justify-center py-20">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="large" color="#01B5E5" />
             </View>
           ) : filteredBookings.length > 0 ? (
             filteredBookings.map((booking) => (

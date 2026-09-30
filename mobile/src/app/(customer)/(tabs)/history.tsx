@@ -34,8 +34,15 @@ const groupDateOf = (booking: Booking): Date | null => {
 export default function OrderHistoryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { bookings, isLoading, isLoadingMore, hasMore, loadBookings, loadMoreBookings } =
-    useCustomerBookingStore();
+  const {
+    bookings,
+    isLoading,
+    isLoadingMore,
+    hasMore,
+    loadBookings,
+    loadMoreBookings,
+    lastFetchedAt,
+  } = useCustomerBookingStore();
 
   const [query, setQuery] = useState('');
   const [rebookService, setRebookService] = useState<BookingServiceType | null>(null);
@@ -54,7 +61,7 @@ export default function OrderHistoryScreen() {
     );
   }, [bookings]);
 
-  const hasCache = historyBookings.length > 0;
+  const hasCache = Boolean(lastFetchedAt['history'] !== undefined);
 
   // Lifetime stats across all past orders (independent of search).
   const summary = useMemo(() => {
@@ -232,9 +239,9 @@ export default function OrderHistoryScreen() {
             </Text>
           </View>
 
-          {!hasCache && isLoading ? (
+          {!hasCache ? (
             <View className="items-center justify-center py-20">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="large" color="#01B5E5" />
             </View>
           ) : monthGroups.length > 0 ? (
             monthGroups.map((group, groupIndex) => (

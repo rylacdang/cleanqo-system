@@ -38,6 +38,7 @@ export default function StaffBookingsScreen() {
     claimBooking,
     updateStatus,
     clearError,
+    lastQueueFetchedAt,
   } = useStaffBookingStore();
 
   const [filter, setFilter] = useState<QueueFilter>('all');
@@ -52,7 +53,7 @@ export default function StaffBookingsScreen() {
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
-  const hasCache = safeQueue.length > 0;
+  const hasCache = lastQueueFetchedAt !== null;
 
   const unassignedCount = useMemo(
     () =>
@@ -262,9 +263,9 @@ export default function StaffBookingsScreen() {
             </TouchableOpacity>
           ) : null}
 
-          {!hasCache && isLoading ? (
+          {!hasCache ? (
             <View className="items-center justify-center py-20">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="large" color="#01B5E5" />
             </View>
           ) : filteredQueue.length ? (
             filteredQueue.map((booking) => (

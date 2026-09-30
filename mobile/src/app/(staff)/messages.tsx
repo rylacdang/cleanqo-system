@@ -91,7 +91,7 @@ export default function StaffMessagesScreen() {
   const [isStartingAdminChat, setIsStartingAdminChat] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  const { conversations, isLoading, loadConversations } = useChatStore();
+  const { conversations, loadConversations, lastFetchedAt } = useChatStore();
   const [adminPeerId, setAdminPeerId] = useState<number | null>(null);
 
   useInboxChannel('staff');
@@ -119,7 +119,7 @@ export default function StaffMessagesScreen() {
     };
   }, []);
 
-  const hasCache = conversations.length > 0;
+  const hasCache = Boolean(lastFetchedAt['staff'] !== undefined);
 
   const handleRefresh = useCallback(async () => {
     setIsManualRefreshing(true);
@@ -359,9 +359,9 @@ export default function StaffMessagesScreen() {
           </>
         }
         ListEmptyComponent={
-          !hasCache && isLoading ? (
+          !hasCache ? (
             <View className="flex-1 items-center justify-center py-20">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="large" color="#01B5E5" />
             </View>
           ) : (
             <View className="flex-1 items-center justify-center px-8 py-16">
