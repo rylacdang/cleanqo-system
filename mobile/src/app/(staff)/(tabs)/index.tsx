@@ -1,16 +1,9 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StatusBar,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WalkInIntakeModal } from '@/features/staff/booking';
 import { MachineStatusModal } from '@/features/staff/machines';
+import { HomeSkeleton } from '@/features/shared/home/components/home-skeleton';
 import {
   StaffHomeBento,
   StaffHomeHeader,
@@ -27,18 +20,6 @@ import {
 export default function StaffHomeScreen() {
   const insets = useSafeAreaInsets();
   const home = useStaffHomeData();
-
-  if (!home.hasCache) {
-    return (
-      <View
-        className="flex-1 items-center justify-center bg-[#F4F6F9]"
-        style={{ paddingTop: insets.top }}
-      >
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#01B5E5" />
-      </View>
-    );
-  }
 
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
@@ -70,18 +51,19 @@ export default function StaffHomeScreen() {
           onMessagePress={home.goToMessages}
         />
 
-        <StaffHomeHero subtitle={home.heroSubtitle} onViewBookings={home.goToBookings} />
-
         {home.bookingError ? (
           <View className="px-5 pt-3">
             <TouchableOpacity
-              onPress={home.clearBookingError}
+              onPress={home.hasCache ? home.clearBookingError : home.onRefresh}
+              accessibilityRole="button"
               className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
               activeOpacity={0.8}
             >
               <Text className="text-xs font-bold text-rose-700">{home.bookingError}</Text>
               <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
-                Tap to dismiss, pull to retry
+                {home.hasCache
+                  ? 'Tap to dismiss, pull to retry'
+                  : 'Tap to retry, or pull to refresh'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -89,57 +71,70 @@ export default function StaffHomeScreen() {
         {home.machineError ? (
           <View className="px-5 pt-2">
             <TouchableOpacity
-              onPress={home.clearMachineError}
+              onPress={home.hasCache ? home.clearMachineError : home.onRefresh}
+              accessibilityRole="button"
               className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
               activeOpacity={0.8}
             >
               <Text className="text-xs font-bold text-rose-700">{home.machineError}</Text>
               <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
-                Tap to dismiss, pull to retry
+                {home.hasCache
+                  ? 'Tap to dismiss, pull to retry'
+                  : 'Tap to retry, or pull to refresh'}
               </Text>
             </TouchableOpacity>
           </View>
         ) : null}
 
-        <StaffHomeStats
-          capsules={home.bayCapsules}
-          isLoading={home.isMachinesLoading && home.safeMachines.length === 0}
-        />
+        {home.isInitialLoading ? (
+          <HomeSkeleton role="staff" />
+        ) : (
+          <>
+            <StaffHomeHero subtitle={home.heroSubtitle} onViewBookings={home.goToBookings} />
 
-        <View className="px-5 pt-5 pb-2">
-          <Text className="text-xl font-black text-slate-900 tracking-tight">Operations Hub</Text>
-          <Text className="text-xs font-semibold text-slate-400 mt-0.5">
-            Next ticket, bay availability and quick station actions
-          </Text>
-        </View>
+            <StaffHomeStats
+              capsules={home.bayCapsules}
+              isLoading={home.isMachinesLoading && home.safeMachines.length === 0}
+            />
 
-        <StaffHomeBento
-          nextUp={home.nextUp}
-          nextUpLabel={home.nextUpLabel}
-          nextUpBay={home.nextUpBay}
-          nextUpWhen={home.nextUpWhen}
-          customerInitials={home.nextUp ? getInitials(home.nextUp.customer_name) : 'CQ'}
-          onNextUpPress={() =>
-            home.nextUp ? home.goToBookingDetail(home.nextUp.id) : home.goToBookings()
-          }
-          totalBays={home.metrics.total}
-          availableBays={home.metrics.available}
-          runningBays={home.metrics.running}
-          completedBays={home.metrics.completed}
-          washersRunning={home.washersRunning}
-          dryersRunning={home.dryersRunning}
-          onAvailabilityPress={() => home.goToMachines('all')}
-          onIntakePress={() => home.setShowIntake(true)}
-          onStartPress={() => home.setShowStartPicker(true)}
-          onReleasePress={() => home.setShowReleaseSheet(true)}
-        />
+            <View className="px-5 pt-5 pb-2">
+              <Text className="text-xl font-black text-slate-900 tracking-tight">
+                Operations Hub
+              </Text>
+              <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+                Next ticket, bay availability and quick station actions
+              </Text>
+            </View>
 
-        <StaffHomeTurnover
-          items={home.turnoverList}
-          isLoading={home.isBookingsLoading}
-          onOpenBooking={home.goToBookingDetail}
-          onViewAll={home.goToBookings}
-        />
+            <StaffHomeBento
+              nextUp={home.nextUp}
+              nextUpLabel={home.nextUpLabel}
+              nextUpBay={home.nextUpBay}
+              nextUpWhen={home.nextUpWhen}
+              customerInitials={home.nextUp ? getInitials(home.nextUp.customer_name) : 'CQ'}
+              onNextUpPress={() =>
+                home.nextUp ? home.goToBookingDetail(home.nextUp.id) : home.goToBookings()
+              }
+              totalBays={home.metrics.total}
+              availableBays={home.metrics.available}
+              runningBays={home.metrics.running}
+              completedBays={home.metrics.completed}
+              washersRunning={home.washersRunning}
+              dryersRunning={home.dryersRunning}
+              onAvailabilityPress={() => home.goToMachines('all')}
+              onIntakePress={() => home.setShowIntake(true)}
+              onStartPress={() => home.setShowStartPicker(true)}
+              onReleasePress={() => home.setShowReleaseSheet(true)}
+            />
+
+            <StaffHomeTurnover
+              items={home.turnoverList}
+              isLoading={home.isBookingsLoading}
+              onOpenBooking={home.goToBookingDetail}
+              onViewAll={home.goToBookings}
+            />
+          </>
+        )}
       </ScrollView>
 
       <WalkInIntakeModal visible={home.showIntake} onClose={home.handleIntakeClose} />

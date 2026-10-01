@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   StatusBar,
@@ -9,14 +9,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { useChatStore } from '@/store/use-chat-store';
 import { useInboxChannel } from '@/hooks/use-inbox-channel';
 import { chatService } from '@/services/chat';
-import { toast } from '@/components/ui/sonner';
+import { InboxSkeleton, Skeleton, SkeletonCircle } from '@/components/ui/skeleton';
 import { Conversation } from '@/types/chat';
+import { DeferredScreen } from '@/components/navigation/deferred-screen';
+import { MessagesLoadingScreen } from '@/features/staff/messages/components/messages-loading-screen';
 
 function getInitials(name?: string | null): string {
   if (!name) return '?';
@@ -86,17 +89,32 @@ function Avatar({
 }
 
 export default function StaffMessagesScreen() {
+  return (
+    <DeferredScreen title="Messages" fallback={<MessagesLoadingScreen />}>
+      <StaffMessagesContent />
+    </DeferredScreen>
+  );
+}
+
+function StaffMessagesContent() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
-  const [isStartingAdminChat, setIsStartingAdminChat] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  const { conversations, loadConversations, lastFetchedAt } = useChatStore();
+  const { conversations, loadConversations, lastFetchedAt, error } = useChatStore(
+    useShallow((state) => ({
+      conversations: state.conversations,
+      loadConversations: state.loadConversations,
+      lastFetchedAt: state.lastFetchedAt,
+      error: state.error,
+    })),
+  );
   const [adminPeerId, setAdminPeerId] = useState<number | null>(null);
 
   useInboxChannel('staff');
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       loadConversations('staff').catch(() => undefined);
     }, [loadConversations]),
@@ -120,6 +138,7 @@ export default function StaffMessagesScreen() {
   }, []);
 
   const hasCache = Boolean(lastFetchedAt['staff'] !== undefined);
+  const isInitialLoading = !hasCache && conversations.length === 0 && !error;
 
   const handleRefresh = useCallback(async () => {
     setIsManualRefreshing(true);
@@ -130,7 +149,7 @@ export default function StaffMessagesScreen() {
     }
   }, [loadConversations]);
 
-  const handleChatWithAdmin = useCallback(async () => {
+  const handleChatWithAdmin = useCallback(() => {
     // Fast path: admin id already resolved — navigate immediately, the chat
     // screen resolves (or creates) the conversation while showing a skeleton.
     if (adminPeerId !== null) {
@@ -146,37 +165,10 @@ export default function StaffMessagesScreen() {
       return;
     }
 
-    // Slow path (background prefetch not finished yet): resolve, then navigate.
-    setIsStartingAdminChat(true);
-    try {
-      const admins = await chatService.getStoreAdmins();
-      if (!admins || admins.length === 0) {
-        toast.info('No Admin Found', {
-          description: 'No store administrator account is currently available.',
-        });
-        return;
-      }
-
-      const admin = admins[0];
-      setAdminPeerId(admin.id);
-      const existing = conversations.find((c) => c.other_user?.id === admin.id);
-
-      if (existing) {
-        router.push(`/(staff)/chat/${existing.id}` as any);
-        return;
-      }
-
-      router.push({
-        pathname: '/(staff)/chat/[id]',
-        params: { id: 'new', peerId: String(admin.id) },
-      });
-    } catch {
-      toast.error('Could not open chat', {
-        description: 'Unable to start conversation with store administration.',
-      });
-    } finally {
-      setIsStartingAdminChat(false);
-    }
+    router.push({
+      pathname: '/(staff)/chat/[id]',
+      params: { id: 'new', peerId: 'admin' },
+    });
   }, [adminPeerId, conversations, router]);
 
   const filteredConversations = useMemo(() => {
@@ -267,7 +259,7 @@ export default function StaffMessagesScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top']}>
+    <View className="flex-1 bg-[#F8FAFC]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
 
       <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
@@ -288,10 +280,15 @@ export default function StaffMessagesScreen() {
       </View>
 
       <FlatList
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         data={filteredConversations}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderItem}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(16, insets.bottom) }}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -324,16 +321,11 @@ export default function StaffMessagesScreen() {
 
             <TouchableOpacity
               onPress={handleChatWithAdmin}
-              disabled={isStartingAdminChat}
               activeOpacity={0.7}
               className="mx-5 mb-1 flex-row items-center rounded-2xl border border-primary/20 bg-primary/10 p-3"
             >
               <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
-                {isStartingAdminChat ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Feather name="shield" size={19} color="#fff" />
-                )}
+                <Feather name="shield" size={19} color="#fff" />
               </View>
               <View className="ml-3 flex-1">
                 <Text className="text-[14px] font-bold text-slate-900">Store Administration</Text>
@@ -344,25 +336,45 @@ export default function StaffMessagesScreen() {
               <Feather name="chevron-right" size={18} color="#01B5E5" />
             </TouchableOpacity>
 
-            {activeNow.length > 0 && !searchQuery.trim() ? (
-              <View className="py-2">
-                <FlatList
-                  data={activeNow}
-                  keyExtractor={(item) => `active-${item.id}`}
-                  renderItem={renderActiveItem}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 4 }}
-                />
+            {(isInitialLoading || activeNow.length > 0) && !searchQuery.trim() ? (
+              <View className="py-2" style={{ minHeight: 96 }}>
+                {isInitialLoading ? (
+                  <View className="flex-row px-5 py-1" style={{ overflow: 'hidden' }}>
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <View key={index} className="mr-3.5 items-center" style={{ width: 64 }}>
+                        <SkeletonCircle size={56} />
+                        <Skeleton width={44} height={13} style={{ marginTop: 4 }} />
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <FlatList
+                    data={activeNow}
+                    keyExtractor={(item) => `active-${item.id}`}
+                    renderItem={renderActiveItem}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 4 }}
+                    contentInsetAdjustmentBehavior="never"
+                    automaticallyAdjustContentInsets={false}
+                  />
+                )}
               </View>
             ) : null}
           </>
         }
         ListEmptyComponent={
-          !hasCache ? (
-            <View className="flex-1 items-center justify-center py-20">
-              <ActivityIndicator size="large" color="#01B5E5" />
-            </View>
+          isInitialLoading ? (
+            <InboxSkeleton showSearch={false} />
+          ) : error ? (
+            <TouchableOpacity
+              onPress={() => handleRefresh().catch(() => undefined)}
+              accessibilityRole="button"
+              className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            >
+              <Text className="text-sm font-bold text-rose-700">{error}</Text>
+              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to retry</Text>
+            </TouchableOpacity>
           ) : (
             <View className="flex-1 items-center justify-center px-8 py-16">
               <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
@@ -378,6 +390,6 @@ export default function StaffMessagesScreen() {
           )
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }

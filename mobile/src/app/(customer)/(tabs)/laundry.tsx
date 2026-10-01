@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -10,12 +10,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import {
   STATUS_CONFIG,
   getSelfServiceTransition,
@@ -44,14 +46,25 @@ export default function MyLaundryScreen() {
     advanceBookingStatus,
     clearError,
     lastFetchedAt,
-  } = useCustomerBookingStore();
+  } = useCustomerBookingStore(
+    useShallow((state) => ({
+      bookings: state.bookings,
+      isMutating: state.isMutating,
+      error: state.error,
+      loadBookings: state.loadBookings,
+      cancelBooking: state.cancelBooking,
+      advanceBookingStatus: state.advanceBookingStatus,
+      clearError: state.clearError,
+      lastFetchedAt: state.lastFetchedAt,
+    })),
+  );
 
   const [filter, setFilter] = useState<Exclude<CustomerBookingFilter, 'completed'>>('all');
   const [search, setSearch] = useState('');
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       loadBookings().catch(() => undefined);
     }, [loadBookings]),
@@ -63,6 +76,7 @@ export default function MyLaundryScreen() {
     () => loadBookings(undefined, undefined, { force: true, preservePages: true }),
   );
   const hasCache = Boolean(lastFetchedAt['all'] !== undefined);
+  const isInitialLoading = !hasCache && safeBookings.length === 0 && !error;
 
   // Finished orders live in History, never in the active laundry list.
   const activeBookings = useMemo(
@@ -263,11 +277,13 @@ export default function MyLaundryScreen() {
         {/* Error notice if any */}
         {error ? (
           <TouchableOpacity
-            onPress={clearError}
+            onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
             className="mx-5 mb-3 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
           >
             <Text className="text-sm font-bold text-rose-700">{error}</Text>
-            <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to dismiss</Text>
+            <Text className="mt-1 text-xs font-semibold text-rose-500">
+              {hasCache ? 'Tap to dismiss' : 'Tap to retry'}
+            </Text>
           </TouchableOpacity>
         ) : null}
 
@@ -295,10 +311,8 @@ export default function MyLaundryScreen() {
             </Text>
           </View>
 
-          {!hasCache ? (
-            <View className="items-center justify-center py-20">
-              <ActivityIndicator size="large" color="#01B5E5" />
-            </View>
+          {isInitialLoading ? (
+            <ListSkeleton />
           ) : filteredBookings.length > 0 ? (
             filteredBookings.map((booking) => (
               <BookingCard

@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StatusBar, View } from 'react-native';
+import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CustomerBookingModal } from '@/features/customer/laundry';
+import { HomeSkeleton } from '@/features/shared/home/components/home-skeleton';
 import {
   CustomerHomeBubblesHint,
   CustomerHomeHeader,
@@ -17,18 +18,6 @@ export default function CustomerHomeScreen() {
   const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
 
-  if (!home.hasCache) {
-    return (
-      <View
-        className="flex-1 items-center justify-center bg-[#F4F6F9]"
-        style={{ paddingTop: insets.top }}
-      >
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#01B5E5" />
-      </View>
-    );
-  }
-
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
@@ -39,6 +28,14 @@ export default function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={home.isRefreshing}
+            onRefresh={home.onRefresh}
+            tintColor="#01B5E5"
+            colors={['#01B5E5']}
+          />
+        }
       >
         <CustomerHomeHeader
           initials={home.initials}
@@ -49,18 +46,42 @@ export default function CustomerHomeScreen() {
           onBellPress={home.handleBellPress}
         />
 
-        <CustomerHomeHero onBookPress={() => home.handleBookingPress()} />
+        {home.error ? (
+          <View className="px-5 pt-3">
+            <TouchableOpacity
+              onPress={home.onRefresh}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading home"
+              disabled={home.isRefreshing}
+              className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
+              activeOpacity={0.8}
+            >
+              <Text className="text-xs font-bold text-rose-700">{home.error}</Text>
+              <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
+                Tap to retry, or pull to refresh
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
-        <CustomerHomeStatusCard
-          activeBooking={home.activeBooking}
-          onPress={home.handleStatusCardPress}
-        />
+        {home.isInitialLoading ? (
+          <HomeSkeleton role="customer" />
+        ) : (
+          <>
+            <CustomerHomeHero onBookPress={() => home.handleBookingPress()} />
 
-        <CustomerHomeServices services={home.services} />
+            <CustomerHomeStatusCard
+              activeBooking={home.activeBooking}
+              onPress={home.handleStatusCardPress}
+            />
 
-        <CustomerHomeShortcuts links={home.quickLinks} onMorePress={home.goToProfile} />
+            <CustomerHomeServices services={home.services} />
 
-        <CustomerHomeBubblesHint onPress={home.goToBubbles} />
+            <CustomerHomeShortcuts links={home.quickLinks} onMorePress={home.goToProfile} />
+
+            <CustomerHomeBubblesHint onPress={home.goToBubbles} />
+          </>
+        )}
       </ScrollView>
 
       <CustomerBookingModal

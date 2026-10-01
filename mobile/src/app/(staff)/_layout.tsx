@@ -5,7 +5,7 @@ export default function StaffLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
+        animation: 'none',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
         contentStyle: { backgroundColor: '#F8FAFC' },
@@ -16,9 +16,9 @@ export default function StaffLayout() {
         name="bubbles"
         options={{ animation: 'slide_from_bottom', presentation: 'card' }}
       />
-      <Stack.Screen name="booking/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="messages" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="booking/[id]" />
+      <Stack.Screen name="messages" />
+      <Stack.Screen name="chat/[id]" />
     </Stack>
   );
 }

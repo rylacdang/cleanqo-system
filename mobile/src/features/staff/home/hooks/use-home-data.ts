@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useShallow } from 'zustand/react/shallow';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { toast } from '@/components/ui/sonner';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
@@ -65,7 +67,19 @@ export function useStaffHomeData() {
     updateStatus: updateBookingStatus,
     clearError: clearBookingError,
     lastQueueFetchedAt,
-  } = useStaffBookingStore();
+  } = useStaffBookingStore(
+    useShallow((state) => ({
+      queue: state.queue,
+      pagination: state.pagination,
+      isLoading: state.isLoading,
+      isMutating: state.isMutating,
+      error: state.error,
+      loadQueue: state.loadQueue,
+      updateStatus: state.updateStatus,
+      clearError: state.clearError,
+      lastQueueFetchedAt: state.lastQueueFetchedAt,
+    })),
+  );
 
   const {
     machines,
@@ -82,7 +96,24 @@ export function useStaffHomeData() {
     closeStatusModal,
     clearError: clearMachineError,
     lastFetchedAt: lastMachineFetchedAt,
-  } = useStaffMachineStore();
+  } = useStaffMachineStore(
+    useShallow((state) => ({
+      machines: state.machines,
+      metrics: state.metrics,
+      isLoading: state.isLoading,
+      isMutating: state.isMutating,
+      error: state.error,
+      loadMachines: state.loadMachines,
+      updateStatus: state.updateStatus,
+      setFilter: state.setFilter,
+      selectedMachine: state.selectedMachine,
+      isStatusModalOpen: state.isStatusModalOpen,
+      openStatusModal: state.openStatusModal,
+      closeStatusModal: state.closeStatusModal,
+      clearError: state.clearError,
+      lastFetchedAt: state.lastFetchedAt,
+    })),
+  );
 
   const hasCache = lastQueueFetchedAt !== null && lastMachineFetchedAt !== null;
 
@@ -96,7 +127,7 @@ export function useStaffHomeData() {
   const unreadMessageCount = useChatStore((state) => state.unreadCount);
   const loadConversations = useChatStore((state) => state.loadConversations);
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       loadQueue(15).catch(() => undefined);
       loadMachines().catch(() => undefined);
@@ -495,6 +526,9 @@ export function useStaffHomeData() {
     clearMachineError,
     onRefresh,
     hasCache,
+    isInitialLoading:
+      (lastQueueFetchedAt === null && !bookingError) ||
+      (lastMachineFetchedAt === null && !machineError),
     isLoading: isBookingsLoading || isMachinesLoading,
     // sheets
     showIntake,

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 
 export interface LiveTimerState {
   remainingSeconds: number;
@@ -64,17 +65,31 @@ export function useMachineTimer(
     hasTriggeredRef.current = false;
   }, [endsAt]);
 
-  useEffect(() => {
-    if (!endsAt || !startedAt || !isActiveRunning) {
-      return;
-    }
+  useScreenFocusEffect(
+    useCallback(() => {
+      if (!endsAt || !startedAt || !isActiveRunning) {
+        return;
+      }
 
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
+      let active = true;
+      const updateTimer = () => {
+        if (!active) return;
+        const currentTime = Date.now();
+        setNow(currentTime);
+        if (currentTime >= new Date(endsAt).getTime() && !hasTriggeredRef.current) {
+          hasTriggeredRef.current = true;
+          onFinishedRef.current?.();
+        }
+      };
+      const interval = setInterval(updateTimer, 1000);
+      updateTimer();
 
-    return () => clearInterval(interval);
-  }, [startedAt, endsAt, isActiveRunning]);
+      return () => {
+        active = false;
+        clearInterval(interval);
+      };
+    }, [startedAt, endsAt, isActiveRunning]),
+  );
 
   const isRunning = Boolean(endsAt && startedAt && isActiveRunning);
 
@@ -87,13 +102,6 @@ export function useMachineTimer(
     : (initialRemainingSeconds ?? 0);
 
   const isFinished = isRunning && remainingSecs <= 0;
-
-  useEffect(() => {
-    if (isFinished && !hasTriggeredRef.current) {
-      hasTriggeredRef.current = true;
-      onFinishedRef.current?.();
-    }
-  }, [isFinished]);
 
   if (!isRunning) {
     const fallbackFormatted = formatSeconds(initialRemainingSeconds ?? 0);

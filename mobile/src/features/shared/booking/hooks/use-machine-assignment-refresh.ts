@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 
 export function useMachineAssignmentRefresh(enabled: boolean, refresh: () => Promise<unknown>) {
   const refreshRef = useRef(refresh);
@@ -9,7 +9,7 @@ export function useMachineAssignmentRefresh(enabled: boolean, refresh: () => Pro
   }, [refresh]);
   const refreshingRef = useRef(false);
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       if (!enabled) return;
       let active = true;

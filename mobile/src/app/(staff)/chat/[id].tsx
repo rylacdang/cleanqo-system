@@ -18,6 +18,8 @@ import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ChatMessage } from '@/types/chat';
+import { chatService } from '@/services/chat';
+import { scheduleAfterPaint } from '@/utils/schedule-after-paint';
 
 function formatDayDivider(dateString?: string | null): string {
   if (!dateString) return '';
@@ -46,8 +48,10 @@ export default function StaffChatDetailScreen() {
   // a chat instantly before the conversation exists server-side.
   const { id, peerId } = useLocalSearchParams<{ id: string; peerId?: string }>();
   const isPending = id === 'new';
+  const pendingAdmin = isPending && peerId === 'admin';
   const pendingPeer = Number(peerId);
-  const invalidPeer = isPending && !Number.isFinite(pendingPeer);
+  const invalidPeer =
+    isPending && !pendingAdmin && (!Number.isFinite(pendingPeer) || pendingPeer <= 0);
   const conversationId = Number(id);
 
   const flatListRef =
@@ -63,6 +67,7 @@ export default function StaffChatDetailScreen() {
     isLoading,
     isRefreshing,
     isSending,
+    error,
     loadConversation,
     ensureConversation,
     sendMessage,
@@ -73,36 +78,36 @@ export default function StaffChatDetailScreen() {
 
   useEffect(() => {
     let isMounted = true;
-
-    if (isPending) {
-      if (invalidPeer) return;
-      ensureConversation('staff', pendingPeer)
-        .then((conversation) => {
-          if (isMounted) {
-            router.replace(`/(staff)/chat/${conversation.id}` as any);
+    const cancelLoad = scheduleAfterPaint(() => {
+      if (isPending) {
+        if (invalidPeer) return;
+        const resolveConversation = async () => {
+          let resolvedPeer = pendingPeer;
+          if (pendingAdmin) {
+            const admins = await chatService.getStoreAdmins();
+            if (!isMounted) return;
+            if (!admins.length) throw new Error('No store administrator is available.');
+            resolvedPeer = admins[0].id;
           }
-        })
-        .catch(() => {
-          if (isMounted) {
-            setResolveFailed(true);
-          }
+          const conversation = await ensureConversation('staff', resolvedPeer);
+          if (isMounted) router.replace(`/(staff)/chat/${conversation.id}` as any);
+        };
+        void resolveConversation().catch(() => {
+          if (isMounted) setResolveFailed(true);
         });
-      return () => {
-        isMounted = false;
-        clearActiveConversation();
-      };
-    }
-
-    if (conversationId && Number.isFinite(conversationId)) {
-      loadConversation('staff', conversationId).catch(() => undefined);
-    }
+      } else if (conversationId && Number.isFinite(conversationId)) {
+        loadConversation('staff', conversationId).catch(() => undefined);
+      }
+    });
 
     return () => {
       isMounted = false;
+      cancelLoad();
       clearActiveConversation();
     };
   }, [
     isPending,
+    pendingAdmin,
     invalidPeer,
     pendingPeer,
     conversationId,
@@ -207,7 +212,9 @@ export default function StaffChatDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-        {(isLoading || isRefreshing) && messages.length === 0 ? (
+        {isPending ||
+        (!error && activeConversation?.id !== conversationId) ||
+        ((isLoading || isRefreshing) && messages.length === 0) ? (
           <ChatSkeleton />
         ) : (
           <FlatList

@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
 import { MachineItem } from '@/types/machine';
 import { staffHomeStyles as styles } from './home-styles';
@@ -16,7 +17,7 @@ interface StaffHomeNotificationsSheetProps {
   onOpenMachines: () => void;
 }
 
-export const StaffHomeNotificationsSheet = React.memo(function StaffHomeNotificationsSheet({
+const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotificationsSheet({
   visible,
   unassigned,
   ready,
@@ -157,3 +158,5 @@ export const StaffHomeNotificationsSheet = React.memo(function StaffHomeNotifica
     </BaseModal>
   );
 });
+
+export const StaffHomeNotificationsSheet = withLazyModal(StaffHomeNotificationsSheetContent);

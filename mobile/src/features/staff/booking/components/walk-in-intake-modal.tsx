@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
@@ -26,7 +27,7 @@ export interface WalkInIntakeModalProps {
   onClose: () => void;
 }
 
-export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
+const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   visible,
   onClose,
 }: WalkInIntakeModalProps) {
@@ -527,3 +528,5 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
     </BaseModal>
   );
 });
+
+export const WalkInIntakeModal = withLazyModal(WalkInIntakeModalContent);

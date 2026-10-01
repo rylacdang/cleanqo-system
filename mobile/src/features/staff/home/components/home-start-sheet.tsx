@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
 import { getNextBookingTransition } from '@/features/shared/booking';
 import { staffHomeStyles as styles } from './home-styles';
@@ -16,7 +17,7 @@ export interface StaffHomeStartSheetProps {
   onOpenBookings: () => void;
 }
 
-export const StaffHomeStartSheet = React.memo(function StaffHomeStartSheet({
+const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
   visible,
   queue,
   isMutating,
@@ -143,3 +144,5 @@ export const StaffHomeStartSheet = React.memo(function StaffHomeStartSheet({
     </BaseModal>
   );
 });
+
+export const StaffHomeStartSheet = withLazyModal(StaffHomeStartSheetContent);

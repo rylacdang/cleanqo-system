@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -10,10 +11,12 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
+import { HistorySkeleton, Skeleton } from '@/components/ui/skeleton';
 import { CustomerBookingModal } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingServiceType } from '@/types/booking';
@@ -42,13 +45,25 @@ export default function OrderHistoryScreen() {
     loadBookings,
     loadMoreBookings,
     lastFetchedAt,
-  } = useCustomerBookingStore();
+    error,
+  } = useCustomerBookingStore(
+    useShallow((state) => ({
+      bookings: state.bookings,
+      isLoading: state.isLoading,
+      isLoadingMore: state.isLoadingMore,
+      hasMore: state.hasMore,
+      loadBookings: state.loadBookings,
+      loadMoreBookings: state.loadMoreBookings,
+      lastFetchedAt: state.lastFetchedAt,
+      error: state.error,
+    })),
+  );
 
   const [query, setQuery] = useState('');
   const [rebookService, setRebookService] = useState<BookingServiceType | null>(null);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       loadBookings('history').catch(() => undefined);
     }, [loadBookings]),
@@ -62,6 +77,7 @@ export default function OrderHistoryScreen() {
   }, [bookings]);
 
   const hasCache = Boolean(lastFetchedAt['history'] !== undefined);
+  const isInitialLoading = !hasCache && historyBookings.length === 0 && !error;
 
   // Lifetime stats across all past orders (independent of search).
   const summary = useMemo(() => {
@@ -182,48 +198,54 @@ export default function OrderHistoryScreen() {
         </View>
 
         {/* Lifetime Summary Strip */}
-        <View
-          className="mx-5 mt-3 rounded-[26px] bg-white border border-slate-100 p-4 flex-row items-center"
-          style={shadows.card}
-        >
-          <View className="flex-1 items-center">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
-              <Feather name="credit-card" size={18} color="#01B5E5" />
-            </View>
-            <Text className="mt-1.5 text-base font-black text-slate-900">
-              ₱{summary.spent.toFixed(2)}
-            </Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              Total spent
-            </Text>
+        {isInitialLoading ? (
+          <View className="mx-5 mt-3">
+            <Skeleton height={112} rounded={26} />
           </View>
-
-          <View className="w-px self-stretch bg-slate-100" />
-
-          <View className="flex-1 items-center">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50">
-              <Feather name="package" size={18} color="#10B981" />
+        ) : (
+          <View
+            className="mx-5 mt-3 rounded-[26px] bg-white border border-slate-100 p-4 flex-row items-center"
+            style={shadows.card}
+          >
+            <View className="flex-1 items-center">
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
+                <Feather name="credit-card" size={18} color="#01B5E5" />
+              </View>
+              <Text className="mt-1.5 text-base font-black text-slate-900">
+                ₱{summary.spent.toFixed(2)}
+              </Text>
+              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                Total spent
+              </Text>
             </View>
-            <Text className="mt-1.5 text-base font-black text-slate-900">{summary.washes}</Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              Washes done
-            </Text>
-          </View>
 
-          <View className="w-px self-stretch bg-slate-100" />
+            <View className="w-px self-stretch bg-slate-100" />
 
-          <View className="flex-1 items-center">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber-50">
-              <Feather name="box" size={18} color="#F59E0B" />
+            <View className="flex-1 items-center">
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50">
+                <Feather name="package" size={18} color="#10B981" />
+              </View>
+              <Text className="mt-1.5 text-base font-black text-slate-900">{summary.washes}</Text>
+              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                Washes done
+              </Text>
             </View>
-            <Text className="mt-1.5 text-base font-black text-slate-900">
-              {summary.kilos % 1 === 0 ? summary.kilos : summary.kilos.toFixed(1)} kg
-            </Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              Cleaned
-            </Text>
+
+            <View className="w-px self-stretch bg-slate-100" />
+
+            <View className="flex-1 items-center">
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber-50">
+                <Feather name="box" size={18} color="#F59E0B" />
+              </View>
+              <Text className="mt-1.5 text-base font-black text-slate-900">
+                {summary.kilos % 1 === 0 ? summary.kilos : summary.kilos.toFixed(1)} kg
+              </Text>
+              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                Cleaned
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Timeline */}
         <View className="px-5 pt-5">
@@ -239,10 +261,19 @@ export default function OrderHistoryScreen() {
             </Text>
           </View>
 
-          {!hasCache ? (
-            <View className="items-center justify-center py-20">
-              <ActivityIndicator size="large" color="#01B5E5" />
-            </View>
+          {error ? (
+            <TouchableOpacity
+              onPress={() => handleRefresh().catch(() => undefined)}
+              accessibilityRole="button"
+              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+            >
+              <Text className="text-sm font-bold text-rose-700">{error}</Text>
+              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to retry</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {isInitialLoading ? (
+            <HistorySkeleton showSummary={false} />
           ) : monthGroups.length > 0 ? (
             monthGroups.map((group, groupIndex) => (
               <View key={group.key} className="mb-6">

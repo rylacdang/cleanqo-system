@@ -1,18 +1,22 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
+  FlatList,
   StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { toast } from '@/components/ui/sonner';
+import { ListSkeleton, MetricsSkeleton } from '@/components/ui/skeleton';
+import { DeferredScreen } from '@/components/navigation/deferred-screen';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { Booking } from '@/types/booking';
 import {
@@ -30,6 +34,14 @@ import {
 } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
+  return (
+    <DeferredScreen title="Bookings">
+      <StaffBookingsContent />
+    </DeferredScreen>
+  );
+}
+
+function StaffBookingsContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -45,14 +57,29 @@ export default function StaffBookingsScreen() {
     updateStatus,
     clearError,
     lastQueueFetchedAt,
-  } = useStaffBookingStore();
+  } = useStaffBookingStore(
+    useShallow((state) => ({
+      queue: state.queue,
+      isLoading: state.isLoading,
+      isLoadingMore: state.isLoadingMore,
+      hasMore: state.hasMore,
+      isMutating: state.isMutating,
+      error: state.error,
+      loadQueue: state.loadQueue,
+      loadMoreQueue: state.loadMoreQueue,
+      claimBooking: state.claimBooking,
+      updateStatus: state.updateStatus,
+      clearError: state.clearError,
+      lastQueueFetchedAt: state.lastQueueFetchedAt,
+    })),
+  );
 
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [search, setSearch] = useState('');
   const [showIntake, setShowIntake] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  useFocusEffect(
+  useScreenFocusEffect(
     useCallback(() => {
       loadQueue().catch(() => undefined);
     }, [loadQueue]),
@@ -64,6 +91,7 @@ export default function StaffBookingsScreen() {
     () => loadQueue(undefined, { force: true, preservePages: true }),
   );
   const hasCache = lastQueueFetchedAt !== null;
+  const isInitialLoading = !hasCache && safeQueue.length === 0 && !error;
 
   const unassignedCount = useMemo(
     () =>
@@ -139,34 +167,55 @@ export default function StaffBookingsScreen() {
     });
   }, [filter, safeQueue, search]);
 
-  const handleError = async (operation: () => Promise<unknown>, successMessage?: string) => {
-    try {
-      await operation();
-      if (successMessage) {
-        toast.success('Booking updated', { description: successMessage });
+  const handleError = useCallback(
+    async (operation: () => Promise<unknown>, successMessage?: string) => {
+      try {
+        await operation();
+        if (successMessage) {
+          toast.success('Booking updated', { description: successMessage });
+        }
+      } catch {
+        toast.error('Booking update failed', {
+          description:
+            useStaffBookingStore.getState().error ||
+            'The booking operation could not be completed.',
+        });
       }
-    } catch {
-      toast.error('Booking update failed', {
-        description:
-          useStaffBookingStore.getState().error || 'The booking operation could not be completed.',
-      });
-    }
-  };
+    },
+    [],
+  );
 
-  const advanceBooking = (booking: Booking) => {
-    const transition = getNextBookingTransition(booking);
-    if (transition?.requiresDryerSelection) {
+  const openBooking = useCallback(
+    (booking: Booking) => {
       router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(booking.id) } });
-      return;
-    }
-    const status = transition?.nextStatus ?? nextStatus[booking.status];
-    if (status) {
-      handleError(
-        () => updateStatus(booking.id, { status }),
-        `Moved to ${status.replace(/_/g, ' ')}.`,
-      );
-    }
-  };
+    },
+    [router],
+  );
+
+  const handleClaim = useCallback(
+    (booking: Booking) => {
+      handleError(() => claimBooking(booking.id), 'Booking claimed and assigned to you.');
+    },
+    [claimBooking, handleError],
+  );
+
+  const advanceBooking = useCallback(
+    (booking: Booking) => {
+      const transition = getNextBookingTransition(booking);
+      if (transition?.requiresDryerSelection) {
+        router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(booking.id) } });
+        return;
+      }
+      const status = transition?.nextStatus ?? nextStatus[booking.status];
+      if (status) {
+        handleError(
+          () => updateStatus(booking.id, { status }),
+          `Moved to ${status.replace(/_/g, ' ')}.`,
+        );
+      }
+    },
+    [router, updateStatus, handleError],
+  );
 
   const handleRefresh = async () => {
     setIsManualRefreshing(true);
@@ -180,19 +229,32 @@ export default function StaffBookingsScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <ScrollView
+      <FlatList
+        data={isInitialLoading ? [] : filteredQueue}
+        keyExtractor={(booking) => String(booking.id)}
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        windowSize={5}
+        extraData={isMutating}
+        renderItem={({ item: booking }) => (
+          <View className="px-5">
+            <BookingCard
+              booking={booking}
+              onPress={openBooking}
+              onClaim={handleClaim}
+              onAdvance={advanceBooking}
+              busy={isMutating}
+            />
+          </View>
+        )}
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
-        scrollEventThrottle={200}
-        onScroll={({ nativeEvent }) => {
-          const distanceFromBottom =
-            nativeEvent.contentSize.height -
-            (nativeEvent.layoutMeasurement.height + nativeEvent.contentOffset.y);
-
-          if (distanceFromBottom < 300 && hasMore && !isLoading && !isLoadingMore) {
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (!isInitialLoading && hasMore && !isLoading && !isLoadingMore) {
             loadMoreQueue().catch(() => undefined);
           }
         }}
@@ -204,118 +266,125 @@ export default function StaffBookingsScreen() {
             colors={['#01B5E5']}
           />
         }
-      >
-        {/* Top Header */}
-        <View className="px-5 pb-2 pt-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[28px] font-black tracking-tight text-slate-900">Bookings</Text>
+        ListHeaderComponent={
+          <>
+            {/* Top Header */}
+            <View className="px-5 pb-2 pt-3">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[28px] font-black tracking-tight text-slate-900">
+                  Bookings
+                </Text>
 
-            <TouchableOpacity
-              accessibilityLabel="New walk-in intake"
-              onPress={() => setShowIntake(true)}
-              activeOpacity={0.8}
-              className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
-            >
-              <Feather name="plus" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Search Bar */}
-          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <Feather name="search" size={16} color="#94A3B8" />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search code, customer, service..."
-              placeholderTextColor="#94A3B8"
-              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
-              clearButtonMode="while-editing"
-            />
-            {search ? (
-              <TouchableOpacity onPress={() => setSearch('')} activeOpacity={0.7}>
-                <Feather name="x" size={16} color="#94A3B8" />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        </View>
-
-        <View className="mx-5 mt-3 flex-row gap-2.5">
-          <BookingMetricCard label="Active" value={activeCount} icon="layers" color="#01B5E5" />
-          <BookingMetricCard
-            label="Unassigned"
-            value={unassignedCount}
-            icon="inbox"
-            color="#F59E0B"
-          />
-          <BookingMetricCard label="Assigned" value={mineCount} icon="user-check" color="#10B981" />
-        </View>
-
-        <BookingFilterTabs filter={filter} onSelectFilter={setFilter} counts={filterCounts} />
-
-        <View className="px-5 pt-5">
-          <View className="mb-3 flex-row items-end justify-between">
-            <View>
-              <Text className="text-lg font-black text-slate-900">Today’s work</Text>
-              <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                Laundry bookings to process today
-              </Text>
-            </View>
-            <Text className="text-xs font-black text-primary">{filteredQueue.length} shown</Text>
-          </View>
-
-          {error ? (
-            <TouchableOpacity
-              onPress={clearError}
-              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
-            >
-              <Text className="text-sm font-bold text-rose-700">{error}</Text>
-              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to dismiss</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          {!hasCache ? (
-            <View className="items-center justify-center py-20">
-              <ActivityIndicator size="large" color="#01B5E5" />
-            </View>
-          ) : filteredQueue.length ? (
-            filteredQueue.map((booking) => (
-              <BookingCard
-                key={booking.id}
-                booking={booking}
-                onPress={(item) =>
-                  router.push({
-                    pathname: '/(staff)/booking/[id]',
-                    params: { id: String(item.id) },
-                  })
-                }
-                onClaim={(item) =>
-                  handleError(() => claimBooking(item.id), 'Booking claimed and assigned to you.')
-                }
-                onAdvance={advanceBooking}
-                busy={isMutating}
-              />
-            ))
-          ) : (
-            <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
-              <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-                <Feather name={search ? 'search' : 'inbox'} size={25} color="#01B5E5" />
+                <TouchableOpacity
+                  accessibilityLabel="New walk-in intake"
+                  onPress={() => setShowIntake(true)}
+                  activeOpacity={0.8}
+                  className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
+                >
+                  <Feather name="plus" size={22} color="#FFFFFF" />
+                </TouchableOpacity>
               </View>
-              <Text
-                className="mt-4 text-base font-black text-slate-900"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {search ? 'No matching bookings' : 'This is clear'}
-              </Text>
-              <Text className="mt-1 text-center text-sm font-medium text-slate-400">
-                {search
-                  ? `No bookings match "${search}". Try another keyword.`
-                  : 'New drop-offs will appear here when they are ready.'}
-              </Text>
-            </View>
-          )}
 
-          {isLoadingMore ? (
+              {/* Search Bar */}
+              <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <Feather name="search" size={16} color="#94A3B8" />
+                <TextInput
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search code, customer, service..."
+                  placeholderTextColor="#94A3B8"
+                  className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+                  clearButtonMode="while-editing"
+                />
+                {search ? (
+                  <TouchableOpacity onPress={() => setSearch('')} activeOpacity={0.7}>
+                    <Feather name="x" size={16} color="#94A3B8" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            {isInitialLoading ? (
+              <MetricsSkeleton />
+            ) : (
+              <View className="mx-5 mt-3 flex-row gap-2.5">
+                <BookingMetricCard
+                  label="Active"
+                  value={activeCount}
+                  icon="layers"
+                  color="#01B5E5"
+                />
+                <BookingMetricCard
+                  label="Unassigned"
+                  value={unassignedCount}
+                  icon="inbox"
+                  color="#F59E0B"
+                />
+                <BookingMetricCard
+                  label="Assigned"
+                  value={mineCount}
+                  icon="user-check"
+                  color="#10B981"
+                />
+              </View>
+            )}
+
+            <BookingFilterTabs filter={filter} onSelectFilter={setFilter} counts={filterCounts} />
+
+            <View className="px-5 pt-5">
+              <View className="mb-3 flex-row items-end justify-between">
+                <View>
+                  <Text className="text-lg font-black text-slate-900">Today’s work</Text>
+                  <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+                    Laundry bookings to process today
+                  </Text>
+                </View>
+                <Text className="text-xs font-black text-primary">
+                  {filteredQueue.length} shown
+                </Text>
+              </View>
+
+              {error ? (
+                <TouchableOpacity
+                  onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
+                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+                >
+                  <Text className="text-sm font-bold text-rose-700">{error}</Text>
+                  <Text className="mt-1 text-xs font-semibold text-rose-500">
+                    {hasCache ? 'Tap to dismiss' : 'Tap to retry'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </>
+        }
+        ListEmptyComponent={
+          <View className="px-5">
+            {isInitialLoading ? (
+              <ListSkeleton />
+            ) : (
+              <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
+                <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+                  <Feather name={search ? 'search' : 'inbox'} size={25} color="#01B5E5" />
+                </View>
+                <Text
+                  className="mt-4 text-base font-black text-slate-900"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {search ? 'No matching bookings' : 'This is clear'}
+                </Text>
+                <Text className="mt-1 text-center text-sm font-medium text-slate-400">
+                  {search
+                    ? `No bookings match "${search}". Try another keyword.`
+                    : 'New drop-offs will appear here when they are ready.'}
+                </Text>
+              </View>
+            )}
+          </View>
+        }
+        ListFooterComponent={
+          isLoadingMore ? (
             <View className="items-center py-5">
               <ActivityIndicator size="small" color="#01B5E5" />
               <Text className="mt-2 text-xs font-semibold text-slate-400">
@@ -324,9 +393,9 @@ export default function StaffBookingsScreen() {
             </View>
           ) : hasMore && filteredQueue.length ? (
             <View className="h-3" />
-          ) : null}
-        </View>
-      </ScrollView>
+          ) : null
+        }
+      />
 
       <WalkInIntakeModal visible={showIntake} onClose={() => setShowIntake(false)} />
     </View>

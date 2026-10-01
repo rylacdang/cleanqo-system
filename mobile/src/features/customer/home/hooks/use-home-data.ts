@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useShallow } from 'zustand/react/shallow';
+import { useRouter } from 'expo-router';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingServiceType } from '@/types/booking';
@@ -40,15 +42,36 @@ const IN_PROGRESS_STATUSES: Booking['status'][] = [
 export function useCustomerHomeData() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const { bookings, activeBooking, loadBookings, isLoading, lastFetchedAt } =
-    useCustomerBookingStore();
+  const { bookings, activeBooking, loadBookings, isLoading, error, lastFetchedAt } =
+    useCustomerBookingStore(
+      useShallow((state) => ({
+        bookings: state.bookings,
+        activeBooking: state.activeBooking,
+        loadBookings: state.loadBookings,
+        isLoading: state.isLoading,
+        error: state.error,
+        lastFetchedAt: state.lastFetchedAt,
+      })),
+    );
 
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedServiceType, setSelectedServiceType] =
     useState<BookingServiceType>('wash_and_dry_and_fold');
   const [showNotifications, setShowNotifications] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useFocusEffect(
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await loadBookings(undefined, undefined, { force: true, preservePages: true });
+    } catch {
+      // The booking store exposes the error for the screen's retry prompt.
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadBookings]);
+
+  useScreenFocusEffect(
     useCallback(() => {
       loadBookings().catch(() => undefined);
     }, [loadBookings]),
@@ -224,6 +247,10 @@ export function useCustomerHomeData() {
     recentDoneBookings,
     attentionCount,
     hasCache,
+    isInitialLoading: !hasCache && bookings.length === 0 && !error,
+    error,
+    isRefreshing,
+    onRefresh,
     isLoading,
     isBookingModalOpen,
     selectedServiceType,

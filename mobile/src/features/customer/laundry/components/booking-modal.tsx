@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
@@ -28,7 +29,7 @@ export interface CustomerBookingModalProps {
   onSuccess?: () => void;
 }
 
-export const CustomerBookingModal = React.memo(function CustomerBookingModal({
+const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
   visible,
   initialServiceType,
   onClose,
@@ -473,3 +474,5 @@ export const CustomerBookingModal = React.memo(function CustomerBookingModal({
     </BaseModal>
   );
 });
+
+export const CustomerBookingModal = withLazyModal(CustomerBookingModalContent);

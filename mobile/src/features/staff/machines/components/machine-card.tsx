@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
@@ -6,7 +6,9 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
+  cancelAnimation,
 } from 'react-native-reanimated';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { MachineItem } from '@/types/machine';
@@ -70,20 +72,24 @@ export const MachineCard = React.memo(function MachineCard({
   // Continuous spinning animation for active tumbling laundry garments
   const rotation = useSharedValue(0);
 
-  useEffect(() => {
-    if (isRunning) {
-      rotation.value = withRepeat(
-        withTiming(360, {
-          duration: 2500,
-          easing: Easing.linear,
-        }),
-        -1,
-        false,
-      );
-    } else {
-      rotation.value = 0;
-    }
-  }, [isRunning, rotation]);
+  useScreenFocusEffect(
+    useCallback(() => {
+      if (isRunning) {
+        rotation.value = withRepeat(
+          withTiming(360, {
+            duration: 2500,
+            easing: Easing.linear,
+          }),
+          -1,
+          false,
+        );
+      } else {
+        cancelAnimation(rotation);
+        rotation.value = 0;
+      }
+      return () => cancelAnimation(rotation);
+    }, [isRunning, rotation]),
+  );
 
   const animatedDrumStyle = useAnimatedStyle(() => {
     return {

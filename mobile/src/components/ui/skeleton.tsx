@@ -10,16 +10,16 @@ import Animated, {
 } from 'react-native-reanimated';
 
 /**
- * Primary-tinted skeleton loading system.
+ * Neutral-gray skeleton loading system.
  *
- * Base blocks render in slate-100 with a `#BAE6FD` (primary-200) shimmer
+ * Base blocks render in gray-100 with a `#E5E7EB` (gray-200) shimmer
  * sweep driven on the UI thread via react-native-reanimated. Skeletons are
  * for COLD loads only (no cached data) — silent background refreshes must
  * never swap content for skeletons.
  */
 
 const SHIMMER_DURATION_MS = 1500;
-const SWEEP_COLOR = '#BAE6FD';
+const SWEEP_COLOR = '#E5E7EB';
 
 function ShimmerSweep({ width }: { width: number }) {
   const progress = useSharedValue(0);
@@ -48,7 +48,7 @@ function ShimmerSweep({ width }: { width: number }) {
           bottom: 0,
           width: width * 0.55,
           backgroundColor: SWEEP_COLOR,
-          opacity: 0.55,
+          opacity: 0.45,
         },
         animatedStyle,
       ]}
@@ -68,7 +68,7 @@ export function Skeleton({ width = '100%', height = 14, rounded = 8, style }: Sk
 
   return (
     <View
-      className="overflow-hidden bg-slate-100"
+      className="overflow-hidden bg-gray-100"
       style={[{ width, height, borderRadius: rounded }, style]}
       onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
     >
@@ -92,10 +92,10 @@ export function SkeletonCircle({ size = 48 }: { size?: number }) {
 }
 
 /** Three-up metric card row (matches BookingMetricCard / MachineMetricCard). */
-export function MetricsSkeleton() {
+export function MetricsSkeleton({ cards = 3 }: { cards?: number }) {
   return (
     <View className="mx-5 mt-3 flex-row gap-2.5">
-      {[0, 1, 2].map((index) => (
+      {Array.from({ length: cards }).map((_, index) => (
         <View
           key={index}
           className="flex-1 items-center rounded-2xl border border-slate-100 bg-white p-3"
@@ -259,19 +259,21 @@ export function ChatSkeleton() {
 }
 
 /** Summary strip + timeline cards (matches the history screen). */
-export function HistorySkeleton() {
+export function HistorySkeleton({ showSummary = true }: { showSummary?: boolean }) {
   return (
     <View style={{ gap: 14 }}>
-      <View className="mx-5 mt-3 flex-row items-center rounded-[26px] border border-slate-100 bg-white p-4">
-        {[0, 1, 2].map((index) => (
-          <View key={index} className="flex-1 items-center" style={{ gap: 7 }}>
-            <Skeleton width={40} height={40} rounded={14} />
-            <Skeleton width="60%" height={15} />
-            <Skeleton width="75%" height={10} />
-          </View>
-        ))}
-      </View>
-      <View className="px-5" style={{ gap: 12 }}>
+      {showSummary ? (
+        <View className="mx-5 mt-3 flex-row items-center rounded-[26px] border border-slate-100 bg-white p-4">
+          {[0, 1, 2].map((index) => (
+            <View key={index} className="flex-1 items-center" style={{ gap: 7 }}>
+              <Skeleton width={40} height={40} rounded={14} />
+              <Skeleton width="60%" height={15} />
+              <Skeleton width="75%" height={10} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View className={showSummary ? 'px-5' : undefined} style={{ gap: 12 }}>
         <Skeleton width="40%" height={16} />
         {[0, 1, 2].map((index) => (
           <View key={index} className="rounded-[22px] border border-slate-100 bg-white p-4">
@@ -291,10 +293,18 @@ export function HistorySkeleton() {
 }
 
 /** Search + conversation rows (matches the messages inbox). */
-export function InboxSkeleton({ rows = 6 }: { rows?: number }) {
+export function InboxSkeleton({
+  rows = 6,
+  showSearch = true,
+}: {
+  rows?: number;
+  showSearch?: boolean;
+}) {
   return (
     <View className="px-5" style={{ gap: 4 }}>
-      <Skeleton width="100%" height={48} rounded={24} style={{ marginBottom: 12 }} />
+      {showSearch ? (
+        <Skeleton width="100%" height={48} rounded={24} style={{ marginBottom: 12 }} />
+      ) : null}
       {Array.from({ length: rows }).map((_, index) => (
         <View key={index} className="flex-row items-center py-2.5">
           <SkeletonCircle size={56} />

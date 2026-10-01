@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
 import { customerHomeStyles as styles } from './home-styles';
 
@@ -15,7 +16,7 @@ interface CustomerHomeNotificationsSheetProps {
   onOpenHistory: () => void;
 }
 
-export const CustomerHomeNotificationsSheet = React.memo(function CustomerHomeNotificationsSheet({
+const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNotificationsSheet({
   visible,
   inProgress,
   ready,
@@ -154,3 +155,5 @@ export const CustomerHomeNotificationsSheet = React.memo(function CustomerHomeNo
     </BaseModal>
   );
 });
+
+export const CustomerHomeNotificationsSheet = withLazyModal(CustomerHomeNotificationsSheetContent);

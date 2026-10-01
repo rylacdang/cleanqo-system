@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { toast } from '@/components/ui/sonner';
 import { machineService } from '@/services/machine';
@@ -13,7 +14,12 @@ import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking
 import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
 
 export function useWalkInIntake() {
-  const { isMutating, createWalkIn } = useStaffBookingStore();
+  const { isMutating, createWalkIn } = useStaffBookingStore(
+    useShallow((state) => ({
+      isMutating: state.isMutating,
+      createWalkIn: state.createWalkIn,
+    })),
+  );
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');

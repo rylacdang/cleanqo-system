@@ -18,6 +18,7 @@ import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ChatMessage } from '@/types/chat';
+import { scheduleAfterPaint } from '@/utils/schedule-after-paint';
 
 function formatDayDivider(dateString?: string | null): string {
   if (!dateString) return '';
@@ -63,6 +64,7 @@ export default function CustomerChatDetailScreen() {
     isLoading,
     isRefreshing,
     isSending,
+    error,
     loadConversation,
     ensureConversation,
     sendMessage,
@@ -73,32 +75,24 @@ export default function CustomerChatDetailScreen() {
 
   useEffect(() => {
     let isMounted = true;
-
-    if (isPending) {
-      if (invalidPeer) return;
-      ensureConversation('customer', pendingPeer)
-        .then((conversation) => {
-          if (isMounted) {
-            router.replace(`/(customer)/chat/${conversation.id}` as any);
-          }
-        })
-        .catch(() => {
-          if (isMounted) {
-            setResolveFailed(true);
-          }
-        });
-      return () => {
-        isMounted = false;
-        clearActiveConversation();
-      };
-    }
-
-    if (conversationId && Number.isFinite(conversationId)) {
-      loadConversation('customer', conversationId).catch(() => undefined);
-    }
+    const cancelLoad = scheduleAfterPaint(() => {
+      if (isPending) {
+        if (invalidPeer) return;
+        ensureConversation('customer', pendingPeer)
+          .then((conversation) => {
+            if (isMounted) router.replace(`/(customer)/chat/${conversation.id}` as any);
+          })
+          .catch(() => {
+            if (isMounted) setResolveFailed(true);
+          });
+      } else if (conversationId && Number.isFinite(conversationId)) {
+        loadConversation('customer', conversationId).catch(() => undefined);
+      }
+    });
 
     return () => {
       isMounted = false;
+      cancelLoad();
       clearActiveConversation();
     };
   }, [
@@ -207,7 +201,9 @@ export default function CustomerChatDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-        {(isLoading || isRefreshing) && messages.length === 0 ? (
+        {isPending ||
+        (!error && activeConversation?.id !== conversationId) ||
+        ((isLoading || isRefreshing) && messages.length === 0) ? (
           <ChatSkeleton />
         ) : (
           <FlatList

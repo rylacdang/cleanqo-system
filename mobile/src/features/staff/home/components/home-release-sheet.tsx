@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
 import { STATUS_CONFIG } from '@/features/shared/booking';
 import { staffHomeStyles as styles } from './home-styles';
@@ -15,7 +16,7 @@ interface StaffHomeReleaseSheetProps {
   onRelease: (booking: Booking) => void;
 }
 
-export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
+const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
   visible,
   queue,
   isMutating,
@@ -124,3 +125,5 @@ export const StaffHomeReleaseSheet = React.memo(function StaffHomeReleaseSheet({
     </BaseModal>
   );
 });
+
+export const StaffHomeReleaseSheet = withLazyModal(StaffHomeReleaseSheetContent);

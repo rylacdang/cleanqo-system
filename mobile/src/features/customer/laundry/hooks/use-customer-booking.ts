@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui/sonner';
 import { machineService } from '@/services/machine';
 import { supplyService } from '@/services/supply';
@@ -19,7 +20,12 @@ interface UseCustomerBookingProps {
 
 export function useCustomerBooking(props?: UseCustomerBookingProps) {
   const user = useAuthStore((state) => state.user);
-  const { isMutating, createBooking } = useCustomerBookingStore();
+  const { isMutating, createBooking } = useCustomerBookingStore(
+    useShallow((state) => ({
+      isMutating: state.isMutating,
+      createBooking: state.createBooking,
+    })),
+  );
 
   const [serviceType, setServiceType] = useState<BookingServiceType>(
     props?.initialServiceType ?? 'wash_and_dry_and_fold',

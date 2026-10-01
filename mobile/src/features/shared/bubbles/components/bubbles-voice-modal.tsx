@@ -19,6 +19,7 @@ import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-nati
 import { BubblesMarkdown } from './bubbles-markdown';
 import { useBubblesVoiceCommand } from '../hooks/use-bubbles-voice-command';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
+import { withLazyModal } from '@/components/ui/lazy-modal';
 
 const MASCOT_FRONTAL = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
 const MASCOT_DYNAMIC = require('../../../../../assets/images/mascots/dynamic-pose-action.avif');
@@ -32,7 +33,9 @@ interface BubblesVoiceModalProps {
   onOpenChat?: () => void;
 }
 
-export function BubblesVoiceModal({ visible, role, onClose, onOpenChat }: BubblesVoiceModalProps) {
+export const BubblesVoiceModal = withLazyModal(BubblesVoiceModalContent);
+
+function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: BubblesVoiceModalProps) {
   const router = useRouter();
 
   const {

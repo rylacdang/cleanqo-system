@@ -5,7 +5,7 @@ export default function CustomerLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
+        animation: 'none',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
         contentStyle: { backgroundColor: '#F8FAFC' },
@@ -16,9 +16,9 @@ export default function CustomerLayout() {
         name="bubbles"
         options={{ animation: 'slide_from_bottom', presentation: 'card' }}
       />
-      <Stack.Screen name="laundry/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="laundry/receipt/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="laundry/[id]" />
+      <Stack.Screen name="laundry/receipt/[id]" />
+      <Stack.Screen name="chat/[id]" />
     </Stack>
   );
 }
