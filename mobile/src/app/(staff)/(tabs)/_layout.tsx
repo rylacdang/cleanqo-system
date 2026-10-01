@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
+import { useTabSlideTransition } from '@/hooks/use-tab-slide-transition';
 import { BottomNavbar } from '@/components/bottom-navbar';
 import { BubblesVoiceModal } from '@/features/shared/bubbles/components/bubbles-voice-modal';
 
 export default function StaffTabsLayout() {
+  const slideTransition = useTabSlideTransition();
   const router = useRouter();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
@@ -44,7 +46,7 @@ export default function StaffTabsLayout() {
         }}
         screenOptions={{
           headerShown: false,
-          animation: 'none',
+          ...slideTransition,
           freezeOnBlur: true,
         }}
       >

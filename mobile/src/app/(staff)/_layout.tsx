@@ -1,11 +1,13 @@
 import { Stack } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 
 export default function StaffLayout() {
+  const reduceMotion = useReducedMotion();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: 'none',
+        animation: reduceMotion ? 'none' : 'slide_from_right',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
         contentStyle: { backgroundColor: '#F8FAFC' },

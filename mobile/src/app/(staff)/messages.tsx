@@ -89,8 +89,15 @@ function Avatar({
 }
 
 export default function StaffMessagesScreen() {
+  const hasLoadedInbox = useChatStore(
+    (state) => state.loadedRole === 'staff' && state.lastFetchedAt.staff !== undefined,
+  );
   return (
-    <DeferredScreen title="Messages" fallback={<MessagesLoadingScreen />}>
+    <DeferredScreen
+      title="Messages"
+      initiallyReady={hasLoadedInbox}
+      fallback={<MessagesLoadingScreen />}
+    >
       <StaffMessagesContent />
     </DeferredScreen>
   );

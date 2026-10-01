@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useReducedMotion } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 
@@ -114,13 +115,15 @@ export function BaseModal({
   children,
   animationType,
 }: BaseModalProps) {
+  const reduceMotion = useReducedMotion();
   const isPageSheet = variant === 'page-sheet';
   const isBottomSheet = variant === 'bottom-sheet';
   const isDialog = variant === 'dialog';
 
   const defaultShowHandle = showHandle !== undefined ? showHandle : !isDialog;
-  const resolvedAnimationType: ModalProps['animationType'] =
-    animationType ?? (isPageSheet ? 'slide' : 'fade');
+  const resolvedAnimationType: ModalProps['animationType'] = reduceMotion
+    ? 'none'
+    : (animationType ?? 'slide');
 
   // RENDER: Page Sheet (Fullscreen slide)
   if (isPageSheet) {

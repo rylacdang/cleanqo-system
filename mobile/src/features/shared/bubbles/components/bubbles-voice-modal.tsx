@@ -20,6 +20,7 @@ import { BubblesMarkdown } from './bubbles-markdown';
 import { useBubblesVoiceCommand } from '../hooks/use-bubbles-voice-command';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { withLazyModal } from '@/components/ui/lazy-modal';
+import { useReducedMotion } from 'react-native-reanimated';
 
 const MASCOT_FRONTAL = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
 const MASCOT_DYNAMIC = require('../../../../../assets/images/mascots/dynamic-pose-action.avif');
@@ -36,6 +37,7 @@ interface BubblesVoiceModalProps {
 export const BubblesVoiceModal = withLazyModal(BubblesVoiceModalContent);
 
 function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: BubblesVoiceModalProps) {
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
 
   const {
@@ -299,7 +301,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={handleClose}
       statusBarTranslucent
     >

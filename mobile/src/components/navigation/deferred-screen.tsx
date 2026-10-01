@@ -8,10 +8,17 @@ interface DeferredScreenProps {
   columns?: 1 | 2;
   children: ReactNode;
   fallback?: ReactNode;
+  initiallyReady?: boolean;
 }
 
-export function DeferredScreen({ title, columns = 1, children, fallback }: DeferredScreenProps) {
-  const [ready, setReady] = useState(false);
+export function DeferredScreen({
+  title,
+  columns = 1,
+  children,
+  fallback,
+  initiallyReady = false,
+}: DeferredScreenProps) {
+  const [ready, setReady] = useState(initiallyReady);
   const insets = useSafeAreaInsets();
 
   useScreenFocusEffect(
