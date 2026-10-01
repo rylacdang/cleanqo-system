@@ -22,6 +22,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { BookingItem } from '@/types/booking';
+import { isWaitingForMachine } from '@/lib/booking-machines';
 
 interface BookingTableRowProps {
     booking: BookingItem;
@@ -159,15 +160,21 @@ export default function BookingTableRow({
                             (booking.service_type === 'wash_and_dry' ||
                                 booking.service_type ===
                                     'wash_and_dry_and_fold') &&
-                            !['completed', 'cancelled'].includes(
-                                booking.status,
-                            ) && (
+                            isWaitingForMachine(booking) && (
                                 <span
                                     className="inline-flex items-center gap-1 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 px-1.5 py-0.5 text-[9.5px] font-semibold whitespace-nowrap text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
-                                    title="Dryer to be assigned upon washer completion"
+                                    title="Dryer will be assigned automatically when available"
                                 >
                                     <Wind className="size-2.5 shrink-0" />
-                                    Dryer Pending
+                                    Dryer Queued
+                                </span>
+                            )}
+                        {!booking.assigned_washer &&
+                            booking.service_type !== 'dry' &&
+                            isWaitingForMachine(booking) && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                                    <Waves className="size-2.5 shrink-0" />
+                                    Washer Queued
                                 </span>
                             )}
                         {!booking.assigned_washer &&

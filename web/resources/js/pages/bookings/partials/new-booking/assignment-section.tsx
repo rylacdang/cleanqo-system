@@ -74,12 +74,12 @@ export default function AssignmentSection({
                             {assignedMachineId ? (
                                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                                     {selectedMachine
-                                        ? `Bay ${selectedMachine.code} Assigned`
-                                        : 'Bay Allocated'}
+                                        ? `${selectedMachine.code} Selected`
+                                        : 'Machine Selected'}
                                 </span>
                             ) : (
                                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                                    Queued
+                                    Automatic
                                 </span>
                             )}
                         </div>
@@ -87,8 +87,8 @@ export default function AssignmentSection({
                             {assignedMachineId
                                 ? selectedMachine
                                     ? `${selectedMachine.type === 'dryer' ? 'Dryer' : 'Washer'} ${selectedMachine.code}${selectedMachine.stack_bay ? ` (Bay ${selectedMachine.stack_bay})` : ''} ready • ${selectedMachine.capacity_kg}kg capacity`
-                                    : 'Specific machine assigned'
-                                : 'No available machine found — booking will be placed in pending queue.'}
+                                    : 'Preferred machine selected'
+                                : 'Assign available machines automatically; queue any missing machine.'}
                         </p>
                     </div>
                 </div>
@@ -139,11 +139,7 @@ export default function AssignmentSection({
                                 }
                                 className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-10 text-xs font-medium focus:border-[#01B5E5] focus:ring-2 focus:ring-[#01B5E5]/30 focus:outline-none sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                             >
-                                <option value="">
-                                    {availableMachines.length > 0
-                                        ? 'Queue / Assign Later'
-                                        : 'Queue (No Machine Available)'}
-                                </option>
+                                <option value="">Automatic assignment</option>
                                 {dryers.length > 0 && (
                                     <optgroup label="Dryers">
                                         {dryers.map((m) => (

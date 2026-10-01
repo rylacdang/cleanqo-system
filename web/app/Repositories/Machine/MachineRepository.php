@@ -3,6 +3,7 @@
 namespace App\Repositories\Machine;
 
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Base\BaseRepository;
@@ -143,5 +144,20 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
     public function findForUpdate(int $id): ?Machine
     {
         return $this->query()->lockForUpdate()->find($id);
+    }
+
+    /**
+     * Find and lock the first available machine of the requested type.
+     */
+    public function findAvailableForUpdate(MachineType $type, ?int $stackBay = null): ?Machine
+    {
+        return Machine::query()
+            ->where('type', $type)
+            ->where('status', MachineStatus::AVAILABLE)
+            ->when($stackBay !== null, fn (Builder $query) => $query->where('stack_bay', $stackBay))
+            ->orderBy('stack_bay')
+            ->orderBy('code')
+            ->lockForUpdate()
+            ->first();
     }
 }

@@ -21,7 +21,13 @@ import {
   BookingMetricCard,
   WalkInIntakeModal,
 } from '@/features/staff/booking';
-import { getNextBookingTransition, nextStatus, QueueFilter } from '@/features/shared/booking';
+import {
+  getNextBookingTransition,
+  nextStatus,
+  QueueFilter,
+  isWaitingForMachine,
+  useMachineAssignmentRefresh,
+} from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
   const insets = useSafeAreaInsets();
@@ -53,6 +59,10 @@ export default function StaffBookingsScreen() {
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+  useMachineAssignmentRefresh(
+    safeQueue.some(isWaitingForMachine) && !showIntake && !isMutating,
+    () => loadQueue(undefined, { force: true, preservePages: true }),
+  );
   const hasCache = lastQueueFetchedAt !== null;
 
   const unassignedCount = useMemo(

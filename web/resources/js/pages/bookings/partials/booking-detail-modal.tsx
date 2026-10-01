@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from 'react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
+import { isWaitingForMachine } from '@/lib/booking-machines';
 import type { BookingItem } from '@/types/booking';
 
 interface BookingDetailModalProps {
@@ -237,7 +238,14 @@ export default function BookingDetailModal({
                                                 </span>
                                             ) : (
                                                 <span className="font-normal text-slate-400">
-                                                    Not Assigned
+                                                    {booking.service_type ===
+                                                    'dry'
+                                                        ? 'Not required'
+                                                        : isWaitingForMachine(
+                                                                booking,
+                                                            )
+                                                          ? 'Queued for washer'
+                                                          : 'Not Assigned'}
                                                 </span>
                                             )}
                                         </span>
@@ -269,7 +277,14 @@ export default function BookingDetailModal({
                                                 </span>
                                             ) : (
                                                 <span className="font-normal text-slate-400">
-                                                    Not Assigned
+                                                    {booking.service_type ===
+                                                    'wash'
+                                                        ? 'Not required'
+                                                        : isWaitingForMachine(
+                                                                booking,
+                                                            )
+                                                          ? 'Queued for dryer'
+                                                          : 'Not Assigned'}
                                                 </span>
                                             )}
                                         </span>

@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePoll } from '@inertiajs/react';
 import { CalendarCheck, Plus, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     DataTable,
     DataTableBody,
@@ -124,6 +124,19 @@ export default function BookingsIndex({
     );
     const [isAssignOpen, setIsAssignOpen] = useState(false);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const { start, stop } = usePoll(
+        10000,
+        { only: ['bookings', 'machines', 'metrics'] },
+        { autoStart: false },
+    );
+    useEffect(() => {
+        if (!isNewBookingOpen && !isAssignOpen) start();
+        else stop();
+        return stop;
+    }, [isNewBookingOpen, isAssignOpen, start, stop]);
+    const detailBooking =
+        bookings.data.find((booking) => booking.id === selectedBooking?.id) ??
+        selectedBooking;
     const [detailInitialTab, setDetailInitialTab] = useState<
         'details' | 'audit'
     >('details');
@@ -466,7 +479,7 @@ export default function BookingsIndex({
             />
 
             <BookingDetailModal
-                booking={selectedBooking}
+                booking={detailBooking}
                 open={isDetailOpen}
                 onOpenChange={setIsDetailOpen}
                 onOpenAssign={handleOpenAssign}

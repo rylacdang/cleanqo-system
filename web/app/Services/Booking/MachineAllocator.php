@@ -4,32 +4,35 @@ namespace App\Services\Booking;
 
 use App\Enums\BookingServiceType;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Models\Booking;
 use App\Models\Machine;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 
 class MachineAllocator
 {
     public function __construct(
-        private readonly MachineRepositoryInterface $machineRepo
+        private readonly MachineRepositoryInterface $machineRepo,
+        private readonly BookingRepositoryInterface $bookingRepo
     ) {}
 
     /**
      * Resolve washer / dryer / machine ids for a NEW booking.
      */
-    public function resolveForBooking(array $data, BookingServiceType $serviceType): array
+    public function resolveForBooking(array $data, BookingServiceType $serviceType, ?int $bookingId = null): array
     {
         $washerId = ! empty($data['assigned_washer_id']) ? (int) $data['assigned_washer_id'] : null;
         $dryerId = ! empty($data['assigned_dryer_id']) ? (int) $data['assigned_dryer_id'] : null;
         $machineId = ! empty($data['assigned_machine_id']) ? (int) $data['assigned_machine_id'] : null;
 
         if ($machineId && ! $washerId && ! $dryerId) {
-            $m = $this->machineRepo->find($machineId);
+            $m = $this->assertCompatibleMachine($machineId, $serviceType);
             if ($m) {
                 if ($m->isWasher()) {
                     $washerId = $m->id;
                     if (in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
-                        $pairedDryer = $this->findPairedDryer($m);
+                        $pairedDryer = $this->findPairedDryer($m, $bookingId);
                         if ($pairedDryer) {
                             $dryerId = $pairedDryer->id;
                         }
@@ -40,20 +43,34 @@ class MachineAllocator
             }
         }
 
-        if ($washerId && ! $dryerId && in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+        if ($washerId) {
+            $washer = $this->machineRepo->findForUpdate($washerId);
+            if (! $washer || ! $washer->isWasher() || ! $serviceType->requiresWasher()) {
+                abort(422, 'The selected washer is not compatible with this service.');
+            }
+        }
+
+        if ($dryerId) {
+            $dryer = $this->machineRepo->findForUpdate($dryerId);
+            if (! $dryer || ! $dryer->isDryer() || ! $serviceType->requiresDryer()) {
+                abort(422, 'The selected dryer is not compatible with this service.');
+            }
+        }
+
+        if ($washerId && ! $dryerId && $this->requiresDryer($serviceType)) {
             $washer = $this->machineRepo->find($washerId);
             if ($washer) {
-                $pairedDryer = $this->findPairedDryer($washer);
+                $pairedDryer = $this->findPairedDryer($washer, $bookingId);
                 if ($pairedDryer) {
                     $dryerId = $pairedDryer->id;
                 }
             }
         }
 
-        if ($dryerId && ! $washerId && in_array($serviceType, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+        if ($dryerId && ! $washerId && $this->requiresWasher($serviceType)) {
             $dryer = $this->machineRepo->find($dryerId);
             if ($dryer) {
-                $pairedWasher = $this->findPairedWasher($dryer);
+                $pairedWasher = $this->findPairedWasher($dryer, $bookingId);
                 if ($pairedWasher) {
                     $washerId = $pairedWasher->id;
                 }
@@ -61,24 +78,23 @@ class MachineAllocator
         }
 
         // Auto-assign available washer and/or dryer if requested (e.g. AI booking) and no machines specified
-        $shouldAutoAssign = ! empty($data['auto_assign_machines']);
-        if ($shouldAutoAssign && ! $washerId && ! $dryerId && ! $machineId) {
+        if (! $machineId) {
             $availableWasher = null;
 
-            if (in_array($serviceType, [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
-                $availableWasher = $this->machineRepo->query()->washers()->where('status', MachineStatus::AVAILABLE)->orderBy('stack_bay')->orderBy('code')->first();
+            if ($this->requiresWasher($serviceType) && ! $washerId) {
+                $availableWasher = $this->findAvailableForBooking(MachineType::WASHER, $bookingId);
                 if ($availableWasher) {
                     $washerId = $availableWasher->id;
                 }
             }
 
-            if (in_array($serviceType, [BookingServiceType::DRY, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true)) {
+            if ($this->requiresDryer($serviceType) && ! $dryerId) {
                 $pairedDryer = null;
                 if (isset($availableWasher) && $availableWasher) {
-                    $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $availableWasher->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+                    $pairedDryer = $this->findAvailableForBooking(MachineType::DRYER, $bookingId, $availableWasher->stack_bay);
                 }
                 if (! $pairedDryer) {
-                    $pairedDryer = $this->machineRepo->query()->dryers()->where('status', MachineStatus::AVAILABLE)->orderBy('stack_bay')->orderBy('code')->first();
+                    $pairedDryer = $this->findAvailableForBooking(MachineType::DRYER, $bookingId);
                 }
                 if ($pairedDryer) {
                     $dryerId = $pairedDryer->id;
@@ -96,11 +112,11 @@ class MachineAllocator
     /**
      * Available dryer in the same stack bay as the washer, otherwise any available dryer.
      */
-    public function findPairedDryer(Machine $washer): ?Machine
+    public function findPairedDryer(Machine $washer, ?int $bookingId = null): ?Machine
     {
-        $pairedDryer = $this->machineRepo->query()->dryers()->where('stack_bay', $washer->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+        $pairedDryer = $this->findAvailableForBooking(MachineType::DRYER, $bookingId, $washer->stack_bay);
         if (! $pairedDryer) {
-            $pairedDryer = $this->machineRepo->query()->dryers()->where('status', MachineStatus::AVAILABLE)->first();
+            $pairedDryer = $this->findAvailableForBooking(MachineType::DRYER, $bookingId);
         }
 
         return $pairedDryer;
@@ -109,11 +125,11 @@ class MachineAllocator
     /**
      * Available washer in the same stack bay as the dryer, otherwise any available washer.
      */
-    public function findPairedWasher(Machine $dryer): ?Machine
+    public function findPairedWasher(Machine $dryer, ?int $bookingId = null): ?Machine
     {
-        $pairedWasher = $this->machineRepo->query()->washers()->where('stack_bay', $dryer->stack_bay)->where('status', MachineStatus::AVAILABLE)->first();
+        $pairedWasher = $this->findAvailableForBooking(MachineType::WASHER, $bookingId, $dryer->stack_bay);
         if (! $pairedWasher) {
-            $pairedWasher = $this->machineRepo->query()->washers()->where('status', MachineStatus::AVAILABLE)->first();
+            $pairedWasher = $this->findAvailableForBooking(MachineType::WASHER, $bookingId);
         }
 
         return $pairedWasher;
@@ -204,5 +220,60 @@ class MachineAllocator
         }
 
         return $dryerId;
+    }
+
+    /**
+     * Check whether all machine types required by a service are assigned.
+     */
+    public function hasRequiredMachines(BookingServiceType $serviceType, ?int $washerId, ?int $dryerId): bool
+    {
+        return (! $this->requiresWasher($serviceType) || $washerId !== null)
+            && (! $this->requiresDryer($serviceType) || $dryerId !== null);
+    }
+
+    /**
+     * Validate a selected machine against its service and optional required type.
+     */
+    public function assertCompatibleMachine(int $machineId, BookingServiceType $serviceType, ?MachineType $type = null): Machine
+    {
+        $machine = $this->machineRepo->findForUpdate($machineId);
+
+        if (! $machine || ($type !== null && $machine->type !== $type)
+            || ($machine->isWasher() && ! $serviceType->requiresWasher())
+            || ($machine->isDryer() && ! $serviceType->requiresDryer())) {
+            abort(422, 'The selected machine is not compatible with this service.');
+        }
+
+        return $machine;
+    }
+
+    /**
+     * Check whether the service requires a washer.
+     */
+    private function requiresWasher(BookingServiceType $serviceType): bool
+    {
+        return $serviceType->requiresWasher();
+    }
+
+    /**
+     * Check whether the service requires a dryer.
+     */
+    private function requiresDryer(BookingServiceType $serviceType): bool
+    {
+        return $serviceType->requiresDryer();
+    }
+
+    /**
+     * Select a machine without bypassing older bookings waiting for its type.
+     */
+    private function findAvailableForBooking(MachineType $type, ?int $bookingId, ?int $stackBay = null): ?Machine
+    {
+        $machine = $this->machineRepo->findAvailableForUpdate($type, $stackBay);
+
+        if ($machine && $this->bookingRepo->hasEarlierMachineWaiter($type, $bookingId)) {
+            return null;
+        }
+
+        return $machine;
     }
 }

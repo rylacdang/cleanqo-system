@@ -10,6 +10,22 @@ enum BookingServiceType: string
     case WASH_AND_DRY_AND_FOLD = 'wash_and_dry_and_fold';
 
     /**
+     * Check whether the service needs a washer.
+     */
+    public function requiresWasher(): bool
+    {
+        return $this !== self::DRY;
+    }
+
+    /**
+     * Check whether the service needs a dryer.
+     */
+    public function requiresDryer(): bool
+    {
+        return $this !== self::WASH;
+    }
+
+    /**
      * Base price per load (standard up to 8kg).
      */
     public function pricePerLoad(): float

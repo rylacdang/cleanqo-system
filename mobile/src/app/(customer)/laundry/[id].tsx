@@ -20,9 +20,15 @@ import { BaseModal } from '@/components/ui/modal';
 import { DetailSkeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/laundry';
-import { BookingStageStepper, STATUS_CONFIG } from '@/features/shared/booking';
+import {
+  BookingStageStepper,
+  STATUS_CONFIG,
+  getSelfServiceTransition,
+  isWaitingForMachine,
+  useMachineAssignmentRefresh,
+} from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
-import { Booking, BookingStatus } from '@/types/booking';
+import { Booking } from '@/types/booking';
 
 export default function CustomerLaundryDetailScreen() {
   const router = useRouter();
@@ -63,47 +69,18 @@ export default function CustomerLaundryDetailScreen() {
     const fromList = bookings.find((b) => b.id === bookingId);
     return fromList || selectedBooking || null;
   }, [selectedBooking, bookings, bookingId]);
+  useMachineAssignmentRefresh(
+    Boolean(booking?.id === bookingId && isWaitingForMachine(booking)) &&
+      !showStatusModal &&
+      !isMutating,
+    () => loadBooking(bookingId, { force: true }),
+  );
 
   const isSelfService = booking?.service_mode === 'self_service';
 
   const nextTransition = useMemo(() => {
     if (!booking || !isSelfService) return null;
-
-    if (
-      booking.status === 'assigned' ||
-      (booking.status === 'pending' && Boolean(booking.assigned_machine_id))
-    ) {
-      return {
-        nextStatus: 'in_progress' as BookingStatus,
-        actionTitle: 'Start Washing Cycle',
-        buttonLabel: 'Start Washing Cycle',
-        icon: 'play' as const,
-      };
-    }
-
-    if (
-      booking.status === 'in_progress' ||
-      booking.status === 'washing' ||
-      booking.status === 'drying'
-    ) {
-      return {
-        nextStatus: 'ready_for_pickup' as BookingStatus,
-        actionTitle: 'Set Ready for Pickup',
-        buttonLabel: 'Set Ready',
-        icon: 'package' as const,
-      };
-    }
-
-    if (booking.status === 'ready_for_pickup') {
-      return {
-        nextStatus: 'completed' as BookingStatus,
-        actionTitle: 'Complete Handover',
-        buttonLabel: 'Complete Handover',
-        icon: 'check' as const,
-      };
-    }
-
-    return null;
+    return getSelfServiceTransition(booking);
   }, [booking, isSelfService]);
 
   const handleRefresh = useCallback(async () => {

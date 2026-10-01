@@ -2,22 +2,29 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
-import { BookingMachine } from '@/types/booking';
+import { BookingMachine, BookingServiceType } from '@/types/booking';
+import { isCompatibleMachine } from '../utils/machines';
 
 export interface IntakeMachineBaySelectorProps {
   machines: BookingMachine[];
+  serviceType: BookingServiceType;
   assignedMachineId: number | null;
   onSelectMachine: (id: number | null) => void;
   isLoadingMachines: boolean;
 }
 
 export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySelector({
-  machines,
+  machines: allMachines,
+  serviceType,
   assignedMachineId,
   onSelectMachine,
   isLoadingMachines,
 }: IntakeMachineBaySelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const machines = useMemo(
+    () => allMachines.filter((machine) => isCompatibleMachine(machine, serviceType)),
+    [allMachines, serviceType],
+  );
 
   const selectedMachine = useMemo(
     () => machines.find((m) => m.id === assignedMachineId) || null,
@@ -215,14 +222,14 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
             </View>
             <View className="ml-3 flex-1">
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                {selectedMachine ? 'Auto-selected Bay' : 'Bay Allocation'}
+                {selectedMachine ? 'Preferred Machine' : 'Machine Allocation'}
               </Text>
               <Text className="text-xs font-black text-slate-900 mt-0.5" numberOfLines={1}>
                 {selectedMachine
                   ? `${selectedMachine.code} • Bay ${selectedMachineBay} (${
                       selectedMachineIsDryer ? 'Dryer' : 'Washer'
                     })`
-                  : 'Queue / Assign Later'}
+                  : 'Automatic assignment'}
               </Text>
             </View>
           </View>
@@ -230,11 +237,11 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           <View className="flex-row items-center gap-2">
             {selectedMachine ? (
               <View className="rounded-full bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                <Text className="text-[10px] font-black text-emerald-700">Bay Secured</Text>
+                <Text className="text-[10px] font-black text-emerald-700">Selected</Text>
               </View>
             ) : (
               <View className="rounded-full bg-slate-200/80 px-2 py-0.5">
-                <Text className="text-[10px] font-bold text-slate-600">Queued</Text>
+                <Text className="text-[10px] font-bold text-slate-600">Auto</Text>
               </View>
             )}
             <View
@@ -265,9 +272,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
               <Feather name="inbox" size={15} color="#64748B" />
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-black text-slate-800">Queue / Assign Later</Text>
+              <Text className="text-xs font-black text-slate-800">Automatic assignment</Text>
               <Text className="text-[10px] text-slate-400 font-medium mt-0.5">
-                Wait for free machine bay on laundry floor
+                Assign available machines; queue any missing machine
               </Text>
             </View>
           </View>

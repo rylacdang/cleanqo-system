@@ -4,7 +4,9 @@ namespace App\Repositories\Booking;
 
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
+use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
+use App\Enums\MachineType;
 use App\Enums\Role;
 use App\Models\Booking;
 use App\Models\BookingStatusHistory;
@@ -237,6 +239,44 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForUpdate(int $id): ?Booking
     {
         return $this->query()->lockForUpdate()->find($id);
+    }
+
+    /**
+     * Get pending bookings that are waiting for one or more machine types.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection
+    {
+        return Booking::query()
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
+            ->where('id', '>', $afterId)
+            ->orderBy('id')
+            ->limit(max(1, min($limit, 100)))
+            ->get();
+    }
+
+    /**
+     * Check and lock older bookings waiting for the requested machine type.
+     */
+    public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool
+    {
+        $isWasher = $type === MachineType::WASHER;
+
+        return $this->query()
+            ->whereIn('status', $isWasher
+                ? [BookingStatus::PENDING, BookingStatus::ASSIGNED]
+                : [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
+            ->whereNull($isWasher ? 'assigned_washer_id' : 'assigned_dryer_id')
+            ->whereIn('service_type', $isWasher
+                ? [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD]
+                : [BookingServiceType::DRY, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD])
+            ->when($bookingId !== null, fn (Builder $query) => $query->where('id', '<', $bookingId))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first(['id']) !== null;
     }
 
     public function recordStatusChange(Booking $booking, ?int $actorId, ?BookingStatus $previous, BookingStatus $new, string $action, ?string $notes = null): void

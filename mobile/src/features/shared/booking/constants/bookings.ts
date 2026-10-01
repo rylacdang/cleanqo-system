@@ -165,7 +165,7 @@ export function getNextBookingTransition(booking: {
     case 'pending':
       return {
         nextStatus: 'assigned',
-        actionTitle: 'Accept & Queue for Wash',
+        actionTitle: service_type === 'dry' ? 'Accept & Queue for Dry' : 'Accept & Queue for Wash',
         buttonLabel: 'Accept & Assign',
         promptMessage:
           'Booking intake received. Confirm and prepare ticket for machine assignment.',
@@ -192,7 +192,7 @@ export function getNextBookingTransition(booking: {
 
     case 'washing':
     case 'in_progress':
-      if (service_type === 'wash') {
+      if (service_type === 'wash' || service_type === 'dry') {
         return {
           nextStatus: 'ready_for_pickup',
           actionTitle: 'Set Ready for Pickup',

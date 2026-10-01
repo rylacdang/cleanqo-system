@@ -376,5 +376,7 @@ class BookingSeeder extends Seeder
             'notes' => 'Customer collected package and cash payment confirmed.',
             'created_at' => Carbon::now()->subHour(),
         ]);
+
+        $bookingService->assignQueuedMachines($b05);
     }
 }

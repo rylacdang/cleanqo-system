@@ -10,6 +10,7 @@ import {
   BookingSupplyOption,
 } from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking';
+import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
 
 export function useWalkInIntake() {
   const { isMutating, createWalkIn } = useStaffBookingStore();
@@ -54,11 +55,7 @@ export function useWalkInIntake() {
           if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
             return prev;
           }
-          const availableWasher = list.find(
-            (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
-          );
-          const firstAvailable = availableWasher ?? list.find((m) => isAvailableStatus(m.status));
-          return firstAvailable?.id ?? null;
+          return null;
         });
       } catch {
         // Fallback gracefully if endpoint is unreachable
@@ -167,17 +164,10 @@ export function useWalkInIntake() {
     setPaymentStatus('paid');
     setPaymentMethod('cash');
     setSpecialNotes('');
-    const availableWasher = machines.find(
-      (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
-    );
-    setAssignedMachineId(
-      availableWasher?.id ??
-        machines.find((machine) => isAvailableStatus(machine.status))?.id ??
-        null,
-    );
+    setAssignedMachineId(null);
     setSelectedSupplies({});
     setSelectedCategory('all');
-  }, [machines, isAvailableStatus]);
+  }, []);
 
   const submitWalkIn = async (onSuccess: () => void) => {
     const trimmedName = customerName.trim();
@@ -199,16 +189,13 @@ export function useWalkInIntake() {
       }));
 
     try {
-      await createWalkIn({
+      const booking = await createWalkIn({
         customer_name: trimmedName,
         customer_phone: customerPhone.trim() || undefined,
         service_type: serviceType,
         service_mode: serviceMode,
         weight_kg: parsedWeight,
         assigned_machine_id: assignedMachineId || undefined,
-        has_available_slot: Boolean(
-          assignedMachineId || machines.some((m) => isAvailableStatus(m.status)),
-        ),
         payment_status: paymentStatus,
         payment_method: paymentMethod,
         special_notes: specialNotes.trim() || undefined,
@@ -216,7 +203,10 @@ export function useWalkInIntake() {
       });
 
       toast.success('Walk-in booking created', {
-        description: `${trimmedName}'s booking is now in the queue.`,
+        description:
+          booking.slot_status === 'queued_waiting'
+            ? `${trimmedName}'s booking will receive the remaining machines automatically.`
+            : `${trimmedName}'s machines have been assigned.`,
       });
       resetForm();
       onSuccess();
@@ -238,7 +228,14 @@ export function useWalkInIntake() {
     weight,
     setWeight,
     serviceType,
-    setServiceType,
+    setServiceType: (type: BookingServiceType) => {
+      setServiceType(type);
+      setAssignedMachineId((id) =>
+        machines.some((machine) => machine.id === id && isCompatibleMachine(machine, type))
+          ? id
+          : null,
+      );
+    },
     paymentStatus,
     setPaymentStatus,
     paymentMethod,

@@ -141,10 +141,8 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
               </View>
               <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
                 {assignedMachineId
-                  ? `Bay: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Assigned'} • ${serviceMode === 'self_service' ? 'DIY Bay' : 'Station reserved'}`
-                  : serviceMode === 'self_service'
-                    ? 'Self-service bay'
-                    : 'Auto-assigned to your station'}
+                  ? `Preferred machine: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Selected'}`
+                  : 'Automatic machine assignment'}
               </Text>
             </View>
           </View>
@@ -332,6 +330,7 @@ export const WalkInIntakeModal = React.memo(function WalkInIntakeModal({
       {/* Machine allocation dropdown card (isolated component for instant 60fps opening) */}
       <IntakeMachineBaySelector
         machines={machines}
+        serviceType={serviceType}
         assignedMachineId={assignedMachineId}
         onSelectMachine={setAssignedMachineId}
         isLoadingMachines={isLoadingMachines}

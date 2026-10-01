@@ -71,8 +71,8 @@ export default function AssignModal({
 
     if (!booking) return null;
 
-    const isDryOnly = booking.service_type === 'dry_only';
-    const isWashOnly = booking.service_type === 'wash_only';
+    const isDryOnly = booking.service_type === 'dry';
+    const isWashOnly = booking.service_type === 'wash';
     const needsWasher = !isDryOnly;
     const needsDryer = !isWashOnly;
 
@@ -167,7 +167,7 @@ export default function AssignModal({
                             className="mt-1 block h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none sm:h-10 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                         >
                             <option value="">
-                                No Washer Slot Allocated (Queue)
+                                Automatic washer assignment / queue
                             </option>
                             {washers.map((m) => (
                                 <option
@@ -215,7 +215,7 @@ export default function AssignModal({
                             className="mt-1 block h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium focus:border-[#01B5E5] focus:outline-none sm:h-10 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                         >
                             <option value="">
-                                No Dryer Slot Allocated (Queue)
+                                Automatic dryer assignment / queue
                             </option>
                             {dryers.map((m) => (
                                 <option

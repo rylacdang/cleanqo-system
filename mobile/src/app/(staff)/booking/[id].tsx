@@ -23,6 +23,8 @@ import {
   BookingStageStepper,
   getNextBookingTransition,
   STATUS_CONFIG,
+  isWaitingForMachine,
+  useMachineAssignmentRefresh,
 } from '@/features/shared/booking';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
@@ -70,6 +72,12 @@ export default function StaffBookingDetailScreen() {
     const fromQueue = queue.find((b) => b.id === bookingId);
     return fromQueue || selectedBooking || null;
   }, [selectedBooking, queue, bookingId]);
+  useMachineAssignmentRefresh(
+    Boolean(booking?.id === bookingId && isWaitingForMachine(booking)) &&
+      !showStatusModal &&
+      !isMutating,
+    () => loadBooking(bookingId, { force: true }),
+  );
 
   const isSelfService = booking?.service_mode === 'self_service';
   const nextTransition = useMemo(() => {

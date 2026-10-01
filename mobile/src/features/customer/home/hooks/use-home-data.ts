@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingServiceType } from '@/types/booking';
+import { isWaitingForMachine, useMachineAssignmentRefresh } from '@/features/shared/booking';
 
 function getInitials(name?: string | null): string {
   if (!name) return 'JE';
@@ -24,7 +25,14 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
-const IN_PROGRESS_STATUSES: Booking['status'][] = ['pending', 'assigned', 'in_progress'];
+const IN_PROGRESS_STATUSES: Booking['status'][] = [
+  'pending',
+  'assigned',
+  'in_progress',
+  'washing',
+  'drying',
+  'folding',
+];
 
 /**
  * All live data, derived summaries, and navigation handlers for the customer home screen.
@@ -54,6 +62,9 @@ export function useCustomerHomeData() {
   const greeting = getGreeting();
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
+  useMachineAssignmentRefresh(safeBookings.some(isWaitingForMachine) && !isBookingModalOpen, () =>
+    loadBookings(undefined, undefined, { force: true, preservePages: true }),
+  );
 
   const inProgressBookings = useMemo(
     () => safeBookings.filter((b) => IN_PROGRESS_STATUSES.includes(b.status)),

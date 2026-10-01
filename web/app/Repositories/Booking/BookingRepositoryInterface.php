@@ -3,6 +3,7 @@
 namespace App\Repositories\Booking;
 
 use App\Enums\BookingStatus;
+use App\Enums\MachineType;
 use App\Models\Booking;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -54,6 +55,18 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      * Find and lock a booking for an atomic write operation.
      */
     public function findForUpdate(int $id): ?Booking;
+
+    /**
+     * Get pending bookings that are waiting for one or more machine types.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection;
+
+    /**
+     * Check and lock older bookings waiting for the requested machine type.
+     */
+    public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool;
 
     /**
      * Get paginated bookings belonging to a specific customer with optional status filtering.

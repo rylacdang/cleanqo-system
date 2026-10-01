@@ -5,6 +5,7 @@ import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/bookings';
+import { isCompatibleMachine } from '@/lib/booking-machines';
 import {
     SERVICE_TIERS,
     type CustomerOption,
@@ -58,25 +59,9 @@ export default function NewBookingModal({
         Record<number, number>
     >({});
 
-    const availableMachines = useMemo(() => {
-        return machines.filter((m) => m.status === 'available');
-    }, [machines]);
-
-    const firstAvailableWasher = useMemo(() => {
-        return (
-            machines.find(
-                (m) =>
-                    (m.type === 'washer' || m.code?.startsWith('W')) &&
-                    m.status === 'available',
-            ) ?? machines.find((m) => m.status === 'available')
-        );
-    }, [machines]);
-
     const initialMachineId = preselectedMachineId
         ? String(preselectedMachineId)
-        : firstAvailableWasher
-          ? String(firstAvailableWasher.id)
-          : '';
+        : '';
 
     const form = useForm({
         customer_id: '' as string | number,
@@ -91,31 +76,42 @@ export default function NewBookingModal({
         payment_status: 'unpaid' as 'unpaid' | 'paid',
         payment_method: 'cash' as 'cash' | 'gcash',
         special_notes: '',
-        has_available_slot: true,
         items: [] as Array<{ supply_id: number; quantity: number }>,
     });
+
+    const compatibleMachines = useMemo(
+        () =>
+            machines.filter((machine) =>
+                isCompatibleMachine(machine, form.data.service_type),
+            ),
+        [machines, form.data.service_type],
+    );
+    const availableMachines = useMemo(
+        () =>
+            compatibleMachines.filter(
+                (machine) => machine.status === 'available',
+            ),
+        [compatibleMachines],
+    );
 
     useEffect(() => {
         if (open) {
             if (preselectedMachineId) {
+                const machine = machines.find(
+                    (item) => item.id === preselectedMachineId,
+                );
                 form.setData(
                     'assigned_machine_id',
-                    String(preselectedMachineId),
+                    machine?.status === 'available' &&
+                        isCompatibleMachine(machine, form.data.service_type)
+                        ? String(preselectedMachineId)
+                        : '',
                 );
             } else {
-                const firstAvailable =
-                    machines.find(
-                        (m) =>
-                            (m.type === 'washer' || m.code?.startsWith('W')) &&
-                            m.status === 'available',
-                    ) ?? machines.find((m) => m.status === 'available');
-                form.setData(
-                    'assigned_machine_id',
-                    firstAvailable ? String(firstAvailable.id) : '',
-                );
+                form.setData('assigned_machine_id', '');
             }
         }
-    }, [open, preselectedMachineId, machines]);
+    }, [open, preselectedMachineId]);
 
     const handleModeChange = (mode: 'drop_off' | 'self_service') => {
         setServiceMode(mode);
@@ -139,6 +135,13 @@ export default function NewBookingModal({
         form.setData((prev) => ({
             ...prev,
             service_type: type,
+            assigned_machine_id: machines.some(
+                (machine) =>
+                    String(machine.id) === String(prev.assigned_machine_id) &&
+                    isCompatibleMachine(machine, type),
+            )
+                ? prev.assigned_machine_id
+                : '',
             assigned_staff_id:
                 serviceMode === 'self_service' ? '' : prev.assigned_staff_id,
         }));
@@ -259,9 +262,6 @@ export default function NewBookingModal({
         form.transform((data) => ({
             ...data,
             loads_count: computedLoads,
-            has_available_slot: Boolean(
-                data.assigned_machine_id || availableMachines.length > 0,
-            ),
             items: formattedItems,
         }));
 
@@ -385,7 +385,7 @@ export default function NewBookingModal({
 
                 {/* Machine Bay & Staff Allocation */}
                 <AssignmentSection
-                    machines={machines}
+                    machines={compatibleMachines}
                     availableMachines={availableMachines}
                     selectedMachine={selectedMachine}
                     assignedMachineId={form.data.assigned_machine_id}

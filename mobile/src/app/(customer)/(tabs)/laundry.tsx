@@ -16,7 +16,12 @@ import Feather from '@expo/vector-icons/Feather';
 
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
-import { STATUS_CONFIG, nextStatus } from '@/features/shared/booking';
+import {
+  STATUS_CONFIG,
+  getSelfServiceTransition,
+  isWaitingForMachine,
+  useMachineAssignmentRefresh,
+} from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
 import {
@@ -53,6 +58,10 @@ export default function MyLaundryScreen() {
   );
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
+  useMachineAssignmentRefresh(
+    safeBookings.some(isWaitingForMachine) && !isBookingModalOpen && !isMutating,
+    () => loadBookings(undefined, undefined, { force: true, preservePages: true }),
+  );
   const hasCache = Boolean(lastFetchedAt['all'] !== undefined);
 
   // Finished orders live in History, never in the active laundry list.
@@ -160,10 +169,7 @@ export default function MyLaundryScreen() {
   );
 
   const handleAdvance = async (booking: Booking) => {
-    const next =
-      booking.status === 'pending' && booking.assigned_machine_id
-        ? 'in_progress'
-        : nextStatus[booking.status];
+    const next = getSelfServiceTransition(booking)?.nextStatus;
     if (!next) return;
 
     try {

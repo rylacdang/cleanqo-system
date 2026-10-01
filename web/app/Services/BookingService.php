@@ -7,6 +7,8 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
@@ -62,8 +64,9 @@ class BookingService
 
             $primaryMachineId = $washerId ?: $dryerId ?: $machineId;
             $staffId = ! empty($data['assigned_staff_id']) ? (int) $data['assigned_staff_id'] : null;
+            $machinesReady = $this->allocator->hasRequiredMachines($serviceType, $washerId, $dryerId);
 
-            [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId);
+            [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId, $machinesReady);
 
             /** @var Booking $booking */
             $booking = $this->bookingRepo->create([
@@ -95,14 +98,18 @@ class BookingService
                 $booking->items()->createMany($itemsToCreate);
             }
 
-            $this->startOrReserveMachines($serviceMode, $washerId, $dryerId, $primaryMachineId, $booking);
+            $this->startOrReserveMachines($serviceMode, $washerId, $dryerId, $primaryMachineId, $booking, $machinesReady);
 
             $creationAction = $staffId !== null && $staffId === $actorUserId ? 'staff_created' : 'created';
 
             $this->bookingRepo->recordStatusChange($booking, $actorUserId, null, $initialStatus, $creationAction);
 
+            if ($slotStatus === BookingSlotStatus::QUEUED_WAITING) {
+                AssignQueuedBookings::dispatch()->afterCommit();
+            }
+
             return $booking;
-        });
+        }, 3);
     }
 
     /**
@@ -129,6 +136,13 @@ class BookingService
             }
 
             if (! empty($updates)) {
+                $previousStatus = $booking->status;
+                $updates['slot_status'] = $this->allocator->hasRequiredMachines(
+                    $booking->service_type,
+                    $updates['assigned_washer_id'] ?? $booking->assigned_washer_id,
+                    $updates['assigned_dryer_id'] ?? $booking->assigned_dryer_id,
+                ) ? BookingSlotStatus::SLOT_SECURED : BookingSlotStatus::QUEUED_WAITING;
+
                 if ($booking->status === BookingStatus::PENDING && ($staffId || $machineId || $washerId || $dryerId)) {
                     $updates['status'] = BookingStatus::ASSIGNED;
                 }
@@ -137,14 +151,62 @@ class BookingService
                 }
 
                 $this->bookingRepo->update($booking, $updates);
-                if (isset($updates['status']) && $updates['status'] !== $booking->status) {
-                    $this->bookingRepo->recordStatusChange($booking, $actorUserId, $booking->status, $updates['status'], 'admin_assignment');
+                if (isset($updates['status']) && $updates['status'] !== $previousStatus) {
+                    $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $updates['status'], 'admin_assignment');
                 }
                 $booking->refresh();
+
+                AssignQueuedBookings::dispatch()->afterCommit();
             }
 
             return $booking;
         });
+    }
+
+    /**
+     * Fill missing washer and dryer assignments for one queued booking.
+     */
+    public function assignQueuedMachines(Booking $booking): ?Booking
+    {
+        return DB::transaction(function () use ($booking) {
+            $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
+            if (! $lockedBooking || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
+                return null;
+            }
+
+            $allocation = $this->allocator->resolveForBooking([
+                'assigned_washer_id' => $lockedBooking->assigned_washer_id,
+                'assigned_dryer_id' => $lockedBooking->assigned_dryer_id,
+            ], $lockedBooking->service_type, $lockedBooking->id);
+
+            $washerId = $allocation['washer_id'];
+            $dryerId = $allocation['dryer_id'];
+            $updates = [];
+
+            if ($washerId !== $lockedBooking->assigned_washer_id && $washerId !== null) {
+                $updates['assigned_washer_id'] = $washerId;
+                $this->cycles->reserve($washerId, $lockedBooking);
+            }
+
+            if ($dryerId !== $lockedBooking->assigned_dryer_id && $dryerId !== null) {
+                $updates['assigned_dryer_id'] = $dryerId;
+                $this->cycles->reserve($dryerId, $lockedBooking);
+            }
+
+            if ($this->allocator->hasRequiredMachines($lockedBooking->service_type, $washerId, $dryerId)) {
+                $updates['slot_status'] = BookingSlotStatus::SLOT_SECURED;
+            }
+
+            if (! $lockedBooking->status->isProcessing() && ($washerId !== null || $dryerId !== null)) {
+                $updates['assigned_machine_id'] = $washerId ?: $dryerId;
+            }
+
+            if (! empty($updates)) {
+                $this->bookingRepo->update($lockedBooking, $updates);
+            }
+
+            return $lockedBooking->refresh();
+        }, 3);
     }
 
     /**
@@ -201,6 +263,14 @@ class BookingService
                 if ($booking->status !== BookingStatus::CANCELLED) {
                     $this->supplies->restockForBooking($booking);
                 }
+            }
+
+            if (in_array($newStatus, [BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::IN_PROGRESS], true)) {
+                $updates['slot_status'] = $this->allocator->hasRequiredMachines(
+                    $booking->service_type,
+                    $updates['assigned_washer_id'] ?? $booking->assigned_washer_id,
+                    $updates['assigned_dryer_id'] ?? $booking->assigned_dryer_id,
+                ) ? BookingSlotStatus::SLOT_SECURED : BookingSlotStatus::QUEUED_WAITING;
             }
 
             $previousStatus = $booking->status;
@@ -292,13 +362,13 @@ class BookingService
     /**
      * Decide the slot and booking status for a new booking.
      */
-    private function determineInitialState(array $data, BookingServiceMode $serviceMode, ?int $primaryMachineId, ?int $staffId): array
+    private function determineInitialState(array $data, BookingServiceMode $serviceMode, ?int $primaryMachineId, ?int $staffId, bool $machinesReady): array
     {
         // Check if a machine slot is available and selected
         $slotStatus = BookingSlotStatus::QUEUED_WAITING;
         $initialStatus = BookingStatus::PENDING;
 
-        if ($primaryMachineId) {
+        if ($primaryMachineId && $machinesReady) {
             $machine = $this->machineRepo->find($primaryMachineId);
             if ($machine && $machine->status === MachineStatus::AVAILABLE) {
                 $slotStatus = BookingSlotStatus::SLOT_SECURED;
@@ -315,12 +385,16 @@ class BookingService
 
         // Staff intake guarantee: if staff is assigned, immediately mark ASSIGNED (or IN_PROGRESS for self-service)
         if ($staffId) {
-            $initialStatus = ($serviceMode->isSelfService() && $primaryMachineId)
+            $initialStatus = ($serviceMode->isSelfService() && $primaryMachineId && $machinesReady)
                 ? BookingStatus::IN_PROGRESS
                 : BookingStatus::ASSIGNED;
-            if ($primaryMachineId) {
+            if ($primaryMachineId && $machinesReady) {
                 $slotStatus = BookingSlotStatus::SLOT_SECURED;
             }
+        }
+
+        if (! $machinesReady) {
+            $slotStatus = BookingSlotStatus::QUEUED_WAITING;
         }
 
         return [$slotStatus, $initialStatus];
@@ -329,9 +403,9 @@ class BookingService
     /**
      * Start the machine timer for self-service, or reserve the bay for drop-off.
      */
-    private function startOrReserveMachines(BookingServiceMode $serviceMode, ?int $washerId, ?int $dryerId, ?int $primaryMachineId, Booking $booking): void
+    private function startOrReserveMachines(BookingServiceMode $serviceMode, ?int $washerId, ?int $dryerId, ?int $primaryMachineId, Booking $booking, bool $machinesReady): void
     {
-        if ($serviceMode->isSelfService()) {
+        if ($serviceMode->isSelfService() && $machinesReady) {
             if ($washerId) {
                 $this->cycles->start($washerId, $booking);
                 if ($dryerId) {
@@ -365,6 +439,7 @@ class BookingService
         $oldDryerId = $booking->assigned_dryer_id;
 
         if ($washerId !== null) {
+            $this->allocator->assertCompatibleMachine($washerId, $booking->service_type, MachineType::WASHER);
             if ($oldWasherId && $oldWasherId !== $washerId) {
                 $this->cycles->release($oldWasherId, $booking->booking_code);
             }
@@ -373,6 +448,7 @@ class BookingService
             $this->cycles->reserve($washerId, $booking);
         }
         if ($dryerId !== null) {
+            $this->allocator->assertCompatibleMachine($dryerId, $booking->service_type, MachineType::DRYER);
             if ($oldDryerId && $oldDryerId !== $dryerId) {
                 $this->cycles->release($oldDryerId, $booking->booking_code);
             }
@@ -397,7 +473,7 @@ class BookingService
         $oldWasherId = $booking->assigned_washer_id;
         $oldDryerId = $booking->assigned_dryer_id;
 
-        $targetMachine = $this->machineRepo->find($machineId);
+        $targetMachine = $this->allocator->assertCompatibleMachine($machineId, $booking->service_type);
 
         if ($targetMachine) {
             if ($targetMachine->isWasher()) {
@@ -408,7 +484,7 @@ class BookingService
                 $updates['assigned_machine_id'] = $targetMachine->id;
 
                 if (in_array($booking->service_type, [BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD], true) && ! $booking->assigned_dryer_id) {
-                    $pairedDryer = $this->allocator->findPairedDryer($targetMachine);
+                    $pairedDryer = $this->allocator->findPairedDryer($targetMachine, $booking->id);
                     if ($pairedDryer) {
                         $updates['assigned_dryer_id'] = $pairedDryer->id;
                         $this->cycles->reserve($pairedDryer->id, $booking);

@@ -159,6 +159,8 @@ test('customer cannot view another customers booking', function () {
 });
 
 test('customer can cancel their own pending booking and items are restocked', function () {
+    $this->machine->update(['status' => MachineStatus::MAINTENANCE]);
+
     $detergent = Supply::factory()->create([
         'name' => 'Ariel Scoop',
         'stock' => 10,

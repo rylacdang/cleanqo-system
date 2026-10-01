@@ -7,7 +7,13 @@ import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { useChatStore } from '@/store/use-chat-store';
 import { Booking, BookingStatus } from '@/types/booking';
 import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
-import { STATUS_CONFIG, getNextBookingTransition, nextStatus } from '@/features/shared/booking';
+import {
+  STATUS_CONFIG,
+  getNextBookingTransition,
+  nextStatus,
+  isWaitingForMachine,
+  useMachineAssignmentRefresh,
+} from '@/features/shared/booking';
 
 const TURNOVER_PRIORITY: Record<BookingStatus, number> = {
   in_progress: 0,
@@ -99,6 +105,20 @@ export function useStaffHomeData() {
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+  useMachineAssignmentRefresh(
+    safeQueue.some(isWaitingForMachine) &&
+      !showIntake &&
+      !showStartPicker &&
+      !showReleaseSheet &&
+      !isStatusModalOpen &&
+      !isBookingMutating &&
+      !isMachineMutating,
+    () =>
+      Promise.all([
+        loadQueue(undefined, { force: true, preservePages: true }),
+        loadMachines({ silent: true, force: true }),
+      ]),
+  );
   const safeMachines = useMemo(() => (Array.isArray(machines) ? machines : []), [machines]);
 
   const displayTotal = pagination?.total ?? safeQueue.length;

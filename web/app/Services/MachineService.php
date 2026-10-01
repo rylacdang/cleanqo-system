@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Booking\BookingRepositoryInterface;
@@ -128,7 +129,7 @@ class MachineService
                     }
                 } elseif ($newStatus === MachineStatus::AVAILABLE) {
                     // Machine unloaded and freed
-                    $isFinalPhase = $locked->isDryer() || ! $activeBooking->assigned_dryer_id || $activeBooking->service_type->value === 'wash';
+                    $isFinalPhase = $locked->isDryer() || ! $activeBooking->service_type->requiresDryer();
 
                     if ($isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::READY_FOR_PICKUP], true)) {
                         $prev = $activeBooking->status;
@@ -184,6 +185,10 @@ class MachineService
                 'started_at' => $locked->current_cycle_started_at,
                 'completed_at' => in_array($newStatus, [MachineStatus::COMPLETED, MachineStatus::AVAILABLE], true) ? now() : null,
             ]);
+
+            if ($newStatus === MachineStatus::AVAILABLE) {
+                AssignQueuedBookings::dispatch()->afterCommit();
+            }
 
             return $locked->fresh();
         });

@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Machine;
 
+use App\Enums\MachineType;
 use App\Models\Machine;
 use App\Repositories\Base\BaseRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -48,4 +49,9 @@ interface MachineRepositoryInterface extends BaseRepositoryInterface
      * Find and lock a machine while reserving or starting a cycle.
      */
     public function findForUpdate(int $id): ?Machine;
+
+    /**
+     * Find and lock the first available machine of the requested type.
+     */
+    public function findAvailableForUpdate(MachineType $type, ?int $stackBay = null): ?Machine;
 }

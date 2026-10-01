@@ -11,6 +11,7 @@ import {
   BookingSupplyOption,
 } from '@/types/booking';
 import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking';
+import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
 
 interface UseCustomerBookingProps {
   initialServiceType?: BookingServiceType;
@@ -52,6 +53,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   if (props?.initialServiceType && props.initialServiceType !== prevInitialServiceType) {
     setPrevInitialServiceType(props.initialServiceType);
     setServiceType(props.initialServiceType);
+    setAssignedMachineId(null);
   }
 
   const refreshMachines = useCallback(
@@ -68,11 +70,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
           if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
             return prev;
           }
-          const availableWasher = list.find(
-            (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
-          );
-          const firstAvailable = availableWasher ?? list.find((m) => isAvailableStatus(m.status));
-          return firstAvailable?.id ?? null;
+          return null;
         });
       } catch (err) {
         console.warn('Failed to load machines:', err);
@@ -169,17 +167,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     setWeight('8');
     setServiceType(props?.initialServiceType ?? 'wash_and_dry_and_fold');
     setServiceMode('drop_off');
-    const availableWasher = machines.find(
-      (m) => (m.type === 'washer' || m.code.startsWith('W')) && isAvailableStatus(m.status),
-    );
-    setAssignedMachineId(
-      availableWasher?.id ?? machines.find((m) => isAvailableStatus(m.status))?.id ?? null,
-    );
+    setAssignedMachineId(null);
     setPaymentMethod('cash');
     setSpecialNotes('');
     setSelectedSupplies({});
     setSelectedCategory('all');
-  }, [props?.initialServiceType, machines, isAvailableStatus]);
+  }, [props?.initialServiceType]);
 
   const submitBooking = async (onSuccess: () => void) => {
     if (parsedWeight <= 0) {
@@ -208,7 +201,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       });
 
       toast.success('Laundry booking submitted!', {
-        description: `Your order #${newBooking.booking_code} is now scheduled. Drop off your items anytime.`,
+        description:
+          newBooking.slot_status === 'queued_waiting'
+            ? `Order #${newBooking.booking_code} is waiting for machines. Assignment is automatic.`
+            : serviceMode === 'self_service'
+              ? `Order #${newBooking.booking_code}: your machines have been assigned.`
+              : `Order #${newBooking.booking_code} is scheduled. Drop off your items anytime.`,
       });
 
       resetForm();
@@ -224,7 +222,14 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   return {
     user,
     serviceType,
-    setServiceType,
+    setServiceType: (type: BookingServiceType) => {
+      setServiceType(type);
+      setAssignedMachineId((id) =>
+        machines.some((machine) => machine.id === id && isCompatibleMachine(machine, type))
+          ? id
+          : null,
+      );
+    },
     serviceMode,
     setServiceMode,
     weight,

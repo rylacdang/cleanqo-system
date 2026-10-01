@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
+import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
 import { getNextBookingTransition, nextStatus, statusCopy } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
@@ -121,7 +122,12 @@ export const BookingCard = React.memo(function BookingCard({
               <Text className="ml-1 text-[10px] font-bold text-amber-700">Dryer pending</Text>
             </View>
           ) : null}
-          {!booking.assigned_washer && !booking.assigned_dryer ? (
+          {machineQueueLabel(booking) ? (
+            <Text className="text-[10px] font-bold text-amber-700">
+              {machineQueueLabel(booking)}
+            </Text>
+          ) : null}
+          {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) ? (
             <Text className="text-xs font-black text-slate-700">
               {booking.assigned_machine?.code || 'Not assigned'}
             </Text>

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Booking;
 
+use App\Enums\MachineType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AssignBookingRequest extends FormRequest
 {
@@ -16,8 +18,8 @@ class AssignBookingRequest extends FormRequest
         return [
             'assigned_staff_id' => ['nullable', 'integer', 'exists:users,id'],
             'assigned_machine_id' => ['nullable', 'integer', 'exists:machines,id'],
-            'assigned_washer_id' => ['nullable', 'integer', 'exists:machines,id'],
-            'assigned_dryer_id' => ['nullable', 'integer', 'exists:machines,id'],
+            'assigned_washer_id' => ['nullable', 'integer', Rule::exists('machines', 'id')->where(fn ($query) => $query->where('type', MachineType::WASHER->value))],
+            'assigned_dryer_id' => ['nullable', 'integer', Rule::exists('machines', 'id')->where(fn ($query) => $query->where('type', MachineType::DRYER->value))],
         ];
     }
 }

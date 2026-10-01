@@ -4,7 +4,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
-import { nextStatus, statusCopy } from '@/features/shared/booking';
+import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
+import {
+  getSelfServiceTransition,
+  isWaitingForMachine,
+  statusCopy,
+} from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
 export interface BookingCardProps {
@@ -37,12 +42,7 @@ export const BookingCard = React.memo(function BookingCard({
   const isPending = booking.status === 'pending';
 
   // Self-service action computation
-  const actionStatus =
-    booking.status === 'pending' && booking.assigned_machine_id
-      ? 'in_progress'
-      : booking.status === 'washing' || booking.status === 'drying'
-        ? 'ready_for_pickup'
-        : nextStatus[booking.status];
+  const actionStatus = getSelfServiceTransition(booking)?.nextStatus;
 
   const actionLabel =
     actionStatus === 'in_progress' || actionStatus === 'washing' || actionStatus === 'drying'
@@ -145,7 +145,12 @@ export const BookingCard = React.memo(function BookingCard({
               </Text>
             </View>
           ) : null}
-          {!booking.assigned_washer && !booking.assigned_dryer && (
+          {machineQueueLabel(booking) ? (
+            <Text className="text-[10px] font-bold text-amber-700">
+              {machineQueueLabel(booking)}
+            </Text>
+          ) : null}
+          {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) && (
             <Text className="text-xs font-black text-slate-700" numberOfLines={1}>
               {booking.assigned_machine?.code
                 ? booking.assigned_machine.code
@@ -241,7 +246,9 @@ export const BookingCard = React.memo(function BookingCard({
                 activeOpacity={0.8}
                 className="h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-3"
               >
-                <Text className="text-center text-xs font-bold text-slate-600">Pending intake</Text>
+                <Text className="text-center text-xs font-bold text-slate-600">
+                  {isWaitingForMachine(booking) ? 'Waiting for machine' : 'Pending intake'}
+                </Text>
               </TouchableOpacity>
             )}
 

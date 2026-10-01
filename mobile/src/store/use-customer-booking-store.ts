@@ -30,7 +30,11 @@ interface CustomerBookingState {
   lastFetchedAt: Record<string, number>;
   detailFetchedAt: Record<number, number>;
 
-  loadBookings: (status?: string, perPage?: number, opts?: RefreshOptions) => Promise<void>;
+  loadBookings: (
+    status?: string,
+    perPage?: number,
+    opts?: RefreshOptions & { preservePages?: boolean },
+  ) => Promise<void>;
   loadMoreBookings: (status?: string) => Promise<void>;
   loadBooking: (id: number, opts?: RefreshOptions) => Promise<Booking>;
   createBooking: (payload: CustomerBookingCreatePayload) => Promise<Booking>;
@@ -146,6 +150,14 @@ export const useCustomerBookingStore = create<CustomerBookingState>((set, get) =
             total: result?.total ?? list.length,
           };
 
+      if (opts?.preservePages && pagination) {
+        const lastPage = Math.min(cachedPagination?.current_page ?? 1, pagination.last_page);
+        for (let page = 2; page <= lastPage; page++) {
+          const next = await bookingService.getCustomerBookings(perPage, page, status);
+          list.push(...next.data);
+          pagination.current_page = page;
+        }
+      }
       const hasMore = pagination ? pagination.current_page < pagination.last_page : false;
       const activeBooking = findActiveBooking(list);
       const now = Date.now();

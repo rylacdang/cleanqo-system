@@ -5,11 +5,16 @@ use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Enums\Role;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
+use App\Services\BookingService;
+use App\Services\MachineService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => Role::ADMIN]);
@@ -342,6 +347,8 @@ test('fails to create booking when requested supply quantity exceeds available s
 });
 
 test('cancelling a booking restores stock for all add-on items', function () {
+    $this->machine1->update(['status' => MachineStatus::MAINTENANCE]);
+
     $detergent = Supply::factory()->create([
         'name' => 'Surf Powder Scoop',
         'stock' => 10,
@@ -380,7 +387,7 @@ test('wash dry fold booking releases washer when advancing to drying and require
     $this->machine2->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => 'BK-OTHER']);
 
     // Create booking for wash dry and fold assigned to W-01
-    $booking = app(\App\Services\BookingService::class)->createBooking([
+    $booking = app(BookingService::class)->createBooking([
         'customer_name' => 'Multi Stage Customer',
         'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
         'assigned_machine_id' => $this->machine1->id,
@@ -391,13 +398,13 @@ test('wash dry fold booking releases washer when advancing to drying and require
         ->and($booking->assigned_dryer_id)->toBeNull();
 
     // 1. Staff starts washer
-    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::WASHING);
+    app(BookingService::class)->updateStatus($booking, BookingStatus::WASHING);
     $this->machine1->refresh();
     expect($this->machine1->status)->toBe(MachineStatus::RUNNING);
 
     // 2. Staff tries to start dryer when no dryer is available and none passed -> should abort 422
-    expect(fn () => app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::DRYING))
-        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => app(BookingService::class)->updateStatus($booking, BookingStatus::DRYING))
+        ->toThrow(HttpException::class);
 
     // 3. Now create an available dryer (e.g. D-02)
     $dryer2 = Machine::factory()->dryer(2)->create([
@@ -408,7 +415,7 @@ test('wash dry fold booking releases washer when advancing to drying and require
     ]);
 
     // Advance to DRYING with D-02 specified
-    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::DRYING, machineId: $dryer2->id);
+    app(BookingService::class)->updateStatus($booking, BookingStatus::DRYING, machineId: $dryer2->id);
 
     $booking->refresh();
     $this->machine1->refresh();
@@ -418,11 +425,78 @@ test('wash dry fold booking releases washer when advancing to drying and require
     expect($this->machine1->status)->toBe(MachineStatus::AVAILABLE)
         ->and($booking->status)->toBe(BookingStatus::DRYING)
         ->and($booking->assigned_dryer_id)->toBe($dryer2->id)
+        ->and($booking->slot_status)->toBe(BookingSlotStatus::SLOT_SECURED)
         ->and($dryer2->status)->toBe(MachineStatus::RUNNING);
 
     // 4. Advance to FOLDING -> D-02 must be released!
-    app(\App\Services\BookingService::class)->updateStatus($booking, BookingStatus::FOLDING);
+    app(BookingService::class)->updateStatus($booking, BookingStatus::FOLDING);
     $dryer2->refresh();
     expect($dryer2->status)->toBe(MachineStatus::AVAILABLE);
 });
 
+test('automatically assigns service-specific machine types without an explicit machine', function () {
+    $washBooking = app(BookingService::class)->createBooking([
+        'customer_name' => 'Automatic Wash Customer',
+        'service_type' => BookingServiceType::WASH,
+        'weight_kg' => 8.00,
+    ]);
+
+    expect($washBooking->assigned_washer_id)->toBe($this->machine1->id)
+        ->and($washBooking->assigned_dryer_id)->toBeNull()
+        ->and($washBooking->slot_status)->toBe(BookingSlotStatus::SLOT_SECURED);
+
+    $this->machine1->update(['status' => MachineStatus::AVAILABLE, 'current_order_reference' => null]);
+
+    $dryBooking = app(BookingService::class)->createBooking([
+        'customer_name' => 'Automatic Dry Customer',
+        'service_type' => BookingServiceType::DRY,
+        'weight_kg' => 8.00,
+    ]);
+
+    expect($dryBooking->assigned_washer_id)->toBeNull()
+        ->and($dryBooking->assigned_dryer_id)->toBe($this->machine2->id)
+        ->and($dryBooking->slot_status)->toBe(BookingSlotStatus::SLOT_SECURED);
+});
+
+test('queued wash and dry booking receives available machine types independently', function () {
+    $this->machine1->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => 'OTHER-WASH']);
+    $this->machine2->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => 'OTHER-DRY']);
+
+    $booking = app(BookingService::class)->createBooking([
+        'customer_name' => 'Queued Pair Customer',
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'weight_kg' => 8.00,
+    ]);
+
+    expect($booking->assigned_washer_id)->toBeNull()
+        ->and($booking->assigned_dryer_id)->toBeNull()
+        ->and($booking->slot_status)->toBe(BookingSlotStatus::QUEUED_WAITING)
+        ->and($booking->status)->toBe(BookingStatus::PENDING);
+
+    $this->machine1->update(['status' => MachineStatus::AVAILABLE, 'current_order_reference' => null]);
+    $booking = app(BookingService::class)->assignQueuedMachines($booking);
+
+    expect($booking?->assigned_washer_id)->toBe($this->machine1->id)
+        ->and($booking?->assigned_dryer_id)->toBeNull()
+        ->and($booking?->slot_status)->toBe(BookingSlotStatus::QUEUED_WAITING);
+
+    $this->machine2->update(['status' => MachineStatus::AVAILABLE, 'current_order_reference' => null]);
+    $booking = app(BookingService::class)->assignQueuedMachines($booking);
+
+    expect($booking?->assigned_washer_id)->toBe($this->machine1->id)
+        ->and($booking?->assigned_dryer_id)->toBe($this->machine2->id)
+        ->and($booking?->slot_status)->toBe(BookingSlotStatus::SLOT_SECURED);
+});
+
+test('machine availability dispatches the queued booking assignment job', function () {
+    Queue::fake();
+
+    $this->machine1->update([
+        'status' => MachineStatus::RESERVED,
+        'current_order_reference' => 'OTHER-BOOKING',
+    ]);
+
+    app(MachineService::class)->updateStatus($this->machine1, MachineStatus::AVAILABLE);
+
+    Queue::assertPushed(AssignQueuedBookings::class);
+});

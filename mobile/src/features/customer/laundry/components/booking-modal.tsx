@@ -326,6 +326,7 @@ export const CustomerBookingModal = React.memo(function CustomerBookingModal({
       {/* Machine allocation dropdown */}
       <IntakeMachineBaySelector
         machines={machines}
+        serviceType={serviceType}
         assignedMachineId={assignedMachineId}
         onSelectMachine={setAssignedMachineId}
         isLoadingMachines={isLoadingMachines}

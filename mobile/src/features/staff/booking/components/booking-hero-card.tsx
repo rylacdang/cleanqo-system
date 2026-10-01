@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
+import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
 import { STATUS_CONFIG } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
@@ -131,18 +132,17 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               Dryer: {booking.assigned_dryer.code}
             </Text>
           </View>
-        ) : (booking.service_type === 'wash_and_dry' ||
-            booking.service_type === 'wash_and_dry_and_fold') &&
-          !['completed', 'cancelled'].includes(booking.status) ? (
+        ) : null}
+        {machineQueueLabel(booking) ? (
           <View className="flex-row items-center rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-1.5">
             <Feather name="wind" size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-bold text-amber-800">
-              Dryer: Assign during transfer
+              {machineQueueLabel(booking)}
             </Text>
           </View>
         ) : null}
 
-        {!booking.assigned_washer && !booking.assigned_dryer && (
+        {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) && (
           <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
             <Feather name="disc" size={13} color="#01B5E5" />
             <Text className="ml-1.5 text-xs font-bold text-slate-700">

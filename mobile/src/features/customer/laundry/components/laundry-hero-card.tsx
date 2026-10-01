@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { Booking } from '@/types/booking';
+import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
 import { STATUS_CONFIG } from '@/features/shared/booking';
 
 interface BookingHeroCardProps {
@@ -27,7 +28,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       case 'pending':
         return 'Intake Confirmed';
       case 'assigned':
-        return 'Allocated to Bay';
+        return machineQueueLabel(booking) ? 'Waiting for Machines' : 'Allocated to Bay';
       case 'in_progress':
         return isSelfService ? 'Cycle in Progress' : 'Laundry in Progress';
       case 'washing':
@@ -135,6 +136,11 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         <Text className="text-2xl font-black text-slate-900 tracking-tight">
           {getHeroHeadline()}
         </Text>
+        {machineQueueLabel(booking) ? (
+          <Text className="mt-1 text-xs font-bold text-amber-700">
+            {machineQueueLabel(booking)}. Assignment is automatic.
+          </Text>
+        ) : null}
 
         <Text className="mt-1 text-xs font-medium text-slate-500 leading-5">
           {['in_progress', 'washing', 'drying', 'folding'].includes(booking.status) ? (

@@ -21,7 +21,10 @@ interface StaffBookingState {
   lastQueueFetchedAt: number | null;
   detailFetchedAt: Record<number, number>;
 
-  loadQueue: (perPage?: number, opts?: RefreshOptions) => Promise<void>;
+  loadQueue: (
+    perPage?: number,
+    opts?: RefreshOptions & { preservePages?: boolean },
+  ) => Promise<void>;
   loadMoreQueue: () => Promise<void>;
   loadBooking: (id: number, opts?: RefreshOptions) => Promise<Booking>;
   createWalkIn: (payload: StaffBookingCreatePayload) => Promise<Booking>;
@@ -92,6 +95,14 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
             per_page: result?.per_page ?? perPage,
             total: result?.total ?? queueData.length,
           };
+      if (opts?.preservePages && pagination) {
+        const lastPage = Math.min(state.pagination?.current_page ?? 1, pagination.last_page);
+        for (let page = 2; page <= lastPage; page++) {
+          const next = await bookingService.getStaffQueue(perPage, page);
+          queueData.push(...next.data);
+          pagination.current_page = page;
+        }
+      }
       const hasMore = pagination ? pagination.current_page < pagination.last_page : false;
       set({
         queue: queueData,

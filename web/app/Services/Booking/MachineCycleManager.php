@@ -4,6 +4,7 @@ namespace App\Services\Booking;
 
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Machine\MachineRepositoryInterface;
@@ -59,6 +60,14 @@ class MachineCycleManager
             abort(409, 'The selected machine is no longer available for this cycle.');
         }
 
+        if ($targetMachine->status === MachineStatus::RESERVED && $targetMachine->current_order_reference !== $booking->booking_code) {
+            abort(409, 'The selected machine is reserved for another booking.');
+        }
+
+        if ($alreadyRunningForBooking) {
+            return;
+        }
+
         if ($targetMachine) {
             $cycleMode = $targetMachine->isDryer() ? MachineCycleMode::DRY : MachineCycleMode::WASH;
             $duration = $targetMachine->duration_minutes ?: $cycleMode->defaultDurationMinutes();
@@ -100,6 +109,7 @@ class MachineCycleManager
         /** @var Machine|null $machine */
         $machine = $this->machineRepo->findForUpdate($machineId);
         if ($machine && ($machine->current_order_reference === $bookingCode || empty($machine->current_order_reference))) {
+            $wasAvailable = $machine->status === MachineStatus::AVAILABLE;
             $this->machineRepo->update($machine, [
                 'status' => MachineStatus::AVAILABLE,
                 'current_cycle_mode' => null,
@@ -110,6 +120,10 @@ class MachineCycleManager
                 'current_order_reference' => null,
                 'current_cycle_notes' => null,
             ]);
+
+            if (! $wasAvailable) {
+                AssignQueuedBookings::dispatch()->afterCommit();
+            }
         }
     }
 }
