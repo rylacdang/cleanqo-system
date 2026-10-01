@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { BubblesMessage, BubblesVoiceResponse } from '@/types/bubbles';
+import { BubblesHistoryEntry, BubblesMessage, BubblesVoiceResponse } from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
 import { audioRecorderService } from '@/services/voice/audio-recorder.service';
 import { stripMarkdown } from '@/features/shared/bubbles/components/bubbles-markdown';
@@ -20,7 +20,7 @@ export interface RoleSession {
   messages: BubblesMessage[];
   conversationId: string | null;
   activeChatId: string | null;
-  promptHistory: string[];
+  promptHistory: BubblesHistoryEntry[];
 }
 
 interface BubblesState {
@@ -98,8 +98,10 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
     set((state) => {
       const session = state.sessions[role];
       const updatedPromptHistory = [
-        trimmed,
-        ...session.promptHistory.filter((item) => item.toLowerCase() !== trimmed.toLowerCase()),
+        { query: trimmed, timestamp: userMessage.createdAt },
+        ...session.promptHistory.filter(
+          (item) => item.query.toLowerCase() !== trimmed.toLowerCase(),
+        ),
       ].slice(0, 15);
 
       return {
@@ -272,9 +274,9 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
       set((state) => {
         const session = state.sessions[role];
         const updatedPromptHistory = [
-          transcribedText,
+          { query: transcribedText, timestamp: userMessage.createdAt },
           ...session.promptHistory.filter(
-            (item) => item.toLowerCase() !== transcribedText.toLowerCase(),
+            (item) => item.query.toLowerCase() !== transcribedText.toLowerCase(),
           ),
         ].slice(0, 15);
 
@@ -346,9 +348,9 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
     set((state) => {
       const currentSession = state.sessions[role];
       const updatedPromptHistory = [
-        trimmed,
+        { query: trimmed, timestamp: userMessage.createdAt },
         ...currentSession.promptHistory.filter(
-          (item) => item.toLowerCase() !== trimmed.toLowerCase(),
+          (item) => item.query.toLowerCase() !== trimmed.toLowerCase(),
         ),
       ].slice(0, 15);
 

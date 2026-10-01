@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
-import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesMessage } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { BubblesMarkdown } from './bubbles-markdown';
-
-const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
+import { BubblesResponseHeader } from './bubbles-response-header';
 
 interface BubblesBubbleProps {
   message: BubblesMessage;
@@ -38,15 +36,6 @@ export const BubblesBubble = React.memo(function BubblesBubble({
     }
   };
 
-  const formattedTime = (() => {
-    try {
-      const d = new Date(message.createdAt);
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    } catch {
-      return '';
-    }
-  })();
-
   const handleCopy = () => {
     setCopied(true);
     onCopy?.(message.text);
@@ -57,7 +46,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
     return (
       <View className="my-2.5 flex-row justify-end items-end px-4">
         {/* User Message Bubble */}
-        <View className="max-w-[78%] mr-2">
+        <View className="max-w-[85%]">
           <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
             <Text className="text-sm font-normal leading-relaxed text-slate-800">
               {message.text}
@@ -71,52 +60,33 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               </View>
             ) : null}
           </View>
-          {formattedTime ? (
-            <Text className="mr-1 mt-1 text-right text-[10px] font-medium text-slate-400">
-              {formattedTime}
-            </Text>
-          ) : null}
-        </View>
-
-        {/* User Circular Avatar on the Right */}
-        <View
-          className="h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 overflow-hidden"
-          style={{ marginBottom: 18 }}
-        >
-          <Feather name="user" size={19} color="#0284A8" />
         </View>
       </View>
     );
   }
 
   return (
-    <View className="my-2.5 flex-row justify-start items-start px-4">
-      {/* Bot Mascot Avatar on Left */}
-      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden mt-0.5">
-        <Image
-          source={MASCOT_IMAGE}
-          style={{ width: 44, height: 44, transform: [{ scale: 1.15 }] }}
-          contentFit="contain"
-        />
-      </View>
+    <View className="mt-1 mb-0 px-4">
+      <BubblesResponseHeader />
 
-      <View className="max-w-[78%]">
-        {/* Bubbles Message Card */}
-        <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
+      <View className="w-full">
+        <View className="px-4 pt-1 pb-0">
           <BubblesMarkdown content={message.text} />
         </View>
 
         {/* Action icons row under bot response */}
-        <View className="flex-row items-center gap-3.5 mt-2 ml-1">
+        <View className="flex-row items-center px-1">
           {/* Copy Icon */}
           <TouchableOpacity
             onPress={handleCopy}
             activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="h-11 w-11 shrink-0 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel={copied ? 'Response copied' : 'Copy response'}
           >
             <Feather
               name={copied ? 'check' : 'copy'}
-              size={13}
+              size={14}
               color={copied ? '#01B5E5' : '#94A3B8'}
             />
           </TouchableOpacity>
@@ -125,11 +95,13 @@ export const BubblesBubble = React.memo(function BubblesBubble({
           <TouchableOpacity
             onPress={handleToggleSpeak}
             activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="h-11 w-11 shrink-0 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel={isSpeakingThis ? 'Stop spoken response' : 'Listen to response'}
           >
             <Feather
               name={isSpeakingThis ? 'volume-2' : 'volume-1'}
-              size={13}
+              size={14}
               color={isSpeakingThis ? '#01B5E5' : '#94A3B8'}
             />
           </TouchableOpacity>
@@ -138,11 +110,14 @@ export const BubblesBubble = React.memo(function BubblesBubble({
           <TouchableOpacity
             onPress={() => setFeedback(feedback === 'liked' ? null : 'liked')}
             activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="h-11 w-11 shrink-0 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Like response"
+            accessibilityState={{ selected: feedback === 'liked' }}
           >
             <Feather
               name="thumbs-up"
-              size={13}
+              size={14}
               color={feedback === 'liked' ? '#01B5E5' : '#94A3B8'}
             />
           </TouchableOpacity>
@@ -151,11 +126,14 @@ export const BubblesBubble = React.memo(function BubblesBubble({
           <TouchableOpacity
             onPress={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
             activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="h-11 w-11 shrink-0 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Dislike response"
+            accessibilityState={{ selected: feedback === 'disliked' }}
           >
             <Feather
               name="thumbs-down"
-              size={13}
+              size={14}
               color={feedback === 'disliked' ? '#E11D48' : '#94A3B8'}
             />
           </TouchableOpacity>
@@ -165,14 +143,12 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             <TouchableOpacity
               onPress={() => onRetry(message.text)}
               activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="h-11 w-11 shrink-0 items-center justify-center"
+              accessibilityRole="button"
+              accessibilityLabel="Regenerate response"
             >
-              <Feather name="rotate-cw" size={13} color="#94A3B8" />
+              <Feather name="rotate-cw" size={14} color="#94A3B8" />
             </TouchableOpacity>
-          ) : null}
-
-          {formattedTime ? (
-            <Text className="ml-auto text-[10px] font-medium text-slate-400">{formattedTime}</Text>
           ) : null}
         </View>
       </View>

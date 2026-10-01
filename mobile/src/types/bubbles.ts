@@ -1,3 +1,8 @@
+export interface BubblesHistoryEntry {
+  query: string;
+  timestamp: string;
+}
+
 export interface BubblesMessage {
   id: string;
   sender: 'user' | 'bubbles';

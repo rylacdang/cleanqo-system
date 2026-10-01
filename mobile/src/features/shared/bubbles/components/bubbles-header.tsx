@@ -19,7 +19,7 @@ export const BubblesHeader = React.memo(function BubblesHeader({
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: ['Cancel', 'Start New Conversation', 'History & Quick Guides'],
+          options: ['Cancel', 'Start New Conversation', 'History'],
           destructiveButtonIndex: 1,
           cancelButtonIndex: 0,
         },
@@ -31,7 +31,7 @@ export const BubblesHeader = React.memo(function BubblesHeader({
     } else {
       Alert.alert('Chat Options', 'Choose an action for this session:', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'History & Guides', onPress: onOpenHistory },
+        { text: 'History', onPress: onOpenHistory },
         { text: 'New Chat', style: 'destructive', onPress: onReset },
       ]);
     }

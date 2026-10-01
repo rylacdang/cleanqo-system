@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
-import { CUSTOMER_WELCOME_CARDS, STAFF_WELCOME_CARDS } from './bubbles-welcome-view';
+import { useFormatDate } from '@/hooks/use-format-date';
 
 interface BubblesHistorySheetProps {
   visible: boolean;
@@ -19,7 +19,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
 }: BubblesHistorySheetProps) {
   const promptHistory = useBubblesStore((state) => state.sessions[role].promptHistory);
   const clearHistory = useBubblesStore((state) => state.clearHistory);
-  const guides = role === 'staff' ? STAFF_WELCOME_CARDS : CUSTOMER_WELCOME_CARDS;
+  const { formatDate } = useFormatDate();
 
   const handleSelect = (text: string) => {
     onClose();
@@ -43,7 +43,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
               <View className="mr-2 h-8 w-8 items-center justify-center rounded-xl bg-[#01B5E5]/10">
                 <Feather name="clock" size={16} color="#01B5E5" />
               </View>
-              <Text className="text-base font-black text-slate-900">History & Quick Guides</Text>
+              <Text className="text-base font-black text-slate-900">History</Text>
             </View>
 
             <TouchableOpacity
@@ -61,7 +61,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
           >
             {/* Recent Questions Section */}
             {promptHistory.length > 0 ? (
-              <View className="mb-6">
+              <View>
                 <View className="mb-2.5 flex-row items-center justify-between">
                   <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Recent Questions
@@ -72,60 +72,36 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
                 </View>
 
                 <View className="gap-2">
-                  {promptHistory.map((query, index) => (
+                  {promptHistory.map((entry, index) => (
                     <TouchableOpacity
-                      key={`${query}-${index}`}
-                      onPress={() => handleSelect(query)}
+                      key={`${entry.query}-${index}`}
+                      onPress={() => handleSelect(entry.query)}
                       activeOpacity={0.7}
                       className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3"
                     >
                       <Feather name="message-square" size={14} color="#01B5E5" />
-                      <Text
-                        className="ml-2.5 flex-1 text-xs font-medium text-slate-700"
-                        numberOfLines={2}
-                      >
-                        &quot;{query}&quot;
-                      </Text>
+                      <View className="ml-2.5 flex-1 pr-2">
+                        <Text className="text-xs font-medium text-slate-700" numberOfLines={2}>
+                          &quot;{entry.query}&quot;
+                        </Text>
+                        <Text className="mt-1 text-[10px] font-medium text-slate-400">
+                          {formatDate(entry.timestamp)}
+                        </Text>
+                      </View>
                       <Feather name="arrow-up-right" size={14} color="#94A3B8" />
                     </TouchableOpacity>
                   ))}
                 </View>
               </View>
-            ) : null}
-
-            {/* Quick Guides & FAQs */}
-            <View>
-              <Text className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-400">
-                Explore Quick Guides
-              </Text>
-
-              <View className="gap-2">
-                {guides.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    onPress={() => handleSelect(item.prompt)}
-                    activeOpacity={0.7}
-                    className="flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-2xs"
-                  >
-                    <View className="mr-3 h-8 w-8 items-center justify-center rounded-xl bg-[#01B5E5]/10">
-                      <Feather name={item.iconName as any} size={15} color="#01B5E5" />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-xs font-bold text-slate-900 leading-tight">
-                        {item.label}
-                      </Text>
-                      <Text
-                        className="mt-0.5 text-[11px] font-normal text-slate-500 leading-tight"
-                        numberOfLines={1}
-                      >
-                        {item.prompt}
-                      </Text>
-                    </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
-                  </TouchableOpacity>
-                ))}
+            ) : (
+              <View className="items-center px-4 py-6">
+                <Feather name="clock" size={24} color="#94A3B8" />
+                <Text className="mt-3 text-sm font-bold text-slate-700">No history yet</Text>
+                <Text className="mt-1 text-center text-xs text-slate-500">
+                  Ask Bubbles a question and it will appear here.
+                </Text>
               </View>
-            </View>
+            )}
           </ScrollView>
         </View>
       </View>

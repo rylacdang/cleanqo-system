@@ -402,7 +402,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         )}
       </KeyboardAvoidingView>
 
-      {/* History & Quick Guides Sheet (accessible from Bell, "See All", and More Menu) */}
+      {/* History Sheet (accessible from Bell, "See All", and More Menu) */}
       <BubblesHistorySheet
         visible={showHistory}
         onClose={() => setShowHistory(false)}

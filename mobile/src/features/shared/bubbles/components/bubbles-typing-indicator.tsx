@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Text, View } from 'react-native';
-import { Image } from 'expo-image';
-
-const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-standing-post.avif');
+import { BubblesResponseHeader } from './bubbles-response-header';
 
 export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator() {
   const dot1 = useRef(new Animated.Value(0.3)).current;
@@ -44,24 +42,10 @@ export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator
   }, [dot1, dot2, dot3]);
 
   return (
-    <View className="my-2 flex-row items-center justify-start px-4">
-      {/* Bot Mascot Avatar on Left matching BubblesBubble */}
-      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/25 shadow-2xs overflow-hidden">
-        <Image
-          source={MASCOT_IMAGE}
-          style={{ width: 44, height: 44, transform: [{ scale: 1.15 }] }}
-          contentFit="contain"
-        />
-      </View>
+    <View className="mt-1 mb-0 px-4">
+      <BubblesResponseHeader />
 
-      {/* Spacious Thinking Bubble with generous padding */}
-      <View
-        className="flex-row items-center rounded-2xl border border-slate-100 bg-white shadow-xs"
-        style={{
-          paddingHorizontal: 18,
-          paddingVertical: 11,
-        }}
-      >
+      <View className="flex-row items-center px-4 pt-1 pb-0">
         <Text className="mr-3 text-xs font-medium text-slate-600">Bubbles is thinking</Text>
         <View className="flex-row items-center" style={{ gap: 4 }}>
           <Animated.View

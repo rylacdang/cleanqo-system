@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useFormatDate } from '@/hooks/use-format-date';
 import { stripMarkdown } from './bubbles-markdown';
 
 const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-angle-pose.avif');
@@ -198,6 +199,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const { recentChats } = useBubblesStore();
+  const { formatDate } = useFormatDate();
 
   const carouselCards = role === 'staff' ? STAFF_CAROUSEL_CARDS : CUSTOMER_CAROUSEL_CARDS;
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -417,6 +419,9 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
                       numberOfLines={1}
                     >
                       {stripMarkdown(chat.responseSnippet || '') || 'Tap to continue conversation'}
+                    </Text>
+                    <Text className="mt-1 text-[10px] font-medium text-slate-400">
+                      {formatDate(chat.timestamp)}
                     </Text>
                   </View>
 
