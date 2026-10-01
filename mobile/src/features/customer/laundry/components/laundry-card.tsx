@@ -11,6 +11,7 @@ import {
   statusCopy,
 } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
+import { getCustomerBookingStatusLabel } from '../utils/booking-labels';
 
 export interface BookingCardProps {
   booking: Booking;
@@ -42,16 +43,9 @@ export const BookingCard = React.memo(function BookingCard({
   const isPending = booking.status === 'pending';
 
   // Self-service action computation
-  const actionStatus = getSelfServiceTransition(booking)?.nextStatus;
-
-  const actionLabel =
-    actionStatus === 'in_progress' || actionStatus === 'washing' || actionStatus === 'drying'
-      ? 'Start'
-      : actionStatus === 'ready_for_pickup'
-        ? 'Set Ready'
-        : actionStatus === 'completed'
-          ? 'Complete'
-          : undefined;
+  const transition = getSelfServiceTransition(booking);
+  const actionStatus = transition?.nextStatus;
+  const actionLabel = transition?.buttonLabel;
 
   return (
     <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4" style={shadows.card}>
@@ -105,7 +99,7 @@ export const BookingCard = React.memo(function BookingCard({
         </View>
         <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
           <Text className="text-[10px] font-extrabold" style={{ color: status.color }}>
-            {booking.status_label}
+            {getCustomerBookingStatusLabel(booking)}
           </Text>
         </View>
       </View>
@@ -200,8 +194,8 @@ export const BookingCard = React.memo(function BookingCard({
         />
         <Text className="ml-1.5 flex-1 text-xs font-semibold text-slate-500">
           {isCompleted
-            ? `Completed ${formatPickup(booking.completed_at, '')}`
-            : `Pickup ${formatPickup(booking.estimated_pickup_at, 'No pickup time set')}`}
+            ? `${isSelfService ? 'Finished' : 'Completed'} ${formatPickup(booking.completed_at, '')}`
+            : `${isSelfService ? 'Estimated finish' : 'Pickup'} ${formatPickup(booking.estimated_pickup_at, isSelfService ? 'Not estimated yet' : 'No pickup time set')}`}
         </Text>
       </View>
 
@@ -226,7 +220,9 @@ export const BookingCard = React.memo(function BookingCard({
             ) : isCompleted ? (
               <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 px-3">
                 <Feather name="check-circle" size={13} color="#047857" />
-                <Text className="ml-1.5 text-xs font-extrabold text-emerald-700">Completed</Text>
+                <Text className="ml-1.5 text-xs font-extrabold text-emerald-700">
+                  {getCustomerBookingStatusLabel(booking)}
+                </Text>
               </View>
             ) : isPending && onCancel ? (
               <TouchableOpacity
@@ -247,7 +243,7 @@ export const BookingCard = React.memo(function BookingCard({
                 className="h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-3"
               >
                 <Text className="text-center text-xs font-bold text-slate-600">
-                  {isWaitingForMachine(booking) ? 'Waiting for machine' : 'Pending intake'}
+                  {isWaitingForMachine(booking) ? 'Waiting for machine' : 'Machine unavailable'}
                 </Text>
               </TouchableOpacity>
             )}

@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
 import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
+import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 import { customerHomeStyles as styles } from './home-styles';
 
 interface CustomerHomeNotificationsSheetProps {
@@ -57,7 +58,10 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
             {ready.length ? (
               <View className="gap-2">
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Ready for pickup • {ready.length}
+                  {ready.some((booking) => booking.service_mode === 'self_service')
+                    ? 'Laundry ready'
+                    : 'Ready for pickup'}{' '}
+                  • {ready.length}
                 </Text>
                 {ready.map((booking) => (
                   <TouchableOpacity
@@ -77,7 +81,10 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                         className="text-[11px] font-semibold text-slate-400 mt-0.5"
                         numberOfLines={1}
                       >
-                        {booking.service_type_label} • pick it up at the counter
+                        {booking.service_type_label} •{' '}
+                        {booking.service_mode === 'self_service'
+                          ? 'collect your laundry and finish your session'
+                          : 'pick it up at the counter'}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={16} color="#94A3B8" />
@@ -103,7 +110,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                     </View>
                     <View className="flex-1 px-2.5">
                       <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
-                        Order #{booking.booking_code} • {booking.status_label}
+                        Order #{booking.booking_code} • {getCustomerBookingStatusLabel(booking)}
                       </Text>
                       <Text
                         className="text-[11px] font-semibold text-slate-400 mt-0.5"

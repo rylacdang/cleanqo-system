@@ -55,7 +55,7 @@ class BookingController extends Controller
         $data['payment_status'] = 'unpaid';
         $data['assigned_staff_id'] = null;
 
-        $booking = $this->bookingService->createBooking($data, (int) $user->id);
+        $booking = $this->bookingService->createBooking($data, (int) $user->id, false);
         $booking = $this->bookingRepo->findForCustomer($booking->id, (int) $user->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($booking), 'Booking created successfully.', 201);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BookingServiceType;
+use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Enums\Role;
@@ -326,4 +327,152 @@ test('customer cannot cancel non-pending booking', function () {
         ->postJson("/api/v1/customer/bookings/{$inProgressBooking->id}/cancel");
 
     $response->assertUnprocessable();
+});
+
+test('customer self-service wash dry fold starts each stage explicitly', function () {
+    $dryer = Machine::factory()->dryer(2)->available()->create();
+    $washerCycles = $this->machine->total_cycles_count;
+    $dryerCycles = $dryer->total_cycles_count;
+
+    $response = $this->actingAs($this->customer)->postJson('/api/v1/customer/bookings', [
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
+        'service_mode' => 'self_service',
+        'weight_kg' => 8,
+        'assigned_washer_id' => $this->machine->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.status', BookingStatus::PENDING->value)
+        ->assertJsonPath('data.slot_status', BookingSlotStatus::SLOT_SECURED->value);
+
+    expect($this->machine->refresh()->status)->toBe(MachineStatus::RESERVED)
+        ->and($this->machine->total_cycles_count)->toBe($washerCycles)
+        ->and($dryer->refresh()->status)->toBe(MachineStatus::RESERVED)
+        ->and($dryer->total_cycles_count)->toBe($dryerCycles);
+
+    $bookingId = $response->json('data.id');
+    foreach ([
+        [BookingStatus::WASHING, MachineStatus::RUNNING, MachineStatus::RESERVED],
+        [BookingStatus::DRYING, MachineStatus::AVAILABLE, MachineStatus::RUNNING],
+        [BookingStatus::FOLDING, MachineStatus::AVAILABLE, MachineStatus::AVAILABLE],
+        [BookingStatus::READY_FOR_PICKUP, MachineStatus::AVAILABLE, MachineStatus::AVAILABLE],
+        [BookingStatus::COMPLETED, MachineStatus::AVAILABLE, MachineStatus::AVAILABLE],
+    ] as [$status, $washerStatus, $dryerStatus]) {
+        $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => $status->value])
+            ->assertOk()
+            ->assertJsonPath('data.status', $status->value);
+
+        expect($this->machine->refresh()->status)->toBe($washerStatus)
+            ->and($dryer->refresh()->status)->toBe($dryerStatus);
+    }
+
+    expect($this->machine->total_cycles_count)->toBe($washerCycles + 1)
+        ->and($dryer->total_cycles_count)->toBe($dryerCycles + 1)
+        ->and(Booking::findOrFail($bookingId)->statusHistory()->count())->toBe(6);
+});
+
+test('customer self-service bookings reserve machines until the customer starts', function (BookingServiceType $type, BookingStatus $firstStage) {
+    $dryer = Machine::factory()->dryer(2)->available()->create();
+
+    $response = $this->actingAs($this->customer)->postJson('/api/v1/customer/bookings', [
+        'service_type' => $type->value,
+        'service_mode' => 'self_service',
+        'weight_kg' => 8,
+    ]);
+
+    $response->assertCreated()->assertJsonPath('data.status', BookingStatus::PENDING->value);
+    $machine = $type === BookingServiceType::DRY ? $dryer : $this->machine;
+    expect($machine->refresh()->status)->toBe(MachineStatus::RESERVED);
+
+    $bookingId = $response->json('data.id');
+    $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => $firstStage->value])
+        ->assertOk()->assertJsonPath('data.status', $firstStage->value);
+
+    expect($machine->refresh()->status)->toBe(MachineStatus::RUNNING);
+})->with([
+    'wash only' => [BookingServiceType::WASH, BookingStatus::WASHING],
+    'dry only' => [BookingServiceType::DRY, BookingStatus::DRYING],
+    'wash and dry' => [BookingServiceType::WASH_AND_DRY, BookingStatus::WASHING],
+]);
+
+test('customer cannot skip self-service wash dry fold stages', function (BookingStatus $current, BookingStatus $next) {
+    $dryer = Machine::factory()->dryer(2)->available()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'service_mode' => 'self_service',
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
+        'status' => $current,
+        'assigned_machine_id' => $this->machine->id,
+        'assigned_washer_id' => $this->machine->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+
+    $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$booking->id}/status", ['status' => $next->value])
+        ->assertUnprocessable();
+
+    expect($booking->refresh()->status)->toBe($current)
+        ->and($booking->statusHistory()->count())->toBe(0)
+        ->and($this->machine->refresh()->status)->toBe(MachineStatus::AVAILABLE)
+        ->and($dryer->refresh()->status)->toBe(MachineStatus::AVAILABLE);
+})->with([
+    'pending to drying' => [BookingStatus::PENDING, BookingStatus::DRYING],
+    'pending to folding' => [BookingStatus::PENDING, BookingStatus::FOLDING],
+    'washing to folding' => [BookingStatus::WASHING, BookingStatus::FOLDING],
+    'legacy in progress to folding' => [BookingStatus::IN_PROGRESS, BookingStatus::FOLDING],
+    'washing to ready' => [BookingStatus::WASHING, BookingStatus::READY_FOR_PICKUP],
+    'washing to completed' => [BookingStatus::WASHING, BookingStatus::COMPLETED],
+    'drying to ready' => [BookingStatus::DRYING, BookingStatus::READY_FOR_PICKUP],
+    'drying to completed' => [BookingStatus::DRYING, BookingStatus::COMPLETED],
+    'folding to completed' => [BookingStatus::FOLDING, BookingStatus::COMPLETED],
+]);
+
+test('customer can wash while dryer is queued but cannot start an unassigned dryer', function () {
+    $response = $this->actingAs($this->customer)->postJson('/api/v1/customer/bookings', [
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
+        'service_mode' => 'self_service',
+        'weight_kg' => 8,
+    ]);
+
+    $response->assertCreated()->assertJsonPath('data.slot_status', BookingSlotStatus::QUEUED_WAITING->value);
+    $bookingId = $response->json('data.id');
+    $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => BookingStatus::WASHING->value])
+        ->assertOk()->assertJsonPath('data.status', BookingStatus::WASHING->value);
+
+    $dryer = Machine::factory()->dryer(2)->available()->create();
+    $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => BookingStatus::DRYING->value])
+        ->assertUnprocessable();
+
+    expect(Booking::findOrFail($bookingId)->status)->toBe(BookingStatus::WASHING)
+        ->and($this->machine->refresh()->status)->toBe(MachineStatus::RUNNING)
+        ->and($dryer->refresh()->status)->toBe(MachineStatus::AVAILABLE);
+
+    app(\App\Services\BookingService::class)->assignQueuedMachines(Booking::findOrFail($bookingId));
+    $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => BookingStatus::DRYING->value])
+        ->assertOk()->assertJsonPath('data.status', BookingStatus::DRYING->value);
+    expect($dryer->refresh()->status)->toBe(MachineStatus::RUNNING);
+});
+
+test('customer cannot start washing without an assigned washer even when one is available', function () {
+    $dryer = Machine::factory()->dryer(2)->available()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'service_mode' => 'self_service',
+        'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD,
+        'status' => BookingStatus::PENDING,
+        'slot_status' => BookingSlotStatus::QUEUED_WAITING,
+        'assigned_machine_id' => $dryer->id,
+        'assigned_washer_id' => null,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+
+    $this->actingAs($this->customer)
+        ->patchJson("/api/v1/customer/bookings/{$booking->id}/status", ['status' => BookingStatus::WASHING->value])
+        ->assertUnprocessable();
+
+    expect($booking->refresh()->status)->toBe(BookingStatus::PENDING)
+        ->and($booking->assigned_washer_id)->toBeNull()
+        ->and($booking->statusHistory()->count())->toBe(0)
+        ->and($this->machine->refresh()->status)->toBe(MachineStatus::AVAILABLE);
 });

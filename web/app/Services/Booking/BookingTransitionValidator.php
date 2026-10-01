@@ -9,6 +9,31 @@ use App\Models\Booking;
 class BookingTransitionValidator
 {
     /**
+     * Require customers to complete each self-service stage in order.
+     */
+    public function assertSelfServiceValid(Booking $booking, BookingStatus $new): void
+    {
+        $allowed = match ($booking->status) {
+            BookingStatus::PENDING, BookingStatus::ASSIGNED => $booking->service_type === BookingServiceType::DRY
+                ? [BookingStatus::DRYING, BookingStatus::IN_PROGRESS]
+                : [BookingStatus::WASHING, BookingStatus::IN_PROGRESS],
+            BookingStatus::WASHING, BookingStatus::IN_PROGRESS => in_array($booking->service_type, [BookingServiceType::WASH, BookingServiceType::DRY], true)
+                ? [BookingStatus::READY_FOR_PICKUP]
+                : [BookingStatus::DRYING],
+            BookingStatus::DRYING => $booking->service_type === BookingServiceType::WASH_AND_DRY_AND_FOLD
+                ? [BookingStatus::FOLDING]
+                : [BookingStatus::READY_FOR_PICKUP],
+            BookingStatus::FOLDING => [BookingStatus::READY_FOR_PICKUP],
+            BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED],
+            default => [],
+        };
+
+        if (! in_array($new, $allowed, true)) {
+            abort(422, 'Complete the current self-service stage before continuing to the next stage.');
+        }
+    }
+
+    /**
      * Validate the only lifecycle transitions allowed by the booking workflow.
      */
     public function assertValid(Booking $booking, BookingStatus $new): void

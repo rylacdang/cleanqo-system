@@ -4,8 +4,10 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { Booking } from '@/types/booking';
+import { getSelfServiceTransition } from '@/features/shared/booking/utils/self-service-transition';
 import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
 import { STATUS_CONFIG } from '@/features/shared/booking';
+import { getCustomerBookingStatusLabel } from '../utils/booking-labels';
 
 interface BookingHeroCardProps {
   booking: Booking;
@@ -26,6 +28,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   const getHeroHeadline = () => {
     switch (booking.status) {
       case 'pending':
+        if (isSelfService) {
+          return getSelfServiceTransition(booking) ? 'Ready to Start' : 'Waiting for Machine';
+        }
         return 'Intake Confirmed';
       case 'assigned':
         return machineQueueLabel(booking) ? 'Waiting for Machines' : 'Allocated to Bay';
@@ -36,11 +41,11 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       case 'drying':
         return 'Drying in Progress';
       case 'folding':
-        return 'Folding & Packaging';
+        return isSelfService ? 'Folding in Progress' : 'Folding & Packaging';
       case 'ready_for_pickup':
-        return isSelfService ? 'Cycle Completed' : 'Ready for Pickup!';
+        return isSelfService ? 'Laundry Ready' : 'Ready for Pickup!';
       case 'completed':
-        return 'Laundry Completed';
+        return isSelfService ? 'Session Finished' : 'Laundry Completed';
       case 'cancelled':
         return 'Booking Cancelled';
       default:
@@ -114,7 +119,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               includeFontPadding: false,
             }}
           >
-            {booking.status_label || currentStatusConfig.label}
+            {getCustomerBookingStatusLabel(booking)}
           </Text>
         </View>
 
@@ -145,13 +150,17 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         <Text className="mt-1 text-xs font-medium text-slate-500 leading-5">
           {['in_progress', 'washing', 'drying', 'folding'].includes(booking.status) ? (
             isSelfService ? (
-              <>
-                Your DIY laundry cycle is active in{' '}
-                <Text className="font-black text-slate-900">
-                  {getMachineDisplay() || 'assigned bay'}
-                </Text>
-                .
-              </>
+              booking.status === 'folding' ? (
+                'Your laundry is dry. Fold your clothes, then mark them ready.'
+              ) : (
+                <>
+                  Your DIY laundry cycle is active in{' '}
+                  <Text className="font-black text-slate-900">
+                    {getMachineDisplay() || 'assigned bay'}
+                  </Text>
+                  .
+                </>
+              )
             ) : (
               <>
                 {booking.status === 'washing' ? (
@@ -201,13 +210,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           ) : booking.status === 'ready_for_pickup' ? (
             isSelfService ? (
               <>
-                Machine cycle finished! Please unload{' '}
-                <Text className="font-black text-slate-900">
-                  &quot;
-                  {getMachineDisplay() || 'your bay'}
-                  &quot;
-                </Text>{' '}
-                to finish your session.
+                Your laundry is ready. Collect your clothes and tap Finish Session when you are
+                done.
               </>
             ) : (
               <>
@@ -226,9 +230,21 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               'Your order is queued and will be loaded into an available bay shortly.'
             )
           ) : booking.status === 'pending' ? (
-            'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.'
+            isSelfService ? (
+              getSelfServiceTransition(booking) ? (
+                'Your first machine is assigned. Load your laundry, then tap Start to begin.'
+              ) : (
+                'Your booking is queued. A machine will be assigned automatically when available.'
+              )
+            ) : (
+              'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.'
+            )
           ) : booking.status === 'completed' ? (
-            'Your clothes have been collected. Thank you for washing with CleanQo!'
+            isSelfService ? (
+              'Your self-service session is finished. Thank you for washing with CleanQo!'
+            ) : (
+              'Your clothes have been collected. Thank you for washing with CleanQo!'
+            )
           ) : booking.status === 'cancelled' ? (
             'This booking was cancelled and any reserved items were returned to inventory.'
           ) : (

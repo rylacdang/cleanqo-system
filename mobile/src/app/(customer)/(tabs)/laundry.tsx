@@ -19,13 +19,13 @@ import { shadows } from '@/constants/shadows';
 import { toast } from '@/components/ui/sonner';
 import { ListSkeleton } from '@/components/ui/skeleton';
 import {
-  STATUS_CONFIG,
   getSelfServiceTransition,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
 } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
+import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 import {
   BookingCard,
   BookingFilterTabs,
@@ -127,7 +127,7 @@ export default function MyLaundryScreen() {
         const matchMachine =
           (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
           (booking.assigned_machine?.name || '').toLowerCase().includes(q);
-        const matchStatus = (booking.status_label || '').toLowerCase().includes(q);
+        const matchStatus = getCustomerBookingStatusLabel(booking).toLowerCase().includes(q);
 
         return matchCode || matchService || matchMode || matchMachine || matchStatus;
       }
@@ -189,9 +189,10 @@ export default function MyLaundryScreen() {
     try {
       await advanceBookingStatus(booking.id, next);
       toast.success('Status updated', {
-        description: `Booking #${booking.booking_code} moved to ${
-          STATUS_CONFIG[next]?.label || next
-        }.`,
+        description: `Booking #${booking.booking_code} moved to ${getCustomerBookingStatusLabel(
+          booking,
+          next,
+        )}.`,
       });
     } catch (err) {
       toast.error('Update failed', {
@@ -297,8 +298,12 @@ export default function MyLaundryScreen() {
                   : filter === 'in_progress'
                     ? 'In Progress'
                     : filter === 'ready'
-                      ? 'Ready for Pickup'
-                      : 'Pending Drop-offs'}
+                      ? filteredBookings.some((booking) => booking.service_mode === 'self_service')
+                        ? 'Laundry Ready'
+                        : 'Ready for Pickup'
+                      : filteredBookings.some((booking) => booking.service_mode === 'self_service')
+                        ? 'Waiting to Start'
+                        : 'Pending Drop-offs'}
               </Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
                 {filter === 'all'

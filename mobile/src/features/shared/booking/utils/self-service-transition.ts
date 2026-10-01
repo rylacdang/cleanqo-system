@@ -1,22 +1,38 @@
 import type { Booking } from '@/types/booking';
 import { getNextBookingTransition, type BookingTransition } from '../constants/bookings';
+import { getMachineStartBlockReason } from './machines';
 
 export function getSelfServiceTransition(booking: Booking): BookingTransition | null {
   if (booking.service_mode !== 'self_service') return null;
-  if (booking.status === 'pending' || booking.status === 'assigned') {
-    const hasMachine =
-      booking.service_type === 'dry' ? booking.assigned_dryer_id : booking.assigned_washer_id;
-    if (!hasMachine) return null;
-    const label = booking.service_type === 'dry' ? 'Start Drying Cycle' : 'Start Washing Cycle';
-    return {
-      nextStatus: 'in_progress',
-      actionTitle: label,
-      buttonLabel: label,
-      promptMessage: 'Load your laundry into the assigned machine and start the cycle.',
-      icon: 'play',
-    };
+  const transition = getNextBookingTransition(
+    booking.status === 'pending' ? { ...booking, status: 'assigned' } : booking,
+  );
+  if (getMachineStartBlockReason(booking, transition?.nextStatus)) return null;
+  if (!transition) return null;
+
+  switch (transition.nextStatus) {
+    case 'folding':
+      return {
+        ...transition,
+        promptMessage: 'Remove your dry laundry from the dryer and start folding your clothes.',
+      };
+    case 'ready_for_pickup':
+      return {
+        ...transition,
+        actionTitle: 'Mark Laundry Ready',
+        buttonLabel: 'Mark Laundry Ready',
+        promptMessage:
+          'Make sure your laundry is finished and removed from the machine, then mark it ready.',
+      };
+    case 'completed':
+      return {
+        ...transition,
+        actionTitle: 'Finish Session',
+        buttonLabel: 'Finish Session',
+        promptMessage:
+          'Confirm you have collected your laundry and left the machine empty to finish your session.',
+      };
+    default:
+      return transition;
   }
-  const transition = getNextBookingTransition(booking);
-  if (transition?.nextStatus === 'drying' && !booking.assigned_dryer_id) return null;
-  return transition;
 }

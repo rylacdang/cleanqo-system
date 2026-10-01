@@ -22,13 +22,13 @@ import { toast } from '@/components/ui/sonner';
 import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/laundry';
 import {
   BookingStageStepper,
-  STATUS_CONFIG,
   getSelfServiceTransition,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
 } from '@/features/shared/booking';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking } from '@/types/booking';
+import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 
 export default function CustomerLaundryDetailScreen() {
   const router = useRouter();
@@ -158,9 +158,10 @@ export default function CustomerLaundryDetailScreen() {
         statusNotes.trim() ? statusNotes.trim() : undefined,
       );
       toast.success('Stage advanced', {
-        description: `Booking #${booking.booking_code} moved to ${
-          STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus
-        }.`,
+        description: `Booking #${booking.booking_code} moved to ${getCustomerBookingStatusLabel(
+          booking,
+          nextTransition.nextStatus,
+        )}.`,
       });
       setStatusNotes('');
       setShowStatusModal(false);
@@ -341,7 +342,7 @@ export default function CustomerLaundryDetailScreen() {
           visible={showStatusModal}
           onClose={() => setShowStatusModal(false)}
           variant="dialog"
-          title="Advance Stage"
+          title={nextTransition.actionTitle}
           footer={
             <View className="mt-5 flex-row gap-2.5">
               <Button
@@ -352,7 +353,7 @@ export default function CustomerLaundryDetailScreen() {
                 onPress={() => setShowStatusModal(false)}
               />
               <Button
-                label="Confirm & Advance"
+                label="Confirm"
                 size="md"
                 loading={isMutating}
                 className="flex-1"
@@ -365,9 +366,13 @@ export default function CustomerLaundryDetailScreen() {
             Confirm moving booking{' '}
             <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
             <Text className="font-bold text-primary">
-              {STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus}
+              {getCustomerBookingStatusLabel(booking, nextTransition.nextStatus)}
             </Text>
             .
+          </Text>
+
+          <Text className="mt-2 text-xs font-medium text-slate-500 leading-5">
+            {nextTransition.promptMessage}
           </Text>
 
           <View className="mt-4">

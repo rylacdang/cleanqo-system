@@ -141,7 +141,7 @@ class CreateBookingTool implements Tool
 
             /** @var BookingService $bookingService */
             $bookingService = app(BookingService::class);
-            $booking = $bookingService->createBooking($bookingData, (int) $this->user->id);
+            $booking = $bookingService->createBooking($bookingData, (int) $this->user->id, ! $this->user->isCustomer());
 
             $booking->loadMissing(['assignedStaff', 'assignedWasher', 'assignedDryer', 'items.supply']);
 

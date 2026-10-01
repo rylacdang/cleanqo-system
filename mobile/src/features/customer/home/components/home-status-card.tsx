@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
+import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 import { customerHomeStyles as styles } from './home-styles';
 
 interface CustomerHomeStatusCardProps {
@@ -44,7 +45,7 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
                 </Text>
                 <View className="rounded-full bg-cyan-50 px-2 py-0.5 border border-cyan-100 shrink-0">
                   <Text className="text-[10px] font-extrabold text-cyan-800">
-                    {activeBooking.status_label}
+                    {getCustomerBookingStatusLabel(activeBooking)}
                   </Text>
                 </View>
               </View>

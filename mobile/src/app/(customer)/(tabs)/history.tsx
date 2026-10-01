@@ -20,6 +20,7 @@ import { HistorySkeleton, Skeleton } from '@/components/ui/skeleton';
 import { CustomerBookingModal } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingServiceType } from '@/types/booking';
+import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 
 interface MonthGroup {
   key: string;
@@ -96,7 +97,7 @@ export default function OrderHistoryScreen() {
       if (q) {
         const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
         const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
-        const matchStatus = (booking.status_label || '').toLowerCase().includes(q);
+        const matchStatus = getCustomerBookingStatusLabel(booking).toLowerCase().includes(q);
 
         return matchCode || matchService || matchStatus;
       }
@@ -352,7 +353,7 @@ export default function OrderHistoryScreen() {
                               isCompleted ? 'text-emerald-600' : 'text-rose-500'
                             }`}
                           >
-                            {booking.status_label}
+                            {getCustomerBookingStatusLabel(booking)}
                           </Text>
                         </View>
 

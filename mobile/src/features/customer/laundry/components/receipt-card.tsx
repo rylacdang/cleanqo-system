@@ -56,12 +56,18 @@ export const ReceiptCard = React.memo(function ReceiptCard({
       {/* White slip */}
       <View className="mx-4 rounded-t-[28px] bg-white px-5 pb-6 pt-[70px]">
         <Text className="text-center text-2xl font-black tracking-tight text-slate-900">
-          {isCancelled ? 'Order Cancelled' : 'Laundry Completed'}
+          {isCancelled
+            ? 'Order Cancelled'
+            : booking.service_mode === 'self_service'
+              ? 'Session Finished'
+              : 'Laundry Completed'}
         </Text>
         <Text className="mt-1 text-center text-xs font-medium text-slate-400">
           {isCancelled
             ? 'This order was cancelled and items were restocked.'
-            : 'Your laundry has been successfully handed over.'}
+            : booking.service_mode === 'self_service'
+              ? 'You have finished your laundry session. Thanks for washing with us!'
+              : 'Your laundry has been successfully handed over.'}
         </Text>
 
         <Text className="mt-5 text-center text-xs font-semibold text-slate-400">Total Paid</Text>

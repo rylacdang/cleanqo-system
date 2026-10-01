@@ -185,7 +185,11 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         </View>
 
         <Input
-          label="Contact phone (Optional for pickup SMS)"
+          label={
+            serviceMode === 'self_service'
+              ? 'Contact phone (Optional)'
+              : 'Contact phone (Optional for pickup SMS)'
+          }
           iconName="phone"
           value={customerPhone}
           onChangeText={setCustomerPhone}

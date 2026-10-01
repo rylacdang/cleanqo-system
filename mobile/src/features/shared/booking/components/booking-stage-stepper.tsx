@@ -27,43 +27,58 @@ interface StepItem {
 
 function getStepsForBooking(booking: Booking): StepItem[] {
   if (booking.service_mode === 'self_service') {
-    return [
+    const steps: Omit<StepItem, 'step'>[] = [
       {
-        step: 1,
         key: 'pending',
-        label: 'Bay Reserved',
-        description: 'Machine bay reserved by customer',
+        label: booking.slot_status === 'queued_waiting' ? 'Waiting for Machines' : 'Ready to Start',
+        description: 'Start your first cycle once its machine is assigned',
         icon: 'clipboard',
       },
-      {
-        step: 2,
-        key: 'assigned',
-        label: 'Confirmed',
-        description: 'Session confirmed at station',
-        icon: 'user-check',
-      },
-      {
-        step: 3,
+    ];
+
+    if (booking.service_type !== 'dry') {
+      steps.push({
         key: 'washing',
-        label: 'DIY Cycle Running',
-        description: 'Active laundry cycle running directly at station',
+        label: 'Washing Cycle',
+        description: 'Load your laundry into the washer and start washing',
         icon: 'refresh-cw',
-      },
+      });
+    }
+
+    if (booking.service_type !== 'wash') {
+      steps.push({
+        key: 'drying',
+        label: 'Drying Cycle',
+        description: 'Load your laundry into the dryer and start drying',
+        icon: 'wind',
+      });
+    }
+
+    if (booking.service_type === 'wash_and_dry_and_fold') {
+      steps.push({
+        key: 'folding',
+        label: 'Folding',
+        description: 'Unload the dryer and fold your clean laundry',
+        icon: 'layers',
+      });
+    }
+
+    steps.push(
       {
-        step: 4,
         key: 'ready_for_pickup',
-        label: 'Cycle Done (Unload Bay)',
-        description: 'Machine cycle completed; unload drum to finalize session',
+        label: 'Laundry Ready',
+        description: 'Collect your clean laundry to finish the session',
         icon: 'package',
       },
       {
-        step: 5,
         key: 'completed',
         label: 'Session Finished',
         description: 'Self-service laundry cycle finished and machine freed',
         icon: 'check-circle',
       },
-    ];
+    );
+
+    return steps.map((step, index) => ({ ...step, step: index + 1 }));
   }
 
   // Drop-off steps tailored to service_type:

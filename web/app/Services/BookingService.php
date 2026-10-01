@@ -35,9 +35,9 @@ class BookingService
     /**
      * Create a new booking with automatic calculations and machine allocation.
      */
-    public function createBooking(array $data, ?int $actorUserId = null): Booking
+    public function createBooking(array $data, ?int $actorUserId = null, bool $startSelfServiceImmediately = true): Booking
     {
-        return DB::transaction(function () use ($data, $actorUserId) {
+        return DB::transaction(function () use ($data, $actorUserId, $startSelfServiceImmediately) {
             $serviceType = $this->resolveServiceType($data);
             $serviceMode = $this->resolveServiceMode($data, $serviceType);
 
@@ -67,6 +67,10 @@ class BookingService
             $machinesReady = $this->allocator->hasRequiredMachines($serviceType, $washerId, $dryerId);
 
             [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId, $machinesReady);
+
+            if ($serviceMode->isSelfService() && ! $startSelfServiceImmediately) {
+                $initialStatus = BookingStatus::PENDING;
+            }
 
             /** @var Booking $booking */
             $booking = $this->bookingRepo->create([
@@ -98,7 +102,7 @@ class BookingService
                 $booking->items()->createMany($itemsToCreate);
             }
 
-            $this->startOrReserveMachines($serviceMode, $washerId, $dryerId, $primaryMachineId, $booking, $machinesReady);
+            $this->startOrReserveMachines($serviceMode, $washerId, $dryerId, $primaryMachineId, $booking, $machinesReady, $startSelfServiceImmediately);
 
             $creationAction = $staffId !== null && $staffId === $actorUserId ? 'staff_created' : 'created';
 
@@ -212,15 +216,18 @@ class BookingService
     /**
      * Update the booking status and manage machine release.
      */
-    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false): Booking
+    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false, bool $enforceSelfServiceStages = false): Booking
     {
-        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine) {
+        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
             }
             $booking = $lockedBooking;
             $this->transitions->assertValid($booking, $newStatus);
+            if ($enforceSelfServiceStages) {
+                $this->transitions->assertSelfServiceValid($booking, $newStatus);
+            }
             if ($requireAssignedMachine) {
                 $this->allocator->assertAssignedMachineForCycle($booking, $newStatus);
             }
@@ -306,7 +313,14 @@ class BookingService
             abort(422, 'Only self-service bookings can be updated by customers.');
         }
 
-        return $this->updateStatus($booking, $newStatus, $notes ?? 'Self-service status updated by customer.', $actorUserId);
+        return $this->updateStatus(
+            $booking,
+            $newStatus,
+            $notes ?? 'Self-service status updated by customer.',
+            $actorUserId,
+            requireAssignedMachine: true,
+            enforceSelfServiceStages: true,
+        );
     }
 
     /**
@@ -406,9 +420,9 @@ class BookingService
     /**
      * Start the machine timer for self-service, or reserve the bay for drop-off.
      */
-    private function startOrReserveMachines(BookingServiceMode $serviceMode, ?int $washerId, ?int $dryerId, ?int $primaryMachineId, Booking $booking, bool $machinesReady): void
+    private function startOrReserveMachines(BookingServiceMode $serviceMode, ?int $washerId, ?int $dryerId, ?int $primaryMachineId, Booking $booking, bool $machinesReady, bool $startSelfServiceImmediately): void
     {
-        if ($serviceMode->isSelfService() && $machinesReady) {
+        if ($serviceMode->isSelfService() && $machinesReady && $startSelfServiceImmediately) {
             if ($washerId) {
                 $this->cycles->start($washerId, $booking);
                 if ($dryerId) {

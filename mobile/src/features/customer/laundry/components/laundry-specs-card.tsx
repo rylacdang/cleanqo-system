@@ -64,7 +64,9 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">Intake Timestamp</Text>
+          <Text className="text-xs font-semibold text-slate-500">
+            {booking.service_mode === 'self_service' ? 'Booked At' : 'Intake Timestamp'}
+          </Text>
           <Text className="text-xs font-bold text-slate-900">
             {formatDateTime(booking.dropped_off_at || booking.created_at)}
           </Text>
@@ -72,7 +74,9 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
 
         {booking.estimated_pickup_at ? (
           <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-            <Text className="text-xs font-semibold text-slate-500">Target Pickup</Text>
+            <Text className="text-xs font-semibold text-slate-500">
+              {booking.service_mode === 'self_service' ? 'Estimated Finish' : 'Target Pickup'}
+            </Text>
             <Text className="text-xs font-bold text-[#01B5E5]">
               {formatDateTime(booking.estimated_pickup_at)}
             </Text>
