@@ -25,7 +25,6 @@ import type {
 } from '@/types/booking';
 import AssignModal from './partials/assign-modal';
 import BookingDetailModal from './partials/booking-detail-modal';
-import BookingMachineSlots from './partials/booking-machine-slots';
 import BookingMetricsCards from './partials/booking-metrics-cards';
 import BookingTableRow from './partials/booking-table-row';
 import NewBookingModal from './partials/new-booking-modal';
@@ -140,15 +139,6 @@ export default function BookingsIndex({
     const [detailInitialTab, setDetailInitialTab] = useState<
         'details' | 'audit'
     >('details');
-    const [preselectedMachineId, setPreselectedMachineId] = useState<
-        number | null
-    >(null);
-
-    // Available machine slots count
-    const availableSlots = useMemo(() => {
-        return machineList.filter((m) => m.status === 'available');
-    }, [machineList]);
-
     // Stable sorted bookings: active workflows first, completed & cancelled last
     const sortedBookings = useMemo(() => {
         return [...bookings.data].sort((a, b) => {
@@ -161,11 +151,6 @@ export default function BookingsIndex({
             return 0;
         });
     }, [bookings.data]);
-
-    const handleOpenMachineIntake = (machineId: number) => {
-        setPreselectedMachineId(machineId);
-        setIsNewBookingOpen(true);
-    };
 
     const handleOpenAssign = (booking: BookingItem) => {
         if (
@@ -221,19 +206,15 @@ export default function BookingsIndex({
                             </h1>
                         </div>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                            Monitor incoming customer laundry bookings, verify
-                            live machine bay availability, and dispatch staff
-                            assignments.
+                            Monitor incoming customer laundry bookings and
+                            dispatch staff assignments.
                         </p>
                     </div>
 
                     <div className="flex w-full items-center gap-3 sm:w-auto">
                         <Button
                             type="button"
-                            onClick={() => {
-                                setPreselectedMachineId(null);
-                                setIsNewBookingOpen(true);
-                            }}
+                            onClick={() => setIsNewBookingOpen(true)}
                             className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:w-auto"
                         >
                             <Plus className="size-4" />
@@ -241,13 +222,6 @@ export default function BookingsIndex({
                         </Button>
                     </div>
                 </div>
-
-                {/* Live Machine Bay Availability Bar */}
-                <BookingMachineSlots
-                    machineList={machineList}
-                    availableSlots={availableSlots}
-                    onOpenMachineIntake={handleOpenMachineIntake}
-                />
 
                 {/* Summary Metric Stats */}
                 <BookingMetricsCards metrics={metrics} />
@@ -467,7 +441,6 @@ export default function BookingsIndex({
                 customers={customers}
                 machines={machineList}
                 availableSupplies={available_supplies}
-                preselectedMachineId={preselectedMachineId}
             />
 
             <AssignModal
