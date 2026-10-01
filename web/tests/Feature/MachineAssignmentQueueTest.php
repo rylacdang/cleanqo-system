@@ -166,7 +166,52 @@ test('queue job attributes route database jobs with three attempts', function ()
 
     $job = DB::table('jobs')->first();
     expect($job->queue)->toBe('machine-assignment');
-    expect(json_decode($job->payload, true)['maxTries'])->toBe(3);
+    $payload = json_decode($job->payload, true);
+    expect($payload['maxTries'])->toBe(3);
+    expect($payload['backoff'])->toBe('5,15,30');
+    expect($payload['timeout'])->toBe(60);
+    expect($payload['timeout'])->toBeLessThan(config('queue.connections.database.retry_after'));
+});
+
+test('assignment batches continue from the last processed booking without skipping waiters', function () {
+    Queue::fake([AssignQueuedBookings::class]);
+    $bookings = Booking::factory()->count(11)->create([
+        'service_type' => BookingServiceType::WASH,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::PENDING,
+        'slot_status' => BookingSlotStatus::QUEUED_WAITING,
+    ]);
+
+    app()->call([new AssignQueuedBookings, 'handle']);
+
+    Queue::assertPushed(AssignQueuedBookings::class, 1);
+    Queue::assertPushed(AssignQueuedBookings::class, fn (AssignQueuedBookings $job): bool => $job->afterId === $bookings[9]->id);
+
+    $washer = Machine::factory()->washer(1)->available()->create();
+    $bookings->take(10)->each->update(['status' => BookingStatus::CANCELLED]);
+
+    app()->call([new AssignQueuedBookings($bookings[9]->id), 'handle']);
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $bookings[10]->id,
+        'assigned_washer_id' => $washer->id,
+        'slot_status' => BookingSlotStatus::SLOT_SECURED->value,
+    ]);
+    Queue::assertPushed(AssignQueuedBookings::class, 1);
+});
+
+test('assignment does not dispatch another batch when fewer than ten waiters remain', function () {
+    Queue::fake([AssignQueuedBookings::class]);
+    Booking::factory()->count(9)->create([
+        'service_type' => BookingServiceType::WASH,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::PENDING,
+        'slot_status' => BookingSlotStatus::QUEUED_WAITING,
+    ]);
+
+    app()->call([new AssignQueuedBookings, 'handle']);
+
+    Queue::assertNothingPushed();
 });
 
 test('repeated assignment jobs preserve reserved machines without starting queued cycles', function () {

@@ -27,6 +27,7 @@ import {
 } from '@/features/staff/booking';
 import {
   getNextBookingTransition,
+  getMachineStartBlockReason,
   nextStatus,
   QueueFilter,
   isWaitingForMachine,
@@ -202,6 +203,8 @@ function StaffBookingsContent() {
   const advanceBooking = useCallback(
     (booking: Booking) => {
       const transition = getNextBookingTransition(booking);
+      if (getMachineStartBlockReason(booking, transition?.nextStatus ?? nextStatus[booking.status]))
+        return;
       if (transition?.requiresDryerSelection) {
         router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(booking.id) } });
         return;

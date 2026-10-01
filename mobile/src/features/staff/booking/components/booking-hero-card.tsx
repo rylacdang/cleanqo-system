@@ -3,7 +3,10 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
-import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
+import {
+  getPendingMachineTypes,
+  machineQueueLabel,
+} from '@/features/shared/booking/utils/machines';
 import { STATUS_CONFIG } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
@@ -24,6 +27,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   const { formatDateTime } = useFormatDate();
   const isSelfService = booking.service_mode === 'self_service';
   const hasPhone = Boolean(booking.customer_phone);
+  const pendingMachineTypes = getPendingMachineTypes(booking);
 
   return (
     <View
@@ -133,14 +137,17 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             </Text>
           </View>
         ) : null}
-        {machineQueueLabel(booking) ? (
-          <View className="flex-row items-center rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-1.5">
-            <Feather name="wind" size={13} color="#D97706" />
+        {pendingMachineTypes.map((type) => (
+          <View
+            key={type}
+            className="flex-row items-center rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-1.5"
+          >
+            <Feather name={type === 'washer' ? 'droplet' : 'wind'} size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-bold text-amber-800">
-              {machineQueueLabel(booking)}
+              {type === 'washer' ? 'Washer pending' : 'Dryer pending'}
             </Text>
           </View>
-        ) : null}
+        ))}
 
         {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) && (
           <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">

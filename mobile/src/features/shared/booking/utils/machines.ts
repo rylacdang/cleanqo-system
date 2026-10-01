@@ -1,4 +1,33 @@
-import type { Booking, BookingMachine, BookingServiceType } from '@/types/booking';
+import type { Booking, BookingMachine, BookingServiceType, BookingStatus } from '@/types/booking';
+
+export function getMachineStartBlockReason(
+  booking: Booking,
+  nextStatus: BookingStatus | undefined,
+): string | null {
+  if (!nextStatus || !['washing', 'drying', 'in_progress'].includes(nextStatus)) return null;
+
+  const type =
+    nextStatus === 'drying' || (nextStatus === 'in_progress' && booking.service_type === 'dry')
+      ? 'dryer'
+      : 'washer';
+  const assigned = type === 'washer' ? booking.assigned_washer : booking.assigned_dryer;
+  const legacy = booking.assigned_machine;
+  const legacyType =
+    legacy?.type ??
+    (legacy?.code.startsWith('D') ? 'dryer' : legacy?.code.startsWith('W') ? 'washer' : null);
+  const machineId =
+    (type === 'washer' ? booking.assigned_washer_id : booking.assigned_dryer_id) ??
+    assigned?.id ??
+    (legacyType === type ? booking.assigned_machine_id : null);
+
+  if (!machineId) return `Waiting for ${type}`;
+
+  const machine = assigned?.id === machineId ? assigned : legacy?.id === machineId ? legacy : null;
+  if (machine && !['available', 'reserved'].includes(machine.status)) {
+    return `${type === 'washer' ? 'Washer' : 'Dryer'} unavailable`;
+  }
+  return null;
+}
 
 export function isCompatibleMachine(machine: BookingMachine, service: BookingServiceType): boolean {
   const type = machine.type ?? (machine.code.startsWith('D') ? 'dryer' : 'washer');
@@ -12,10 +41,19 @@ export function isWaitingForMachine(booking: Booking): boolean {
   );
 }
 
+export function getPendingMachineTypes(booking: Booking): ('washer' | 'dryer')[] {
+  if (!isWaitingForMachine(booking)) return [];
+  const missing: ('washer' | 'dryer')[] = [];
+  if (booking.service_type !== 'dry' && !booking.assigned_washer_id && !booking.assigned_washer) {
+    missing.push('washer');
+  }
+  if (booking.service_type !== 'wash' && !booking.assigned_dryer_id && !booking.assigned_dryer) {
+    missing.push('dryer');
+  }
+  return missing;
+}
+
 export function machineQueueLabel(booking: Booking): string | null {
-  if (!isWaitingForMachine(booking)) return null;
-  const missing = [];
-  if (booking.service_type !== 'dry' && !booking.assigned_washer_id) missing.push('washer');
-  if (booking.service_type !== 'wash' && !booking.assigned_dryer_id) missing.push('dryer');
+  const missing = getPendingMachineTypes(booking);
   return missing.length ? `Queued for ${missing.join(' & ')}` : null;
 }

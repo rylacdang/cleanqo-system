@@ -96,7 +96,8 @@ class BookingController extends Controller
             BookingStatus::from($request->string('status')->toString()),
             $request->input('notes'),
             (int) $request->user()->id,
-            $machineId
+            $machineId,
+            requireAssignedMachine: true,
         );
         $updated = $this->bookingRepo->findForStaff($updated->id) ?? abort(404, 'Booking not found.');
 

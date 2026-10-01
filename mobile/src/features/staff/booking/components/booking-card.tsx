@@ -4,7 +4,11 @@ import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
-import { machineQueueLabel } from '@/features/shared/booking/utils/machines';
+import {
+  getMachineStartBlockReason,
+  getPendingMachineTypes,
+  machineQueueLabel,
+} from '@/features/shared/booking/utils/machines';
 import { getNextBookingTransition, nextStatus, statusCopy } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
@@ -30,6 +34,7 @@ export const BookingCard = React.memo(function BookingCard({
   };
   const transition = getNextBookingTransition(booking);
   const actionStatus = transition?.nextStatus ?? nextStatus[booking.status];
+  const machineBlockReason = getMachineStartBlockReason(booking, actionStatus);
   const actionLabel = transition
     ? transition.buttonLabel
     : booking.status === 'ready_for_pickup'
@@ -37,6 +42,7 @@ export const BookingCard = React.memo(function BookingCard({
       : 'Advance';
   const isCompleted = booking.status === 'completed';
   const isCancelled = booking.status === 'cancelled';
+  const pendingMachineTypes = getPendingMachineTypes(booking);
 
   return (
     <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4" style={shadows.card}>
@@ -114,19 +120,18 @@ export const BookingCard = React.memo(function BookingCard({
                 {booking.assigned_dryer.code}
               </Text>
             </View>
-          ) : (booking.service_type === 'wash_and_dry' ||
-              booking.service_type === 'wash_and_dry_and_fold') &&
-            !['completed', 'cancelled'].includes(booking.status) ? (
-            <View className="flex-row items-center rounded-md border border-dashed border-amber-300 bg-amber-50 px-2 py-0.5">
-              <Feather name="wind" size={10} color="#D97706" />
-              <Text className="ml-1 text-[10px] font-bold text-amber-700">Dryer pending</Text>
+          ) : null}
+          {pendingMachineTypes.map((type) => (
+            <View
+              key={type}
+              className="flex-row items-center rounded-md border border-dashed border-amber-300 bg-amber-50 px-2 py-0.5"
+            >
+              <Feather name={type === 'washer' ? 'droplet' : 'wind'} size={10} color="#D97706" />
+              <Text className="ml-1 text-[10px] font-bold text-amber-700">
+                {type === 'washer' ? 'Washer pending' : 'Dryer pending'}
+              </Text>
             </View>
-          ) : null}
-          {machineQueueLabel(booking) ? (
-            <Text className="text-[10px] font-bold text-amber-700">
-              {machineQueueLabel(booking)}
-            </Text>
-          ) : null}
+          ))}
           {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) ? (
             <Text className="text-xs font-black text-slate-700">
               {booking.assigned_machine?.code || 'Not assigned'}
@@ -194,9 +199,11 @@ export const BookingCard = React.memo(function BookingCard({
           />
         ) : actionStatus && booking.assigned_staff_id ? (
           <Button
-            label={actionLabel}
+            label={machineBlockReason ?? actionLabel}
             size="md"
             loading={busy}
+            disabled={!!machineBlockReason}
+            accessibilityState={{ disabled: busy || !!machineBlockReason }}
             onPress={() => onAdvance(booking)}
             className="min-w-0 flex-1 rounded-xl"
           />

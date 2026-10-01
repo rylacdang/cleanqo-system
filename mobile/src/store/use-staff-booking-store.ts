@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { isFresh, RefreshOptions } from '@/constants/cache';
 import { bookingService } from '@/services/booking';
+import { getMachineStartBlockReason } from '@/features/shared/booking/utils/machines';
 import {
   Booking,
   PaginatedBookings,
@@ -251,6 +252,16 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
    * Update status and preserve the server's authoritative booking state.
    */
   updateStatus: async (id, payload) => {
+    const state = get();
+    const booking =
+      state.selectedBooking?.id === id
+        ? state.selectedBooking
+        : state.queue.find((item) => item.id === id);
+    const blockReason = booking ? getMachineStartBlockReason(booking, payload.status) : null;
+    if (blockReason) {
+      set({ error: blockReason });
+      throw new Error(blockReason);
+    }
     set({ isMutating: true, error: null });
     try {
       const booking = await bookingService.updateStaffBookingStatus(id, payload);

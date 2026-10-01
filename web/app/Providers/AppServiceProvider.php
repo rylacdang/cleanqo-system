@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->app->environment('local')) {
             DevCommands::artisan('serve --host=0.0.0.0 --port=8000', 'server');
-            DevCommands::artisan('queue:listen --queue=machine-assignment,default --timeout=60', 'queue');
+            DevCommands::artisan('queue:listen --queue=machine-assignment,default --timeout=0', 'queue');
             DevCommands::artisan('reverb:start --debug', 'reverb')->purple();
         }
     }

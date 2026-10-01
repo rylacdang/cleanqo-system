@@ -22,6 +22,7 @@ import { BookingHeroCard, BookingSpecsCard } from '@/features/staff/booking';
 import {
   BookingStageStepper,
   getNextBookingTransition,
+  getMachineStartBlockReason,
   STATUS_CONFIG,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
@@ -84,6 +85,9 @@ export default function StaffBookingDetailScreen() {
     if (!booking || isSelfService) return null;
     return getNextBookingTransition(booking);
   }, [booking, isSelfService]);
+  const machineBlockReason = booking
+    ? getMachineStartBlockReason(booking, nextTransition?.nextStatus)
+    : null;
 
   const availableDryers = useMemo(() => {
     return machines.filter(
@@ -100,6 +104,7 @@ export default function StaffBookingDetailScreen() {
     booking?.service_mode === 'drop_off';
 
   const handleOpenAdvanceModal = useCallback(() => {
+    if (machineBlockReason) return;
     if (nextTransition?.nextStatus === 'drying') {
       loadMachines().catch(() => undefined);
       if (
@@ -114,9 +119,10 @@ export default function StaffBookingDetailScreen() {
       }
     }
     setShowStatusModal(true);
-  }, [nextTransition, loadMachines, booking, availableDryers]);
+  }, [nextTransition, loadMachines, booking, availableDryers, machineBlockReason]);
 
   const handleConfirmAdvance = async () => {
+    if (machineBlockReason) return;
     if (nextTransition?.nextStatus === 'drying' && !selectedDryerId) {
       toast.error('No Dryer Selected', {
         description: 'Please select an available dryer bay to start drying.',
@@ -183,7 +189,7 @@ export default function StaffBookingDetailScreen() {
   };
 
   const handleAdvanceStatus = async (notes: string, machineId?: number) => {
-    if (!booking || !nextTransition) return;
+    if (!booking || !nextTransition || machineBlockReason) return;
 
     try {
       await updateStatus(booking.id, {
@@ -330,9 +336,13 @@ export default function StaffBookingDetailScreen() {
           ]}
         >
           <Button
-            label={isUnassigned ? 'Claim Booking' : nextTransition!.buttonLabel}
+            label={
+              isUnassigned ? 'Claim Booking' : (machineBlockReason ?? nextTransition!.buttonLabel)
+            }
             size="lg"
             loading={isMutating}
+            disabled={!isUnassigned && !!machineBlockReason}
+            accessibilityState={{ disabled: isMutating || (!isUnassigned && !!machineBlockReason) }}
             onPress={() => {
               if (isUnassigned) {
                 handleClaim();
@@ -372,7 +382,12 @@ export default function StaffBookingDetailScreen() {
                 label={nextTransition.buttonLabel}
                 size="md"
                 loading={isMutating}
-                disabled={nextTransition.nextStatus === 'drying' && availableDryers.length === 0}
+                disabled={
+                  !!machineBlockReason ||
+                  (nextTransition.nextStatus === 'drying' &&
+                    (!selectedDryerId ||
+                      !availableDryers.some((dryer) => dryer.id === selectedDryerId)))
+                }
                 className="flex-1"
                 onPress={handleConfirmAdvance}
               />

@@ -12,6 +12,7 @@ import { MachineItem, UpdateMachineStatusPayload } from '@/types/machine';
 import {
   STATUS_CONFIG,
   getNextBookingTransition,
+  getMachineStartBlockReason,
   nextStatus,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
@@ -393,7 +394,7 @@ export function useStaffHomeData() {
   const handleStartBooking = useCallback(
     async (booking: Booking) => {
       const transition = getNextBookingTransition(booking);
-      if (!transition) return;
+      if (!transition || getMachineStartBlockReason(booking, transition.nextStatus)) return;
 
       if (transition.requiresDryerSelection) {
         setShowStartPicker(false);

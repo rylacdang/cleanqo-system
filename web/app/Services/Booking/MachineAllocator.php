@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Enums\BookingServiceType;
+use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Enums\MachineType;
 use App\Models\Booking;
@@ -169,6 +170,34 @@ class MachineAllocator
         }
 
         return $washerId;
+    }
+
+    /**
+     * Keep staff cycle starts queued until the required machine is assigned.
+     */
+    public function assertAssignedMachineForCycle(Booking $booking, BookingStatus $status): void
+    {
+        if (! in_array($status, [BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::IN_PROGRESS], true)) {
+            return;
+        }
+
+        $type = $status === BookingStatus::DRYING || ($status === BookingStatus::IN_PROGRESS && $booking->service_type === BookingServiceType::DRY)
+            ? MachineType::DRYER
+            : MachineType::WASHER;
+        $assignedId = $type === MachineType::WASHER ? $booking->assigned_washer_id : $booking->assigned_dryer_id;
+
+        if ($assignedId) {
+            return;
+        }
+
+        if ($booking->assigned_machine_id) {
+            $machine = $this->machineRepo->find($booking->assigned_machine_id);
+            if ($machine && $machine->type === $type) {
+                return;
+            }
+        }
+
+        abort(422, "Waiting for an assigned {$type->value}. Please wait for machine assignment before starting this cycle.");
     }
 
     /**

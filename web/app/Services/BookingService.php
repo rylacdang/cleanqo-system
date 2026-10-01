@@ -212,15 +212,18 @@ class BookingService
     /**
      * Update the booking status and manage machine release.
      */
-    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null): Booking
+    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false): Booking
     {
-        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId) {
+        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
             }
             $booking = $lockedBooking;
             $this->transitions->assertValid($booking, $newStatus);
+            if ($requireAssignedMachine) {
+                $this->allocator->assertAssignedMachineForCycle($booking, $newStatus);
+            }
             $updates = ['status' => $newStatus];
 
             $allAssignedIds = array_values(array_unique(array_filter([

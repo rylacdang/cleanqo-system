@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { BaseModal } from '@/components/ui/modal';
 import { withLazyModal } from '@/components/ui/lazy-modal';
 import { Booking } from '@/types/booking';
-import { getNextBookingTransition } from '@/features/shared/booking';
+import { getMachineStartBlockReason, getNextBookingTransition } from '@/features/shared/booking';
 import { staffHomeStyles as styles } from './home-styles';
 
 export interface StaffHomeStartSheetProps {
@@ -46,6 +46,7 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
         {queue.length ? (
           queue.map((booking) => {
             const transition = getNextBookingTransition(booking);
+            const machineBlockReason = getMachineStartBlockReason(booking, transition?.nextStatus);
             const isWashing = transition?.nextStatus === 'washing';
             const isDrying = transition?.nextStatus === 'drying';
             const acting = actingId === booking.id;
@@ -55,11 +56,13 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
               ? (booking.assigned_washer?.code ?? 'Washer bay')
               : (booking.assigned_dryer?.code ?? 'Dryer unassigned');
 
-            const buttonLabel = isWashing
-              ? 'Start Wash'
-              : booking.assigned_dryer_id
-                ? 'Start Dryer'
-                : 'Select Dryer';
+            const buttonLabel =
+              machineBlockReason ??
+              (isWashing
+                ? 'Start Wash'
+                : booking.assigned_dryer_id
+                  ? 'Start Dryer'
+                  : 'Select Dryer');
 
             const buttonBg = isWashing ? '#0284C7' : '#D97706';
 
@@ -101,10 +104,15 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                 </View>
 
                 <TouchableOpacity
-                  disabled={isMutating}
+                  disabled={isMutating || !!machineBlockReason}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isMutating || !!machineBlockReason }}
                   onPress={() => onStartBooking(booking)}
                   activeOpacity={0.8}
-                  style={[styles.releaseActionBtn, { backgroundColor: buttonBg }]}
+                  style={[
+                    styles.releaseActionBtn,
+                    { backgroundColor: buttonBg, opacity: machineBlockReason ? 0.5 : 1 },
+                  ]}
                 >
                   {busy ? (
                     <ActivityIndicator size="small" color="#FFFFFF" />
