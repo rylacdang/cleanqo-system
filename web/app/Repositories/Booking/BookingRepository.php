@@ -241,11 +241,6 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         return $this->query()->lockForUpdate()->find($id);
     }
 
-    /**
-     * Get pending bookings that are waiting for one or more machine types.
-     *
-     * @return Collection<int, Booking>
-     */
     public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection
     {
         return Booking::query()
@@ -257,9 +252,6 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->get();
     }
 
-    /**
-     * Check and lock older bookings waiting for the requested machine type.
-     */
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool
     {
         $isWasher = $type === MachineType::WASHER;
@@ -289,5 +281,15 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             'action' => $action,
             'notes' => $notes,
         ]);
+    }
+
+    public function hasUnfinishedBookingsForUser(int $userId): bool
+    {
+        return $this->query()
+            ->where(fn (Builder $query) => $query->where('customer_id', $userId)->orWhere('assigned_staff_id', $userId))
+            ->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED])
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first(['id']) !== null;
     }
 }

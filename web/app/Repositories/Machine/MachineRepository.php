@@ -146,9 +146,6 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
         return $this->query()->lockForUpdate()->find($id);
     }
 
-    /**
-     * Find and lock the first available machine of the requested type.
-     */
     public function findAvailableForUpdate(MachineType $type, ?int $stackBay = null): ?Machine
     {
         return Machine::query()

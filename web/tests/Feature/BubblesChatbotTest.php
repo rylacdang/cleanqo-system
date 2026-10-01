@@ -16,6 +16,7 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
+use App\Models\UserProfile;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
 test('unauthenticated users cannot access bubbles chat endpoint', function () {
@@ -200,6 +201,24 @@ test('lookup booking tool finds booking by reference code', function () {
         ->and($result['booking_code'])->toBe('BKG-20260925-TEST')
         ->and($result['status'])->toBe(BookingStatus::WASHING->label());
 });
+
+test('lookup booking tool uses profile phone and retains the historical contact fallback', function (bool $hasProfile, string $expectedPhone) {
+    $customer = User::factory()->create();
+
+    if ($hasProfile) {
+        UserProfile::factory()->for($customer)->create(['phone' => '09123456789']);
+    }
+
+    $booking = Booking::factory()->for($customer, 'customer')->create(['customer_phone' => '09987654321']);
+    $tool = new LookupBookingTool;
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['booking_code' => $booking->booking_code])), true);
+
+    expect($result['customer']['phone'])->toBe($expectedPhone);
+})->with([
+    'saved profile' => [true, '09123456789'],
+    'historical contact' => [false, '09987654321'],
+]);
 
 test('lookup booking tool returns error when booking is not found', function () {
     $tool = new LookupBookingTool;

@@ -58,8 +58,6 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
 
     /**
      * Get pending bookings that are waiting for one or more machine types.
-     *
-     * @return Collection<int, Booking>
      */
     public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection;
 
@@ -82,4 +80,9 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      * Persist an auditable booking status change.
      */
     public function recordStatusChange(Booking $booking, ?int $actorId, ?BookingStatus $previous, BookingStatus $new, string $action, ?string $notes = null): void;
+
+    /**
+     * Check and lock unfinished bookings linked to an account being deleted.
+     */
+    public function hasUnfinishedBookingsForUser(int $userId): bool;
 }

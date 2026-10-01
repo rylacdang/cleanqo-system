@@ -10,6 +10,9 @@ use App\Http\Controllers\Api\V1\BubblesVoiceController;
 use App\Http\Controllers\Api\V1\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Api\V1\Customer\ChatController as CustomerChatController;
 use App\Http\Controllers\Api\V1\MachineController;
+use App\Http\Controllers\Api\V1\Settings\PasswordController;
+use App\Http\Controllers\Api\V1\Settings\PreferencesController;
+use App\Http\Controllers\Api\V1\Settings\ProfileController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use App\Http\Controllers\Api\V1\Staff\ChatController as StaffChatController;
 use App\Http\Controllers\Api\V1\SupplyController;
@@ -34,6 +37,11 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/auth/logout', LogoutController::class);
         Route::get('/auth/me', MeController::class);
+
+        Route::patch('/profile', [ProfileController::class, 'update']);
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1');
+        Route::patch('/settings/preferences', PreferencesController::class);
+        Route::put('/settings/password', PasswordController::class)->middleware('throttle:6,1');
 
         Route::get('/machines', [MachineController::class, 'index']);
         Route::get('/supplies', SupplyController::class);

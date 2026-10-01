@@ -6,12 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
+    public function __construct(
+        private readonly UserRepositoryInterface $userRepo,
+    ) {}
+
     /**
      * Handle user authentication and personal access token creation.
      *
@@ -33,7 +38,7 @@ class LoginController extends Controller
         $token = $user->createToken($deviceName)->plainTextToken;
 
         return $this->successResponse([
-            'user' => new UserResource($user),
+            'user' => new UserResource($this->userRepo->loadProfileDetails($user)),
             'token' => $token,
             'redirect_to' => $user->isStaff() ? '/staff' : '/home',
         ], 'Logged in successfully.');

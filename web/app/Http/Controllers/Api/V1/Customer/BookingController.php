@@ -51,7 +51,7 @@ class BookingController extends Controller
 
         $data['customer_id'] = (int) $user->id;
         $data['customer_name'] = ! empty($data['customer_name']) ? $data['customer_name'] : $user->name;
-        $data['customer_phone'] = ! empty($data['customer_phone']) ? $data['customer_phone'] : ($user->phone ?? null);
+        $data['customer_phone'] = ! empty($data['customer_phone']) ? $data['customer_phone'] : $user->profile->phone;
         $data['payment_status'] = 'unpaid';
         $data['assigned_staff_id'] = null;
 

@@ -33,7 +33,8 @@ class LookupBookingTool implements Tool
         $booking = Booking::query()
             ->where('booking_code', $code)
             ->with([
-                'customer:id,name,phone',
+                'customer:id,name',
+                'customer.profile:id,user_id,phone',
                 'assignedStaff:id,name',
                 'assignedWasher:id,code',
                 'assignedDryer:id,code',
@@ -57,7 +58,7 @@ class LookupBookingTool implements Tool
             'payment_method' => $booking->payment_method,
             'customer' => [
                 'name' => $booking->customer?->name ?? $booking->customer_name,
-                'phone' => $booking->customer?->phone ?? $booking->customer_phone,
+                'phone' => $booking->customer?->profile->phone ?? $booking->customer_phone,
             ],
             'staff' => $booking->assignedStaff?->name ?? 'Unassigned',
             'washer' => $booking->assignedWasher?->code,

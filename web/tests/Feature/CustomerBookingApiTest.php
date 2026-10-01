@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
+use App\Models\UserProfile;
 
 beforeEach(function () {
     $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Alice Guo']);
@@ -68,6 +69,21 @@ test('customer can create a drop-off booking with valid pricing', function () {
         'total_amount' => 160.00,
     ]);
 });
+
+test('customer bookings use the profile phone unless another contact is provided', function (?string $phone, string $expectedPhone) {
+    UserProfile::factory()->for($this->customer)->create(['phone' => '09123456789']);
+
+    $this->actingAs($this->customer)->postJson('/api/v1/customer/bookings', [
+        'service_type' => BookingServiceType::WASH_AND_DRY->value,
+        'weight_kg' => 8.00,
+        'customer_phone' => $phone,
+    ])->assertCreated()->assertJsonPath('data.customer_phone', $expectedPhone);
+
+    $this->assertDatabaseHas('bookings', ['customer_id' => $this->customer->id, 'customer_phone' => $expectedPhone]);
+})->with([
+    'profile fallback' => [null, '09123456789'],
+    'explicit contact' => ['09987654321', '09987654321'],
+]);
 
 test('customer can create a booking with preferred machine bay and reserves machine', function () {
     $response = $this->actingAs($this->customer)

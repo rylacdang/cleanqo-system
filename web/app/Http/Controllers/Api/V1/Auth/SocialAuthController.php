@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\SocialAuthRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,10 @@ use Throwable;
 
 class SocialAuthController extends Controller
 {
+    public function __construct(
+        private readonly UserRepositoryInterface $userRepo,
+    ) {}
+
     /**
      * Authenticate via third-party OAuth token.
      *
@@ -74,7 +79,7 @@ class SocialAuthController extends Controller
         $token = $user->createToken($deviceName)->plainTextToken;
 
         return $this->successResponse([
-            'user' => new UserResource($user),
+            'user' => new UserResource($this->userRepo->loadProfileDetails($user)),
             'token' => $token,
         ], ucfirst($targetProvider).' authentication successful.');
     }

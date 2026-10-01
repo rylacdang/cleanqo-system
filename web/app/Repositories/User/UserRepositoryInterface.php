@@ -39,4 +39,43 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
      * Get all active administrator users.
      */
     public function getAdmins(): Collection;
+
+    /**
+     * Load the profile and preferences for an account response.
+     */
+    public function loadProfileDetails(User $user): User;
+
+    /**
+     * Save personal details separately from the account.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function updateProfileDetails(User $user, array $data): void;
+
+    /**
+     * Save application preferences separately from the account.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function updatePreferences(User $user, array $data): void;
+
+    /**
+     * Find and lock an account before a security change.
+     */
+    public function findForUpdate(int $id): ?User;
+
+    /**
+     * Revoke API tokens other than the calling device's token.
+     */
+    public function revokeOtherTokens(User $user, ?int $currentTokenId): void;
+
+    /**
+     * Lock the user's chats and collect attachments before deletion.
+     */
+    public function getChatAttachmentPathsForDeletion(User $user): array;
+
+    /**
+     * Remove tokens, sessions, password resets, and owned AI history.
+     */
+    public function deleteAccountData(User $user): void;
 }
