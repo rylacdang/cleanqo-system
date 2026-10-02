@@ -23,5 +23,5 @@ export default function Index() {
     return <Redirect href={'/(customer)/(tabs)' as any} />;
   }
 
-  return <Redirect href="/login" />;
+  return <Redirect href="/welcome" />;
 }

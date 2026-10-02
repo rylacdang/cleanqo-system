@@ -66,10 +66,13 @@ export function Button({
         <ActivityIndicator size="small" color={isPrimary ? '#FFFFFF' : '#01B5E5'} />
       ) : (
         <>
-          {leftIcon && <View className="mr-2.5">{leftIcon}</View>}
+          {leftIcon && <View className="mr-2.5 shrink-0">{leftIcon}</View>}
           <Text
-            className={`${textStyles} text-center leading-none`}
+            className={`${textStyles} text-center leading-none ${isSocial ? 'shrink' : ''}`}
             style={{ textAlignVertical: 'center', includeFontPadding: false }}
+            numberOfLines={isSocial ? 1 : undefined}
+            adjustsFontSizeToFit={isSocial}
+            minimumFontScale={0.85}
           >
             {label}
           </Text>

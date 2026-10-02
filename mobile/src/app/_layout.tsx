@@ -37,6 +37,7 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(auth)/welcome" options={{ animation: 'fade' }} />
           <Stack.Screen name="(auth)/login" options={{ animation: 'fade' }} />
           <Stack.Screen
             name="(auth)/register"
