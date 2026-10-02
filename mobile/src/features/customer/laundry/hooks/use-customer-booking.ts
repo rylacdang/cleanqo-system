@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui/sonner';
 import { machineService } from '@/services/machine';
 import { supplyService } from '@/services/supply';
+import { profileService } from '@/services/profile';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import {
@@ -16,6 +17,7 @@ import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
 
 interface UseCustomerBookingProps {
   initialServiceType?: BookingServiceType;
+  visible?: boolean;
 }
 
 export function useCustomerBooking(props?: UseCustomerBookingProps) {
@@ -32,7 +34,8 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   );
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
   const [weight, setWeight] = useState('8');
-  const [customerPhone, setCustomerPhone] = useState(user?.phone ?? '');
+  const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
+  const customerPhone = phoneDraft ?? user?.phone ?? '';
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash' | 'maya'>('cash');
   const [specialNotes, setSpecialNotes] = useState('');
 
@@ -48,6 +51,27 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   const [selectedSupplies, setSelectedSupplies] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const hasFetchedSuppliesRef = useRef(false);
+
+  const [previousVisibility, setPreviousVisibility] = useState(props?.visible);
+  if (props?.visible !== previousVisibility) {
+    setPreviousVisibility(props?.visible);
+    if (props?.visible) setCustomerPhone(null);
+  }
+
+  useEffect(() => {
+    if (!props?.visible) return;
+    let active = true;
+    void profileService.getProfile().catch(() => {
+      if (active && !useAuthStore.getState().user?.phone) {
+        toast.error('Unable to load your phone number', {
+          description: 'You can enter it manually for this booking.',
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [props?.visible]);
 
   const isAvailableStatus = useCallback(
     (status: string | undefined) => status?.toLowerCase().trim() === 'available',
@@ -171,6 +195,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const resetForm = useCallback(() => {
     setWeight('8');
+    setCustomerPhone(null);
     setServiceType(props?.initialServiceType ?? 'wash_and_dry_and_fold');
     setServiceMode('drop_off');
     setAssignedMachineId(null);

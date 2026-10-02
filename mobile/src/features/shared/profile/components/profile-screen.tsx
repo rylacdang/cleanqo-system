@@ -1,0 +1,337 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Feather from '@expo/vector-icons/Feather';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { shadows } from '@/constants/shadows';
+import { getServerBaseUrl } from '@/config/env';
+import { useProfile } from '../hooks/use-profile';
+import { getMemberSince, getProfileAddress, getProfileInitials } from '../utils/profile';
+import { EditAddressModal } from './edit-address-modal';
+import { EditProfileModal } from './edit-profile-modal';
+import { ProfileSecurityModal } from './profile-security-modal';
+import { ProfileSkeleton } from './profile-skeleton';
+
+interface ProfileRowProps {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+}
+
+function ProfileRow({ icon, label, value, onPress, disabled, destructive }: ProfileRowProps) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled || !onPress}
+      activeOpacity={0.7}
+      className="flex-row items-center justify-between p-4 border-b border-slate-100"
+    >
+      <View className="flex-row items-center flex-1 pr-3">
+        <Feather name={icon} size={18} color={destructive ? '#EF4444' : '#64748B'} />
+        <View className="ml-3 flex-1">
+          <Text className={`text-sm font-bold ${destructive ? 'text-rose-500' : 'text-slate-800'}`}>
+            {label}
+          </Text>
+          {value ? <Text className="text-xs text-slate-500 mt-1">{value}</Text> : null}
+        </View>
+      </View>
+      {onPress && !disabled ? <Feather name="chevron-right" size={18} color="#94A3B8" /> : null}
+    </TouchableOpacity>
+  );
+}
+
+export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
+  const insets = useSafeAreaInsets();
+  const profile = useProfile();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const { user } = profile;
+  const memberSince = getMemberSince(user?.created_at);
+  const busy = profile.isSaving || profile.isSubmitting || profile.isLoggingOut;
+  const canEdit = !busy && !profile.isRefreshing;
+  const hasPassword = user?.has_password === true;
+  const avatarUrl = user?.avatar_path
+    ? `${getServerBaseUrl()}/storage/${user.avatar_path.replace(/^\/+/, '')}`
+    : null;
+
+  return (
+    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={profile.isRefreshing && !profile.isInitialLoading}
+            onRefresh={profile.refreshProfile}
+            colors={['#01B5E5']}
+            enabled={!busy && !profile.isInitialLoading}
+          />
+        }
+      >
+        <View className="px-5 pb-2 pt-3 flex-row items-center justify-between">
+          <Text className="text-[28px] font-black text-slate-900 tracking-tight">Profile</Text>
+          <View className="flex-row items-center gap-2">
+            {profile.isRefreshing && !profile.isInitialLoading ? (
+              <ActivityIndicator size="small" color="#01B5E5" />
+            ) : null}
+            {role === 'customer' ? (
+              <View className="flex-row items-center bg-white border border-slate-200 px-3.5 py-2 rounded-full">
+                <Feather name="award" size={14} color="#01B5E5" />
+                <Text className="text-xs font-black text-primary ml-1.5">350 pts</Text>
+              </View>
+            ) : (
+              <View className="bg-white border border-slate-200 px-3.5 py-2 rounded-full flex-row items-center">
+                <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
+                <Text className="text-xs font-bold text-slate-600">Online</Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {profile.isInitialLoading ? (
+          <ProfileSkeleton />
+        ) : (
+          <>
+            <View className="items-center mt-3 mb-6">
+              <View
+                className="w-24 h-24 rounded-full bg-white border-2 border-primary items-center justify-center overflow-hidden"
+                style={shadows.card}
+              >
+                {avatarUrl && avatarUrl !== failedAvatarUrl ? (
+                  <Image
+                    source={{ uri: avatarUrl }}
+                    onError={() => setFailedAvatarUrl(avatarUrl)}
+                    style={{ width: '100%', height: '100%' }}
+                    accessibilityLabel="Profile photo"
+                  />
+                ) : (
+                  <Text className="text-2xl font-black text-primary tracking-widest">
+                    {getProfileInitials(user?.name)}
+                  </Text>
+                )}
+              </View>
+              <View className="flex-row items-center mt-3 gap-1.5">
+                <Text className="text-xl font-black text-slate-900 tracking-tight">
+                  {user?.name || (role === 'staff' ? 'Staff' : 'Customer')}
+                </Text>
+                {user?.email_verified_at ? (
+                  <MaterialIcons name="verified" size={22} color="#01B5E5" />
+                ) : null}
+              </View>
+              <Text className="text-xs font-semibold text-slate-400 mt-1">
+                {memberSince
+                  ? `Member since ${memberSince}`
+                  : role === 'staff'
+                    ? 'Staff account'
+                    : 'Customer account'}
+              </Text>
+            </View>
+
+            <View className="px-5">
+              {profile.refreshError ? (
+                <TouchableOpacity
+                  onPress={profile.refreshProfile}
+                  disabled={busy || profile.isRefreshing}
+                  className="bg-rose-50 border border-rose-100 rounded-2xl p-4 mb-3.5"
+                >
+                  <Text className="text-sm text-rose-600">{profile.refreshError}</Text>
+                  <Text className="text-xs font-bold text-rose-600 mt-1">Tap to retry</Text>
+                </TouchableOpacity>
+              ) : null}
+
+              <TouchableOpacity
+                onPress={profile.openEdit}
+                disabled={!canEdit}
+                activeOpacity={0.8}
+                style={shadows.card}
+                className="bg-white rounded-[22px] p-4 border border-slate-100 flex-row items-center justify-between mb-3.5"
+              >
+                <View className="flex-row items-center flex-1">
+                  <View className="w-11 h-11 rounded-2xl bg-primary/10 items-center justify-center mr-3">
+                    <Text className="text-sm font-black text-primary">
+                      {getProfileInitials(user?.name)}
+                    </Text>
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-sm font-black text-slate-900">Personal details</Text>
+                    <Text className="text-xs text-slate-500 mt-0.5" numberOfLines={1}>
+                      {user?.email || 'Add your email'}
+                    </Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={18} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <View
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
+                style={shadows.card}
+              >
+                <ProfileRow
+                  icon="phone"
+                  label="Phone number"
+                  value={user?.phone || 'Add your phone number'}
+                  onPress={profile.openEdit}
+                  disabled={!canEdit}
+                />
+                <ProfileRow
+                  icon="map-pin"
+                  label="Address"
+                  value={getProfileAddress(user) || 'Add your address'}
+                  onPress={profile.openAddress}
+                  disabled={!canEdit}
+                />
+                <ProfileRow
+                  icon="calendar"
+                  label="Birthday"
+                  value={user?.birthday || 'Add your birthday'}
+                  onPress={profile.openEdit}
+                  disabled={!canEdit}
+                />
+              </View>
+
+              <View
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
+                style={shadows.card}
+              >
+                <ProfileRow icon="globe" label="Language" value="English" />
+                <ProfileRow icon="sun" label="Theme" value="Light" />
+                <ProfileRow icon="clock" label="Timezone" value={user?.timezone || 'Asia/Manila'} />
+              </View>
+
+              {role === 'customer' ? (
+                <View className="mb-3.5">
+                  <View
+                    className="bg-white rounded-[22px] border border-slate-100 overflow-hidden"
+                    style={shadows.card}
+                  >
+                    <ProfileRow
+                      icon="credit-card"
+                      label="Loyalty card"
+                      value="Your virtual rewards card · Coming soon"
+                      disabled={busy}
+                      onPress={() =>
+                        Alert.alert(
+                          'Loyalty card',
+                          'Coming soon. Your virtual card will be based on your loyalty points.',
+                        )
+                      }
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              {role === 'staff' ? (
+                <View className="mb-3.5">
+                  <View
+                    className="bg-white rounded-[22px] border border-slate-100 overflow-hidden"
+                    style={shadows.card}
+                  >
+                    <ProfileRow
+                      icon="pause-circle"
+                      label="Temporarily close shop"
+                      value="Water, electricity, or other interruptions"
+                      disabled={busy}
+                      onPress={() =>
+                        Alert.alert(
+                          'Temporarily close shop',
+                          'Coming soon. This will let staff pause bookings and notify customers and admins during shop interruptions.',
+                        )
+                      }
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <View
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
+                style={shadows.card}
+              >
+                <ProfileRow
+                  icon="lock"
+                  label="Change password"
+                  value={
+                    !hasPassword
+                      ? user?.provider_name
+                        ? 'This account uses social sign-in.'
+                        : 'Refresh your profile to check password availability.'
+                      : undefined
+                  }
+                  onPress={() => profile.openSecurity('password')}
+                  disabled={!canEdit || !hasPassword}
+                />
+                <ProfileRow
+                  icon="trash-2"
+                  label="Delete account"
+                  value={!hasPassword ? 'A local password is required.' : undefined}
+                  onPress={() => profile.openSecurity('delete')}
+                  disabled={!canEdit || !hasPassword}
+                  destructive
+                />
+              </View>
+
+              <TouchableOpacity
+                onPress={profile.logout}
+                disabled={busy}
+                activeOpacity={0.85}
+                style={shadows.card}
+                className="bg-white rounded-2xl py-3.5 items-center justify-center flex-row border border-slate-100 mb-4"
+              >
+                <Feather name="log-out" size={18} color="#EF4444" />
+                <Text className="text-sm font-black text-rose-500 ml-2">
+                  {profile.isLoggingOut ? 'Logging out...' : 'Log Out'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      <EditProfileModal
+        visible={profile.isEditOpen}
+        form={profile.form}
+        errors={profile.errors}
+        isSaving={profile.isSaving}
+        onChange={profile.updateField}
+        onSave={profile.saveProfile}
+        onClose={profile.closeEdit}
+      />
+      <EditAddressModal
+        visible={profile.isAddressOpen}
+        form={profile.addressForm}
+        errors={profile.errors}
+        isSaving={profile.isSaving}
+        onChange={profile.updateAddressField}
+        onSave={profile.saveAddress}
+        onClose={profile.closeAddress}
+      />
+      <ProfileSecurityModal
+        action={profile.securityAction}
+        currentPassword={profile.currentPassword}
+        password={profile.password}
+        confirmation={profile.confirmation}
+        errors={profile.errors}
+        isSubmitting={profile.isSubmitting}
+        onCurrentPasswordChange={profile.setCurrentPassword}
+        onPasswordChange={profile.setPassword}
+        onConfirmationChange={profile.setConfirmation}
+        onSubmit={profile.submitSecurity}
+        onClose={profile.closeSecurity}
+      />
+    </View>
+  );
+}

@@ -6,6 +6,7 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isProfileLoaded: boolean;
 
   setAuth: (user: User, token: string) => void;
   setUser: (user: User) => void;
@@ -18,6 +19,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   token: null,
   isAuthenticated: false,
   isLoading: true,
+  isProfileLoaded: false,
 
   setAuth: (user, token) =>
     set({
@@ -25,12 +27,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       token,
       isAuthenticated: true,
       isLoading: false,
+      isProfileLoaded: false,
     }),
 
   setUser: (user) =>
     set((state) => ({
       user,
       isAuthenticated: !!state.token,
+      isProfileLoaded: true,
     })),
 
   clearAuth: () =>
@@ -39,6 +43,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       token: null,
       isAuthenticated: false,
       isLoading: false,
+      isProfileLoaded: false,
     }),
 
   setLoading: (isLoading) =>

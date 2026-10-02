@@ -5,6 +5,17 @@ export interface User {
   name: string;
   email: string;
   phone?: string | null;
+  avatar_path?: string | null;
+  birthday?: string | null;
+  address_line_1?: string | null;
+  address_line_2?: string | null;
+  city?: string | null;
+  province?: string | null;
+  postal_code?: string | null;
+  preferred_language?: 'en' | 'tl';
+  theme?: 'system' | 'light' | 'dark';
+  timezone?: string;
+  has_password?: boolean;
   role?: UserRole;
   provider_name?: string | null;
   email_verified_at?: string | null;

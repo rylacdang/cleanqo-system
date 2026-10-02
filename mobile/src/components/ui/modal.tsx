@@ -86,6 +86,10 @@ export interface BaseModalProps {
    */
   className?: string;
   /**
+   * Optional explicit height for the bottom sheet.
+   */
+  sheetHeight?: number;
+  /**
    * Modal body children.
    */
   children?: React.ReactNode;
@@ -112,6 +116,7 @@ export function BaseModal({
   contentContainerClassName = '',
   footer,
   className = '',
+  sheetHeight,
   children,
   animationType,
 }: BaseModalProps) {
@@ -251,7 +256,10 @@ export function BaseModal({
             />
           )}
 
-          <View className={`max-h-[85%] rounded-t-[32px] bg-white px-6 pb-8 pt-6 ${className}`}>
+          <View
+            className={`max-h-[85%] rounded-t-[32px] bg-white px-6 pb-8 pt-6 ${className}`}
+            style={sheetHeight !== undefined ? { height: sheetHeight } : undefined}
+          >
             {defaultShowHandle && (
               <View className="items-center mb-3">
                 <View className="h-1 w-12 rounded-full bg-slate-200" />

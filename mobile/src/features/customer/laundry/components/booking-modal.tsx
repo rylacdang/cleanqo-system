@@ -68,7 +68,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     estimatedTotal,
     isMutating,
     submitBooking,
-  } = useCustomerBooking({ initialServiceType });
+  } = useCustomerBooking({ initialServiceType, visible });
 
   // Lazy load machines and supplies add-ons only when modal is open
   useEffect(() => {
