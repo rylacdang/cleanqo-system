@@ -1,5 +1,34 @@
 /** Everyday Tagalog: booking interface copy. Keep API identifiers unchanged. */
 export const bookingTagalog = {
+  'Temporarily Close Shop': 'Pansamantalang Isara ang Shop',
+  'Reopen Shop': 'Buksan Ulit ang Shop',
+  'Close Shop': 'Isara ang Shop',
+  'Closed since': 'Sarado mula',
+  'Shop temporarily closed': 'Pansamantalang sarado ang shop',
+  'Shop reopened': 'Bukas na ulit ang shop',
+  'Checking shop availability': 'Sinusuri ang availability ng shop',
+  'Booking actions and machine countdowns are paused. Existing bookings and chat remain available.':
+    'Naka-pause ang booking actions at machine countdowns. Makikita pa rin ang mga booking at puwedeng mag-chat.',
+  'Please wait before making booking changes.': 'Maghintay muna bago baguhin ang booking.',
+  'Unable to refresh shop availability.': 'Hindi ma-refresh ang availability ng shop.',
+  'Resume booking actions and saved machine countdowns? Staff must restart the physical appliances separately.':
+    'Ipagpatuloy ang booking actions at naka-save na machine countdowns? Staff ang kailangang magpaandar ulit ng mga makina.',
+  'Pause all booking actions and machine countdowns? Staff must stop the physical appliances separately.':
+    'I-pause ang lahat ng booking actions at machine countdowns? Staff ang kailangang magpatigil ng mga makina.',
+  'Unable to update shop': 'Hindi ma-update ang shop',
+  'Please try again.': 'Pakisubukan ulit.',
+  Paused: 'Naka-pause',
+  'Pickup may be delayed': 'Maaaring maantala ang pickup',
+  'Staff will review the pickup estimate after reopening.':
+    'Susuriin ng staff ang pickup estimate kapag bukas na ulit.',
+  'Confirm pickup estimate': 'Kumpirmahin ang pickup estimate',
+  'Revise pickup estimate': 'Baguhin ang pickup estimate',
+  'Pickup estimate updated': 'Na-update ang pickup estimate',
+  'Revised pickup date': 'Bagong petsa ng pickup',
+  'Revised pickup time': 'Bagong oras ng pickup',
+  'Shop temporarily closed. Booking actions are paused until the shop reopens.':
+    'Pansamantalang sarado ang shop. Naka-pause ang booking actions hanggang magbukas ulit.',
+
   'Request cancelled before weighing.': 'Kinansela bago timbangin.',
   'Use up to two decimal places.': 'Hanggang dalawang decimal lang.',
   'A requested add-on is no longer available.': 'Hindi na available ang isang hiniling na add-on.',

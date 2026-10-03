@@ -1,3 +1,4 @@
+import { useShopStore } from '@/store/use-shop-store';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -15,6 +16,7 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
   onBookPress,
 }: CustomerHomeHeroProps) {
   const { t } = useTranslation();
+  const shopOpen = useShopStore((state) => state.status?.is_open === true);
   return (
     <View className="px-5 pt-8">
       <View style={styles.heroCard}>
@@ -44,7 +46,12 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
             {t('We do the laundry.')}
           </Text>
 
-          <TouchableOpacity onPress={onBookPress} activeOpacity={0.85} style={styles.heroButton}>
+          <TouchableOpacity
+            disabled={!shopOpen}
+            onPress={onBookPress}
+            activeOpacity={0.85}
+            style={styles.heroButton}
+          >
             <Text style={styles.heroButtonText}>{t('Book now')}</Text>
             <View style={styles.heroButtonArrowCircle}>
               <Feather name="arrow-right" size={11} color="#020617" />

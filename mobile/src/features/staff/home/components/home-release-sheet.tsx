@@ -1,3 +1,4 @@
+import { useShopStore } from '@/store/use-shop-store';
 import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -27,6 +28,7 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
   onRelease,
 }: StaffHomeReleaseSheetProps) {
   const { t } = useTranslation();
+  const shopOpen = useShopStore((state) => state.status?.is_open === true);
   return (
     <BaseModal
       visible={visible}
@@ -88,7 +90,7 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
                   </View>
                 </View>
                 <TouchableOpacity
-                  disabled={isMutating}
+                  disabled={!shopOpen || isMutating}
                   onPress={() => onRelease(booking)}
                   activeOpacity={0.8}
                   style={[

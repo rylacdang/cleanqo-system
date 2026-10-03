@@ -1,3 +1,5 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
+import { useShopStore } from '@/store/use-shop-store';
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { BaseModal } from '@/components/ui/modal';
@@ -20,6 +22,7 @@ export function ReceiveLaundryModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
   const correction = booking.intake_status === 'confirmed';
   const measurement = useMeasuredLoads(
     correction ? String(booking.weight_kg ?? '') : '',
@@ -113,6 +116,7 @@ export function ReceiveLaundryModal({
       eyebrow={booking.booking_code}
       footer={
         <View className="bg-white px-5 pb-6 pt-3">
+          <ShopNotice />
           <Text className="mb-2 text-lg font-black text-slate-900">
             {t('Total')}:{' '}
             {measurement.validWeight ? `₱${total.toFixed(2)}` : t('Pending after weighing')}
@@ -120,7 +124,7 @@ export function ReceiveLaundryModal({
           <Button
             label={correction ? t('Save changes') : t('Confirm intake')}
             loading={busy}
-            disabled={!measurement.validWeight || loadingSupplies}
+            disabled={shopClosed || !measurement.validWeight || loadingSupplies}
             onPress={submit}
           />
         </View>

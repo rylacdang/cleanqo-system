@@ -127,6 +127,8 @@ export interface BookingSupplyLineItem {
 }
 
 export interface BookingItem {
+    pickup_delayed?: boolean;
+    pickup_reviewed_at?: string | null;
     id: number;
     booking_code: string;
     customer_name: string;

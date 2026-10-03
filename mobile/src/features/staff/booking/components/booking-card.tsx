@@ -1,3 +1,4 @@
+import { useShopStore } from '@/store/use-shop-store';
 import {
   formatBookingTotal,
   formatMeasuredLoads,
@@ -39,6 +40,7 @@ export const BookingCard = React.memo(function BookingCard({
   busy,
 }: BookingCardProps) {
   const { t } = useTranslation();
+  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
   const [showReceive, setShowReceive] = useState(false);
   const awaitingIntake =
     booking.intake_status === 'awaiting_intake' && booking.status === 'pending';
@@ -219,6 +221,7 @@ export const BookingCard = React.memo(function BookingCard({
             label={t('Receive laundry')}
             size="md"
             loading={busy}
+            disabled={shopClosed}
             onPress={() => setShowReceive(true)}
             className="min-w-0 flex-1 rounded-xl"
           />
@@ -234,6 +237,7 @@ export const BookingCard = React.memo(function BookingCard({
             label={t('Claim')}
             size="md"
             loading={busy}
+            disabled={shopClosed}
             onPress={() => onClaim(booking)}
             className="min-w-0 flex-1 rounded-xl"
           />
@@ -242,7 +246,7 @@ export const BookingCard = React.memo(function BookingCard({
             label={machineBlockReason ?? actionLabel}
             size="md"
             loading={busy}
-            disabled={!!machineBlockReason}
+            disabled={shopClosed || !!machineBlockReason}
             accessibilityState={{ disabled: busy || !!machineBlockReason }}
             onPress={() => onAdvance(booking)}
             className="min-w-0 flex-1 rounded-xl"

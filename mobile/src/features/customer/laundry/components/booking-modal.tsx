@@ -1,3 +1,5 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
+import { useShopStore } from '@/store/use-shop-store';
 import { useTranslation } from '@/localization';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -33,6 +35,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
   onSuccess,
 }: CustomerBookingModalProps) {
   const { t } = useTranslation();
+  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
   const insets = useSafeAreaInsets();
   const {
     user,
@@ -100,6 +103,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
             },
           ]}
         >
+          <ShopNotice />
           <View className="mb-3">
             <Text className="text-xs font-bold text-slate-500">{t('Price per load')}</Text>
             <Text className="text-2xl font-black text-[#01B5E5]">
@@ -116,7 +120,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           </View>
 
           <TouchableOpacity
-            disabled={isMutating}
+            disabled={shopClosed || isMutating}
             onPress={() => submitBooking(handleSuccessfulSubmit)}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-[#01B5E5]"

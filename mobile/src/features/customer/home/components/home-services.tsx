@@ -1,3 +1,4 @@
+import { useShopStore } from '@/store/use-shop-store';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -23,6 +24,7 @@ export const CustomerHomeServices = React.memo(function CustomerHomeServices({
   services,
 }: CustomerHomeServicesProps) {
   const { t } = useTranslation();
+  const shopOpen = useShopStore((state) => state.status?.is_open === true);
   return (
     <View className="px-5 pt-6">
       <Text className="text-xl font-black text-slate-900 tracking-tight">
@@ -36,6 +38,7 @@ export const CustomerHomeServices = React.memo(function CustomerHomeServices({
         {services.map((service) => (
           <TouchableOpacity
             key={service.id}
+            disabled={!shopOpen}
             onPress={service.onPress}
             activeOpacity={0.84}
             style={[styles.serviceCard, shadows.card]}

@@ -1,3 +1,5 @@
+import { useShop } from '@/hooks/use-shop';
+import ShopNotice from '@/components/shop-notice';
 import { useForm } from '@inertiajs/react';
 import { CalendarCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -49,6 +51,7 @@ export default function NewBookingModal({
     availableSupplies = [],
     preselectedMachineId,
 }: NewBookingModalProps) {
+    const shop = useShop();
     const [customerMode, setCustomerMode] = useState<'guest' | 'registered'>(
         'guest',
     );
@@ -252,6 +255,7 @@ export default function NewBookingModal({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!shop?.is_open) return;
         const formattedItems = Object.entries(selectedSupplies)
             .filter(([, qty]) => qty > 0)
             .map(([idStr, qty]) => ({
@@ -323,7 +327,7 @@ export default function NewBookingModal({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={form.processing}
+                            disabled={!shop?.is_open || form.processing}
                             className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50 sm:h-9.5 sm:rounded-2xl sm:px-5"
                         >
                             {form.processing && (
@@ -335,87 +339,90 @@ export default function NewBookingModal({
                 </div>
             }
         >
-            <div className="space-y-3 pt-0">
-                {/* Fulfillment mode & Service Tier */}
-                <ServiceTierSelector
-                    serviceMode={serviceMode}
-                    selectedServiceType={form.data.service_type}
-                    onModeChange={handleModeChange}
-                    onServiceTypeChange={handleServiceTypeChange}
-                />
+            <ShopNotice />
+            <fieldset disabled={!shop?.is_open}>
+                <div className="space-y-3 pt-0">
+                    {/* Fulfillment mode & Service Tier */}
+                    <ServiceTierSelector
+                        serviceMode={serviceMode}
+                        selectedServiceType={form.data.service_type}
+                        onModeChange={handleModeChange}
+                        onServiceTypeChange={handleServiceTypeChange}
+                    />
 
-                {/* Customer Information Section */}
-                <CustomerIntakeSection
-                    customerMode={customerMode}
-                    onCustomerModeChange={setCustomerMode}
-                    customerId={form.data.customer_id}
-                    customerName={form.data.customer_name}
-                    customerPhone={form.data.customer_phone}
-                    onCustomerSelect={handleCustomerSelect}
-                    onCustomerNameChange={(val) =>
-                        form.setData('customer_name', val)
-                    }
-                    onCustomerPhoneChange={(val) =>
-                        form.setData('customer_phone', val)
-                    }
-                    customerOptions={customerOptions}
-                    errors={{
-                        customer_id: form.errors.customer_id,
-                        customer_name: form.errors.customer_name,
-                    }}
-                />
+                    {/* Customer Information Section */}
+                    <CustomerIntakeSection
+                        customerMode={customerMode}
+                        onCustomerModeChange={setCustomerMode}
+                        customerId={form.data.customer_id}
+                        customerName={form.data.customer_name}
+                        customerPhone={form.data.customer_phone}
+                        onCustomerSelect={handleCustomerSelect}
+                        onCustomerNameChange={(val) =>
+                            form.setData('customer_name', val)
+                        }
+                        onCustomerPhoneChange={(val) =>
+                            form.setData('customer_phone', val)
+                        }
+                        customerOptions={customerOptions}
+                        errors={{
+                            customer_id: form.errors.customer_id,
+                            customer_name: form.errors.customer_name,
+                        }}
+                    />
 
-                {/* Weight & Calculated Loads */}
-                <WeightLoadCalculator
-                    weightKg={form.data.weight_kg}
-                    onWeightChange={(val) => form.setData('weight_kg', val)}
-                    computedLoads={computedLoads}
-                    pricePerLoad={pricePerLoad}
-                />
+                    {/* Weight & Calculated Loads */}
+                    <WeightLoadCalculator
+                        weightKg={form.data.weight_kg}
+                        onWeightChange={(val) => form.setData('weight_kg', val)}
+                        computedLoads={computedLoads}
+                        pricePerLoad={pricePerLoad}
+                    />
 
-                {/* In-Store Add-On Detergents & Supplies */}
-                <SuppliesDrawer
-                    availableSupplies={availableSupplies}
-                    selectedSupplies={selectedSupplies}
-                    suppliesTotal={suppliesTotal}
-                    selectedSuppliesCount={selectedSuppliesCount}
-                    onSupplyQuantityChange={handleSupplyQuantityChange}
-                    error={suppliesError}
-                />
+                    {/* In-Store Add-On Detergents & Supplies */}
+                    <SuppliesDrawer
+                        availableSupplies={availableSupplies}
+                        selectedSupplies={selectedSupplies}
+                        suppliesTotal={suppliesTotal}
+                        selectedSuppliesCount={selectedSuppliesCount}
+                        onSupplyQuantityChange={handleSupplyQuantityChange}
+                        error={suppliesError}
+                    />
 
-                {/* Machine Bay & Staff Allocation */}
-                <AssignmentSection
-                    machines={compatibleMachines}
-                    availableMachines={availableMachines}
-                    selectedMachine={selectedMachine}
-                    assignedMachineId={form.data.assigned_machine_id}
-                    onMachineChange={(val) =>
-                        form.setData('assigned_machine_id', val)
-                    }
-                    staffOptions={staffOptions}
-                    assignedStaffId={form.data.assigned_staff_id}
-                    onStaffChange={(val) =>
-                        form.setData('assigned_staff_id', val)
-                    }
-                    serviceMode={serviceMode}
-                />
+                    {/* Machine Bay & Staff Allocation */}
+                    <AssignmentSection
+                        machines={compatibleMachines}
+                        availableMachines={availableMachines}
+                        selectedMachine={selectedMachine}
+                        assignedMachineId={form.data.assigned_machine_id}
+                        onMachineChange={(val) =>
+                            form.setData('assigned_machine_id', val)
+                        }
+                        staffOptions={staffOptions}
+                        assignedStaffId={form.data.assigned_staff_id}
+                        onStaffChange={(val) =>
+                            form.setData('assigned_staff_id', val)
+                        }
+                        serviceMode={serviceMode}
+                    />
 
-                {/* Payment Settlement & Special Notes */}
-                <PaymentScheduleSection
-                    paymentStatus={form.data.payment_status}
-                    paymentMethod={form.data.payment_method}
-                    onPaymentStatusChange={(val) =>
-                        form.setData('payment_status', val)
-                    }
-                    onPaymentMethodChange={(val) =>
-                        form.setData('payment_method', val)
-                    }
-                    specialNotes={form.data.special_notes}
-                    onSpecialNotesChange={(val) =>
-                        form.setData('special_notes', val)
-                    }
-                />
-            </div>
+                    {/* Payment Settlement & Special Notes */}
+                    <PaymentScheduleSection
+                        paymentStatus={form.data.payment_status}
+                        paymentMethod={form.data.payment_method}
+                        onPaymentStatusChange={(val) =>
+                            form.setData('payment_status', val)
+                        }
+                        onPaymentMethodChange={(val) =>
+                            form.setData('payment_method', val)
+                        }
+                        specialNotes={form.data.special_notes}
+                        onSpecialNotesChange={(val) =>
+                            form.setData('special_notes', val)
+                        }
+                    />
+                </div>
+            </fieldset>
         </BaseModal>
     );
 }

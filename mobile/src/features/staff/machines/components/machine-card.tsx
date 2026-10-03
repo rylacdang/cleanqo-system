@@ -1,3 +1,4 @@
+import { useShopStore } from '@/store/use-shop-store';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React, { useCallback } from 'react';
@@ -32,7 +33,8 @@ export const MachineCard = React.memo(function MachineCard({
   isMutating = false,
 }: MachineCardProps) {
   const { t } = useTranslation();
-  const isActivelyRunning = machine.status === 'running';
+  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const isActivelyRunning = machine.status === 'running' && !shopClosed;
 
   const timer = useMachineTimer(
     machine.current_cycle?.started_at,
@@ -47,7 +49,8 @@ export const MachineCard = React.memo(function MachineCard({
   const effectiveStatus =
     machine.status === 'running' && timer.isFinished ? 'completed' : machine.status;
 
-  const isRunning = effectiveStatus === 'running';
+  const isPaused = effectiveStatus === 'paused';
+  const isRunning = effectiveStatus === 'running' && !shopClosed;
   const isCompleted = effectiveStatus === 'completed';
   const isAvailable = effectiveStatus === 'available';
   const isMaintenance = effectiveStatus === 'maintenance';
@@ -101,6 +104,14 @@ export const MachineCard = React.memo(function MachineCard({
   });
 
   const getStatusBadge = () => {
+    if (isPaused)
+      return {
+        bg: 'bg-orange-50',
+        text: 'text-orange-700',
+        border: 'border-orange-200',
+        dot: 'bg-orange-500',
+        label: t('Paused'),
+      };
     if (isRunning) {
       return {
         bg: 'bg-sky-500/10',
@@ -260,7 +271,7 @@ export const MachineCard = React.memo(function MachineCard({
                   isDryer ? 'text-amber-400' : 'text-[#01B5E5]'
                 }`}
               >
-                {isRunning
+                {isRunning || isPaused
                   ? timer.formattedTime
                   : isCompleted
                     ? 'DONE'
@@ -275,6 +286,11 @@ export const MachineCard = React.memo(function MachineCard({
             </View>
           </View>
 
+          {isPaused && (
+            <Text className="my-1 text-center text-xs font-semibold text-orange-700">
+              {t('Paused')} · {timer.formattedTime} · {timer.progressPercentage}%
+            </Text>
+          )}
           {/* Central Circular Drum & Glass Porthole Window */}
           <View className="my-2 items-center justify-center">
             {/* Chrome Bezel Outer Ring */}
@@ -417,7 +433,7 @@ export const MachineCard = React.memo(function MachineCard({
                   isCompleted ? 'text-amber-600' : 'text-primary'
                 }`}
               >
-                {isCompleted ? t('Finished') : timer.displayLabel}
+                {isPaused ? t('Paused') : isCompleted ? t('Finished') : timer.displayLabel}
               </Text>
             </View>
 
@@ -477,7 +493,7 @@ export const MachineCard = React.memo(function MachineCard({
         {isCompleted ? (
           <TouchableOpacity
             onPress={() => onQuickUnload(machine)}
-            disabled={isMutating}
+            disabled={shopClosed || isMutating}
             activeOpacity={0.8}
             className="flex-row items-center justify-center rounded-xl bg-emerald-600 py-2"
           >
@@ -488,7 +504,7 @@ export const MachineCard = React.memo(function MachineCard({
 
         <TouchableOpacity
           onPress={() => onAdjustStatus(machine)}
-          disabled={isMutating}
+          disabled={shopClosed || isMutating}
           activeOpacity={0.8}
           className={`flex-row items-center justify-center rounded-xl py-2 ${
             isCompleted ? 'border border-slate-200 bg-white' : 'bg-slate-900'

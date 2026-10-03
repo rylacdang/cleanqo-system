@@ -1,3 +1,5 @@
+import { useShop } from '@/hooks/use-shop';
+import PickupReview from '@/components/pickup-review';
 import {
     ArrowRight,
     Calendar,
@@ -33,6 +35,7 @@ export default function BookingDetailModal({
     onOpenAssign,
     initialTab = 'details',
 }: BookingDetailModalProps) {
+    const shop = useShop();
     const [activeTab, setActiveTab] = useState<'details' | 'audit'>('details');
 
     useEffect(() => {
@@ -53,6 +56,7 @@ export default function BookingDetailModal({
             description="Comprehensive operational details, laundry specifications, and lifecycle audit trail."
             maxWidth="2xl"
         >
+            {booking && <PickupReview booking={booking} />}
             <div className="space-y-4">
                 {/* Header Status Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:gap-3 sm:rounded-2xl sm:p-4 dark:border-slate-800 dark:bg-slate-800/40">
@@ -622,6 +626,7 @@ export default function BookingDetailModal({
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    disabled={!shop?.is_open}
                                     onClick={() => {
                                         onOpenChange(false);
                                         onOpenAssign(booking);

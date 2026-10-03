@@ -1,6 +1,7 @@
 export type MachineStatus =
     | 'available'
     | 'reserved'
+    | 'paused'
     | 'running'
     | 'completed'
     | 'maintenance'
@@ -20,6 +21,7 @@ export interface MachineCycle {
     ends_at: string | null;
     ends_at_formatted: string | null;
     duration_minutes: number;
+    is_paused?: boolean;
     remaining_seconds: number;
     remaining_minutes: number;
     remaining_formatted: string;
@@ -59,6 +61,7 @@ export interface MachineMetrics {
     total: number;
     available: number;
     reserved?: number;
+    paused?: number;
     running: number;
     completed: number;
     maintenance: number;

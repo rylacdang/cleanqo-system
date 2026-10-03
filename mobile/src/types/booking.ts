@@ -93,6 +93,8 @@ export interface Booking {
   payment_method: string;
   dropped_off_at: string | null;
   dropped_off_formatted?: string | null;
+  pickup_delayed?: boolean;
+  pickup_reviewed_at?: string | null;
   estimated_pickup_at: string | null;
   estimated_pickup_formatted?: string | null;
   completed_at: string | null;

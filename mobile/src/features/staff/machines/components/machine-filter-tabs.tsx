@@ -12,6 +12,7 @@ export interface MachineFilterTabsProps {
     washers?: number;
     dryers?: number;
     running: number;
+    paused?: number;
     reserved?: number;
     available: number;
     completed: number;
@@ -56,6 +57,14 @@ const TABS: {
     },
     icon: 'play',
     activeColor: '#01B5E5',
+  },
+  {
+    value: 'paused',
+    get label() {
+      return t('Paused');
+    },
+    icon: 'pause-circle',
+    activeColor: '#EA580C',
   },
   {
     value: 'available',

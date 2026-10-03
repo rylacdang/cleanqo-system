@@ -1,3 +1,4 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
@@ -23,6 +24,7 @@ export default function CustomerHomeScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
+      <ShopNotice />
 
       <ScrollView
         className="flex-1"

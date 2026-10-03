@@ -96,6 +96,9 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
 
       set({
         machines: machinesList,
+        selectedMachine: get().selectedMachine
+          ? (machinesList.find((machine) => machine.id === get().selectedMachine?.id) ?? null)
+          : null,
         metrics: metricsData,
         isLoading: false,
         isRefreshing: false,

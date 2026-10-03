@@ -1,3 +1,4 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -117,6 +118,7 @@ function StaffMachinesContent() {
         const isDryer = machine.type === 'dryer' || machine.code.startsWith('D');
         if (!isDryer) return false;
       }
+      if (filter === 'paused' && machine.status !== 'paused') return false;
       if (filter === 'running' && machine.status !== 'running') return false;
       if (filter === 'available' && machine.status !== 'available') return false;
       if (filter === 'completed' && machine.status !== 'completed') return false;
@@ -204,6 +206,7 @@ function StaffMachinesContent() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
+      <ShopNotice />
       <FlatList
         data={isInitialLoading ? [] : filteredMachines}
         keyExtractor={(machine) => String(machine.id)}
@@ -323,6 +326,7 @@ function StaffMachinesContent() {
                   metrics.dryers_total ??
                   machines.filter((m) => m.type === 'dryer' || m.code.startsWith('D')).length,
                 running: metrics.running,
+                paused: metrics.paused ?? 0,
                 available: metrics.available,
                 completed: metrics.completed,
                 issues: metrics.maintenance + metrics.out_of_order,

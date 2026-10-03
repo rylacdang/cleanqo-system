@@ -1,3 +1,4 @@
+import { useShop } from '@/hooks/use-shop';
 import { useForm } from '@inertiajs/react';
 import { Cpu, Hash, Pencil } from 'lucide-react';
 import { useEffect } from 'react';
@@ -21,6 +22,7 @@ export default function EditMachineModal({
     open,
     onOpenChange,
 }: EditMachineProps) {
+    const shop = useShop();
     const form = useForm({
         name: '',
         model_number: '',
@@ -260,7 +262,7 @@ export default function EditMachineModal({
                     </Button>
                     <Button
                         type="submit"
-                        disabled={form.processing}
+                        disabled={!shop?.is_open || form.processing}
                         className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#01B5E5] px-5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md"
                     >
                         {form.processing ? (

@@ -1,3 +1,6 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
+import { PickupReview } from '@/features/shared/booking/components/pickup-delay-notice';
+import { useShopStore } from '@/store/use-shop-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -36,6 +39,7 @@ import { useAuthStore } from '@/store/use-auth-store';
 
 export default function StaffBookingDetailScreen() {
   const { t } = useTranslation();
+  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -260,6 +264,7 @@ export default function StaffBookingDetailScreen() {
           {t('This booking ticket could not be loaded or is not accessible.')}
         </Text>
         <Button
+          disabled={shopClosed}
           label={t('Go back to queue')}
           variant="outline"
           size="md"
@@ -273,6 +278,7 @@ export default function StaffBookingDetailScreen() {
   return (
     <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
+      <ShopNotice />
 
       {/* Top app bar - completely transparent, floating controls */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
@@ -334,6 +340,7 @@ export default function StaffBookingDetailScreen() {
         ) : null}
 
         {/* Unified Status & Customer Hero Card (Status, Customer Contact Hub, Bay & Staff chips) */}
+        <PickupReview booking={booking} />
         <BookingHeroCard
           booking={booking}
           onCallCustomer={handleCallCustomer}
@@ -351,6 +358,7 @@ export default function StaffBookingDetailScreen() {
         />
         {awaitingIntake && (
           <Button
+            disabled={shopClosed}
             label={t('Receive laundry')}
             onPress={handleOpenReceive}
             loading={isMutating}
@@ -386,7 +394,7 @@ export default function StaffBookingDetailScreen() {
             }
             size="lg"
             loading={isMutating}
-            disabled={!isUnassigned && !!machineBlockReason}
+            disabled={shopClosed || (!isUnassigned && !!machineBlockReason)}
             accessibilityState={{ disabled: isMutating || (!isUnassigned && !!machineBlockReason) }}
             onPress={() => {
               if (isUnassigned) {
@@ -428,6 +436,7 @@ export default function StaffBookingDetailScreen() {
                 size="md"
                 loading={isMutating}
                 disabled={
+                  shopClosed ||
                   !!machineBlockReason ||
                   (nextTransition.nextStatus === 'drying' &&
                     (!selectedDryerId ||

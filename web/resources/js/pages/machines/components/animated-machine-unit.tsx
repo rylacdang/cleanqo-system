@@ -1,3 +1,4 @@
+import { useShop } from '@/hooks/use-shop';
 import { memo } from 'react';
 import {
     AlertCircle,
@@ -23,7 +24,10 @@ function AnimatedMachineUnit({
     onEdit,
     onCycleFinished,
 }: AnimatedMachineUnitProps) {
-    const isActivelyRunning = machine.status === 'running';
+    const shop = useShop();
+    const isPaused = machine.status === 'paused';
+    const isActivelyRunning =
+        machine.status === 'running' && shop?.is_open === true;
 
     const timer = useMachineTimer(
         machine.current_cycle?.started_at,
@@ -41,7 +45,7 @@ function AnimatedMachineUnit({
             ? 'completed'
             : machine.status;
 
-    const isRunning = effectiveStatus === 'running';
+    const isRunning = effectiveStatus === 'running' && shop?.is_open === true;
     const isReserved = effectiveStatus === 'reserved';
     const isCompleted = effectiveStatus === 'completed';
     const isAvailable = effectiveStatus === 'available';
@@ -71,6 +75,12 @@ function AnimatedMachineUnit({
                             : 'border-slate-100 hover:border-slate-200 dark:border-slate-800'
             }`}
         >
+            {isPaused && (
+                <p className="my-2 text-sm font-semibold text-orange-600">
+                    Paused · {timer.formattedTime} remaining ·{' '}
+                    {timer.progressPercentage}%
+                </p>
+            )}
             {/* Top Bar: Code, Stack Bay & Position, Capacity & Action Menu */}
             <div>
                 <div className="flex items-center justify-between gap-1.5 sm:gap-2">
@@ -108,6 +118,7 @@ function AnimatedMachineUnit({
                     <Button
                         variant="ghost"
                         size="icon"
+                        disabled={!shop?.is_open}
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
                         className="size-6 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-7 dark:hover:text-slate-200"
@@ -144,15 +155,17 @@ function AnimatedMachineUnit({
                         )}
                         {isCompleted
                             ? 'Completed'
-                            : isRunning
-                              ? 'In Cycle'
-                              : isReserved
-                                ? 'Reserved'
-                                : isAvailable
-                                  ? 'Available'
-                                  : isMaintenance
-                                    ? 'Maintenance'
-                                    : 'Out of Order'}
+                            : isPaused
+                              ? 'Paused'
+                              : isRunning
+                                ? 'In Cycle'
+                                : isReserved
+                                  ? 'Reserved'
+                                  : isAvailable
+                                    ? 'Available'
+                                    : isMaintenance
+                                      ? 'Maintenance'
+                                      : 'Out of Order'}
                     </span>
                 </div>
             </div>
@@ -210,7 +223,7 @@ function AnimatedMachineUnit({
                                         : 'text-[#01B5E5]'
                                 }`}
                             >
-                                {isRunning
+                                {isRunning || isPaused
                                     ? timer.formattedTime
                                     : isCompleted
                                       ? 'DONE'
@@ -395,7 +408,11 @@ function AnimatedMachineUnit({
                                           : 'text-[#01B5E5]'
                                 }`}
                             >
-                                {isCompleted ? 'Finished' : timer.displayLabel}
+                                {isPaused
+                                    ? 'Paused'
+                                    : isCompleted
+                                      ? 'Finished'
+                                      : timer.displayLabel}
                             </span>
                         </div>
 

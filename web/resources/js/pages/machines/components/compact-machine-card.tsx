@@ -1,3 +1,4 @@
+import { useShop } from '@/hooks/use-shop';
 import { memo } from 'react';
 import { Clock, Pencil, User, Waves, Wind } from 'lucide-react';
 import { useMachineTimer } from '@/hooks/use-machine-timer';
@@ -15,7 +16,10 @@ function CompactMachineCard({
     onEdit,
     onCycleFinished,
 }: CompactMachineCardProps) {
-    const isActivelyRunning = machine.status === 'running';
+    const shop = useShop();
+    const isPaused = machine.status === 'paused';
+    const isActivelyRunning =
+        machine.status === 'running' && shop?.is_open === true;
 
     const timer = useMachineTimer(
         machine.current_cycle?.started_at,
@@ -32,7 +36,7 @@ function CompactMachineCard({
             ? 'completed'
             : machine.status;
 
-    const isRunning = effectiveStatus === 'running';
+    const isRunning = effectiveStatus === 'running' && shop?.is_open === true;
     const isReserved = effectiveStatus === 'reserved';
     const isCompleted = effectiveStatus === 'completed';
     const isAvailable = effectiveStatus === 'available';
@@ -104,6 +108,7 @@ function CompactMachineCard({
                     <Button
                         variant="ghost"
                         size="icon"
+                        disabled={!shop?.is_open}
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
                         className="size-6.5 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-8 sm:rounded-xl dark:hover:text-slate-200"
@@ -112,6 +117,12 @@ function CompactMachineCard({
                     </Button>
                 </div>
 
+                {isPaused && (
+                    <p className="my-2 text-sm font-semibold text-orange-600">
+                        Paused · {timer.formattedTime} remaining ·{' '}
+                        {timer.progressPercentage}%
+                    </p>
+                )}
                 {/* Status Badge */}
                 <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 sm:mt-3.5 sm:pt-2.5 dark:border-slate-800/60">
                     <span
@@ -137,15 +148,17 @@ function CompactMachineCard({
                         )}
                         {isCompleted
                             ? 'Completed'
-                            : isRunning
-                              ? 'In Cycle'
-                              : isReserved
-                                ? 'Reserved'
-                                : isAvailable
-                                  ? 'Available'
-                                  : isMaintenance
-                                    ? 'Maintenance'
-                                    : 'Out of Order'}
+                            : isPaused
+                              ? 'Paused'
+                              : isRunning
+                                ? 'In Cycle'
+                                : isReserved
+                                  ? 'Reserved'
+                                  : isAvailable
+                                    ? 'Available'
+                                    : isMaintenance
+                                      ? 'Maintenance'
+                                      : 'Out of Order'}
                     </span>
 
                     <span className="text-[9.5px] font-medium whitespace-nowrap text-slate-400 sm:text-[11px]">
@@ -180,7 +193,11 @@ function CompactMachineCard({
                                           : 'text-[#01B5E5]'
                                 }`}
                             >
-                                {isCompleted ? 'Finished' : timer.displayLabel}
+                                {isPaused
+                                    ? 'Paused'
+                                    : isCompleted
+                                      ? 'Finished'
+                                      : timer.displayLabel}
                             </span>
                         </div>
 

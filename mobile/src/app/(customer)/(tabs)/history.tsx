@@ -1,3 +1,4 @@
+import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
 import {
   formatBookingTotal,
   formatMeasuredLoads,
@@ -160,6 +161,7 @@ export default function OrderHistoryScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
+      <ShopNotice />
 
       <ScrollView
         className="flex-1"
