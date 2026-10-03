@@ -16,11 +16,15 @@ import Feather from '@expo/vector-icons/Feather';
 import { EmojiPicker } from './emoji-picker';
 
 interface ChatInputBarProps {
+  onTypingChange?: (text: string) => void;
+  onStopTyping?: () => void;
   onSendMessage: (body: string, attachmentUri?: string) => Promise<void>;
   isSending?: boolean;
 }
 
 export const ChatInputBar = React.memo(function ChatInputBar({
+  onTypingChange,
+  onStopTyping,
   onSendMessage,
   isSending = false,
 }: ChatInputBarProps) {
@@ -60,6 +64,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
     if (isSending) return;
 
     const currentText = trimmed;
+    onStopTyping?.();
     const currentImg = selectedImage || undefined;
 
     setText('');
@@ -75,6 +80,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   };
 
   const handleEmojiSelect = (emoji: string) => {
+    onTypingChange?.(`${text}${emoji}`);
     setText((prev) => `${prev}${emoji}`);
     setShowEmoji(false);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -164,7 +170,11 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             multiline
             scrollEnabled
             value={text}
-            onChangeText={setText}
+            onChangeText={(value) => {
+              setText(value);
+              onTypingChange?.(value);
+            }}
+            onBlur={onStopTyping}
             placeholder="Aa"
             placeholderTextColor="#94A3B8"
             className="max-h-24 flex-1 text-[15px] text-slate-900"

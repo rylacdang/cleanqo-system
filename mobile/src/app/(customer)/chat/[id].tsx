@@ -13,11 +13,12 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
-import { ChatHeader, ChatBubble, ChatInputBar } from '@/features/shared/chat';
+import { ChatHeader, ChatBubble, ChatInputBar, TypingIndicator } from '@/features/shared/chat';
 import { Button } from '@/components/ui/button';
 import { ChatSkeleton } from '@/components/ui/skeleton';
 import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
+import { useChatTyping } from '@/hooks/use-chat-typing';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ChatMessage } from '@/types/chat';
 import { scheduleAfterPaint } from '@/utils/schedule-after-paint';
@@ -75,6 +76,11 @@ export default function CustomerChatDetailScreen() {
   } = useChatStore();
 
   const { isConnected } = useChatChannel(Number.isFinite(conversationId) ? conversationId : null);
+  const { isTyping, updateTyping, stopTyping } = useChatTyping(
+    Number.isFinite(conversationId) ? conversationId : null,
+    currentUser?.id,
+    activeConversation?.other_user?.id,
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -221,7 +227,7 @@ export default function CustomerChatDetailScreen() {
             contentContainerStyle={{
               paddingVertical: 12,
               flexGrow: 1,
-              justifyContent: messages.length === 0 ? 'center' : 'flex-end',
+              justifyContent: messages.length === 0 && !isTyping ? 'center' : 'flex-end',
               backgroundColor: '#F8FAFC',
             }}
             renderItem={({ item }) => (
@@ -241,8 +247,13 @@ export default function CustomerChatDetailScreen() {
                 />
               </>
             )}
+            ListFooterComponent={
+              isTyping ? (
+                <TypingIndicator participant={activeConversation?.other_user || null} />
+              ) : null
+            }
             ListEmptyComponent={
-              !isLoading ? (
+              !isLoading && !isTyping ? (
                 <View className="items-center justify-center px-8">
                   <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
                     <Feather name="message-circle" size={30} color="#01B5E5" />
@@ -260,7 +271,12 @@ export default function CustomerChatDetailScreen() {
         )}
 
         <View style={Platform.OS === 'android' ? { paddingBottom: kbHeight } : undefined}>
-          <ChatInputBar onSendMessage={handleSendMessage} isSending={isSending} />
+          <ChatInputBar
+            onSendMessage={handleSendMessage}
+            isSending={isSending}
+            onTypingChange={updateTyping}
+            onStopTyping={stopTyping}
+          />
         </View>
       </KeyboardAvoidingView>
     </View>

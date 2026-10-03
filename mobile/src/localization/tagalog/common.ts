@@ -1,5 +1,6 @@
 /** Everyday Tagalog: common interface copy. Keep API identifiers unchanged. */
 export const commonTagalog = {
+  '{value1} is typing': 'Nagta-type si {value1}',
   'Language save failed': 'Hindi na-save ang wika',
   of: 'sa',
   to: 'sa',

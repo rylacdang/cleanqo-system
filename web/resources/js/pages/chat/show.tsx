@@ -172,6 +172,7 @@ export default function ChatShow({
                 {/* Right: Active Chat Room */}
                 <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                     <ChatRoom
+                        key={activeConversation.id}
                         conversationId={activeConversation.id}
                         messages={messagesList}
                         currentUserId={currentUserId}

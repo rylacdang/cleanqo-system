@@ -6,12 +6,16 @@ import { sendChatMessage } from '@/lib/chat-api';
 import { ChatMessage } from '@/types/chat';
 
 interface ChatInputProps {
+    onTypingChange?: (text: string) => void;
+    onStopTyping?: () => void;
     conversationId: number;
     onMessageSent?: (message: ChatMessage) => void;
     className?: string;
 }
 
 export function ChatInput({
+    onTypingChange,
+    onStopTyping,
     conversationId,
     onMessageSent,
     className = '',
@@ -59,6 +63,7 @@ export function ChatInput({
         if (isSubmitting) return;
 
         setIsSubmitting(true);
+        onStopTyping?.();
 
         try {
             const message = await sendChatMessage(
@@ -91,6 +96,7 @@ export function ChatInput({
 
     const handleTextChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         setBody(e.target.value);
+        onTypingChange?.(e.target.value);
         // Auto-expand textarea
         if (textareaRef.current) {
             textareaRef.current.style.height = 'auto';
@@ -173,6 +179,7 @@ export function ChatInput({
                     rows={1}
                     value={body}
                     onChange={handleTextChange}
+                    onBlur={onStopTyping}
                     onKeyDown={handleKeyDown}
                     placeholder="Type your message..."
                     disabled={isSubmitting}

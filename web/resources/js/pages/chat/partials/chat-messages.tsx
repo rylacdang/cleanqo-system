@@ -11,8 +11,10 @@ import {
 } from 'lucide-react';
 import { deleteChatMessage } from '@/lib/chat-api';
 import { ChatMessage, ChatParticipant } from '@/types/chat';
+import { TypingIndicator } from './typing-indicator';
 
 interface ChatMessagesProps {
+    isTyping?: boolean;
     messages: ChatMessage[];
     currentUserId: number;
     otherUser: ChatParticipant | null;
@@ -21,6 +23,7 @@ interface ChatMessagesProps {
 }
 
 export function ChatMessages({
+    isTyping = false,
     messages,
     currentUserId,
     otherUser,
@@ -34,7 +37,7 @@ export function ChatMessages({
     // Auto scroll to bottom when messages update
     useEffect(() => {
         scrollBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages]);
+    }, [messages, isTyping]);
 
     const formatTime = (dateString?: string | null) => {
         if (!dateString) return '';
@@ -127,7 +130,7 @@ export function ChatMessages({
         <div
             className={`min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6 ${className}`}
         >
-            {messages.length === 0 ? (
+            {messages.length === 0 && !isTyping ? (
                 <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                     <div className="flex size-14 items-center justify-center rounded-2xl bg-[#01B5E5]/10 text-[#01B5E5]">
                         <ImageIcon className="size-6" />
@@ -314,6 +317,7 @@ export function ChatMessages({
                 ))
             )}
 
+            {isTyping && <TypingIndicator participant={otherUser} />}
             <div ref={scrollBottomRef} />
 
             {/* Lightbox Image Preview Modal */}
