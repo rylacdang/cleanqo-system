@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Booking;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -238,13 +239,21 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function findForUpdate(int $id): ?Booking
     {
-        return $this->query()->lockForUpdate()->find($id);
+        return $this->query()->with('items')->lockForUpdate()->find($id);
+    }
+
+    public function replaceItems(Booking $booking, array $items): void
+    {
+        $booking->items()->delete();
+        $booking->items()->createMany($items);
+        $booking->unsetRelation('items');
     }
 
     public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection
     {
         return Booking::query()
             ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
             ->where('id', '>', $afterId)
             ->orderBy('id')
@@ -260,6 +269,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->whereIn('status', $isWasher
                 ? [BookingStatus::PENDING, BookingStatus::ASSIGNED]
                 : [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
             ->whereNull($isWasher ? 'assigned_washer_id' : 'assigned_dryer_id')
             ->whereIn('service_type', $isWasher

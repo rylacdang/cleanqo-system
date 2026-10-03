@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use Illuminate\Http\Request;
@@ -61,16 +62,18 @@ class BookingResource extends JsonResource
             'service_type_short' => $this->service_type->shortLabel(),
             'service_type_badge' => $this->service_type->badgeClass(),
             'slot_status' => $this->slot_status->value,
-            'slot_status_label' => $this->slot_status->label(),
+            'slot_status_label' => $this->intake_status === BookingIntakeStatus::AWAITING_INTAKE ? 'Awaiting weighing' : $this->slot_status->label(),
             'slot_status_badge' => $this->slot_status->badgeClass(),
             'status' => $this->status->value,
-            'status_label' => $this->status->label(),
+            'status_label' => $this->intake_status === BookingIntakeStatus::AWAITING_INTAKE && $this->status === BookingStatus::PENDING ? 'Awaiting weighing' : $this->status->label(),
             'status_badge' => $this->status->badgeClass(),
             'can_cancel' => $this->canBeCancelled(),
-            'weight_kg' => (float) $this->weight_kg,
+            'intake_status' => $this->intake_status->value,
+            'intake_confirmed_at' => $this->intake_confirmed_at?->toISOString(),
+            'weight_kg' => $this->weight_kg === null ? null : (float) $this->weight_kg,
             'loads_count' => $this->loads_count,
             'price_per_load' => (float) $this->price_per_load,
-            'total_amount' => (float) $this->total_amount,
+            'total_amount' => $this->total_amount === null ? null : (float) $this->total_amount,
             'payment_status' => $this->payment_status,
             'payment_method' => $this->payment_method,
             'dropped_off_at' => $this->dropped_off_at?->toISOString(),
@@ -97,6 +100,8 @@ class BookingResource extends JsonResource
                     'created' => ($history->actor?->isStaff() || ! $this->customer_id) ? 'Walk-in Intake by Staff' : 'Online Booking Received',
                     'staff_created' => 'Walk-in Intake by Staff',
                     'staff_claimed' => 'Claimed by Staff',
+                    'intake_confirmed' => 'Laundry received',
+                    'intake_corrected' => 'Intake corrected',
                     'admin_assignment' => 'Assigned by Manager',
                     'status_updated' => 'Status Advanced',
                     default => ucfirst(str_replace('_', ' ', $history->action)),

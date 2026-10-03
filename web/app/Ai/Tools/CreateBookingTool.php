@@ -6,6 +6,7 @@ use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Models\Booking;
 use App\Models\User;
+use App\Services\Booking\BookingIntakeService;
 use App\Services\BookingService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -53,11 +54,11 @@ class CreateBookingTool implements Tool
                 : BookingServiceMode::DROP_OFF->value;
 
             if (isset($request['weight_kg']) && is_numeric($request['weight_kg'])) {
-                $bookingData['weight_kg'] = max(0.5, (float) $request['weight_kg']);
+                $bookingData['weight_kg'] = (float) $request['weight_kg'];
             }
 
             if (isset($request['loads_count']) && is_numeric($request['loads_count'])) {
-                $bookingData['loads_count'] = max(1, (int) $request['loads_count']);
+                $bookingData['loads_count'] = (int) $request['loads_count'];
             }
 
             if (! empty($request['payment_method'])) {
@@ -110,6 +111,9 @@ class CreateBookingTool implements Tool
                 $bookingData['assigned_staff_id'] = null;
                 $bookingData['payment_status'] = 'unpaid';
             } else {
+                if (! isset($request['weight_kg']) || ! is_numeric($request['weight_kg'])) {
+                    throw ValidationException::withMessages(['weight_kg' => 'Weight must be between 0.5 and 100 kg.']);
+                }
                 // Staff or Admin intake
                 $bookingData['assigned_staff_id'] = (int) $this->user->id;
                 if (empty($bookingData['service_mode'])) {
@@ -141,7 +145,9 @@ class CreateBookingTool implements Tool
 
             /** @var BookingService $bookingService */
             $bookingService = app(BookingService::class);
-            $booking = $bookingService->createBooking($bookingData, (int) $this->user->id, ! $this->user->isCustomer());
+            $booking = $this->user->isCustomer()
+                ? app(BookingIntakeService::class)->createRequest($bookingData, (int) $this->user->id)
+                : $bookingService->createBooking($bookingData, (int) $this->user->id, false);
 
             $booking->loadMissing(['assignedStaff', 'assignedWasher', 'assignedDryer', 'items.supply']);
 
@@ -152,9 +158,11 @@ class CreateBookingTool implements Tool
                 'status_value' => $booking->status->value,
                 'service_type' => $booking->service_type->label(),
                 'service_mode' => $booking->service_mode->label(),
-                'weight_kg' => (float) $booking->weight_kg,
+                'intake_status' => $booking->intake_status->value,
+                'price_per_load' => $booking->price_per_load,
+                'weight_kg' => $booking->weight_kg === null ? null : (float) $booking->weight_kg,
                 'loads_count' => $booking->loads_count,
-                'total_amount' => 'P'.number_format((float) $booking->total_amount, 2),
+                'total_amount' => $booking->total_amount === null ? null : 'P'.number_format((float) $booking->total_amount, 2),
                 'payment_method' => ucfirst($booking->payment_method),
                 'payment_status' => ucfirst($booking->payment_status),
                 'customer_name' => $booking->customer_name,
@@ -194,7 +202,7 @@ class CreateBookingTool implements Tool
      */
     public function schema(JsonSchema $schema): array
     {
-        return [
+        $fields = [
             'service_type' => $schema->string()
                 ->enum(array_column(BookingServiceType::cases(), 'value'))
                 ->description('The laundry service type: wash (Wash Only), dry (Dry Only), wash_and_dry (Wash & Dry), wash_and_dry_and_fold (Wash, Dry & Fold)')
@@ -203,7 +211,8 @@ class CreateBookingTool implements Tool
                 ->enum(array_column(BookingServiceMode::cases(), 'value'))
                 ->description('Service mode: drop_off (staff full service) or self_service (DIY). Defaults to drop_off.'),
             'weight_kg' => $schema->number()
-                ->description('Estimated laundry weight in kilograms. Standard drum capacity is 8.0 kg per load. Defaults to 8.0.'),
+                ->description('Staff-measured laundry weight in kg (0.5–100). Never estimate a customer request.')
+                ->required(),
             'loads_count' => $schema->integer()
                 ->description('Number of machine loads. If omitted, computed as ceil(weight_kg / 8.0).'),
             'payment_method' => $schema->string()
@@ -233,5 +242,10 @@ class CreateBookingTool implements Tool
                 ]))
                 ->description('Optional add-on supplies purchased with this booking (e.g. detergent, softener).'),
         ];
+        if ($this->user->isCustomer()) {
+            unset($fields['weight_kg'], $fields['loads_count'], $fields['assigned_machine_id'], $fields['assigned_washer_id'], $fields['assigned_dryer_id']);
+        }
+
+        return $fields;
     }
 }

@@ -56,6 +56,9 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      */
     public function findForUpdate(int $id): ?Booking;
 
+    /** Replace requested add-ons during initial intake. */
+    public function replaceItems(Booking $booking, array $items): void;
+
     /**
      * Get pending bookings that are waiting for one or more machine types.
      */

@@ -280,9 +280,9 @@ test('create booking tool creates booking for authenticated customer', function 
         ->and($result)->toHaveKey('booking_code')
         ->and($result['customer_name'])->toBe('John Customer')
         ->and($result['service_type'])->toBe('Wash & Dry')
-        ->and($result['weight_kg'])->toEqual(7.5)
-        ->and($result['loads_count'])->toBe(1)
-        ->and($result['total_amount'])->toBe('P160.00')
+        ->and($result['weight_kg'])->toBeNull()
+        ->and($result['loads_count'])->toBeNull()
+        ->and($result['total_amount'])->toBeNull()
         ->and($result['payment_method'])->toBe('Cash')
         ->and($result['payment_status'])->toBe('Unpaid');
 
@@ -357,7 +357,7 @@ test('create booking tool validates invalid service type', function () {
         ->and($result['error'])->toContain('Invalid service_type');
 });
 
-test('create booking tool deducts supply stock and attaches add on items', function () {
+test('create booking tool records requested add-ons without consuming inventory', function () {
     $customer = User::factory()->customer()->create();
 
     $supply = Supply::factory()->create([
@@ -377,16 +377,16 @@ test('create booking tool deducts supply stock and attaches add on items', funct
     ])), true);
 
     expect($result)->toHaveKey('success', true)
-        ->and($result['total_amount'])->toBe('P120.00') // 80 wash + 2*20 supply
+        ->and($result['total_amount'])->toBeNull()
         ->and($result['items'])->toHaveCount(1)
         ->and($result['items'][0]['name'])->toBe('Liquid Detergent Pods')
         ->and($result['items'][0]['quantity'])->toBe(2);
 
-    expect($supply->fresh()->stock)->toBe(8);
+    expect($supply->fresh()->stock)->toBe(10);
 });
 
 test('create booking tool returns validation error when stock is insufficient', function () {
-    $customer = User::factory()->customer()->create();
+    $customer = User::factory()->staff()->create();
 
     $supply = Supply::factory()->create([
         'name' => 'Limited Bleach',
@@ -398,6 +398,7 @@ test('create booking tool returns validation error when stock is insufficient', 
     $tool = new CreateBookingTool($customer);
     $result = json_decode((string) $tool->handle(new ToolRequest([
         'service_type' => 'wash',
+        'weight_kg' => 8,
         'items' => [
             ['supply_id' => $supply->id, 'quantity' => 5],
         ],
@@ -407,7 +408,7 @@ test('create booking tool returns validation error when stock is insufficient', 
         ->and($result['error'])->toContain('Insufficient stock');
 });
 
-test('create booking tool auto-assigns available washer and dryer when not provided', function () {
+test('staff booking tool auto-assigns available washer and dryer when not provided', function () {
     $washer = Machine::factory()->washer()->available()->create([
         'code' => 'W1',
         'stack_bay' => 1,
@@ -417,7 +418,7 @@ test('create booking tool auto-assigns available washer and dryer when not provi
         'stack_bay' => 1,
     ]);
 
-    $customer = User::factory()->customer()->create();
+    $customer = User::factory()->staff()->create();
     $tool = new CreateBookingTool($customer);
 
     $result = json_decode((string) $tool->handle(new ToolRequest([

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
@@ -88,6 +89,9 @@ class MachineService
                 $activeBooking = $this->bookingRepo->findActiveByMachineId($locked->id);
             }
 
+            if ($activeBooking && $activeBooking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
+                abort(422, 'Receive and weigh the laundry before processing.');
+            }
             if ($activeBooking) {
                 if ($newStatus === MachineStatus::COMPLETED) {
                     $isFinalCycle = match ($activeBooking->service_type) {

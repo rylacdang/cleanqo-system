@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Staff;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\ClaimBookingRequest;
+use App\Http\Requests\Booking\ConfirmBookingIntakeRequest;
 use App\Http\Requests\Booking\StaffStoreBookingRequest;
 use App\Http\Requests\Booking\StaffUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
@@ -13,6 +14,7 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Services\Booking\BookingIntakeService;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
+        private readonly BookingIntakeService $intakeService,
         private readonly MachineRepositoryInterface $machineRepo,
     ) {}
 
@@ -54,7 +57,7 @@ class BookingController extends Controller
         $data = $request->validated();
         $data['assigned_staff_id'] = (int) $request->user()->id;
 
-        $booking = $this->bookingService->createBooking($data, (int) $request->user()->id);
+        $booking = $this->bookingService->createBooking($data, (int) $request->user()->id, false);
         $booking = $this->bookingRepo->findForStaff($booking->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($booking), 'Walk-in booking created.', 201);
@@ -75,6 +78,14 @@ class BookingController extends Controller
     /**
      * Claim one unassigned drop-off booking atomically.
      */
+    public function intake(ConfirmBookingIntakeRequest $request, Booking $booking): JsonResponse
+    {
+        $updated = $this->intakeService->confirm($booking, $request->validated(), (int) $request->user()->id);
+        $updated = $this->bookingRepo->findForStaff($updated->id) ?? abort(404);
+
+        return $this->successResponse(new BookingResource($updated), 'Laundry intake saved.');
+    }
+
     public function claim(ClaimBookingRequest $request, Booking $booking): JsonResponse
     {
         Gate::authorize('claim', $booking);

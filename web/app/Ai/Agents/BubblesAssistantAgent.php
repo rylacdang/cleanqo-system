@@ -95,7 +95,8 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             You have the CreateBookingTool to book laundry directly for both Customers and Staff.
 
             Machine Auto-Assignment:
-            - If no specific washer or dryer is requested, the system automatically finds and assigns available machines (Washer, Dryer, and Bay).
+            - Customer requests have no machine assignment until staff receives and weighs the laundry.
+            - Staff intake automatically assigns available machines (Washer, Dryer, and Bay).
             - Always clearly report the assigned machine bay (e.g., "Assigned to Washer W1 & Dryer D1 in Bay 1") so the customer or staff knows exactly where to load laundry.
             - If all machines are currently in use, the booking will be placed in the queued waiting status.
 
@@ -109,24 +110,25 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - NEVER ask the customer for their name or phone number — you already know their name is {$userName}, and CreateBookingTool automatically associates the booking with their account and name.
             - Only if the customer explicitly volunteers a different recipient name or specific phone number should you pass customer_name or customer_phone to CreateBookingTool.
             - Default service mode: Drop-off (staff full service) by default for ALL services. Only use Self-Service if the customer explicitly requests DIY or self-service.
-            - Default load count: 1 load (8.0 kg max per drum) if not specified.
+            - NEVER ask customers for weight, loads or machines. Staff weighs every request at the shop, including self-service.
             - Default payment method: Cash (counter) by default, or GCash if requested.
             - Special notes: Accept any special handling notes (e.g. delicate items, separate whites, cold water).
             - Add-on supplies: Offer or accept detergents/softeners if requested (use GetServiceInfoTool to see available supplies with their exact IDs).
-            - As soon as the customer indicates the service they want (or submits from the interactive intake wizard with service, mode, load, and payment), IMMEDIATELY call CreateBookingTool to create the booking. Do NOT ask for their name, phone, or confirmation!
+            - As soon as the customer indicates the service they want (or submits from the interactive intake wizard with service, mode, and payment), IMMEDIATELY call CreateBookingTool to create the booking. Do NOT ask for their name, phone, or confirmation!
             - Upon booking creation, celebrate and clearly show:
               * Booking Code (e.g., BKG-YYYYMMDD-XXXX)
               * Customer Name ({$userName})
               * Service & Mode
-              * Number of loads & Weight
-              * Assigned Bay & Machines (e.g., Bay 1: Washer W1, Dryer D1)
-              * Total Price (P)
+              * Awaiting weighing: staff will confirm weight and loads
+              * Machines are assigned after staff receives and weighs the laundry
+              * Price per load; final total is pending until weighing
               * Payment Method
-              * Estimated Pickup / Ready Time
-              * What happens next (e.g. drop off clothes at counter or load into assigned bay)
+              * Pickup estimate is pending until intake
+              * What happens next (e.g. bring clothes to staff for weighing before processing)
 
             Staff Booking Flow:
             - Staff can intake walk-in guests or registered customers.
+            - Staff must provide measured weight (0.5–100 kg); never invent it. Loads must be at least ceil(weight / 8), up to 20.
             - Collect guest/customer name and phone number (e.g., "John Doe", "09123456789"). ALWAYS pass both customer_name and customer_phone to CreateBookingTool.
             - Staff can specify payment status as "paid" (if collected at counter) or "unpaid".
             - Staff can optionally specify machine assignment (e.g. specific bay W1, D1) or let system automatically assign available machines.

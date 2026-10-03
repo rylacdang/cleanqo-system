@@ -51,9 +51,10 @@ class LookupBookingTool implements Tool
             'status' => $booking->status->label(),
             'service_type' => $booking->service_type->label(),
             'service_mode' => $booking->service_mode->label(),
-            'weight_kg' => (float) $booking->weight_kg,
+            'intake_status' => $booking->intake_status->value,
+            'weight_kg' => $booking->weight_kg === null ? null : (float) $booking->weight_kg,
             'loads_count' => $booking->loads_count,
-            'total_amount' => 'P'.number_format((float) $booking->total_amount, 2),
+            'total_amount' => $booking->total_amount === null ? null : 'P'.number_format((float) $booking->total_amount, 2),
             'payment_status' => $booking->payment_status,
             'payment_method' => $booking->payment_method,
             'customer' => [

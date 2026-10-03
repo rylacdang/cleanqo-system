@@ -2,6 +2,7 @@
 
 namespace App\Services\Booking;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
 use App\Jobs\AssignQueuedBookings;
@@ -21,6 +22,9 @@ class MachineCycleManager
      */
     public function reserve(int $machineId, Booking $booking): void
     {
+        if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
+            abort(422, 'Receive and weigh the laundry before processing.');
+        }
         /** @var Machine|null $targetMachine */
         $targetMachine = $this->machineRepo->findForUpdate($machineId);
         $alreadyReservedForBooking = $targetMachine
@@ -50,6 +54,9 @@ class MachineCycleManager
      */
     public function start(int $machineId, Booking $booking): void
     {
+        if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
+            abort(422, 'Receive and weigh the laundry before processing.');
+        }
         /** @var Machine|null $targetMachine */
         $targetMachine = $this->machineRepo->findForUpdate($machineId);
         $alreadyRunningForBooking = $targetMachine

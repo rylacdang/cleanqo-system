@@ -9,6 +9,7 @@ use App\Http\Requests\Booking\CustomerUpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\Booking\BookingIntakeService;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingRepositoryInterface $bookingRepo,
         private readonly BookingService $bookingService,
+        private readonly BookingIntakeService $intakeService,
     ) {}
 
     /**
@@ -55,7 +57,7 @@ class BookingController extends Controller
         $data['payment_status'] = 'unpaid';
         $data['assigned_staff_id'] = null;
 
-        $booking = $this->bookingService->createBooking($data, (int) $user->id, false);
+        $booking = $this->intakeService->createRequest($data, (int) $user->id);
         $booking = $this->bookingRepo->findForCustomer($booking->id, (int) $user->id) ?? abort(404, 'Booking not found.');
 
         return $this->successResponse(new BookingResource($booking), 'Booking created successfully.', 201);

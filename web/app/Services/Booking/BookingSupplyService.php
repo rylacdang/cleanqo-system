@@ -13,6 +13,29 @@ class BookingSupplyService
     ) {}
 
     /**
+     * Price requested add-ons without reserving or deducting stock before intake.
+     */
+    public function quoteItems(array $items): array
+    {
+        $supplies = $this->supplyRepo->query()->whereIn('id', array_column($items, 'supply_id'))->get()->keyBy('id');
+
+        return array_map(function (array $item) use ($supplies): array {
+            $supply = $supplies->get($item['supply_id']);
+            if (! $supply || ! is_numeric($item['quantity']) || (int) $item['quantity'] < 1 || (int) $item['quantity'] > 50) {
+                throw ValidationException::withMessages(['items' => 'Invalid requested add-ons.']);
+            }
+
+            return [
+                'supply_id' => $supply->id,
+                'supply_name' => $supply->name,
+                'quantity' => (int) $item['quantity'],
+                'unit_price' => (float) $supply->unit_price,
+                'subtotal' => (float) $supply->unit_price * (int) $item['quantity'],
+            ];
+        }, $items);
+    }
+
+    /**
      * Lock supplies, validate stock, deduct stock, and build the booking item rows.
      */
     public function deductForItems(mixed $items): array
@@ -34,6 +57,7 @@ class BookingSupplyService
             if ($supplyIds->isNotEmpty()) {
                 $lockedSupplies = $this->supplyRepo->query()
                     ->whereIn('id', $supplyIds)
+                    ->orderBy('id')
                     ->lockForUpdate()
                     ->get()
                     ->keyBy('id');
@@ -49,7 +73,7 @@ class BookingSupplyService
 
                 $supply = $lockedSupplies->get($supplyId);
                 if (! $supply) {
-                    continue;
+                    throw ValidationException::withMessages(['items' => 'A requested add-on is no longer available.']);
                 }
 
                 if ($supply->stock < $qty) {

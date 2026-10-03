@@ -10,6 +10,8 @@ use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Services\Booking\BookingIntakeService;
+use App\Services\BookingService;
 
 beforeEach(function () {
     $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Alice Guo']);
@@ -47,7 +49,7 @@ test('customer can list only their own bookings', function () {
         ->assertJsonPath('data.data.0.customer_name', 'Alice Guo');
 });
 
-test('customer can create a drop-off booking with valid pricing', function () {
+test('customer creates a request with a rate and pending final pricing', function () {
     $response = $this->actingAs($this->customer)
         ->postJson('/api/v1/customer/bookings', [
             'service_type' => BookingServiceType::WASH_AND_DRY->value,
@@ -61,12 +63,12 @@ test('customer can create a drop-off booking with valid pricing', function () {
         ->assertJsonPath('data.service_type', BookingServiceType::WASH_AND_DRY->value)
         ->assertJsonPath('data.status', BookingStatus::PENDING->value)
         ->assertJsonPath('data.assigned_staff', null)
-        ->assertJsonPath('data.total_amount', 160);
+        ->assertJsonPath('data.total_amount', null);
 
     $this->assertDatabaseHas('bookings', [
         'customer_id' => $this->customer->id,
         'status' => BookingStatus::PENDING->value,
-        'total_amount' => 160.00,
+        'total_amount' => null,
     ]);
 });
 
@@ -85,7 +87,7 @@ test('customer bookings use the profile phone unless another contact is provided
     'explicit contact' => ['09987654321', '09987654321'],
 ]);
 
-test('customer can create a booking with preferred machine bay and reserves machine', function () {
+test('customer machine preferences are ignored until intake', function () {
     $response = $this->actingAs($this->customer)
         ->postJson('/api/v1/customer/bookings', [
             'service_type' => BookingServiceType::WASH_AND_DRY->value,
@@ -96,14 +98,13 @@ test('customer can create a booking with preferred machine bay and reserves mach
         ]);
 
     $response->assertCreated()
-        ->assertJsonPath('data.assigned_machine.id', $this->machine->id)
-        ->assertJsonPath('data.assigned_machine.code', 'W-01');
+        ->assertJsonPath('data.assigned_machine', null);
 
     $this->machine->refresh();
-    expect($this->machine->status)->toBe(MachineStatus::RESERVED);
+    expect($this->machine->status)->toBe(MachineStatus::AVAILABLE);
 });
 
-test('customer can create booking with add-on supplies and stocks are decremented', function () {
+test('customer requests add-ons without consuming stock', function () {
     $detergent = Supply::factory()->create([
         'name' => 'Breeze Scoop',
         'stock' => 10,
@@ -120,14 +121,14 @@ test('customer can create booking with add-on supplies and stocks are decremente
         ]);
 
     $response->assertCreated()
-        ->assertJsonPath('data.total_amount', 120) // 80 wash + (2 * 20)
+        ->assertJsonPath('data.total_amount', null)
         ->assertJsonPath('data.supplies_total', 40);
 
     $detergent->refresh();
-    expect($detergent->stock)->toBe(8);
+    expect($detergent->stock)->toBe(10);
 });
 
-test('customer cannot create booking if requested supply exceeds available stock', function () {
+test('customer can request add-ons whose availability staff will resolve', function () {
     $limitedSupply = Supply::factory()->create([
         'name' => 'Rare Softener',
         'stock' => 1,
@@ -143,8 +144,7 @@ test('customer cannot create booking if requested supply exceeds available stock
             ],
         ]);
 
-    $response->assertUnprocessable()
-        ->assertJsonValidationErrors('items');
+    $response->assertCreated()->assertJsonPath('data.total_amount', null);
 
     $limitedSupply->refresh();
     expect($limitedSupply->stock)->toBe(1);
@@ -175,7 +175,7 @@ test('customer cannot view another customers booking', function () {
     $response->assertForbidden();
 });
 
-test('customer can cancel their own pending booking and items are restocked', function () {
+test('customer can cancel their own pending request without changing stock', function () {
     $this->machine->update(['status' => MachineStatus::MAINTENANCE]);
 
     $detergent = Supply::factory()->create([
@@ -196,7 +196,7 @@ test('customer can cancel their own pending booking and items are restocked', fu
 
     $bookingId = $createResponse->json('data.id');
     $detergent->refresh();
-    expect($detergent->stock)->toBe(7);
+    expect($detergent->stock)->toBe(10);
 
     // Cancel the pending booking
     $cancelResponse = $this->actingAs($this->customer)
@@ -360,7 +360,9 @@ test('customer self-service wash dry fold starts each stage explicitly', functio
 
     $response->assertCreated()
         ->assertJsonPath('data.status', BookingStatus::PENDING->value)
-        ->assertJsonPath('data.slot_status', BookingSlotStatus::SLOT_SECURED->value);
+        ->assertJsonPath('data.intake_status', 'awaiting_intake');
+
+    app(BookingIntakeService::class)->confirm(Booking::findOrFail($response->json('data.id')), ['weight_kg' => 8, 'loads_count' => 1], $this->staff->id);
 
     expect($this->machine->refresh()->status)->toBe(MachineStatus::RESERVED)
         ->and($this->machine->total_cycles_count)->toBe($washerCycles)
@@ -385,7 +387,7 @@ test('customer self-service wash dry fold starts each stage explicitly', functio
 
     expect($this->machine->total_cycles_count)->toBe($washerCycles + 1)
         ->and($dryer->total_cycles_count)->toBe($dryerCycles + 1)
-        ->and(Booking::findOrFail($bookingId)->statusHistory()->count())->toBe(6);
+        ->and(Booking::findOrFail($bookingId)->statusHistory()->count())->toBe(7);
 });
 
 test('customer self-service bookings reserve machines until the customer starts', function (BookingServiceType $type, BookingStatus $firstStage) {
@@ -398,6 +400,7 @@ test('customer self-service bookings reserve machines until the customer starts'
     ]);
 
     $response->assertCreated()->assertJsonPath('data.status', BookingStatus::PENDING->value);
+    app(BookingIntakeService::class)->confirm(Booking::findOrFail($response->json('data.id')), ['weight_kg' => 8, 'loads_count' => 1], $this->staff->id);
     $machine = $type === BookingServiceType::DRY ? $dryer : $this->machine;
     expect($machine->refresh()->status)->toBe(MachineStatus::RESERVED);
 
@@ -453,6 +456,7 @@ test('customer can wash while dryer is queued but cannot start an unassigned dry
 
     $response->assertCreated()->assertJsonPath('data.slot_status', BookingSlotStatus::QUEUED_WAITING->value);
     $bookingId = $response->json('data.id');
+    app(BookingIntakeService::class)->confirm(Booking::findOrFail($bookingId), ['weight_kg' => 8, 'loads_count' => 1], $this->staff->id);
     $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => BookingStatus::WASHING->value])
         ->assertOk()->assertJsonPath('data.status', BookingStatus::WASHING->value);
 
@@ -464,7 +468,7 @@ test('customer can wash while dryer is queued but cannot start an unassigned dry
         ->and($this->machine->refresh()->status)->toBe(MachineStatus::RUNNING)
         ->and($dryer->refresh()->status)->toBe(MachineStatus::AVAILABLE);
 
-    app(\App\Services\BookingService::class)->assignQueuedMachines(Booking::findOrFail($bookingId));
+    app(BookingService::class)->assignQueuedMachines(Booking::findOrFail($bookingId));
     $this->patchJson("/api/v1/customer/bookings/{$bookingId}/status", ['status' => BookingStatus::DRYING->value])
         ->assertOk()->assertJsonPath('data.status', BookingStatus::DRYING->value);
     expect($dryer->refresh()->status)->toBe(MachineStatus::RUNNING);

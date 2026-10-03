@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class BookingCalculator
 {
@@ -17,6 +18,16 @@ class BookingCalculator
         $loadsCount = isset($data['loads_count'])
             ? (int) $data['loads_count']
             : max(1, (int) ceil($weightKg / 8.00));
+
+        if (! is_finite($weightKg) || $weightKg < 0.5 || $weightKg > 100) {
+            throw ValidationException::withMessages(['weight_kg' => 'Weight must be between 0.5 and 100 kg.']);
+        }
+        if (abs($weightKg - round($weightKg, 2)) > 0.000001) {
+            throw ValidationException::withMessages(['weight_kg' => 'Use up to two decimal places.']);
+        }
+        if ((isset($data['loads_count']) && filter_var($data['loads_count'], FILTER_VALIDATE_INT) === false) || $loadsCount < (int) ceil($weightKg / 8) || $loadsCount > 20) {
+            throw ValidationException::withMessages(['loads_count' => 'Loads must cover the measured weight and cannot exceed 20.']);
+        }
 
         return [$weightKg, $loadsCount];
     }

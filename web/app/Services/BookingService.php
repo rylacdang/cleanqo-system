@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -69,7 +70,7 @@ class BookingService
             [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId, $machinesReady);
 
             if ($serviceMode->isSelfService() && ! $startSelfServiceImmediately) {
-                $initialStatus = BookingStatus::PENDING;
+                $initialStatus = $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
             }
 
             /** @var Booking $booking */
@@ -87,6 +88,8 @@ class BookingService
                 'service_type' => $serviceType,
                 'slot_status' => $slotStatus,
                 'status' => $initialStatus,
+                'intake_status' => BookingIntakeStatus::CONFIRMED,
+                'intake_confirmed_at' => Carbon::now(),
                 'weight_kg' => $weightKg,
                 'loads_count' => $loadsCount,
                 'price_per_load' => $pricePerLoad,
@@ -127,6 +130,7 @@ class BookingService
                 abort(404);
             }
             $booking = $lockedBooking;
+            $this->assertIntakeConfirmed($booking);
             $updates = [];
 
             if ($staffId !== null) {
@@ -174,7 +178,7 @@ class BookingService
     {
         return DB::transaction(function () use ($booking) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
-            if (! $lockedBooking || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
+            if (! $lockedBooking || $lockedBooking->intake_status !== BookingIntakeStatus::CONFIRMED || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
                 return null;
             }
 
@@ -216,14 +220,19 @@ class BookingService
     /**
      * Update the booking status and manage machine release.
      */
-    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false, bool $enforceSelfServiceStages = false): Booking
+    public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false, bool $enforceSelfServiceStages = false, bool $onlyPending = false): Booking
     {
-        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages) {
+        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages, $onlyPending) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
             }
             $booking = $lockedBooking;
+            if ($newStatus !== BookingStatus::CANCELLED) {
+                $this->assertIntakeConfirmed($booking);
+            } elseif ($onlyPending && $booking->status !== BookingStatus::PENDING) {
+                abort(422, 'Only pending bookings can be cancelled.');
+            }
             $this->transitions->assertValid($booking, $newStatus);
             if ($enforceSelfServiceStages) {
                 $this->transitions->assertSelfServiceValid($booking, $newStatus);
@@ -270,7 +279,7 @@ class BookingService
                 }
 
                 // Restore inventory stock for attached supplies if previously not cancelled
-                if ($booking->status !== BookingStatus::CANCELLED) {
+                if ($booking->status !== BookingStatus::CANCELLED && $booking->intake_status === BookingIntakeStatus::CONFIRMED) {
                     $this->supplies->restockForBooking($booking);
                 }
             }
@@ -301,7 +310,7 @@ class BookingService
             abort(422, 'Only pending bookings can be cancelled.');
         }
 
-        return $this->updateStatus($booking, BookingStatus::CANCELLED, $reason, $actorUserId);
+        return $this->updateStatus($booking, BookingStatus::CANCELLED, $reason, $actorUserId, onlyPending: true);
     }
 
     /**
@@ -334,6 +343,7 @@ class BookingService
                 abort(404);
             }
 
+            $this->assertIntakeConfirmed($lockedBooking);
             if (! $lockedBooking->service_mode->isDropOff()) {
                 abort(422, 'Only drop-off bookings can be claimed by staff.');
             }
@@ -350,6 +360,16 @@ class BookingService
 
             return $lockedBooking->refresh();
         });
+    }
+
+    /**
+     * Prevent machine assignment or processing before staff confirms intake.
+     */
+    private function assertIntakeConfirmed(Booking $booking): void
+    {
+        if ($booking->intake_status !== BookingIntakeStatus::CONFIRMED) {
+            abort(422, 'Receive and weigh the laundry before processing.');
+        }
     }
 
     /**

@@ -29,10 +29,10 @@ return new class extends Migration
             $table->string('service_type')->default(BookingServiceType::WASH_AND_DRY_AND_FOLD->value);
             $table->string('slot_status')->default(BookingSlotStatus::SLOT_SECURED->value);
             $table->string('status')->default(BookingStatus::PENDING->value);
-            $table->decimal('weight_kg', 8, 2)->default(8.00);
-            $table->unsignedInteger('loads_count')->default(1);
+            $table->decimal('weight_kg', 8, 2)->nullable();
+            $table->unsignedInteger('loads_count')->nullable();
             $table->decimal('price_per_load', 10, 2)->default(275.00);
-            $table->decimal('total_amount', 10, 2)->default(275.00);
+            $table->decimal('total_amount', 10, 2)->nullable();
             $table->string('payment_status')->default('unpaid');
             $table->string('payment_method')->default('cash');
             $table->timestamp('dropped_off_at')->nullable();

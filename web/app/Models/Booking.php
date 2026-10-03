@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -29,6 +30,8 @@ use Illuminate\Support\Carbon;
     'service_type',
     'slot_status',
     'status',
+    'intake_status',
+    'intake_confirmed_at',
     'weight_kg',
     'loads_count',
     'price_per_load',
@@ -60,6 +63,8 @@ class Booking extends Model
             'service_type' => BookingServiceType::class,
             'slot_status' => BookingSlotStatus::class,
             'status' => BookingStatus::class,
+            'intake_status' => BookingIntakeStatus::class,
+            'intake_confirmed_at' => 'datetime',
             'weight_kg' => 'decimal:2',
             'loads_count' => 'integer',
             'price_per_load' => 'decimal:2',
