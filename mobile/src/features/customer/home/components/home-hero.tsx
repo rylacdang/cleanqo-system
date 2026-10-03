@@ -32,17 +32,20 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
 
         {/* Left: Customer booking details and primary action */}
         <View style={styles.heroContentRight}>
-          <Text className="text-[17px] font-black text-white leading-tight">
-            {t('Fresh clothes,')}
-            {'\n'}
-            {t('less effort')}{' '}
+          <Text
+            className="text-[17px] font-black text-white leading-tight"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {t('Laundry made easy')}
           </Text>
-          <Text className="text-xs font-semibold text-white/90 mt-1">
-            {t('Drop off your laundry and relax.')}{' '}
+          <Text className="mt-1 text-xs font-semibold text-white/90 leading-4" numberOfLines={1}>
+            {t('We do the laundry.')}
           </Text>
 
           <TouchableOpacity onPress={onBookPress} activeOpacity={0.85} style={styles.heroButton}>
-            <Text style={styles.heroButtonText}>{t('Book a Service')}</Text>
+            <Text style={styles.heroButtonText}>{t('Book now')}</Text>
             <View style={styles.heroButtonArrowCircle}>
               <Feather name="arrow-right" size={11} color="#020617" />
             </View>

@@ -1,5 +1,5 @@
-import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
+import { getServiceTypeLabel } from '@/localization/labels';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -37,8 +37,6 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
   availableBays,
   runningBays,
   completedBays,
-  washersRunning,
-  dryersRunning,
   onAvailabilityPress,
   onIntakePress,
   onStartPress,
@@ -75,10 +73,10 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
                 <Text className="text-lg font-black text-teal-950 leading-tight">
                   {t('Queue is')}
                   {'\n'}
-                  {t('clear')}{' '}
+                  {t('clear')}
                 </Text>
                 <Text className="text-xs font-semibold text-teal-800/80 mt-2">
-                  {t('No active tickets right now.')}{' '}
+                  {t('No active tickets right now.')}
                 </Text>
                 <Text className="text-xs font-bold text-teal-950 mt-1">
                   {t('Tap to open bookings')}
@@ -112,41 +110,40 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             onPress={onAvailabilityPress}
             style={styles.topRightBentoCard}
           >
-            <View className="flex-row items-center justify-between mb-2">
-              <View style={styles.badgePillCool}>
-                <Text style={styles.badgePillCoolText}>{t('5 Stacked Bays')}</Text>
+            <View className="flex-row items-center justify-between gap-2 mb-2">
+              <View style={[styles.badgePillCool, { flexShrink: 1, minWidth: 0 }]}>
+                <Text style={styles.badgePillCoolText} numberOfLines={1}>
+                  {t('Machines')}
+                </Text>
               </View>
 
               <View
-                className="w-8 h-8 rounded-xl bg-sky-200/70 items-center justify-center"
+                className="w-8 h-8 shrink-0 rounded-xl bg-sky-200/70 items-center justify-center"
                 style={shadows.compact}
               >
                 <Feather name="disc" size={16} color="#0284C7" />
               </View>
             </View>
 
-            <Text className="text-base font-black text-slate-900 leading-tight">
+            <Text className="text-2xl font-black text-slate-900" numberOfLines={1}>
               {availableBays}
-              {t('Available')}
-              {'\n'}
-              {t('Units')}{' '}
+              <Text className="text-sm font-semibold text-slate-500"> / {totalBays || 10}</Text>
             </Text>
-            <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
-              {runningBays}
-              {t('In Cycle')}{' '}
-              {washersRunning !== undefined && dryersRunning !== undefined
-                ? ` (${washersRunning}W • ${dryersRunning}D)`
-                : ''}
-            </Text>
-            <Text className="text-[11px] font-semibold text-slate-800/80">
-              {totalBays || 10}
-              {t('Units Total')}{' '}
-            </Text>
-            <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
-              {completedBays > 0
-                ? t('{value1} finished • ready to unload', { value1: completedBays })
-                : t('Ready for load')}
-            </Text>
+            <Text className="text-xs font-semibold text-slate-600">{t('Available')}</Text>
+            <View className="mt-3 gap-1">
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="shrink text-[11px] font-medium text-slate-600">
+                  {t('Running')}
+                </Text>
+                <Text className="text-xs font-bold text-slate-900">{runningBays}</Text>
+              </View>
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="shrink text-[11px] font-medium text-slate-600">
+                  {t('Finished')}
+                </Text>
+                <Text className="text-xs font-bold text-slate-900">{completedBays}</Text>
+              </View>
+            </View>
           </TouchableOpacity>
 
           {/* Quick actions: intake / start cycle / release */}

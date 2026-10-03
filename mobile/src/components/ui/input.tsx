@@ -1,6 +1,6 @@
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
-import { Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 
 interface InputProps extends TextInputProps {
@@ -11,11 +11,19 @@ interface InputProps extends TextInputProps {
   hint?: string;
 }
 
-export function Input({ label, iconName, isPassword = false, error, hint, ...props }: InputProps) {
+export function Input({
+  label,
+  iconName,
+  isPassword = false,
+  error,
+  hint,
+  style,
+  ...props
+}: InputProps) {
+  useTranslation();
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  useTranslation();
   return (
     <View className="mb-4 w-full">
       <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -23,7 +31,7 @@ export function Input({ label, iconName, isPassword = false, error, hint, ...pro
       </Text>
 
       <View
-        className={`h-13.5 flex-row items-center rounded-2xl border px-4 ${
+        className={`h-[48px] flex-row items-center rounded-2xl border px-4 ${
           error
             ? 'border-rose-400 bg-rose-50/60'
             : isFocused
@@ -42,7 +50,7 @@ export function Input({ label, iconName, isPassword = false, error, hint, ...pro
         )}
 
         <TextInput
-          className="h-full flex-1 text-base text-slate-900"
+          style={[styles.textInput, style]}
           placeholderTextColor="#94A3B8"
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
@@ -77,3 +85,18 @@ export function Input({ label, iconName, isPassword = false, error, hint, ...pro
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  textInput: {
+    flex: 1,
+    height: 46,
+    fontSize: 14,
+    color: '#0F172A',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+    // A custom lineHeight adds spans to entered Android text but not its hint.
+    // Keep native line metrics so the first character does not shift vertically.
+  },
+});

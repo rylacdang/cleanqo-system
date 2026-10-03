@@ -1,7 +1,7 @@
 import {
+  getServiceModeLabel,
   getBookingStatusLabel,
   getServiceTypeLabel,
-  getServiceModeLabel,
 } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -88,7 +88,7 @@ export const BookingCard = React.memo(function BookingCard({
             color="#0284C7"
           />
           <Text className="ml-1.5 text-xs font-bold text-slate-600">
-            {getServiceModeLabel(booking.service_mode, booking.service_mode_label) || 'Drop-off'}
+            {getServiceModeLabel(booking.service_mode, booking.service_mode_label) || t('Drop-off')}
           </Text>
         </View>
         <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
@@ -99,19 +99,21 @@ export const BookingCard = React.memo(function BookingCard({
       </View>
 
       <View className="mt-3 flex-row items-center rounded-xl border border-slate-100 bg-white px-3 py-2">
-        <Feather
-          name="disc"
-          size={13}
-          color={
-            booking.assigned_washer || booking.assigned_dryer || booking.assigned_machine
-              ? '#01B5E5'
-              : '#94A3B8'
-          }
-        />
-        <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-          {booking.assigned_washer && booking.assigned_dryer ? t('Units') : t('Machine')}
-        </Text>
-        <View className="ml-2 flex-1 flex-row flex-wrap items-center gap-1.5">
+        <View className="shrink-0 flex-row items-center">
+          <Feather
+            name="disc"
+            size={13}
+            color={
+              booking.assigned_washer || booking.assigned_dryer || booking.assigned_machine
+                ? '#01B5E5'
+                : '#94A3B8'
+            }
+          />
+          <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            {booking.assigned_washer && booking.assigned_dryer ? t('Units') : t('Machine')}
+          </Text>
+        </View>
+        <View className="ml-2 min-w-0 flex-1 flex-row items-center gap-1.5">
           {booking.assigned_washer ? (
             <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
               <Feather name="droplet" size={10} color="#0284C7" />
@@ -131,28 +133,33 @@ export const BookingCard = React.memo(function BookingCard({
           {pendingMachineTypes.map((type) => (
             <View
               key={type}
-              className="flex-row items-center rounded-md border border-dashed border-amber-300 bg-amber-50 px-2 py-0.5"
+              className="min-w-0 shrink flex-row items-center rounded-md border border-dashed border-amber-300 bg-amber-50 px-1.5 py-0.5"
             >
               <Feather name={type === 'washer' ? 'droplet' : 'wind'} size={10} color="#D97706" />
-              <Text className="ml-1 text-[10px] font-bold text-amber-700">
+              <Text
+                className="ml-1 shrink text-[10px] font-bold text-amber-700"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {type === 'washer' ? t('Washer pending') : t('Dryer pending')}
               </Text>
             </View>
           ))}
           {!booking.assigned_washer && !booking.assigned_dryer && !machineQueueLabel(booking) ? (
             <Text className="text-xs font-black text-slate-700">
-              {booking.assigned_machine?.code || 'Not assigned'}
+              {booking.assigned_machine?.code || t('Not assigned')}
             </Text>
           ) : null}
         </View>
       </View>
 
       <View className="mt-4 flex-row rounded-2xl bg-slate-50 px-3 py-3">
-        <View className="flex-1">
+        <View className="flex-1 pr-3">
           <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            {t('Service')}{' '}
+            {t('Service')}
           </Text>
-          <Text className="mt-1 text-xs font-extrabold text-slate-700" numberOfLines={1}>
+          <Text className="mt-1 text-xs font-extrabold text-slate-700" numberOfLines={2}>
             {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
           </Text>
         </View>
@@ -169,7 +176,7 @@ export const BookingCard = React.memo(function BookingCard({
         <View className="w-px bg-slate-200" />
         <View className="flex-1 pl-3">
           <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            {t('Total')}{' '}
+            {t('Total')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-900">
             ₱{Number(booking.total_amount || 0).toFixed(2)}
@@ -187,7 +194,7 @@ export const BookingCard = React.memo(function BookingCard({
           {isCompleted
             ? t('Completed {value1}', { value1: formatPickup(booking.completed_at, '') })
             : t('Pickup {value1}', {
-                value1: formatPickup(booking.estimated_pickup_at, 'No pickup time set'),
+                value1: formatPickup(booking.estimated_pickup_at, t('No pickup time set')),
               })}
         </Text>
       </View>
@@ -197,7 +204,7 @@ export const BookingCard = React.memo(function BookingCard({
           <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-purple-200/60 bg-purple-50 px-3">
             <Feather name="activity" size={13} color="#7C3AED" />
             <Text className="ml-1.5 text-xs font-bold text-purple-900">
-              {t('Customer DIY · Monitoring')}{' '}
+              {t('Customer DIY · Monitoring')}
             </Text>
           </View>
         ) : booking.status === 'pending' && !booking.assigned_staff_id ? (
@@ -226,7 +233,12 @@ export const BookingCard = React.memo(function BookingCard({
         ) : isCompleted ? (
           <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 px-3">
             <Feather name="check-circle" size={13} color="#047857" />
-            <Text className="ml-1.5 text-xs font-extrabold text-emerald-700">
+            <Text
+              className="ml-1.5 shrink text-xs font-extrabold text-emerald-700"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {t('Work closed')}
             </Text>
           </View>
