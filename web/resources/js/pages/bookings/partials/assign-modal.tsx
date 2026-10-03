@@ -110,8 +110,13 @@ export default function AssignModal({
                             Weight & Loads:
                         </span>
                         <span className="font-bold text-slate-900 dark:text-white">
-                            {booking.weight_kg == null ? 'Pending after weighing' : `${booking.weight_kg} kg`} ({booking.loads_count}{' '}
-                            Load(s)) — {booking.total_amount == null ? 'Pending after weighing' : `₱${booking.total_amount.toFixed(2)}`}
+                            {booking.weight_kg == null
+                                ? 'Pending after weighing'
+                                : `${booking.weight_kg} kg`}{' '}
+                            ({booking.loads_count} Load(s)) —{' '}
+                            {booking.total_amount == null
+                                ? 'Pending after weighing'
+                                : `₱${booking.total_amount.toFixed(2)}`}
                         </span>
                     </div>
                 </div>

@@ -8,7 +8,8 @@ import { withLazyModal } from '@/components/ui/lazy-modal';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
-import { IntakeSuppliesSelector, SERVICE_OPTIONS } from '@/features/shared/booking';
+import { IntakeSuppliesSelector } from '@/features/shared/booking';
+import { DropOffPickupNote } from '@/features/shared/booking/components/drop-off-pickup-note';
 import { useCustomerBooking } from '../hooks/use-customer-booking';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {
@@ -39,6 +40,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     setServiceType,
     serviceMode,
     setServiceMode,
+    availableServiceOptions,
     customerPhone,
     setCustomerPhone,
     paymentMethod,
@@ -243,6 +245,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
             </Text>
           </TouchableOpacity>
         </View>
+        <DropOffPickupNote visible={visible} serviceMode={serviceMode} />
       </View>
 
       {/* Service Selection Card */}
@@ -252,7 +255,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
       >
         <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
         <View className="flex-row flex-wrap justify-between gap-y-2">
-          {SERVICE_OPTIONS.map((opt) => {
+          {availableServiceOptions.map((opt) => {
             const isSelected = serviceType === opt.value;
             return (
               <TouchableOpacity

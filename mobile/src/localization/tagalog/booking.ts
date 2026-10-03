@@ -299,6 +299,8 @@ export const bookingTagalog = {
   'Pay on Pickup': 'Magbayad sa pagkuha',
   'Pay at Counter': 'Magbayad sa counter',
   'Drop-off Service': 'Serbisyong drop-off',
+  'Same-Day Afternoon Pickup (4:30 PM)': 'Makukuha ngayong hapon (4:30 PM)',
+  'Next-Day Morning Pickup (8:00 AM)': 'Makukuha bukas ng umaga (8:00 AM)',
   'Add-on Supplies (': 'Dagdag na gamit (',
   'Add-on Detergents & Supplies (': 'Dagdag na detergent at gamit (',
   'Detergents & Supplies': 'Detergent at mga gamit',

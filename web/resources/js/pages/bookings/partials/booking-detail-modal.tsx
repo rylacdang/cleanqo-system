@@ -89,7 +89,10 @@ export default function BookingDetailModal({
                         <span
                             className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold sm:px-2.5 sm:py-1 sm:text-xs ${booking.status_badge}`}
                         >
-                            {booking.intake_status === 'awaiting_intake' && booking.status === 'pending' ? 'Awaiting weighing' : booking.status_label}
+                            {booking.intake_status === 'awaiting_intake' &&
+                            booking.status === 'pending'
+                                ? 'Awaiting weighing'
+                                : booking.status_label}
                         </span>
                     </div>
                 </div>
@@ -149,7 +152,9 @@ export default function BookingDetailModal({
                                             Total Weight:
                                         </span>
                                         <span className="font-extrabold text-slate-900 dark:text-white">
-                                            {booking.weight_kg == null ? 'Pending after weighing' : `${booking.weight_kg} kg`}
+                                            {booking.weight_kg == null
+                                                ? 'Pending after weighing'
+                                                : `${booking.weight_kg} kg`}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
@@ -157,7 +162,9 @@ export default function BookingDetailModal({
                                             Loads Count:
                                         </span>
                                         <span className="font-bold text-slate-900 dark:text-white">
-                                            {booking.loads_count == null ? 'Pending' : `${booking.loads_count} Load(s)`}
+                                            {booking.loads_count == null
+                                                ? 'Pending'
+                                                : `${booking.loads_count} Load(s)`}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
@@ -169,14 +176,16 @@ export default function BookingDetailModal({
                                         </span>
                                     </div>
                                     {booking.supplies_total &&
-                                    booking.supplies_total > 0 && booking.intake_status === 'confirmed' ? (
+                                    booking.supplies_total > 0 &&
+                                    booking.intake_status === 'confirmed' ? (
                                         <>
                                             <div className="flex justify-between text-slate-500">
                                                 <span>Laundry Service:</span>
                                                 <span className="font-bold text-slate-700 dark:text-slate-300">
                                                     ₱
                                                     {(
-                                                        (booking.loads_count ?? 0) *
+                                                        (booking.loads_count ??
+                                                            0) *
                                                         booking.price_per_load
                                                     ).toFixed(2)}
                                                 </span>
@@ -197,7 +206,10 @@ export default function BookingDetailModal({
                                             Total Bill:
                                         </span>
                                         <span className="font-black text-[#01B5E5]">
-                                            {booking.total_amount == null ? 'Pending after weighing' : `₱${booking.total_amount.toFixed(2)}`} (
+                                            {booking.total_amount == null
+                                                ? 'Pending after weighing'
+                                                : `₱${booking.total_amount.toFixed(2)}`}{' '}
+                                            (
                                             {booking.payment_status.toUpperCase()}
                                             )
                                         </span>
@@ -323,7 +335,10 @@ export default function BookingDetailModal({
                                                 Machine Slot:
                                             </span>
                                             <span className="font-extrabold text-amber-600">
-                                                {booking.intake_status === 'awaiting_intake' ? 'After weighing' : 'Pending Queue'}
+                                                {booking.intake_status ===
+                                                'awaiting_intake'
+                                                    ? 'After weighing'
+                                                    : 'Pending Queue'}
                                             </span>
                                         </div>
                                     ) : null}
@@ -427,7 +442,11 @@ export default function BookingDetailModal({
                                         Intake / Dropped Off
                                     </div>
                                     <div className="font-bold text-slate-900 dark:text-white">
-                                        {booking.intake_status === 'awaiting_intake' ? 'Pending intake' : booking.dropped_off_formatted || booking.created_at_formatted}
+                                        {booking.intake_status ===
+                                        'awaiting_intake'
+                                            ? 'Pending intake'
+                                            : booking.dropped_off_formatted ||
+                                              booking.created_at_formatted}
                                     </div>
                                 </div>
                                 <div>
@@ -435,7 +454,11 @@ export default function BookingDetailModal({
                                         Promised Ready Time
                                     </div>
                                     <div className="font-black text-[#01B5E5]">
-                                        {booking.estimated_pickup_formatted || (booking.intake_status === 'awaiting_intake' ? 'Pending after weighing' : 'Not set')}
+                                        {booking.estimated_pickup_formatted ||
+                                            (booking.intake_status ===
+                                            'awaiting_intake'
+                                                ? 'Pending after weighing'
+                                                : 'Not set')}
                                     </div>
                                 </div>
                                 <div>
@@ -593,7 +616,8 @@ export default function BookingDetailModal({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <div className="flex flex-wrap items-center gap-2">
                         {booking.status !== 'completed' &&
-                            booking.intake_status === 'confirmed' && !booking.is_self_service &&
+                            booking.intake_status === 'confirmed' &&
+                            !booking.is_self_service &&
                             booking.service_mode !== 'self_service' && (
                                 <Button
                                     type="button"

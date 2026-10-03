@@ -32,6 +32,19 @@ export function useWalkInIntake() {
   const { weight, setWeight, parsedWeight, validWeight, loadsCount, resetMeasurement } =
     measurement;
   const [serviceType, setServiceType] = useState<BookingServiceType>('wash_and_dry_and_fold');
+  const handleModeChange = useCallback((mode: BookingServiceMode) => {
+    setServiceMode(mode);
+    if (mode === 'self_service') {
+      setServiceType((type) => (type === 'wash_and_dry_and_fold' ? 'wash_and_dry' : type));
+    }
+  }, []);
+  const availableServiceOptions = useMemo(
+    () =>
+      SERVICE_OPTIONS.filter(
+        (option) => serviceMode !== 'self_service' || option.value !== 'wash_and_dry_and_fold',
+      ),
+    [serviceMode],
+  );
   const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash'>('cash');
   const [specialNotes, setSpecialNotes] = useState('');
@@ -246,7 +259,8 @@ export function useWalkInIntake() {
     customerPhone,
     setCustomerPhone,
     serviceMode,
-    setServiceMode,
+    setServiceMode: handleModeChange,
+    availableServiceOptions,
     weight,
     setWeight,
     serviceType,

@@ -16,12 +16,9 @@ import { withLazyModal } from '@/components/ui/lazy-modal';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
-import {
-  IntakeMachineBaySelector,
-  IntakeSuppliesSelector,
-  SERVICE_OPTIONS,
-} from '@/features/shared/booking';
+import { IntakeMachineBaySelector, IntakeSuppliesSelector } from '@/features/shared/booking';
 import { MeasuredLoadsFields } from '@/features/shared/booking/components/measured-loads-fields';
+import { DropOffPickupNote } from '@/features/shared/booking/components/drop-off-pickup-note';
 import { useWalkInIntake } from '../hooks/use-walk-in-intake';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {
@@ -49,6 +46,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
     setCustomerPhone,
     serviceMode,
     setServiceMode,
+    availableServiceOptions,
     measurement,
     loadsCount,
     validWeight,
@@ -206,6 +204,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               </Text>
             </TouchableOpacity>
           </View>
+          <DropOffPickupNote visible={visible} serviceMode={serviceMode} />
         </View>
       ),
     },
@@ -218,7 +217,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         >
           <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
           <View className="flex-row flex-wrap justify-between gap-y-2">
-            {SERVICE_OPTIONS.map((opt) => {
+            {availableServiceOptions.map((opt) => {
               const isSelected = serviceType === opt.value;
               return (
                 <TouchableOpacity

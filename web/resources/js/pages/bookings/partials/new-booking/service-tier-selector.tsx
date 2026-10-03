@@ -1,5 +1,5 @@
 import { Moon, Sparkles, Sun, Waves, Wind, Zap } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { SERVICE_TIERS, type ServiceTypeKey } from '@/types/booking';
 
@@ -16,8 +16,19 @@ export default function ServiceTierSelector({
     onModeChange,
     onServiceTypeChange,
 }: ServiceTierSelectorProps) {
-    const nowHour = new Date().getHours();
-    const isMorningIntake = nowHour < 12;
+    const [isMorningIntake, setIsMorningIntake] = useState(
+        () => new Date().getHours() < 12,
+    );
+
+    useEffect(() => {
+        const refresh = () => setIsMorningIntake(new Date().getHours() < 12);
+        const timer = setInterval(refresh, 1000);
+        window.addEventListener('focus', refresh);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('focus', refresh);
+        };
+    }, []);
 
     const turnaroundDisplay = useMemo(() => {
         if (serviceMode === 'self_service') {

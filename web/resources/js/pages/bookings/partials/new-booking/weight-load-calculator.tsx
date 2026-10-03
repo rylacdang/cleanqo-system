@@ -31,16 +31,9 @@ export default function WeightLoadCalculator({
                         type="number"
                         step="0.1"
                         min="0.5"
-                        max="8"
+                        max="100"
                         value={weightKg}
-                        onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            if (!isNaN(val) && val > 8) {
-                                onWeightChange('8.00');
-                            } else {
-                                onWeightChange(e.target.value);
-                            }
-                        }}
+                        onChange={(e) => onWeightChange(e.target.value)}
                         className="h-9 rounded-xl border-slate-200 bg-slate-50/50 pl-10 text-xs font-bold focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-800/60"
                         required
                     />
@@ -54,7 +47,7 @@ export default function WeightLoadCalculator({
                 <div className="flex h-9 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-800">
                     <span className="font-extrabold text-slate-800 dark:text-slate-200">
                         {computedLoads} Load
-                        {computedLoads > 1 ? 's' : ''} (8kg max)
+                        {computedLoads > 1 ? 's' : ''} (8kg/load)
                     </span>
                     <span className="font-bold text-slate-500 dark:text-slate-400">
                         ₱{pricePerLoad.toFixed(0)}/load

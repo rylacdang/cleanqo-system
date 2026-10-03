@@ -28,6 +28,19 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     props?.initialServiceType ?? 'wash_and_dry_and_fold',
   );
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
+  const handleModeChange = useCallback((mode: BookingServiceMode) => {
+    setServiceMode(mode);
+    if (mode === 'self_service') {
+      setServiceType((type) => (type === 'wash_and_dry_and_fold' ? 'wash_and_dry' : type));
+    }
+  }, []);
+  const availableServiceOptions = useMemo(
+    () =>
+      SERVICE_OPTIONS.filter(
+        (option) => serviceMode !== 'self_service' || option.value !== 'wash_and_dry_and_fold',
+      ),
+    [serviceMode],
+  );
   const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
   const customerPhone = phoneDraft ?? user?.phone ?? '';
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash' | 'maya'>('cash');
@@ -66,7 +79,11 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   const [prevInitialServiceType, setPrevInitialServiceType] = useState(props?.initialServiceType);
   if (props?.initialServiceType && props.initialServiceType !== prevInitialServiceType) {
     setPrevInitialServiceType(props.initialServiceType);
-    setServiceType(props.initialServiceType);
+    setServiceType(
+      serviceMode === 'self_service' && props.initialServiceType === 'wash_and_dry_and_fold'
+        ? 'wash_and_dry'
+        : props.initialServiceType,
+    );
   }
 
   const refreshSupplies = useCallback(async (opts?: { silent?: boolean }) => {
@@ -194,7 +211,8 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     serviceType,
     setServiceType,
     serviceMode,
-    setServiceMode,
+    setServiceMode: handleModeChange,
+    availableServiceOptions,
     customerPhone,
     setCustomerPhone,
     paymentMethod,
