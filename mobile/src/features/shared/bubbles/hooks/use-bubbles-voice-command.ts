@@ -5,6 +5,7 @@ import { RecordingPresets, useAudioRecorder } from 'expo-audio';
 import { audioRecorderService } from '@/services/voice/audio-recorder.service';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { useBubblesStore } from '@/store/use-bubbles-store';
+import { useLanguageStore } from '@/store/use-language-store';
 
 export interface UseBubblesVoiceCommandOptions {
   role: 'customer' | 'staff';
@@ -18,6 +19,10 @@ export function useBubblesVoiceCommand({
   onSuccess,
 }: UseBubblesVoiceCommandOptions) {
   const { t } = useTranslation();
+  const language = useLanguageStore((state) => state.language);
+  useEffect(() => {
+    void bubblesVoiceService.warmup(language);
+  }, [language]);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -130,6 +135,8 @@ export function useBubblesVoiceCommand({
         throw new Error(t('No audio file was generated from recording.'));
       }
 
+      // Load the speech model while the server transcribes and generates its reply.
+      if (autoSpeakResponse) void bubblesVoiceService.warmup(undefined, true);
       const result = await sendVoiceMessage(role, audioUri);
 
       // CRITICAL: If the user navigated away or closed the modal while waiting for AI response,

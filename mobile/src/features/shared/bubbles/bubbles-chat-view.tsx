@@ -27,6 +27,7 @@ import { BubblesQuestionCard } from './components/bubbles-question-card';
 import { detectMissingBookingSteps, isBareBookingIntent } from './utils/booking-intent';
 import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
+import { useLanguageStore } from '@/store/use-language-store';
 
 interface BubblesChatViewProps {
   role: 'customer' | 'staff';
@@ -34,6 +35,10 @@ interface BubblesChatViewProps {
 
 export function BubblesChatView({ role }: BubblesChatViewProps) {
   const { t } = useTranslation();
+  const language = useLanguageStore((state) => state.language);
+  useEffect(() => {
+    void bubblesVoiceService.warmup(language, true);
+  }, [language]);
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList<BubblesMessage>>(null);
   const inputRef = useRef<TextInput>(null);

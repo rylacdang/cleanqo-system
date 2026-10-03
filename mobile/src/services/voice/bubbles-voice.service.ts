@@ -1,7 +1,10 @@
 import * as Speech from 'expo-speech';
+import { useLanguageStore } from '@/store/use-language-store';
+import type { Language } from '@/localization/preferences';
 
 export interface BubblesVoiceOptions {
   voice?: string;
+  language?: Language;
   pitch?: number;
   rate?: number;
   onStart?: () => void;
@@ -18,10 +21,7 @@ export interface MascotVoiceConfig {
   language: string;
 }
 
-// BUBBLES MASCOT VOICE TUNING (CUTE CHUBBY FEMALE KID):
-// Pitched to 1.34 to shift vocal formants into an adorable, bubbly little girl
-// cartoon character (Pixar/Disney cartoon style).
-// Paced to 0.94 for that rounded, chubby, friendly animated cadence.
+// Keep the English mascot voice; use gentler tuning for Tagalog pronunciation.
 export const BUBBLES_VOICE_CONFIG = {
   pitch: 1.34,
   rate: 0.94,
@@ -32,7 +32,7 @@ export const BUBBLES_VOICE_CONFIG = {
 const STRICT_MALE_PATTERNS =
   /\b(male|man|boy|alex|aaron|daniel|arthur|oliver|evan|nathan|tom|george|fred|junior|lee|rishi|gordon|ralph|albert|bruce|david|james|john|robert|michael|william|richard|joseph|thomas|charles|christopher|matthew|anthony|donald|mark|paul|steven|andrew|kenneth|joshua|kevin|brian|edward|ronald|timothy|jason|jeffrey|ryan|jacob|gary|nicholas|eric|jonathan|stephen|larry|justin|scott|brandon|benjamin|samuel|gregory|frank|alexander|raymond|patrick|jack|dennis|jerry|tyler|jose|adam|henry|douglas|zachary|peter|kyle|walter|ethan|jeremy|harold|keith|christian|roger|noah|gerald|carl|terry|sean|austin|lawrence|jesse|dylan|bryan|joe|jordan|billy|willie|gabriel|logan|alan|juan|wayne|roy|randy|eugene|vincent|russell|louis|philip|bobby|johnny|bradley|-iom|-iol|-iob|-iod|-iof|-rop|-rjs|-gda|-afh|_m\d\d)\b/i;
 
-// Strictly exclude network / cloud voices that require remote RPC streaming (causing 2.5-4s delays)
+// Prefer voices that do not advertise a network requirement.
 const STRICT_NETWORK_PATTERNS =
   /\b(network|cloud|online|remote|streaming|stream)\b|-network\b|_network\b/i;
 
@@ -43,13 +43,36 @@ const CONFIRMED_FEMALE_PATTERNS =
 // Dedicated cute / child voice patterns
 const CUTE_KID_PATTERNS = /\b(nicky|child|kid|young|baby|girl)\b/i;
 
-// On-device / local / compact voices that synthesize immediately (<50ms) on local DSP
+// Device voice names may indicate an offline or local variant.
 const LOCAL_VOICE_PATTERNS =
   /\b(local|compact|offline|embedded|on-device|ondevice)\b|-local\b|_local\b/i;
 
+// Spoken Tagalog wording only; keep chat text and backend identifiers unchanged.
+const TAGALOG_SPEECH_TERMS: readonly [RegExp, string][] = [
+  [/\bbookings?\b/gi, 'buking'],
+  [/\bbook\b/gi, 'buk'],
+  [/\bcash\b/gi, 'kash'],
+  [/\bGCash\b/gi, 'G Cash'],
+  [/\bqueue\b/gi, 'pila'],
+  [/\bwashers?\b/gi, 'makinang panlaba'],
+  [/\bdryers?\b/gi, 'makinang pampatuyo'],
+  [/\bself[- ]service\b/gi, 'sariling paglalaba'],
+  [/\bdrop[- ]off\b/gi, 'pag-iwan ng labada sa staff'],
+  [/\bready for pick[- ]?up\b/gi, 'handa nang kunin'],
+  [/\bpick[- ]?up\b/gi, 'pagkuha'],
+  [/\bwash\s*(?:&|and)\s*dry\s*(?:,\s*|&\s*|and\s*)fold\b/gi, 'laba, patuyo at tupi'],
+  [/\bwash\s*,\s*dry\s*(?:,\s*|&\s*|and\s*)fold\b/gi, 'laba, patuyo at tupi'],
+  [/\bwash\s*(?:&|and)\s*dry\b/gi, 'laba at patuyo'],
+  [/\bwash only\b/gi, 'laba lang'],
+  [/\bdry only\b/gi, 'patuyo lang'],
+];
+
 class BubblesVoiceService {
   private activeSpeakingText: string | null = null;
-  private cachedVoiceConfig: MascotVoiceConfig | null = null;
+  private cachedVoiceConfigs = new Map<Language, MascotVoiceConfig>();
+  private voiceDiscovery: Promise<Speech.Voice[]> | null = null;
+  private activeOnStopped: (() => void) | null = null;
+  private primingVoice: object | null = null;
   private currentSpeakId = 0;
 
   /**
@@ -57,317 +80,264 @@ class BubblesVoiceService {
    * symbols, dingbats, URLs, markdown syntax, and phonetically tuning brand
    * names and laundry units for natural cartoon mascot voice delivery.
    */
-  public prepareSpeechText(rawText: string): string {
+  public prepareSpeechText(
+    rawText: string,
+    language: Language = useLanguageStore.getState().language,
+  ): string {
+    const tagalog = language === 'tl';
     if (!rawText) return '';
 
-    return (
-      rawText
-        // 1. Remove code blocks and inline code
-        .replace(/```[\s\S]*?```/g, '')
-        .replace(/`([^`]+)`/g, '$1')
-        // 2. Remove all Unicode Extended_Pictographic emojis (e.g. 🫧, 🧺, 🧼, 🤖, 🚀, 😊, etc.)
-        .replace(/\p{Extended_Pictographic}/gu, '')
-        // 3. Remove emoji variation selectors, skin tone modifiers, zero-width joiners, and keycaps
-        .replace(/[\u{FE00}-\u{FE0F}\u{1F3FB}-\u{1F3FF}\u{200D}\u{20E3}]/gu, '')
-        // 4. Remove symbols, arrows, geometric shapes, dingbats that TTS engines read aloud (⚡, ⏱️, ⏳, ✨, etc.)
-        .replace(
-          /[\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u25FF\u2600-\u26FF\u2700-\u27BF\u2B00-\u2BFF]/gu,
-          '',
+    const spokenText = rawText
+      // 1. Remove code blocks and inline code
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      // 2. Remove all Unicode Extended_Pictographic emojis (e.g. 🫧, 🧺, 🧼, 🤖, 🚀, 😊, etc.)
+      .replace(/\p{Extended_Pictographic}/gu, '')
+      // 3. Remove emoji variation selectors, skin tone modifiers, zero-width joiners, and keycaps
+      .replace(/[\u{FE00}-\u{FE0F}\u{1F3FB}-\u{1F3FF}\u{200D}\u{20E3}]/gu, '')
+      // 4. Remove symbols, arrows, geometric shapes, dingbats that TTS engines read aloud (⚡, ⏱️, ⏳, ✨, etc.)
+      .replace(
+        /[\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u25FF\u2600-\u26FF\u2700-\u27BF\u2B00-\u2BFF]/gu,
+        '',
+      )
+      // 5. Remove bullet characters that TTS speaks aloud as "bullet" or "black circle"
+      .replace(/[•●▪‣⁃◆◇○◎★☆]/g, '')
+      // 6. Remove URLs and markdown links
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      // 7. Phonetic branding: ensure CleanQo is pronounced "Clean-Ko" rather than "Clean-Q-O"
+      .replace(/\bCleanQo\b/gi, 'Clean-Ko')
+      // 8. Expand currency symbols
+      .replace(/₱\s?(\d+(?:\.\d+)?)/g, '$1 pesos')
+      .replace(/\bPHP\s?(\d+(?:\.\d+)?)/gi, '$1 pesos')
+      .replace(/P(\d+(?:\.\d+)?)/g, '$1 pesos')
+      // 9. Expand common laundry and system units
+      .replace(/(\d+)\s*kg\b/gi, '$1 kilos')
+      .replace(/(\d+)\s*mins?\b/gi, tagalog ? '$1 minuto' : '$1 minutes')
+      .replace(/(\d+)\s*hrs?\b/gi, tagalog ? '$1 oras' : '$1 hours')
+      .replace(/(\d+)\s*secs?\b/gi, tagalog ? '$1 segundo' : '$1 seconds')
+      // 10. Expand common conversational abbreviations
+      .replace(/\bw\/(?=\s|$)/gi, tagalog ? 'may' : 'with')
+      .replace(/\bw\/o(?=\s|$)/gi, tagalog ? 'walang' : 'without')
+      .replace(/\bapprox\.?\b/gi, tagalog ? 'humigit-kumulang' : 'approximately')
+      .replace(/\bvs\.?\b/gi, 'versus')
+      // 11. Strip markdown headings, lists, tables, and horizontal rules
+      .replace(/#{1,6}\s+/g, '')
+      .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/___([^_]+)___/g, '$1')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/_([^_]+)_/g, '$1')
+      .replace(/~~([^~]+)~~/g, '$1')
+      .replace(/^[\s]*[-*+]\s+/gm, '')
+      .replace(/^[\s]*\d+\.\s+/gm, '')
+      .replace(/\|/g, ', ')
+      .replace(/[-_]{3,}/g, '')
+      // 12. Strip leftover formatting characters (raw asterisks, tildes, backticks, hashes, angle brackets)
+      .replace(/[*~`#<>|]/g, '')
+      // 13. Clean up multiple punctuation marks and spaces
+      .replace(/\r?\n+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/[!]{2,}/g, '!')
+      .replace(/[?]{2,}/g, '?')
+      .replace(/\.{2,}/g, '.')
+      .replace(/([!?]|\.(?!\d))\s*/g, '$1 ')
+      .trim();
+    return tagalog
+      ? TAGALOG_SPEECH_TERMS.reduce(
+          (spoken, [pattern, replacement]) => spoken.replace(pattern, replacement),
+          spokenText,
         )
-        // 5. Remove bullet characters that TTS speaks aloud as "bullet" or "black circle"
-        .replace(/[•●▪‣⁃◆◇○◎★☆]/g, '')
-        // 6. Remove URLs and markdown links
-        .replace(/https?:\/\/\S+/gi, '')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        // 7. Phonetic branding: ensure CleanQo is pronounced "Clean-Ko" rather than "Clean-Q-O"
-        .replace(/\bCleanQo\b/gi, 'Clean-Ko')
-        // 8. Expand currency symbols
-        .replace(/₱\s?(\d+(?:\.\d+)?)/g, '$1 pesos')
-        .replace(/\bPHP\s?(\d+(?:\.\d+)?)/gi, '$1 pesos')
-        .replace(/P(\d+(?:\.\d+)?)/g, '$1 pesos')
-        // 9. Expand common laundry and system units
-        .replace(/(\d+)\s*kg\b/gi, '$1 kilos')
-        .replace(/(\d+)\s*mins?\b/gi, '$1 minutes')
-        .replace(/(\d+)\s*hrs?\b/gi, '$1 hours')
-        .replace(/(\d+)\s*secs?\b/gi, '$1 seconds')
-        // 10. Expand common conversational abbreviations
-        .replace(/\bw\/(?=\s|$)/gi, 'with')
-        .replace(/\bw\/o(?=\s|$)/gi, 'without')
-        .replace(/\bapprox\.?\b/gi, 'approximately')
-        .replace(/\bvs\.?\b/gi, 'versus')
-        // 11. Strip markdown headings, lists, tables, and horizontal rules
-        .replace(/#{1,6}\s+/g, '')
-        .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
-        .replace(/\*\*([^*]+)\*\*/g, '$1')
-        .replace(/\*([^*]+)\*/g, '$1')
-        .replace(/___([^_]+)___/g, '$1')
-        .replace(/__([^_]+)__/g, '$1')
-        .replace(/_([^_]+)_/g, '$1')
-        .replace(/~~([^~]+)~~/g, '$1')
-        .replace(/^[\s]*[-*+]\s+/gm, '')
-        .replace(/^[\s]*\d+\.\s+/gm, '')
-        .replace(/\|/g, ', ')
-        .replace(/[-_]{3,}/g, '')
-        // 12. Strip leftover formatting characters (raw asterisks, tildes, backticks, hashes, angle brackets)
-        .replace(/[*~`#<>|]/g, '')
-        // 13. Clean up multiple punctuation marks and spaces
-        .replace(/\r?\n+/g, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .replace(/[!]{2,}/g, '!')
-        .replace(/[?]{2,}/g, '?')
-        .replace(/\.{2,}/g, '.')
-        .replace(/([.!?])\s*/g, '$1 ')
-        .trim()
-    );
+      : spokenText;
   }
 
   /**
-   * Splits dialogue into natural, punchy sentences so sentence 1 synthesizes in
-   * under 50ms and begins playing immediately, eliminating long buffer delays.
+   * Keep utterances short without splitting decimal measurements or dropping words.
    */
   public splitIntoSentences(text: string): string[] {
-    if (!text) return [];
-
-    const rawChunks = text
+    const limit = Math.min(180, Speech.maxSpeechInputLength);
+    const sentences = text
       .split(/(?<=[.!?])\s+|\r?\n+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-
-    if (rawChunks.length <= 1) {
-      return rawChunks;
-    }
-
-    // Merge overly short fragments (< 25 characters) with next sentence for natural cadence
-    const merged: string[] = [];
-    let current = '';
-
-    for (const chunk of rawChunks) {
-      if (current.length === 0) {
-        current = chunk;
-      } else if (current.length < 25) {
-        current += ' ' + chunk;
-      } else {
-        merged.push(current);
-        current = chunk;
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const chunks: string[] = [];
+    for (const sentence of sentences) {
+      let remaining = sentence;
+      while (remaining.length > limit) {
+        const space = remaining.lastIndexOf(' ', limit);
+        const boundary = space > 0 ? space : limit;
+        chunks.push(remaining.slice(0, boundary));
+        remaining = remaining.slice(boundary).trimStart();
       }
+      if (remaining) chunks.push(remaining);
     }
-
-    if (current.length > 0) {
-      merged.push(current);
-    }
-
-    return merged;
+    return chunks;
   }
 
   /**
-   * Resolves the best available device voice for Bubbles' female kid mascot persona.
-   * Strictly filters out any male voice models and explicitly targets verified
-   * female/kid voices (Samantha, Ava, Nicky, Google Female sfg/tpd).
+   * Select a matching device voice and share discovery between concurrent callers.
    */
-  public async resolveMascotVoice(): Promise<MascotVoiceConfig> {
-    if (this.cachedVoiceConfig) {
-      return this.cachedVoiceConfig;
-    }
-
+  public async resolveMascotVoice(
+    language: Language = useLanguageStore.getState().language,
+  ): Promise<MascotVoiceConfig> {
+    const cached = this.cachedVoiceConfigs.get(language);
+    if (cached) return cached;
+    const tagalog = language === 'tl';
+    const fallback: MascotVoiceConfig = {
+      voiceName: tagalog ? 'Default Filipino Voice' : 'Default English Voice',
+      pitch: tagalog ? 1 : BUBBLES_VOICE_CONFIG.pitch,
+      rate: tagalog ? 1 : BUBBLES_VOICE_CONFIG.rate,
+      language: tagalog ? 'fil-PH' : 'en-US',
+    };
     try {
-      const voices = await Speech.getAvailableVoicesAsync();
-      if (!voices || voices.length === 0) {
-        this.cachedVoiceConfig = {
-          identifier: undefined,
-          voiceName: 'Default Kid Voice',
-          pitch: BUBBLES_VOICE_CONFIG.pitch,
-          rate: BUBBLES_VOICE_CONFIG.rate,
-          language: BUBBLES_VOICE_CONFIG.language,
-        };
-        return this.cachedVoiceConfig;
+      if (!this.voiceDiscovery) {
+        this.voiceDiscovery = Speech.getAvailableVoicesAsync().catch((error) => {
+          this.voiceDiscovery = null;
+          throw error;
+        });
       }
-
-      let bestVoice: Speech.Voice | null = null;
+      const voices = await this.voiceDiscovery;
+      let bestVoice: Speech.Voice | undefined;
       let highestScore = -Infinity;
-
       for (const voice of voices) {
-        const combined = `${voice.name} ${voice.identifier}`.toLowerCase();
-        const isEnglish = (voice.language || '').toLowerCase().startsWith('en');
-
-        // Must be English
-        if (!isEnglish) continue;
-
-        // 1. STRICTLY REJECT ALL MALE VOICES
-        if (STRICT_MALE_PATTERNS.test(combined)) {
-          continue;
-        }
-
-        // 2. STRICTLY REJECT NETWORK / CLOUD VOICES (causes 2.5-4s latency!)
-        if (STRICT_NETWORK_PATTERNS.test(combined)) {
-          continue;
-        }
-
-        // 3. MUST BE A CONFIRMED FEMALE OR KID VOICE
-        const isFemale = CONFIRMED_FEMALE_PATTERNS.test(combined);
-        const isKid = CUTE_KID_PATTERNS.test(combined);
-
-        // Discard any ambiguous voice that could be the device's default male voice
-        if (!isFemale && !isKid) {
-          continue;
-        }
-
-        let score = 0;
-
-        // Massive bonus for confirmed local/on-device voice (instant 0-50ms synthesis)
-        if (LOCAL_VOICE_PATTERNS.test(combined)) {
-          score += 500;
-        }
-
-        if (isKid) {
-          score += 300;
-        }
-        if (combined.includes('nicky')) {
-          score += 200;
-        }
-        if (combined.includes('samantha') || combined.includes('ava') || combined.includes('zoe')) {
-          score += 180;
-        }
-        if (
-          combined.includes('-sfg') ||
-          combined.includes('-tpd') ||
-          combined.includes('-tpc') ||
-          combined.includes('-iog')
-        ) {
-          score += 150;
-        }
-
-        if ((voice.language || '').toLowerCase().includes('en-us')) {
-          score += 20;
-        }
-
+        const locale = voice.language.toLowerCase().replace(/_/g, '-');
+        const matches = tagalog ? /^(fil|tl)(-|$)/.test(locale) : /^en(-|$)/.test(locale);
+        if (!matches) continue;
+        const name = `${voice.name} ${voice.identifier}`.toLowerCase();
+        if (STRICT_NETWORK_PATTERNS.test(name)) continue;
+        if (!tagalog && STRICT_MALE_PATTERNS.test(name)) continue;
+        let score = LOCAL_VOICE_PATTERNS.test(name) ? 500 : 0;
+        if (CONFIRMED_FEMALE_PATTERNS.test(name)) score += tagalog ? 600 : 150;
+        if (tagalog && STRICT_MALE_PATTERNS.test(name)) score -= 600;
+        if (!tagalog && CUTE_KID_PATTERNS.test(name)) score += 300;
+        if (tagalog ? locale.endsWith('-ph') : locale === 'en-us') score += 20;
         if (score > highestScore) {
           highestScore = score;
           bestVoice = voice;
         }
       }
-
-      if (bestVoice) {
-        const combined = `${bestVoice.name} ${bestVoice.identifier}`.toLowerCase();
-        const isNaturalKid =
-          combined.includes('nicky') || combined.includes('child') || combined.includes('kid');
-
-        this.cachedVoiceConfig = {
-          identifier: bestVoice.identifier,
-          voiceName: bestVoice.name,
-          // Naturally pitched kid voices (Nicky) use 1.15; adult female voices pitch up to 1.34 for chubby cute kid resonance
-          pitch: isNaturalKid ? 1.15 : BUBBLES_VOICE_CONFIG.pitch,
-          rate: BUBBLES_VOICE_CONFIG.rate,
-          language: bestVoice.language || 'en-US',
-        };
-        return this.cachedVoiceConfig;
-      }
-
-      // Fallback: Pick the first English voice in `voices` that is confirmed NOT male and NOT network
-      const nonMaleLocalEnglish = voices.find((v) => {
-        const isEn = (v.language || '').toLowerCase().startsWith('en');
-        const comb = `${v.name} ${v.identifier}`.toLowerCase();
-        return isEn && !STRICT_MALE_PATTERNS.test(comb) && !STRICT_NETWORK_PATTERNS.test(comb);
-      });
-
-      this.cachedVoiceConfig = {
-        identifier: nonMaleLocalEnglish ? nonMaleLocalEnglish.identifier : undefined,
-        voiceName: nonMaleLocalEnglish ? nonMaleLocalEnglish.name : 'Default Kid Voice',
-        pitch: BUBBLES_VOICE_CONFIG.pitch,
-        rate: BUBBLES_VOICE_CONFIG.rate,
-        language: 'en-US',
-      };
-      return this.cachedVoiceConfig;
+      const result = bestVoice
+        ? {
+            ...fallback,
+            identifier: bestVoice.identifier,
+            voiceName: bestVoice.name,
+            language: bestVoice.language,
+            pitch:
+              !tagalog && CUTE_KID_PATTERNS.test(`${bestVoice.name} ${bestVoice.identifier}`)
+                ? 1.15
+                : fallback.pitch,
+          }
+        : fallback;
+      // Retry discovery on a later warmup if the engine had not initialized yet.
+      if (voices.length > 0) this.cachedVoiceConfigs.set(language, result);
+      else this.voiceDiscovery = null;
+      return result;
     } catch {
-      this.cachedVoiceConfig = {
-        identifier: undefined,
-        voiceName: 'Default Kid Voice',
-        pitch: BUBBLES_VOICE_CONFIG.pitch,
-        rate: BUBBLES_VOICE_CONFIG.rate,
-        language: BUBBLES_VOICE_CONFIG.language,
-      };
-      return this.cachedVoiceConfig;
+      return fallback;
     }
   }
 
   /**
-   * Pre-warms the voice synthesizer and caches local voice selection so speech
-   * starts instantly in 0ms on the first word.
+   * Cache voice selection and optionally load its synthesis model using silent speech.
    */
-  public async warmup(): Promise<void> {
+  public async warmup(
+    language: Language = useLanguageStore.getState().language,
+    prime = false,
+  ): Promise<void> {
+    const requestId = this.currentSpeakId;
+    const voice = await this.resolveMascotVoice(language);
+    if (!prime || requestId !== this.currentSpeakId || this.activeSpeakingText || this.primingVoice)
+      return;
+    const priming = {};
+    this.primingVoice = priming;
+    const clear = () => {
+      if (this.primingVoice === priming) this.primingVoice = null;
+    };
     try {
-      await this.resolveMascotVoice();
+      Speech.speak(language === 'tl' ? 'Kumusta.' : 'Hello.', {
+        voice: voice.identifier,
+        language: voice.language,
+        pitch: voice.pitch,
+        rate: voice.rate,
+        volume: 0,
+        onDone: clear,
+        onStopped: clear,
+        onError: clear,
+      });
     } catch {
-      // Ignore warmup errors
+      clear();
     }
   }
 
   /**
-   * Speaks dialogue using Bubbles' cute chubby female kid voice.
-   * Uses local on-device synthesis for instantaneous (<50ms) speech start time.
+   * Clear old speech and enqueue short utterances using the selected language.
    */
   public async speak(text: string, options?: BubblesVoiceOptions): Promise<void> {
-    const spokenText = this.prepareSpeechText(text);
-    if (!spokenText) return;
-
-    this.currentSpeakId = Date.now();
-    const speakId = this.currentSpeakId;
-
-    try {
-      // 1. Resolve mascot voice (instant 0ms lookup once pre-warmed)
-      const mascot = await this.resolveMascotVoice();
-
-      // Check if stop() was called during async voice resolution
-      if (this.currentSpeakId !== speakId) {
-        return;
-      }
-
-      this.activeSpeakingText = text;
-
-      Speech.speak(spokenText, {
-        voice: options?.voice ?? mascot.identifier,
-        pitch: options?.pitch ?? mascot.pitch,
-        rate: options?.rate ?? mascot.rate,
-        language: mascot.language,
-        onStart: () => {
-          if (this.currentSpeakId === speakId) {
-            options?.onStart?.();
-          }
-        },
-        onDone: () => {
-          if (this.currentSpeakId === speakId) {
-            this.activeSpeakingText = null;
-            options?.onDone?.();
-          }
-        },
-        onStopped: () => {
-          if (this.currentSpeakId === speakId) {
-            this.activeSpeakingText = null;
-            options?.onStopped?.();
-          }
-        },
-        onError: (err) => {
-          if (this.currentSpeakId === speakId) {
-            this.activeSpeakingText = null;
-            options?.onError?.(new Error(String(err)));
-          }
-        },
-      });
-    } catch (error) {
+    const language = options?.language ?? useLanguageStore.getState().language;
+    const chunks = this.splitIntoSentences(this.prepareSpeechText(text, language));
+    if (chunks.length === 0) {
+      options?.onDone?.();
+      return;
+    }
+    const speakId = ++this.currentSpeakId;
+    this.primingVoice = null;
+    this.activeOnStopped?.();
+    this.activeOnStopped = options?.onStopped ?? null;
+    this.activeSpeakingText = text;
+    let finished = false;
+    let started = false;
+    const finish = (callback?: () => void) => {
+      if (finished || this.currentSpeakId !== speakId) return;
+      finished = true;
       this.activeSpeakingText = null;
-      options?.onError?.(error instanceof Error ? error : new Error(String(error)));
+      this.activeOnStopped = null;
+      callback?.();
+    };
+    try {
+      const [mascot] = await Promise.all([this.resolveMascotVoice(language), Speech.stop()]);
+      if (this.currentSpeakId !== speakId) return;
+      for (const [index, chunk] of chunks.entries()) {
+        Speech.speak(chunk, {
+          voice: options?.voice ?? mascot.identifier,
+          pitch: options?.pitch ?? mascot.pitch,
+          rate: options?.rate ?? mascot.rate,
+          language: mascot.language,
+          onStart: () => {
+            if (finished || started || this.currentSpeakId !== speakId) return;
+            started = true;
+            options?.onStart?.();
+          },
+          onDone: () => {
+            if (index === chunks.length - 1) finish(options?.onDone);
+          },
+          onStopped: () => finish(options?.onStopped),
+          onError: (error) => {
+            if (finished || this.currentSpeakId !== speakId) return;
+            void Speech.stop().catch(() => {});
+            finish(() => options?.onError?.(new Error(String(error))));
+          },
+        });
+      }
+    } catch (error) {
+      finish(() => options?.onError?.(error instanceof Error ? error : new Error(String(error))));
     }
   }
 
   /**
-   * Immediately stops any active speech.
+   * Cancel pending preparation and clear the native speech queue.
    */
   public async stop(): Promise<void> {
+    ++this.currentSpeakId;
+    this.primingVoice = null;
     this.activeSpeakingText = null;
-    this.currentSpeakId = Date.now();
+    const onStopped = this.activeOnStopped;
+    this.activeOnStopped = null;
+    onStopped?.();
     try {
       await Speech.stop();
     } catch {
-      // Ignore stop errors on idle state
+      // Ignore stop errors on idle state.
     }
   }
 
@@ -391,8 +361,3 @@ class BubblesVoiceService {
 }
 
 export const bubblesVoiceService = new BubblesVoiceService();
-
-// Pre-warm voice resolution immediately in background so it is instantly available in 0ms
-setTimeout(() => {
-  bubblesVoiceService.warmup().catch(() => {});
-}, 50);
