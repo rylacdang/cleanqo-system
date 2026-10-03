@@ -35,10 +35,15 @@ function getStepsForBooking(
       {
         key: 'pending',
         label:
-          booking.slot_status === 'queued_waiting'
-            ? t('Waiting for Machines')
-            : t('Ready to Start'),
-        description: t('Start your first cycle once its machine is assigned'),
+          booking.intake_status === 'awaiting_intake'
+            ? t('Awaiting weighing')
+            : booking.slot_status === 'queued_waiting'
+              ? t('Waiting for Machines')
+              : t('Ready to Start'),
+        description:
+          booking.intake_status === 'awaiting_intake'
+            ? t('Staff will confirm the total after weighing.')
+            : t('Start your first cycle once its machine is assigned'),
         icon: 'clipboard',
       },
     ];
@@ -95,14 +100,17 @@ function getStepsForBooking(
         {
           step: 1,
           key: 'pending',
-          label: t('Intake Recorded'),
+          label:
+            booking.intake_status === 'awaiting_intake'
+              ? t('Awaiting weighing')
+              : t('Intake Recorded'),
           description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: t('Staff Claimed'),
+          label: booking.intake_confirmed_at ? t('Laundry received') : t('Staff Claimed'),
           description: t('Claimed by staff & queued for washer'),
           icon: 'user-check',
         },
@@ -136,14 +144,17 @@ function getStepsForBooking(
         {
           step: 1,
           key: 'pending',
-          label: t('Intake Recorded'),
+          label:
+            booking.intake_status === 'awaiting_intake'
+              ? t('Awaiting weighing')
+              : t('Intake Recorded'),
           description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: t('Staff Claimed'),
+          label: booking.intake_confirmed_at ? t('Laundry received') : t('Staff Claimed'),
           description: t('Claimed by staff & queued for dryer'),
           icon: 'user-check',
         },
@@ -179,14 +190,17 @@ function getStepsForBooking(
         {
           step: 1,
           key: 'pending',
-          label: t('Intake Recorded'),
+          label:
+            booking.intake_status === 'awaiting_intake'
+              ? t('Awaiting weighing')
+              : t('Intake Recorded'),
           description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: t('Staff Claimed'),
+          label: booking.intake_confirmed_at ? t('Laundry received') : t('Staff Claimed'),
           description: t('Claimed by staff & assigned to bay'),
           icon: 'user-check',
         },
@@ -230,14 +244,17 @@ function getStepsForBooking(
         {
           step: 1,
           key: 'pending',
-          label: t('Intake Recorded'),
+          label:
+            booking.intake_status === 'awaiting_intake'
+              ? t('Awaiting weighing')
+              : t('Intake Recorded'),
           description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: t('Staff Claimed'),
+          label: booking.intake_confirmed_at ? t('Laundry received') : t('Staff Claimed'),
           description: t('Claimed by staff & assigned to bay'),
           icon: 'user-check',
         },

@@ -5,6 +5,7 @@ export function getMachineStartBlockReason(
   booking: Booking,
   nextStatus: BookingStatus | undefined,
 ): string | null {
+  if (booking.intake_status === 'awaiting_intake') return t('Awaiting weighing');
   if (!nextStatus || !['washing', 'drying', 'in_progress'].includes(nextStatus)) return null;
 
   const type =
@@ -37,6 +38,7 @@ export function isCompatibleMachine(machine: BookingMachine, service: BookingSer
 
 export function isWaitingForMachine(booking: Booking): boolean {
   return (
+    booking.intake_status !== 'awaiting_intake' &&
     booking.slot_status === 'queued_waiting' &&
     ['pending', 'assigned', 'washing', 'in_progress'].includes(booking.status)
   );

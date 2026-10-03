@@ -1,5 +1,50 @@
 /** Everyday Tagalog: booking interface copy. Keep API identifiers unchanged. */
 export const bookingTagalog = {
+  'Request cancelled before weighing.': 'Kinansela bago timbangin.',
+  'Use up to two decimal places.': 'Hanggang dalawang decimal lang.',
+  'A requested add-on is no longer available.': 'Hindi na available ang isang hiniling na add-on.',
+  'Insufficient stock for {value1}. Available: {value2}':
+    'Kulang ang stock ng {value1}. Available: {value2}',
+  'Only the receiving staff member can correct intake.':
+    'Ang tumanggap na staff lang ang puwedeng magtama.',
+  'This request is no longer available for intake.':
+    'Hindi na puwedeng tanggapin ang request na ito.',
+  'Add-ons can only be edited before intake is confirmed.':
+    'Mababago lang ang add-ons bago kumpirmahin ang pagtanggap.',
+
+  'Decrease quantity': 'Bawasan ang bilang',
+  'Increase quantity': 'Dagdagan ang bilang',
+  'Save changes': 'I-save ang pagbabago',
+
+  'Awaiting weighing': 'Hinihintay ang pagtimbang',
+  'Pending after weighing': 'Pagkatapos timbangin',
+  'Price per load': 'Presyo bawat load',
+  'Staff will confirm the total after weighing.':
+    'Kukumpirmahin ng staff ang halaga matapos timbangin.',
+  'Order #{value1} is awaiting weighing at the shop.':
+    'Order #{value1}: dalhin sa shop para timbangin.',
+  'Requested add-ons': 'Hiniling na add-ons',
+  'Receive laundry': 'Tanggapin ang labada',
+  'Confirm intake': 'Kumpirmahin ang pagtanggap',
+  'Correct intake': 'Itama ang sukat',
+  'Measured weight (kg)': 'Timbang (kg)',
+  'Confirmed loads': 'Bilang ng load',
+  'Suggested minimum: {value1} loads': 'Minimum: {value1} load',
+  'Extra loads for separated clothes': 'Dagdag na load para sa hiwalay na damit',
+  'Weight must be between 0.5 and 100 kg.': 'Dapat 0.5–100 kg ang timbang.',
+  'Loads must cover the measured weight and cannot exceed 20.':
+    'Dapat sapat ang load sa timbang, hanggang 20 lang.',
+  'Edit add-ons': 'Baguhin ang add-ons',
+  'Intake saved': 'Natanggap ang labada',
+  'Unable to save intake. Please try again.': 'Hindi na-save. Subukan muli.',
+  'Receive and weigh the laundry before processing.': 'Tanggapin at timbangin muna ang labada.',
+  'This laundry has already been received by another staff member.':
+    'Natanggap na ito ng ibang staff.',
+  'Intake can only be corrected before processing and payment.':
+    'Maitatama lang bago simulan o bayaran.',
+  'Laundry received': 'Natanggap ang labada',
+  'Intake corrected': 'Naitama ang sukat',
+
   Detergent: 'Detergent',
   'Fabric Softener': 'Fabric softener',
   'Bleach & Sanitizer': 'Bleach at sanitizer',

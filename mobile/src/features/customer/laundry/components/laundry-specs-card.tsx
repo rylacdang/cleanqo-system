@@ -1,4 +1,8 @@
 import {
+  formatBookingTotal,
+  formatMeasuredLoads,
+} from '@/features/shared/booking/utils/intake-display';
+import {
   getServiceTypeLabel,
   getServiceModeLabel,
   getPaymentStatusLabel,
@@ -50,8 +54,13 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
       {/* Key-Value Details */}
       <View className="mt-3 gap-3">
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">{t('Service Plan')}</Text>
-          <Text className="text-xs font-bold text-slate-900">
+          <Text className="shrink-0 text-xs font-semibold text-slate-500">{t('Service Plan')}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            className="ml-3 flex-1 text-right text-xs font-bold text-slate-900"
+          >
             {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
           </Text>
         </View>
@@ -65,10 +74,16 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">{t('Weight & Loads')}</Text>
-          <Text className="text-xs font-bold text-slate-900">
-            {booking.weight_kg} kg • {booking.loads_count} load
-            {booking.loads_count === 1 ? '' : 's'}
+          <Text numberOfLines={1} className="shrink-0 text-xs font-semibold text-slate-500">
+            {t('Weight & Loads')}
+          </Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            className="ml-3 flex-1 text-right text-xs font-bold text-slate-900"
+          >
+            {formatMeasuredLoads(booking)}
           </Text>
         </View>
 
@@ -77,7 +92,9 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
             {booking.service_mode === 'self_service' ? t('Booked At') : t('Intake Timestamp')}
           </Text>
           <Text className="text-xs font-bold text-slate-900">
-            {formatDateTime(booking.dropped_off_at || booking.created_at)}
+            {booking.intake_status === 'awaiting_intake'
+              ? t('Pending after weighing')
+              : formatDateTime(booking.dropped_off_at || booking.created_at)}
           </Text>
         </View>
 
@@ -87,8 +104,15 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
               {booking.service_mode === 'self_service' ? t('Estimated Finish') : t('Target Pickup')}
             </Text>
             <Text className="text-xs font-bold text-[#01B5E5]">
-              {formatDateTime(booking.estimated_pickup_at)}
+              {booking.estimated_pickup_at
+                ? formatDateTime(booking.estimated_pickup_at)
+                : t('Pending after weighing')}
             </Text>
+          </View>
+        ) : booking.intake_status === 'awaiting_intake' ? (
+          <View className="flex-row flex-wrap items-center justify-between gap-2 border-b border-slate-100/70 pb-2.5">
+            <Text className="text-xs text-slate-500">{t('Target Pickup')}</Text>
+            <Text className="text-xs text-slate-700">{t('Pending after weighing')}</Text>
           </View>
         ) : null}
 
@@ -113,9 +137,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         {/* Grand Total */}
         <View className="flex-row items-center justify-between pt-1">
           <Text className="text-sm font-black text-slate-900">{t('Total Amount')}</Text>
-          <Text className="text-xl font-black text-slate-900">
-            ₱{Number(booking.total_amount || 0).toFixed(2)}
-          </Text>
+          <Text className="text-xl font-black text-slate-900">{formatBookingTotal(booking)}</Text>
         </View>
       </View>
 

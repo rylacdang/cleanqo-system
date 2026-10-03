@@ -83,10 +83,12 @@ export interface Booking {
   slot_status_label: string;
   status: BookingStatus;
   status_label: string;
-  weight_kg: number;
-  loads_count: number;
+  intake_status: 'awaiting_intake' | 'confirmed';
+  intake_confirmed_at: string | null;
+  weight_kg: number | null;
+  loads_count: number | null;
   price_per_load: number;
-  total_amount: number;
+  total_amount: number | null;
   payment_status: string;
   payment_method: string;
   dropped_off_at: string | null;
@@ -139,12 +141,15 @@ export interface PaginatedBookings {
 export interface CustomerBookingCreatePayload {
   service_type: BookingServiceType;
   service_mode?: BookingServiceMode;
-  weight_kg: number;
-  loads_count?: number;
-  assigned_machine_id?: number;
   payment_method?: 'cash' | 'gcash' | 'maya';
   special_notes?: string;
   customer_name?: string;
   customer_phone?: string;
+  items?: { supply_id: number; quantity: number }[];
+}
+
+export interface StaffBookingIntakePayload {
+  weight_kg: number;
+  loads_count: number;
   items?: { supply_id: number; quantity: number }[];
 }

@@ -1,3 +1,4 @@
+import { formatBookingTotal } from '@/features/shared/booking/utils/intake-display';
 import { getServiceTypeLabel, getPaymentStatusLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -67,17 +68,21 @@ export const ReceiptCard = React.memo(function ReceiptCard({
         </Text>
         <Text className="mt-1 text-center text-xs font-medium text-slate-400">
           {isCancelled
-            ? t('This order was cancelled and items were restocked.')
+            ? booking.intake_status === 'awaiting_intake'
+              ? t('Request cancelled before weighing.')
+              : t('This order was cancelled and items were restocked.')
             : booking.service_mode === 'self_service'
               ? t('You have finished your laundry session. Thanks for washing with us!')
               : t('Your laundry has been successfully handed over.')}
         </Text>
 
         <Text className="mt-5 text-center text-xs font-semibold text-slate-400">
-          {t('Total Paid')}
+          {isCancelled ? t('Total') : t('Total Paid')}
         </Text>
-        <Text className="mt-1 text-center text-5xl font-black tracking-tight text-slate-900">
-          ₱{Number(booking.total_amount || 0).toFixed(2)}
+        <Text
+          className={`mt-1 text-center font-black tracking-tight text-slate-900 ${booking.total_amount == null ? 'text-lg' : 'text-5xl'}`}
+        >
+          {formatBookingTotal(booking)}
         </Text>
 
         {/* Dashed divider with punched notches */}

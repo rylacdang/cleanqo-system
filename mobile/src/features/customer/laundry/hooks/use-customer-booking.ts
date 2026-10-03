@@ -2,19 +2,12 @@ import { useTranslation, localizeSystemText } from '@/localization';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui/sonner';
-import { machineService } from '@/services/machine';
 import { supplyService } from '@/services/supply';
 import { profileService } from '@/services/profile';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
-import {
-  BookingMachine,
-  BookingServiceMode,
-  BookingServiceType,
-  BookingSupplyOption,
-} from '@/types/booking';
-import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking';
-import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
+import { BookingServiceMode, BookingServiceType, BookingSupplyOption } from '@/types/booking';
+import { SERVICE_OPTIONS } from '@/features/shared/booking';
 
 interface UseCustomerBookingProps {
   initialServiceType?: BookingServiceType;
@@ -35,17 +28,10 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     props?.initialServiceType ?? 'wash_and_dry_and_fold',
   );
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
-  const [weight, setWeight] = useState('8');
   const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
   const customerPhone = phoneDraft ?? user?.phone ?? '';
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash' | 'maya'>('cash');
   const [specialNotes, setSpecialNotes] = useState('');
-
-  // Machine selection state
-  const [assignedMachineId, setAssignedMachineId] = useState<number | null>(null);
-  const [machines, setMachines] = useState<BookingMachine[]>([]);
-  const [isLoadingMachines, setIsLoadingMachines] = useState(false);
-  const hasFetchedMachinesRef = useRef(false);
 
   // Supplies & Detergent add-ons state
   const [supplies, setSupplies] = useState<BookingSupplyOption[]>([]);
@@ -75,43 +61,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     };
   }, [props?.visible, t]);
 
-  const isAvailableStatus = useCallback(
-    (status: string | undefined) => status?.toLowerCase().trim() === 'available',
-    [],
-  );
-
   // Sync if initialServiceType changes when reopening modal with a different card
   const [prevInitialServiceType, setPrevInitialServiceType] = useState(props?.initialServiceType);
   if (props?.initialServiceType && props.initialServiceType !== prevInitialServiceType) {
     setPrevInitialServiceType(props.initialServiceType);
     setServiceType(props.initialServiceType);
-    setAssignedMachineId(null);
   }
-
-  const refreshMachines = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      const silent = opts?.silent ?? false;
-      const shouldShowLoading = !silent || machines.length === 0;
-      if (shouldShowLoading) setIsLoadingMachines(true);
-      try {
-        const list = await machineService.getMachineList();
-        setMachines(list);
-
-        // Keep selection if still valid; otherwise prioritize first available washer, fallback to any available machine
-        setAssignedMachineId((prev) => {
-          if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
-            return prev;
-          }
-          return null;
-        });
-      } catch (err) {
-        console.warn('Failed to load machines:', err);
-      } finally {
-        if (shouldShowLoading) setIsLoadingMachines(false);
-      }
-    },
-    [isAvailableStatus, machines.length],
-  );
 
   const refreshSupplies = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent ?? false;
@@ -128,22 +83,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const ensureInitialDataLoaded = useCallback(async () => {
     const promises: Promise<unknown>[] = [];
-    if (!hasFetchedMachinesRef.current) {
-      hasFetchedMachinesRef.current = true;
-      promises.push(refreshMachines({ silent: false }));
-    }
     if (!hasFetchedSuppliesRef.current) {
       hasFetchedSuppliesRef.current = true;
       promises.push(refreshSupplies({ silent: false }));
     }
     await Promise.all(promises);
-  }, [refreshMachines, refreshSupplies]);
-
-  const parsedWeight = useMemo(() => {
-    const val = parseFloat(weight);
-    if (isNaN(val) || val <= 0) return 0;
-    return Math.min(val, MAX_DRUM_CAPACITY_KG);
-  }, [weight]);
+  }, [refreshSupplies]);
 
   const selectedService = useMemo(
     () => SERVICE_OPTIONS.find((s) => s.value === serviceType) ?? SERVICE_OPTIONS[0],
@@ -191,29 +136,19 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     return Object.values(selectedSupplies).reduce((sum, qty) => sum + (qty > 0 ? qty : 0), 0);
   }, [selectedSupplies]);
 
-  const estimatedTotal = useMemo(() => {
-    return selectedService.price + suppliesTotal;
-  }, [selectedService, suppliesTotal]);
-
   const resetForm = useCallback(() => {
-    setWeight('8');
     setCustomerPhone(null);
     setServiceType(props?.initialServiceType ?? 'wash_and_dry_and_fold');
     setServiceMode('drop_off');
-    setAssignedMachineId(null);
     setPaymentMethod('cash');
     setSpecialNotes('');
     setSelectedSupplies({});
     setSelectedCategory('all');
   }, [props?.initialServiceType]);
 
+  const submitting = useRef(false);
   const submitBooking = async (onSuccess: () => void) => {
-    if (parsedWeight <= 0) {
-      toast.error(t('Invalid weight'), {
-        description: t('Please provide a valid laundry weight.'),
-      });
-      return;
-    }
+    if (submitting.current || isMutating) return;
 
     const formattedItems = Object.entries(selectedSupplies)
       .filter(([, qty]) => qty > 0)
@@ -222,13 +157,11 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
         quantity: qty,
       }));
 
+    submitting.current = true;
     try {
       const newBooking = await createBooking({
         service_type: serviceType,
         service_mode: serviceMode,
-        weight_kg: parsedWeight,
-        loads_count: 1,
-        assigned_machine_id: assignedMachineId || undefined,
         payment_method: paymentMethod,
         special_notes: specialNotes.trim() || undefined,
         customer_phone: customerPhone.trim() || undefined,
@@ -236,18 +169,9 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       });
 
       toast.success(t('Laundry booking submitted!'), {
-        description:
-          newBooking.slot_status === 'queued_waiting'
-            ? t('Order #{value1} is waiting for machines. Assignment is automatic.', {
-                value1: newBooking.booking_code,
-              })
-            : serviceMode === 'self_service'
-              ? t('Order #{value1}: your machines have been assigned.', {
-                  value1: newBooking.booking_code,
-                })
-              : t('Order #{value1} is scheduled. Drop off your items anytime.', {
-                  value1: newBooking.booking_code,
-                }),
+        description: t('Order #{value1} is awaiting weighing at the shop.', {
+          value1: newBooking.booking_code,
+        }),
       });
 
       resetForm();
@@ -259,35 +183,23 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
             ? err.message
             : t('Unable to complete your booking. Please try again.'),
       });
+    } finally {
+      submitting.current = false;
     }
   };
 
   return {
     user,
     serviceType,
-    setServiceType: (type: BookingServiceType) => {
-      setServiceType(type);
-      setAssignedMachineId((id) =>
-        machines.some((machine) => machine.id === id && isCompatibleMachine(machine, type))
-          ? id
-          : null,
-      );
-    },
+    setServiceType,
     serviceMode,
     setServiceMode,
-    weight,
-    setWeight,
     customerPhone,
     setCustomerPhone,
     paymentMethod,
     setPaymentMethod,
     specialNotes,
     setSpecialNotes,
-    assignedMachineId,
-    setAssignedMachineId,
-    machines,
-    isLoadingMachines,
-    refreshMachines,
     supplies,
     isLoadingSupplies,
     ensureInitialDataLoaded,
@@ -299,9 +211,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     setSelectedCategory,
     filteredSupplies,
     updateSupplyQty,
-    parsedWeight,
     selectedService,
-    estimatedTotal,
     isMutating,
     resetForm,
     submitBooking,

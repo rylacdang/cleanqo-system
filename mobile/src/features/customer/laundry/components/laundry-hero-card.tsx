@@ -28,6 +28,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   const isSelfService = booking.service_mode === 'self_service';
 
   const getHeroHeadline = () => {
+    if (booking.intake_status === 'awaiting_intake' && booking.status === 'pending')
+      return t('Awaiting weighing');
     switch (booking.status) {
       case 'pending':
         if (isSelfService) {
@@ -109,7 +111,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       style={shadows.card}
     >
       {/* Header bar: Status badge & Service Mode tag */}
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <View
           className="self-start rounded-full px-3 py-1 border flex-row items-center"
           style={{
@@ -244,6 +246,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             ) : (
               t('Your order is queued and will be loaded into an available bay shortly.')
             )
+          ) : booking.intake_status === 'awaiting_intake' && booking.status === 'pending' ? (
+            t('Staff will confirm the total after weighing.')
           ) : booking.status === 'pending' ? (
             isSelfService ? (
               getSelfServiceTransition(booking) ? (
@@ -265,7 +269,11 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               t('Your clothes have been collected. Thank you for washing with CleanQo!')
             )
           ) : booking.status === 'cancelled' ? (
-            t('This booking was cancelled and any reserved items were returned to inventory.')
+            booking.intake_status === 'awaiting_intake' ? (
+              t('Request cancelled before weighing.')
+            ) : (
+              t('This booking was cancelled and any reserved items were returned to inventory.')
+            )
           ) : (
             currentStatusConfig.description
           )}

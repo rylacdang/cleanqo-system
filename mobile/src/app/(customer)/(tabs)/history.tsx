@@ -1,3 +1,7 @@
+import {
+  formatBookingTotal,
+  formatMeasuredLoads,
+} from '@/features/shared/booking/utils/intake-display';
 import { formatDateOnly } from '@/utils/date';
 import { useTranslation, localizeSystemError } from '@/localization';
 import { getServiceTypeLabel } from '@/localization/labels';
@@ -352,7 +356,7 @@ export default function OrderHistoryScreen() {
 
                           <View className="items-end">
                             <Text className="text-base font-black text-slate-900">
-                              ₱{booking.total_amount.toFixed(2)}
+                              {formatBookingTotal(booking)}
                             </Text>
                             <Text className="text-[10px] font-extrabold uppercase text-slate-400">
                               {booking.payment_method?.toUpperCase() || 'CASH'}
@@ -362,8 +366,7 @@ export default function OrderHistoryScreen() {
 
                         <View className="mt-2 flex-row items-center justify-between">
                           <Text className="text-xs font-semibold text-slate-500">
-                            {booking.weight_kg} kg • {booking.loads_count} {t('Load')}
-                            {booking.loads_count === 1 ? '' : 's'}
+                            {formatMeasuredLoads(booking)}
                           </Text>
                           <Text
                             className={`text-[11px] font-black ${

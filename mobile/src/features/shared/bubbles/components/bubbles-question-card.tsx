@@ -88,47 +88,6 @@ export const CUSTOMER_BOOKING_STEPS: BubblesQuestionStep[] = [
     ],
   },
   {
-    id: 'weight_loads',
-    get question() {
-      return t('How heavy is your laundry load?');
-    },
-    options: [
-      {
-        id: 'load-1',
-        number: 1,
-        get label() {
-          return t('1 Standard Load');
-        },
-        value: '1 load (approx 8.0 kg)',
-        get sublabel() {
-          return t('Up to 8.0 kg max drum capacity');
-        },
-      },
-      {
-        id: 'load-2',
-        number: 2,
-        get label() {
-          return t('2 Loads');
-        },
-        value: '2 loads (approx 9 - 16 kg)',
-        get sublabel() {
-          return t('Between 9 and 16 kg');
-        },
-      },
-      {
-        id: 'load-3',
-        number: 3,
-        get label() {
-          return t('3+ Heavy Loads');
-        },
-        value: '3 loads (17 - 24 kg)',
-        get sublabel() {
-          return t('Heavy or multiple laundry bags');
-        },
-      },
-    ],
-  },
-  {
     id: 'payment_method',
     get question() {
       return t('How would you like to pay?');
@@ -384,13 +343,13 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       // Full wizard compilation
       const service = updatedAnswers.service_type || t('Wash & Dry');
       const mode = updatedAnswers.service_mode || t('Drop-off');
-      const loads = updatedAnswers.weight_loads || '1 load (8kg)';
+      const loads = role === 'staff' ? updatedAnswers.weight_loads || '' : '';
       const payment = updatedAnswers.payment_method || updatedAnswers.payment_status || 'Cash';
 
       const compiledPrompt =
         role === 'staff'
           ? `Please intake walk-in booking for ${service}, ${mode}, ${loads}, ${payment}.`
-          : `Please create a booking for ${service}, ${mode}, ${loads}, paying with ${payment}.`;
+          : `Please create a booking for ${service}, ${mode}, paying with ${payment}.`;
 
       onSubmit(compiledPrompt);
     } else {

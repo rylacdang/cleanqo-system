@@ -259,7 +259,9 @@ export function getNextBookingTransition(booking: {
   status: BookingStatus;
   service_type: BookingServiceType;
   assigned_dryer_id?: number | null;
+  intake_status?: 'awaiting_intake' | 'confirmed';
 }): BookingTransition | null {
+  if (booking.intake_status === 'awaiting_intake') return null;
   const { status, service_type, assigned_dryer_id } = booking;
 
   switch (status) {

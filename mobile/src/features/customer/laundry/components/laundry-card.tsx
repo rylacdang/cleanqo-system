@@ -1,3 +1,7 @@
+import {
+  formatBookingTotal,
+  formatMeasuredLoads,
+} from '@/features/shared/booking/utils/intake-display';
 import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -176,8 +180,7 @@ export const BookingCard = React.memo(function BookingCard({
             {t('Load')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-700">
-            {booking.weight_kg ? `${booking.weight_kg} kg` : '—'} · {booking.loads_count} load
-            {booking.loads_count === 1 ? '' : 's'}
+            {formatMeasuredLoads(booking)}
           </Text>
         </View>
         <View className="w-px bg-slate-200" />
@@ -186,7 +189,7 @@ export const BookingCard = React.memo(function BookingCard({
             {t('Total')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-900">
-            ₱{Number(booking.total_amount || 0).toFixed(2)}
+            {formatBookingTotal(booking)}
           </Text>
         </View>
       </View>
@@ -208,7 +211,11 @@ export const BookingCard = React.memo(function BookingCard({
                 value1: isSelfService ? t('Estimated finish') : t('Pickup'),
                 value2: formatPickup(
                   booking.estimated_pickup_at,
-                  isSelfService ? t('Not estimated yet') : t('No pickup time set'),
+                  booking.intake_status === 'awaiting_intake'
+                    ? t('Pending after weighing')
+                    : isSelfService
+                      ? t('Not estimated yet')
+                      : t('No pickup time set'),
                 ),
               })}
         </Text>

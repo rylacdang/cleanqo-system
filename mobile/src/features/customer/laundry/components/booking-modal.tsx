@@ -8,12 +8,7 @@ import { withLazyModal } from '@/components/ui/lazy-modal';
 import { shadows } from '@/constants/shadows';
 import { Input } from '@/components/ui/input';
 import { BookingServiceType } from '@/types/booking';
-import {
-  IntakeMachineBaySelector,
-  IntakeSuppliesSelector,
-  SERVICE_OPTIONS,
-  WEIGHT_PRESETS,
-} from '@/features/shared/booking';
+import { IntakeSuppliesSelector, SERVICE_OPTIONS } from '@/features/shared/booking';
 import { useCustomerBooking } from '../hooks/use-customer-booking';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {
@@ -44,30 +39,23 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     setServiceType,
     serviceMode,
     setServiceMode,
-    weight,
-    setWeight,
     customerPhone,
     setCustomerPhone,
     paymentMethod,
     setPaymentMethod,
     specialNotes,
     setSpecialNotes,
-    assignedMachineId,
-    setAssignedMachineId,
-    machines,
-    isLoadingMachines,
     isLoadingSupplies,
     ensureInitialDataLoaded,
     selectedSupplies,
     selectedSuppliesCount,
     suppliesTotal,
+    selectedService,
     categories,
     selectedCategory,
     setSelectedCategory,
     filteredSupplies,
     updateSupplyQty,
-    parsedWeight,
-    estimatedTotal,
     isMutating,
     submitBooking,
   } = useCustomerBooking({ initialServiceType, visible });
@@ -109,43 +97,19 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
             },
           ]}
         >
-          <View className="flex-row items-center justify-between mb-2.5">
-            <View>
-              <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                {t('Estimated Total')}
+          <View className="mb-3">
+            <Text className="text-xs font-bold text-slate-500">{t('Price per load')}</Text>
+            <Text className="text-2xl font-black text-[#01B5E5]">
+              ₱{selectedService.price.toFixed(2)}
+            </Text>
+            <Text className="mt-1 text-xs text-slate-500">
+              {t('Staff will confirm the total after weighing.')}
+            </Text>
+            {suppliesTotal > 0 && (
+              <Text className="mt-1 text-xs text-slate-500">
+                {t('Requested add-ons')}: ₱{suppliesTotal.toFixed(2)}
               </Text>
-              <View className="flex-row items-baseline">
-                <Text className="text-2xl font-black text-[#01B5E5]">
-                  ₱{estimatedTotal.toFixed(2)}
-                </Text>
-              </View>
-              {suppliesTotal > 0 && (
-                <Text className="text-[10px] font-semibold text-slate-400">
-                  {t('Includes ₱')}
-                  {suppliesTotal.toFixed(2)} {t('supplies')}
-                </Text>
-              )}
-            </View>
-
-            <View className="items-end">
-              <View className="flex-row items-center rounded-full bg-[#01B5E5]/10 px-2.5 py-0.5 border border-[#01B5E5]/20">
-                <Feather name="check" size={11} color="#01B5E5" />
-                <Text className="ml-1 text-xs font-black text-[#01B5E5]">
-                  {parsedWeight || 8} {t('kg • 1 Load')}
-                </Text>
-              </View>
-              <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
-                {assignedMachineId
-                  ? t('Bay: {value1} • {value2}', {
-                      value1:
-                        machines.find((m) => m.id === assignedMachineId)?.code || t('Assigned'),
-                      value2: serviceMode === 'drop_off' ? t('Reserved') : t('Ready'),
-                    })
-                  : serviceMode === 'drop_off'
-                    ? t('Drop-off ready')
-                    : t('Self-service bay')}
-              </Text>
-            </View>
+            )}
           </View>
 
           <TouchableOpacity
@@ -329,67 +293,6 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
                   <Text className="text-xs font-black text-slate-900">₱{opt.price}</Text>
                   <Text className="text-[10px] text-slate-400 font-medium ml-0.5">/load</Text>
                 </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* Machine allocation dropdown */}
-      <IntakeMachineBaySelector
-        machines={machines}
-        serviceType={serviceType}
-        assignedMachineId={assignedMachineId}
-        onSelectMachine={setAssignedMachineId}
-        isLoadingMachines={isLoadingMachines}
-      />
-
-      {/* Estimated Weight Presets */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-xs font-bold text-slate-700">{t('Estimated Laundry Weight')}</Text>
-          <View className="flex-row items-center rounded-full bg-slate-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-slate-500">{t('Max 8.0 kg / load')}</Text>
-          </View>
-        </View>
-
-        <View className="flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-          <Feather name="anchor" size={15} color="#94A3B8" />
-          <TextInput
-            value={weight}
-            onChangeText={(val) => {
-              const num = parseFloat(val);
-              if (!isNaN(num) && num > 8) {
-                setWeight('8');
-              } else {
-                setWeight(val);
-              }
-            }}
-            placeholder="8.0"
-            keyboardType="decimal-pad"
-            className="ml-2 flex-1 text-sm font-black text-slate-900"
-          />
-          <Text className="text-xs font-bold text-slate-400">kg</Text>
-        </View>
-
-        <View className="flex-row gap-2 mt-2.5">
-          {WEIGHT_PRESETS.map((preset) => {
-            const isActive = weight === preset.toString();
-            return (
-              <TouchableOpacity
-                key={preset}
-                activeOpacity={0.75}
-                onPress={() => setWeight(preset.toString())}
-                className={`flex-1 items-center justify-center rounded-xl py-2 border ${
-                  isActive ? 'border-[#01B5E5] bg-[#01B5E5]' : 'border-slate-200 bg-white'
-                }`}
-              >
-                <Text className={`text-xs font-bold ${isActive ? 'text-white' : 'text-slate-700'}`}>
-                  {preset} kg
-                </Text>
               </TouchableOpacity>
             );
           })}

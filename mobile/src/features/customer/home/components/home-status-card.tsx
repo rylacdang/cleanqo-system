@@ -42,7 +42,7 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
               />
             </View>
             <View className="flex-1 ml-3">
-              <View className="flex-row items-center gap-1.5">
+              <View className="flex-row flex-wrap items-center gap-1.5">
                 <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
                   {getServiceTypeLabel(
                     activeBooking.service_type,
