@@ -1,6 +1,7 @@
+import { BaseModal } from '@/components/ui/modal';
 import { t, useTranslation } from '@/localization';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 
@@ -108,7 +109,13 @@ export const EmojiPicker = React.memo(function EmojiPicker({
   }, [query, flatEmojis]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <BaseModal
+      variant="custom"
+      statusBarTranslucent={false}
+      visible={visible}
+      animationType="slide"
+      onClose={onClose}
+    >
       <TouchableOpacity
         activeOpacity={1}
         onPress={onClose}
@@ -165,6 +172,6 @@ export const EmojiPicker = React.memo(function EmojiPicker({
           />
         </TouchableOpacity>
       </TouchableOpacity>
-    </Modal>
+    </BaseModal>
   );
 });

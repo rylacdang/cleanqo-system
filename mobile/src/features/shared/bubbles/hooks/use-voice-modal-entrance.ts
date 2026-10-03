@@ -15,13 +15,13 @@ export function useVoiceModalEntrance(visible: boolean, reduceMotion: boolean) {
     values.forEach((value) => value.setValue(reduceMotion ? 1 : 0));
     if (reduceMotion) return;
 
-    // Overlap with the native modal slide instead of delaying voice interaction.
+    // Overlap with the shared modal slide instead of delaying voice interaction.
     const animation = Animated.stagger(
-      55,
+      75,
       values.map((value, index) =>
         Animated.timing(value, {
           toValue: 1,
-          duration: index === 1 ? 360 : 300,
+          duration: index === 1 ? 520 : 450,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
           isInteraction: false,

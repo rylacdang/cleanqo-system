@@ -182,111 +182,112 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
         </View>
       </TouchableOpacity>
 
-      {/* Expanded Content with Instant 0ms Pre-Mounted Visibility Toggle */}
-      <View
-        style={{ display: isExpanded ? 'flex' : 'none' }}
-        className="mt-3.5 border-t border-slate-100 pt-3"
-      >
-        {/* Quick Search Input (Enlarged & Prominent) */}
-        <View className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 mb-3">
-          <Feather name="search" size={17} color="#01B5E5" />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder={t('Search detergent, softener, bleach...')}
-            placeholderTextColor="#94A3B8"
-            className="ml-2.5 flex-1 text-sm font-semibold text-slate-800 p-0"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              className="h-6 w-6 items-center justify-center rounded-full bg-slate-200"
-            >
-              <Feather name="x" size={13} color="#475569" />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Category Filter Pills */}
-        {categories.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mb-3"
-            contentContainerStyle={{ gap: 6 }}
-          >
-            {categories.map((cat) => {
-              const isCatSelected = selectedCategory === cat.key;
-              return (
-                <TouchableOpacity
-                  key={cat.key}
-                  activeOpacity={0.75}
-                  onPress={() => {
-                    onSelectCategory(cat.key);
-                    setShowAll(false);
-                  }}
-                  className={`rounded-full px-3 py-1 border ${
-                    isCatSelected ? 'bg-primary border-primary' : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <Text
-                    className={`text-[11px] font-bold ${
-                      isCatSelected ? 'text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    {cat.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {/* Supplies List */}
-        {isLoadingSupplies ? (
-          <View className="py-4 items-center">
-            <ActivityIndicator size="small" color="#01B5E5" />
-            <Text className="text-xs text-slate-400 mt-2">{t('Loading inventory...')}</Text>
-          </View>
-        ) : displayedSupplies.length === 0 ? (
-          <View className="py-4 items-center">
-            <Text className="text-xs text-slate-400">
-              {searchQuery ? t('No matching supplies found.') : t('No supplies in this category.')}
-            </Text>
-          </View>
-        ) : (
-          <View className="gap-2">
-            {displayedSupplies.map((item) => (
-              <SupplyItemRow
-                key={item.id}
-                item={item}
-                qty={selectedSupplies[item.id] || 0}
-                onUpdateQty={onUpdateSupplyQty}
-              />
-            ))}
-
-            {/* Show All / Show Less Toggle Button (when list is large) */}
-            {!isFiltered && searchedSupplies.length > INITIAL_DISPLAY_LIMIT && (
+      {/* Mount add-on controls only when the section is expanded. */}
+      {isExpanded && (
+        <View className="mt-3.5 border-t border-slate-100 pt-3">
+          {/* Quick Search Input (Enlarged & Prominent) */}
+          <View className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 mb-3">
+            <Feather name="search" size={17} color="#01B5E5" />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder={t('Search detergent, softener, bleach...')}
+              placeholderTextColor="#94A3B8"
+              className="ml-2.5 flex-1 text-sm font-semibold text-slate-800 p-0"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+            {searchQuery.length > 0 && (
               <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => setShowAll((prev) => !prev)}
-                className="py-2.5 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 mt-1"
+                onPress={() => setSearchQuery('')}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                className="h-6 w-6 items-center justify-center rounded-full bg-slate-200"
               >
-                <Text className="text-xs font-black text-primary">
-                  {showAll
-                    ? t('Show less')
-                    : t('Show all items ({value1} more)', {
-                        value1: searchedSupplies.length - INITIAL_DISPLAY_LIMIT,
-                      })}
-                </Text>
+                <Feather name="x" size={13} color="#475569" />
               </TouchableOpacity>
             )}
           </View>
-        )}
-      </View>
+
+          {/* Category Filter Pills */}
+          {categories.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mb-3"
+              contentContainerStyle={{ gap: 6 }}
+            >
+              {categories.map((cat) => {
+                const isCatSelected = selectedCategory === cat.key;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      onSelectCategory(cat.key);
+                      setShowAll(false);
+                    }}
+                    className={`rounded-full px-3 py-1 border ${
+                      isCatSelected ? 'bg-primary border-primary' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        isCatSelected ? 'text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
+
+          {/* Supplies List */}
+          {isLoadingSupplies ? (
+            <View className="py-4 items-center">
+              <ActivityIndicator size="small" color="#01B5E5" />
+              <Text className="text-xs text-slate-400 mt-2">{t('Loading inventory...')}</Text>
+            </View>
+          ) : displayedSupplies.length === 0 ? (
+            <View className="py-4 items-center">
+              <Text className="text-xs text-slate-400">
+                {searchQuery
+                  ? t('No matching supplies found.')
+                  : t('No supplies in this category.')}
+              </Text>
+            </View>
+          ) : (
+            <View className="gap-2">
+              {displayedSupplies.map((item) => (
+                <SupplyItemRow
+                  key={item.id}
+                  item={item}
+                  qty={selectedSupplies[item.id] || 0}
+                  onUpdateQty={onUpdateSupplyQty}
+                />
+              ))}
+
+              {/* Show All / Show Less Toggle Button (when list is large) */}
+              {!isFiltered && searchedSupplies.length > INITIAL_DISPLAY_LIMIT && (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => setShowAll((prev) => !prev)}
+                  className="py-2.5 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 mt-1"
+                >
+                  <Text className="text-xs font-black text-primary">
+                    {showAll
+                      ? t('Show less')
+                      : t('Show all items ({value1} more)', {
+                          value1: searchedSupplies.length - INITIAL_DISPLAY_LIMIT,
+                        })}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 });

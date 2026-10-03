@@ -1,6 +1,14 @@
 import { useTranslation } from '@/localization';
-import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useRef } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { BaseModal } from '@/components/ui/modal';
@@ -75,37 +83,361 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
 
   const lastRefreshRef = useRef<number>(0);
 
-  // Only machine bay should lazy-load — form itself shows instantly.
-  // Defer fetch until after slide animation so "+" feels immediate, no whole-modal spinner.
-  useEffect(() => {
-    if (!visible) return;
+  // Fetch after the actual entrance, so inventory updates do not compete with native layout.
+  const handleOpened = () => {
+    if (machines.length === 0) {
+      ensureInitialLoad();
+      lastRefreshRef.current = Date.now();
+      return;
+    }
 
-    const timer = setTimeout(() => {
-      if (machines.length === 0) {
-        ensureInitialLoad();
-        lastRefreshRef.current = Date.now();
-        return;
-      }
+    const now = Date.now();
+    if (now - lastRefreshRef.current < 2500) return;
+    lastRefreshRef.current = now;
 
-      const now = Date.now();
-      if (now - lastRefreshRef.current < 2500) return;
-      lastRefreshRef.current = now;
+    refreshMachines({ silent: true });
+  };
 
-      refreshMachines({ silent: true });
-    }, 60);
+  // Keep controlled values in the intake hook when offscreen sections are unmounted.
+  const sections = [
+    {
+      key: 'customer',
+      content: (
+        <View
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+          style={shadows.card}
+        >
+          <Text className="text-xs font-bold text-slate-700 mb-2.5">
+            {t('Customer Information')}
+          </Text>
+          <Input
+            label={t('Customer full name')}
+            iconName="user"
+            value={customerName}
+            onChangeText={setCustomerName}
+            placeholder={t('e.g. Maria Santos')}
+            autoCapitalize="words"
+          />
+          <View className="mt-2.5">
+            <Input
+              label={t('Contact phone (Optional)')}
+              iconName="phone"
+              value={customerPhone}
+              onChangeText={setCustomerPhone}
+              placeholder={t('e.g. 09171234567')}
+              keyboardType="phone-pad"
+            />
+          </View>
+        </View>
+      ),
+    },
+    {
+      key: 'mode',
+      content: (
+        <View
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+          style={shadows.card}
+        >
+          <Text className="text-xs font-bold text-slate-700 mb-2">{t('Service Mode')}</Text>
+          <View className="flex-row gap-2">
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setServiceMode('drop_off')}
+              className={`flex-1 rounded-2xl p-3 border ${
+                serviceMode === 'drop_off'
+                  ? 'border-primary bg-sky-50/60'
+                  : 'border-slate-100 bg-slate-50/50'
+              }`}
+            >
+              <View className="flex-row items-center justify-between">
+                <Feather
+                  name="package"
+                  size={16}
+                  color={serviceMode === 'drop_off' ? '#01B5E5' : '#64748B'}
+                />
+                {serviceMode === 'drop_off' && (
+                  <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
+                    <Feather name="check" size={10} color="#FFFFFF" />
+                  </View>
+                )}
+              </View>
+              <Text
+                className={`mt-2 text-xs font-black ${
+                  serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800'
+                }`}
+              >
+                {t('Drop-off Service')}
+              </Text>
+              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+                {t('Staff washes & folds')}
+              </Text>
+            </TouchableOpacity>
 
-    return () => clearTimeout(timer);
-  }, [visible, machines.length, ensureInitialLoad, refreshMachines]);
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setServiceMode('self_service')}
+              className={`flex-1 rounded-2xl p-3 border ${
+                serviceMode === 'self_service'
+                  ? 'border-primary bg-sky-50/60'
+                  : 'border-slate-100 bg-slate-50/50'
+              }`}
+            >
+              <View className="flex-row items-center justify-between">
+                <Feather
+                  name="cpu"
+                  size={16}
+                  color={serviceMode === 'self_service' ? '#01B5E5' : '#64748B'}
+                />
+                {serviceMode === 'self_service' && (
+                  <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
+                    <Feather name="check" size={10} color="#FFFFFF" />
+                  </View>
+                )}
+              </View>
+              <Text
+                className={`mt-2 text-xs font-black ${
+                  serviceMode === 'self_service' ? 'text-primary' : 'text-slate-800'
+                }`}
+              >
+                {t('Self-Service (DIY)')}
+              </Text>
+              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+                {t('Customer operates bay')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ),
+    },
+    {
+      key: 'service',
+      content: (
+        <View
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+          style={shadows.card}
+        >
+          <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
+          <View className="flex-row flex-wrap justify-between gap-y-2">
+            {SERVICE_OPTIONS.map((opt) => {
+              const isSelected = serviceType === opt.value;
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  activeOpacity={0.75}
+                  onPress={() => setServiceType(opt.value)}
+                  style={{ width: '48%' }}
+                  className={`rounded-2xl border p-3 ${
+                    isSelected ? 'border-primary bg-sky-50/50' : 'border-slate-100 bg-slate-50/50'
+                  }`}
+                >
+                  <View className="flex-row items-start justify-between">
+                    <View
+                      className={`h-9 w-9 items-center justify-center rounded-xl ${isSelected ? 'bg-primary' : 'bg-white'}`}
+                    >
+                      <Feather
+                        name={SERVICE_ICONS[opt.value]}
+                        size={17}
+                        color={isSelected ? '#FFFFFF' : '#0284C7'}
+                      />
+                    </View>
+                    {isSelected ? (
+                      <View className="h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
+                        <Feather name="check" size={12} color="#FFFFFF" />
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text
+                    className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700' : 'text-slate-800'}`}
+                    numberOfLines={2}
+                  >
+                    {opt.label}
+                  </Text>
+                  <View className="mt-1 flex-row items-baseline">
+                    <Text className="text-xs font-black text-slate-900">₱{opt.price}</Text>
+                    <Text className="text-[10px] text-slate-400 font-medium ml-0.5">/load</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      ),
+    },
+    {
+      key: 'machine',
+      content: (
+        <IntakeMachineBaySelector
+          machines={machines}
+          serviceType={serviceType}
+          assignedMachineId={assignedMachineId}
+          onSelectMachine={setAssignedMachineId}
+          isLoadingMachines={isLoadingMachines}
+        />
+      ),
+    },
+    {
+      key: 'measurement',
+      content: <MeasuredLoadsFields measurement={measurement} disabled={isMutating} />,
+    },
+    {
+      key: 'supplies',
+      content: (
+        <IntakeSuppliesSelector
+          isLoadingSupplies={isLoadingSupplies}
+          selectedSupplies={selectedSupplies}
+          selectedSuppliesCount={selectedSuppliesCount}
+          suppliesTotal={suppliesTotal}
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          filteredSupplies={filteredSupplies}
+          onUpdateSupplyQty={updateSupplyQty}
+        />
+      ),
+    },
+    {
+      key: 'payment',
+      content: (
+        <View
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
+          style={shadows.card}
+        >
+          <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Payment Details')}</Text>
+
+          {/* Payment Status Segmented Pills */}
+          <View className="flex-row gap-2 mb-3">
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setPaymentStatus('paid')}
+              className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
+                paymentStatus === 'paid'
+                  ? 'border-emerald-500 bg-emerald-50'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <Feather
+                name="check-circle"
+                size={13}
+                color={paymentStatus === 'paid' ? '#059669' : '#94A3B8'}
+              />
+              <Text
+                className={`ml-1.5 text-xs font-bold ${
+                  paymentStatus === 'paid' ? 'text-emerald-800' : 'text-slate-600'
+                }`}
+              >
+                {t('Paid Now')}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setPaymentStatus('unpaid')}
+              className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
+                paymentStatus === 'unpaid'
+                  ? 'border-amber-500 bg-amber-50'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <Feather
+                name="clock"
+                size={13}
+                color={paymentStatus === 'unpaid' ? '#D97706' : '#94A3B8'}
+              />
+              <Text
+                className={`ml-1.5 text-xs font-bold ${
+                  paymentStatus === 'unpaid' ? 'text-amber-800' : 'text-slate-600'
+                }`}
+              >
+                {t('Pay on Pickup')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Payment Method Selection: Cash vs GCash only */}
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+            {t('Payment Channel')}
+          </Text>
+          <View className="flex-row gap-2">
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setPaymentMethod('cash')}
+              className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
+                paymentMethod === 'cash'
+                  ? 'border-primary bg-sky-50/50'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <Text
+                className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500'}`}
+              >
+                ₱
+              </Text>
+              <Text
+                className={`ml-1.5 text-xs font-bold ${
+                  paymentMethod === 'cash' ? 'text-primary' : 'text-slate-700'
+                }`}
+              >
+                Cash
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setPaymentMethod('gcash')}
+              className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
+                paymentMethod === 'gcash'
+                  ? 'border-blue-500 bg-blue-50/50'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <Feather
+                name="smartphone"
+                size={14}
+                color={paymentMethod === 'gcash' ? '#2563EB' : '#64748B'}
+              />
+              <Text
+                className={`ml-1.5 text-xs font-bold ${
+                  paymentMethod === 'gcash' ? 'text-blue-600' : 'text-slate-700'
+                }`}
+              >
+                GCash
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ),
+    },
+    {
+      key: 'notes',
+      content: (
+        <View
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
+          style={shadows.card}
+        >
+          <Text className="text-xs font-bold text-slate-700 mb-2">{t('Notes / Garment Care')}</Text>
+          <TextInput
+            value={specialNotes}
+            onChangeText={setSpecialNotes}
+            placeholder={t('e.g. Delicates, extra detergent requested, separate colors')}
+            multiline
+            numberOfLines={2}
+            className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900"
+          />
+        </View>
+      ),
+    },
+  ];
 
   return (
     <BaseModal
       visible={visible}
       onClose={onClose}
       variant="page-sheet"
+
+      onOpened={handleOpened}
       eyebrow={t('Counter Intake')}
       eyebrowColor="#01B5E5"
       title={t('New Walk-in Ticket')}
-      scrollable
       footer={
         <View
           style={[
@@ -185,304 +517,22 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         </View>
       }
     >
-      {/* Customer information card */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Customer Information')}</Text>
-        <Input
-          label={t('Customer full name')}
-          iconName="user"
-          value={customerName}
-          onChangeText={setCustomerName}
-          placeholder={t('e.g. Maria Santos')}
-          autoCapitalize="words"
-        />
-        <View className="mt-2.5">
-          <Input
-            label={t('Contact phone (Optional)')}
-            iconName="phone"
-            value={customerPhone}
-            onChangeText={setCustomerPhone}
-            placeholder={t('e.g. 09171234567')}
-            keyboardType="phone-pad"
-          />
-        </View>
-      </View>
-
-      {/* Service Mode selector */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <Text className="text-xs font-bold text-slate-700 mb-2">{t('Service Mode')}</Text>
-        <View className="flex-row gap-2">
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setServiceMode('drop_off')}
-            className={`flex-1 rounded-2xl p-3 border ${
-              serviceMode === 'drop_off'
-                ? 'border-primary bg-sky-50/60'
-                : 'border-slate-100 bg-slate-50/50'
-            }`}
-          >
-            <View className="flex-row items-center justify-between">
-              <Feather
-                name="package"
-                size={16}
-                color={serviceMode === 'drop_off' ? '#01B5E5' : '#64748B'}
-              />
-              {serviceMode === 'drop_off' && (
-                <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
-                  <Feather name="check" size={10} color="#FFFFFF" />
-                </View>
-              )}
-            </View>
-            <Text
-              className={`mt-2 text-xs font-black ${
-                serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800'
-              }`}
-            >
-              {t('Drop-off Service')}
-            </Text>
-            <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              {t('Staff washes & folds')}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setServiceMode('self_service')}
-            className={`flex-1 rounded-2xl p-3 border ${
-              serviceMode === 'self_service'
-                ? 'border-primary bg-sky-50/60'
-                : 'border-slate-100 bg-slate-50/50'
-            }`}
-          >
-            <View className="flex-row items-center justify-between">
-              <Feather
-                name="cpu"
-                size={16}
-                color={serviceMode === 'self_service' ? '#01B5E5' : '#64748B'}
-              />
-              {serviceMode === 'self_service' && (
-                <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
-                  <Feather name="check" size={10} color="#FFFFFF" />
-                </View>
-              )}
-            </View>
-            <Text
-              className={`mt-2 text-xs font-black ${
-                serviceMode === 'self_service' ? 'text-primary' : 'text-slate-800'
-              }`}
-            >
-              {t('Self-Service (DIY)')}
-            </Text>
-            <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              {t('Customer operates bay')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Service selection card */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
-        <View className="flex-row flex-wrap justify-between gap-y-2">
-          {SERVICE_OPTIONS.map((opt) => {
-            const isSelected = serviceType === opt.value;
-            return (
-              <TouchableOpacity
-                key={opt.value}
-                activeOpacity={0.75}
-                onPress={() => setServiceType(opt.value)}
-                style={{ width: '48%' }}
-                className={`rounded-2xl border p-3 ${
-                  isSelected ? 'border-primary bg-sky-50/50' : 'border-slate-100 bg-slate-50/50'
-                }`}
-              >
-                <View className="flex-row items-start justify-between">
-                  <View
-                    className={`h-9 w-9 items-center justify-center rounded-xl ${isSelected ? 'bg-primary' : 'bg-white'}`}
-                  >
-                    <Feather
-                      name={SERVICE_ICONS[opt.value]}
-                      size={17}
-                      color={isSelected ? '#FFFFFF' : '#0284C7'}
-                    />
-                  </View>
-                  {isSelected ? (
-                    <View className="h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
-                      <Feather name="check" size={12} color="#FFFFFF" />
-                    </View>
-                  ) : null}
-                </View>
-                <Text
-                  className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700' : 'text-slate-800'}`}
-                  numberOfLines={2}
-                >
-                  {opt.label}
-                </Text>
-                <View className="mt-1 flex-row items-baseline">
-                  <Text className="text-xs font-black text-slate-900">₱{opt.price}</Text>
-                  <Text className="text-[10px] text-slate-400 font-medium ml-0.5">/load</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* Machine allocation dropdown card (isolated component for instant 60fps opening) */}
-      <IntakeMachineBaySelector
-        machines={machines}
-        serviceType={serviceType}
-        assignedMachineId={assignedMachineId}
-        onSelectMachine={setAssignedMachineId}
-        isLoadingMachines={isLoadingMachines}
+      <FlatList
+        data={sections}
+        keyExtractor={(section) => section.key}
+        renderItem={({ item }) => item.content}
+        initialNumToRender={3}
+        maxToRenderPerBatch={1}
+        updateCellsBatchingPeriod={60}
+        windowSize={3}
+        removeClippedSubviews={false}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
       />
-
-      <MeasuredLoadsFields measurement={measurement} disabled={isMutating} />
-
-      {/* Detergents & Add-on Supplies memoized selector */}
-      <IntakeSuppliesSelector
-        isLoadingSupplies={isLoadingSupplies}
-        selectedSupplies={selectedSupplies}
-        selectedSuppliesCount={selectedSuppliesCount}
-        suppliesTotal={suppliesTotal}
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        filteredSupplies={filteredSupplies}
-        onUpdateSupplyQty={updateSupplyQty}
-      />
-
-      {/* Payment setup card */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Payment Details')}</Text>
-
-        {/* Payment Status Segmented Pills */}
-        <View className="flex-row gap-2 mb-3">
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setPaymentStatus('paid')}
-            className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
-              paymentStatus === 'paid'
-                ? 'border-emerald-500 bg-emerald-50'
-                : 'border-slate-200 bg-white'
-            }`}
-          >
-            <Feather
-              name="check-circle"
-              size={13}
-              color={paymentStatus === 'paid' ? '#059669' : '#94A3B8'}
-            />
-            <Text
-              className={`ml-1.5 text-xs font-bold ${
-                paymentStatus === 'paid' ? 'text-emerald-800' : 'text-slate-600'
-              }`}
-            >
-              {t('Paid Now')}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setPaymentStatus('unpaid')}
-            className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
-              paymentStatus === 'unpaid'
-                ? 'border-amber-500 bg-amber-50'
-                : 'border-slate-200 bg-white'
-            }`}
-          >
-            <Feather
-              name="clock"
-              size={13}
-              color={paymentStatus === 'unpaid' ? '#D97706' : '#94A3B8'}
-            />
-            <Text
-              className={`ml-1.5 text-xs font-bold ${
-                paymentStatus === 'unpaid' ? 'text-amber-800' : 'text-slate-600'
-              }`}
-            >
-              {t('Pay on Pickup')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Payment Method Selection: Cash vs GCash only */}
-        <Text className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-          {t('Payment Channel')}
-        </Text>
-        <View className="flex-row gap-2">
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setPaymentMethod('cash')}
-            className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
-              paymentMethod === 'cash' ? 'border-primary bg-sky-50/50' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <Text
-              className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500'}`}
-            >
-              ₱
-            </Text>
-            <Text
-              className={`ml-1.5 text-xs font-bold ${
-                paymentMethod === 'cash' ? 'text-primary' : 'text-slate-700'
-              }`}
-            >
-              Cash
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setPaymentMethod('gcash')}
-            className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
-              paymentMethod === 'gcash'
-                ? 'border-blue-500 bg-blue-50/50'
-                : 'border-slate-200 bg-white'
-            }`}
-          >
-            <Feather
-              name="smartphone"
-              size={14}
-              color={paymentMethod === 'gcash' ? '#2563EB' : '#64748B'}
-            />
-            <Text
-              className={`ml-1.5 text-xs font-bold ${
-                paymentMethod === 'gcash' ? 'text-blue-600' : 'text-slate-700'
-              }`}
-            >
-              GCash
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Special notes card */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
-        style={shadows.card}
-      >
-        <Text className="text-xs font-bold text-slate-700 mb-2">{t('Notes / Garment Care')}</Text>
-        <TextInput
-          value={specialNotes}
-          onChangeText={setSpecialNotes}
-          placeholder={t('e.g. Delicates, extra detergent requested, separate colors')}
-          multiline
-          numberOfLines={2}
-          className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900"
-        />
-      </View>
     </BaseModal>
   );
 });

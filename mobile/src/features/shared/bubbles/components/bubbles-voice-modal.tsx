@@ -1,6 +1,7 @@
+import { BaseModal } from '@/components/ui/modal';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Animated, Modal, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -108,11 +109,11 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
           : t('Ask about laundry services, or let me help with your next booking.');
 
   return (
-    <Modal
+    <BaseModal
+      variant="custom"
       visible={visible}
-      transparent
       animationType={reduceMotion ? 'none' : 'slide'}
-      onRequestClose={handleClose}
+      onClose={handleClose}
       statusBarTranslucent
     >
       <View
@@ -295,6 +296,6 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
           </View>
         </Animated.View>
       </View>
-    </Modal>
+    </BaseModal>
   );
 }

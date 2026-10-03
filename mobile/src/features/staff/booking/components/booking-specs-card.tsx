@@ -11,15 +11,21 @@ import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { shadows } from '@/constants/shadows';
+import Feather from '@expo/vector-icons/Feather';
+import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 
 interface BookingSpecsCardProps {
   booking: Booking;
+  onCorrectIntake?: () => void;
+  isMutating?: boolean;
 }
 
 export const BookingSpecsCard = React.memo(function BookingSpecsCard({
   booking,
+  onCorrectIntake,
+  isMutating = false,
 }: BookingSpecsCardProps) {
   const { t } = useTranslation();
   const { formatDateTime } = useFormatDate();
@@ -133,6 +139,17 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           </Text>
         </View>
       ) : null}
+      {onCorrectIntake && (
+        <Button
+          label={t('Correct intake')}
+          variant="outline"
+          size="md"
+          onPress={onCorrectIntake}
+          disabled={isMutating}
+          leftIcon={<Feather name="edit-3" size={16} color="#475569" />}
+          className="mt-4"
+        />
+      )}
     </View>
   );
 });

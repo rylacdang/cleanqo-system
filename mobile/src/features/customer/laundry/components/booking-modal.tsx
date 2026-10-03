@@ -60,7 +60,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     submitBooking,
   } = useCustomerBooking({ initialServiceType, visible });
 
-  // Lazy load machines and supplies add-ons only when modal is open
+  // Load optional add-ons in the background without delaying the form.
   useEffect(() => {
     if (visible) {
       ensureInitialDataLoaded();
@@ -79,6 +79,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
       visible={visible}
       onClose={onClose}
       variant="page-sheet"
+
       eyebrow={t('Fast Booking')}
       eyebrowColor="#01B5E5"
       title={t('Book Laundry Service')}

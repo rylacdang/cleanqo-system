@@ -42,6 +42,9 @@ export default function StaffBookingDetailScreen() {
   const insets = useSafeAreaInsets();
 
   const [showReceive, setShowReceive] = useState(false);
+  const handleOpenReceive = () => {
+    setShowReceive(true);
+  };
   const staffId = useAuthStore((state) => state.user?.id);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [statusNotes, setStatusNotes] = useState('');
@@ -193,7 +196,7 @@ export default function StaffBookingDetailScreen() {
   const handleClaim = async () => {
     if (!booking) return;
     if (awaitingIntake) {
-      setShowReceive(true);
+      handleOpenReceive();
       return;
     }
     try {
@@ -341,20 +344,16 @@ export default function StaffBookingDetailScreen() {
         <BookingStageStepper booking={booking} />
 
         {/* Itemized specifications & financials */}
-        <BookingSpecsCard booking={booking} />
+        <BookingSpecsCard
+          booking={booking}
+          onCorrectIntake={canCorrectIntake ? handleOpenReceive : undefined}
+          isMutating={isMutating}
+        />
         {awaitingIntake && (
           <Button
             label={t('Receive laundry')}
-            onPress={() => setShowReceive(true)}
+            onPress={handleOpenReceive}
             loading={isMutating}
-            className="mb-4"
-          />
-        )}
-        {canCorrectIntake && (
-          <Button
-            label={t('Correct intake')}
-            onPress={() => setShowReceive(true)}
-            disabled={isMutating}
             className="mb-4"
           />
         )}

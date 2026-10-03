@@ -292,7 +292,9 @@ function StaffBookingsContent() {
 
                 <TouchableOpacity
                   accessibilityLabel={t('New walk-in intake')}
-                  onPress={() => setShowIntake(true)}
+                  onPress={() => {
+                    setShowIntake(true);
+                  }}
                   activeOpacity={0.8}
                   className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
                 >

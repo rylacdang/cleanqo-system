@@ -49,6 +49,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   useEffect(() => {
     if (!props?.visible) return;
     let active = true;
+
     void profileService.getProfile().catch(() => {
       if (active && !useAuthStore.getState().user?.phone) {
         toast.error(t('Unable to load your phone number'), {

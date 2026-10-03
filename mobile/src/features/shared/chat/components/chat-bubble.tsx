@@ -1,9 +1,9 @@
+import { BaseModal } from '@/components/ui/modal';
 import { useTranslation } from '@/localization';
 import { getLocale } from '@/store/use-language-store';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   StatusBar,
   Text,
@@ -295,11 +295,12 @@ export const ChatBubble = React.memo(function ChatBubble({
 
       {/* Messenger-style Fullscreen Image Viewer Modal */}
       {hasImage && (
-        <Modal
+        <BaseModal
+          variant="custom"
+          statusBarTranslucent={false}
           visible={viewerOpen}
-          transparent={true}
           animationType="fade"
-          onRequestClose={() => setViewerOpen(false)}
+          onClose={() => setViewerOpen(false)}
         >
           <StatusBar barStyle="light-content" backgroundColor="#000000" />
           <SafeAreaView
@@ -394,7 +395,7 @@ export const ChatBubble = React.memo(function ChatBubble({
               </Text>
             </View>
           </SafeAreaView>
-        </Modal>
+        </BaseModal>
       )}
     </View>
   );

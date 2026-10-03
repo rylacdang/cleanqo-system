@@ -264,95 +264,103 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         </View>
       </TouchableOpacity>
 
-      {/* Expandable Dropdown Menu */}
-      <View
-        style={[{ display: isOpen ? 'flex' : 'none' }, shadows.card]}
-        className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2"
-      >
-        {/* Option: Queue / Assign Later */}
-        <TouchableOpacity
-          activeOpacity={0.75}
-          onPress={() => handleSelect(null)}
-          className={`flex-row items-center justify-between rounded-xl p-3 ${
-            assignedMachineId === null ? 'bg-sky-50/80 border border-primary/40' : 'bg-transparent'
-          }`}
+      {/* Mount machine options only when the dropdown is open. */}
+      {isOpen && (
+        <View
+          style={shadows.card}
+          className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2"
         >
-          <View className="flex-row items-center flex-1 mr-2">
-            <View className="h-8 w-8 items-center justify-center rounded-lg bg-slate-100 mr-2.5">
-              <Feather name="inbox" size={15} color="#64748B" />
+          {/* Option: Queue / Assign Later */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => handleSelect(null)}
+            className={`flex-row items-center justify-between rounded-xl p-3 ${
+              assignedMachineId === null
+                ? 'bg-sky-50/80 border border-primary/40'
+                : 'bg-transparent'
+            }`}
+          >
+            <View className="flex-row items-center flex-1 mr-2">
+              <View className="h-8 w-8 items-center justify-center rounded-lg bg-slate-100 mr-2.5">
+                <Feather name="inbox" size={15} color="#64748B" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-xs font-black text-slate-800">
+                  {t('Automatic assignment')}
+                </Text>
+                <Text className="text-[10px] text-slate-400 font-medium mt-0.5">
+                  {t('Assign available machines; queue any missing machine')}
+                </Text>
+              </View>
             </View>
-            <View className="flex-1">
-              <Text className="text-xs font-black text-slate-800">{t('Automatic assignment')}</Text>
-              <Text className="text-[10px] text-slate-400 font-medium mt-0.5">
-                {t('Assign available machines; queue any missing machine')}
+            {assignedMachineId === null && (
+              <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
+                <Feather name="check" size={12} color="#FFFFFF" />
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <View className="h-px bg-slate-100 my-1.5 mx-2" />
+
+          {/* Machines List */}
+          {machines.length === 0 ? (
+            <View className="py-4 items-center">
+              <Text className="text-xs font-medium text-slate-400">
+                {isLoadingMachines ? t('Loading machine bays…') : t('No machine bays registered.')}
               </Text>
             </View>
-          </View>
-          {assignedMachineId === null && (
-            <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
-              <Feather name="check" size={12} color="#FFFFFF" />
-            </View>
+          ) : (
+            <>
+              {/* Group 1: Dryers */}
+              {dryers.length > 0 && (
+                <View className="mb-2">
+                  <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
+                    <View className="flex-row items-center">
+                      <Feather name="wind" size={11} color="#D97706" />
+                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
+                        {t('Dryers (')}
+                        {
+                          dryers.filter((m) => m.status?.toLowerCase().trim() === 'available')
+                            .length
+                        }{' '}
+                        {t('Available)')}
+                      </Text>
+                    </View>
+                    <Text className="text-[9.5px] font-semibold text-slate-400">D-01 to D-05</Text>
+                  </View>
+                  {dryers.map(renderMachineRow)}
+                </View>
+              )}
+
+              {/* Separator between groups */}
+              {dryers.length > 0 && washers.length > 0 && (
+                <View className="h-px bg-slate-100 my-1 mx-2" />
+              )}
+
+              {/* Group 2: Washers */}
+              {washers.length > 0 && (
+                <View>
+                  <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
+                    <View className="flex-row items-center">
+                      <Feather name="droplet" size={11} color="#0284C7" />
+                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
+                        {t('Washers (')}
+                        {
+                          washers.filter((m) => m.status?.toLowerCase().trim() === 'available')
+                            .length
+                        }{' '}
+                        {t('Available)')}
+                      </Text>
+                    </View>
+                    <Text className="text-[9.5px] font-semibold text-slate-400">W-01 to W-05</Text>
+                  </View>
+                  {washers.map(renderMachineRow)}
+                </View>
+              )}
+            </>
           )}
-        </TouchableOpacity>
-
-        <View className="h-px bg-slate-100 my-1.5 mx-2" />
-
-        {/* Machines List */}
-        {machines.length === 0 ? (
-          <View className="py-4 items-center">
-            <Text className="text-xs font-medium text-slate-400">
-              {isLoadingMachines ? t('Loading machine bays…') : t('No machine bays registered.')}
-            </Text>
-          </View>
-        ) : (
-          <>
-            {/* Group 1: Dryers */}
-            {dryers.length > 0 && (
-              <View className="mb-2">
-                <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
-                  <View className="flex-row items-center">
-                    <Feather name="wind" size={11} color="#D97706" />
-                    <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
-                      {t('Dryers (')}
-                      {
-                        dryers.filter((m) => m.status?.toLowerCase().trim() === 'available').length
-                      }{' '}
-                      {t('Available)')}
-                    </Text>
-                  </View>
-                  <Text className="text-[9.5px] font-semibold text-slate-400">D-01 to D-05</Text>
-                </View>
-                {dryers.map(renderMachineRow)}
-              </View>
-            )}
-
-            {/* Separator between groups */}
-            {dryers.length > 0 && washers.length > 0 && (
-              <View className="h-px bg-slate-100 my-1 mx-2" />
-            )}
-
-            {/* Group 2: Washers */}
-            {washers.length > 0 && (
-              <View>
-                <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
-                  <View className="flex-row items-center">
-                    <Feather name="droplet" size={11} color="#0284C7" />
-                    <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
-                      {t('Washers (')}
-                      {
-                        washers.filter((m) => m.status?.toLowerCase().trim() === 'available').length
-                      }{' '}
-                      {t('Available)')}
-                    </Text>
-                  </View>
-                  <Text className="text-[9.5px] font-semibold text-slate-400">W-01 to W-05</Text>
-                </View>
-                {washers.map(renderMachineRow)}
-              </View>
-            )}
-          </>
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
 });

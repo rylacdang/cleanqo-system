@@ -379,7 +379,9 @@ export default function OrderHistoryScreen() {
 
                         <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-slate-200 pt-3">
                           <TouchableOpacity
-                            onPress={() => setRebookService(booking.service_type)}
+                            onPress={() => {
+                              setRebookService(booking.service_type);
+                            }}
                             activeOpacity={0.8}
                             className="flex-row items-center rounded-full bg-primary/10 px-3.5 py-2"
                           >

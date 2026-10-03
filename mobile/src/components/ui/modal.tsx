@@ -1,21 +1,24 @@
 import { useTranslation } from '@/localization';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
+  Animated,
+  Easing,
   Modal,
+  KeyboardAvoidingView,
   ModalProps,
   Platform,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
 
-export type ModalVariant = 'page-sheet' | 'bottom-sheet' | 'dialog';
+export type ModalVariant = 'page-sheet' | 'bottom-sheet' | 'dialog' | 'custom';
 
 export interface BaseModalProps {
   /**
@@ -31,6 +34,7 @@ export interface BaseModalProps {
    * - 'page-sheet': Fullscreen slide-up modal with top/bottom safe areas (ideal for booking & intake flows).
    * - 'bottom-sheet': Sliding drawer anchored to the bottom with rounded top corners and dark backdrop.
    * - 'dialog': Centered floating card with dark backdrop (ideal for alerts and stage confirmations).
+   * - 'custom': Animate existing content without adding a header or sheet layout.
    */
   variant?: ModalVariant;
   /**
@@ -95,9 +99,12 @@ export interface BaseModalProps {
    */
   children?: React.ReactNode;
   /**
-   * Underlying React Native Modal animation override ('none' | 'slide' | 'fade').
+   * Transition style ('none' | 'slide' | 'fade').
    */
   animationType?: ModalProps['animationType'];
+  statusBarTranslucent?: boolean;
+  /** Called after the entrance finishes, for work that can wait until the form is visible. */
+  onOpened?: () => void;
 }
 
 export function BaseModal({
@@ -120,8 +127,11 @@ export function BaseModal({
   sheetHeight,
   children,
   animationType,
+  statusBarTranslucent = true,
+  onOpened,
 }: BaseModalProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const isPageSheet = variant === 'page-sheet';
   const isBottomSheet = variant === 'bottom-sheet';
@@ -130,21 +140,60 @@ export function BaseModal({
   const defaultShowHandle = showHandle !== undefined ? showHandle : !isDialog;
   const resolvedAnimationType: ModalProps['animationType'] = reduceMotion
     ? 'none'
-    : (animationType ?? 'slide');
+    : (animationType ?? (isDialog ? 'fade' : 'slide'));
 
-  // RENDER: Page Sheet (Fullscreen slide)
-  if (isPageSheet) {
-    return (
-      <Modal
-        visible={visible}
-        animationType={resolvedAnimationType}
-        onRequestClose={onClose}
-        statusBarTranslucent
-      >
-        <SafeAreaView
+  const { height } = useWindowDimensions();
+  const immediate = resolvedAnimationType === 'none';
+  const [presented, setPresented] = useState(visible);
+  const [progress] = useState(() => new Animated.Value(immediate && visible ? 1 : 0));
+
+  const openingStarted = useRef(false);
+
+  const startOpening = () => {
+    if (!visible || openingStarted.current) return;
+    openingStarted.current = true;
+
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: immediate ? 0 : 300,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    }).start(({ finished }) => {
+      if (finished) onOpened?.();
+    });
+  };
+
+  useEffect(() => {
+    if (visible) {
+      // Native layout events start the entrance directly, without another React commit.
+      return () => progress.stopAnimation();
+    }
+    openingStarted.current = false;
+    const animation = Animated.timing(progress, {
+      toValue: 0,
+      duration: immediate ? 0 : 240,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    animation.start(({ finished }) => {
+      if (finished) {
+        setPresented(false);
+      }
+    });
+    return () => animation.stop();
+  }, [visible, immediate, progress]);
+
+  const renderContent = () => {
+    if (variant === 'custom') return children;
+    // RENDER: Page Sheet (Fullscreen slide)
+    if (isPageSheet) {
+      return (
+        <View
           className="flex-1 bg-[#F8FAFC]"
-          edges={footer ? ['top'] : ['top', 'bottom']}
-          style={{ flex: 1 }}
+          // Use the provider's settled insets; native SafeAreaView can shift during the slide.
+          style={{ flex: 1, paddingTop: insets.top, paddingBottom: footer ? 0 : insets.bottom }}
         >
           <KeyboardAvoidingView
             style={{ flex: 1 }}
@@ -217,6 +266,8 @@ export function BaseModal({
                 className={`flex-1 ${className}`}
                 contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
                 keyboardShouldPersistTaps="handled"
+                contentInsetAdjustmentBehavior="never"
+                automaticallyAdjustContentInsets={false}
                 showsVerticalScrollIndicator={false}
               >
                 {children}
@@ -230,21 +281,13 @@ export function BaseModal({
             {/* Footer */}
             {footer ? <View style={{ flexShrink: 0 }}>{footer}</View> : null}
           </KeyboardAvoidingView>
-        </SafeAreaView>
-      </Modal>
-    );
-  }
+        </View>
+      );
+    }
 
-  // RENDER: Bottom Sheet (Anchored drawer)
-  if (isBottomSheet) {
-    return (
-      <Modal
-        visible={visible}
-        transparent
-        animationType={resolvedAnimationType}
-        onRequestClose={onClose}
-        statusBarTranslucent
-      >
+    // RENDER: Bottom Sheet (Anchored drawer)
+    if (isBottomSheet) {
+      return (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           className="flex-1 justify-end bg-slate-900/60"
@@ -312,19 +355,11 @@ export function BaseModal({
             {footer}
           </View>
         </KeyboardAvoidingView>
-      </Modal>
-    );
-  }
+      );
+    }
 
-  // RENDER: Dialog (Centered floating card)
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType={resolvedAnimationType}
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    // RENDER: Dialog (Centered floating card)
+    return (
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 bg-slate-900/60 items-center justify-center p-5"
@@ -383,6 +418,50 @@ export function BaseModal({
           {footer}
         </View>
       </KeyboardAvoidingView>
+    );
+  };
+  return (
+    <Modal
+      visible={visible || presented}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent={statusBarTranslucent}
+      onShow={() => {
+        if (visible) {
+          setPresented(true);
+
+          startOpening();
+        }
+      }}
+    >
+      <Animated.View
+        onLayout={startOpening}
+        pointerEvents={visible ? 'auto' : 'none'}
+        style={{
+          flex: 1,
+          opacity: immediate ? 1 : progress,
+          transform:
+            resolvedAnimationType === 'slide'
+              ? [
+                  {
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [height, 0],
+                    }),
+                  },
+                ]
+              : [
+                  {
+                    scale: immediate
+                      ? 1
+                      : progress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }),
+                  },
+                ],
+        }}
+      >
+        {renderContent()}
+      </Animated.View>
     </Modal>
   );
 }

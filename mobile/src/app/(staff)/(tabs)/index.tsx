@@ -124,7 +124,9 @@ export default function StaffHomeScreen() {
               washersRunning={home.washersRunning}
               dryersRunning={home.dryersRunning}
               onAvailabilityPress={() => home.goToMachines('all')}
-              onIntakePress={() => home.setShowIntake(true)}
+              onIntakePress={() => {
+                home.setShowIntake(true);
+              }}
               onStartPress={() => home.setShowStartPicker(true)}
               onReleasePress={() => home.setShowReleaseSheet(true)}
             />

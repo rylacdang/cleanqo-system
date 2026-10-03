@@ -254,7 +254,9 @@ export default function MyLaundryScreen() {
 
             <TouchableOpacity
               accessibilityLabel={t('New laundry booking')}
-              onPress={() => setIsBookingModalOpen(true)}
+              onPress={() => {
+                setIsBookingModalOpen(true);
+              }}
               activeOpacity={0.8}
               className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
             >
@@ -374,7 +376,9 @@ export default function MyLaundryScreen() {
 
               {!search && (
                 <TouchableOpacity
-                  onPress={() => setIsBookingModalOpen(true)}
+                  onPress={() => {
+                    setIsBookingModalOpen(true);
+                  }}
                   activeOpacity={0.85}
                   className="mt-6 flex-row items-center rounded-2xl bg-[#01B5E5] px-6 py-3.5"
                   style={shadows.compact}

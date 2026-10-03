@@ -1,6 +1,7 @@
+import { BaseModal } from '@/components/ui/modal';
 import { useTranslation } from '@/localization';
 import React from 'react';
-import { Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useBubblesStore } from '@/store/use-bubbles-store';
 import { useFormatDate } from '@/hooks/use-format-date';
@@ -31,7 +32,13 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <BaseModal
+      variant="custom"
+      statusBarTranslucent={false}
+      visible={visible}
+      animationType="slide"
+      onClose={onClose}
+    >
       <View className="flex-1 justify-end bg-black/40">
         <TouchableOpacity className="flex-1" activeOpacity={1} onPress={onClose} />
 
@@ -107,6 +114,6 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </BaseModal>
   );
 });
