@@ -1,7 +1,6 @@
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   RefreshControl,
@@ -92,9 +91,6 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
             {t('Profile')}
           </Text>
           <View className="flex-row items-center gap-2">
-            {profile.isRefreshing && !profile.isInitialLoading ? (
-              <ActivityIndicator size="small" color="#01B5E5" />
-            ) : null}
             {role === 'customer' ? (
               <View className="flex-row items-center bg-white border border-slate-200 px-3.5 py-2 rounded-full">
                 <Feather name="award" size={14} color="#01B5E5" />

@@ -51,6 +51,7 @@ export const profileTagalog = {
     'I-refresh ang profile para masuri kung may password.',
   'Log Out': 'Mag-log out',
   'Logging out...': 'Nagla-log out...',
+  'Unable to log out': 'Hindi makapag-log out',
   'Are you sure you want to log out of CleanQo?':
     'Sigurado ka bang gusto mong mag-log out sa CleanQo?',
   Theme: 'Tema',

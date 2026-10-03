@@ -187,22 +187,26 @@ export function useProfile() {
   };
 
   const logout = () => {
+    if (mutationRef.current) return;
     Alert.alert(t('Log Out'), t('Are you sure you want to log out of CleanQo?'), [
       { text: t('Cancel'), style: 'cancel' },
-      {
-        text: t('Log Out'),
-        style: 'destructive',
-        onPress: async () => {
-          if (mutationRef.current) return;
-          mutationRef.current = true;
-          setIsLoggingOut(true);
-          await authService.logout();
-          mutationRef.current = false;
-          setIsLoggingOut(false);
-          router.replace('/login');
-        },
-      },
+      { text: t('Log Out'), style: 'destructive', onPress: () => void confirmLogout() },
     ]);
+  };
+
+  const confirmLogout = async () => {
+    if (mutationRef.current) return;
+    mutationRef.current = true;
+    setIsLoggingOut(true);
+    try {
+      await authService.logout();
+      router.replace('/login');
+    } catch {
+      Alert.alert(t('Unable to log out'), t('Unable to complete this request. Please try again.'));
+    } finally {
+      mutationRef.current = false;
+      setIsLoggingOut(false);
+    }
   };
 
   return {
