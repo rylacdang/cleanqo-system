@@ -1,3 +1,5 @@
+import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -30,6 +32,7 @@ export const BookingCard = React.memo(function BookingCard({
   onMessage,
   busy,
 }: BookingCardProps) {
+  const { t } = useTranslation();
   const { formatPickup } = useFormatDate();
 
   const status = statusCopy[booking.status] ?? {
@@ -64,7 +67,7 @@ export const BookingCard = React.memo(function BookingCard({
               {booking.booking_code}
             </Text>
             <Text className="mt-0.5 text-[17px] font-black text-slate-900" numberOfLines={1}>
-              {booking.service_type_label}
+              {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
             </Text>
           </View>
         </View>
@@ -73,7 +76,7 @@ export const BookingCard = React.memo(function BookingCard({
             <TouchableOpacity
               onPress={() => onMessage(booking)}
               activeOpacity={0.7}
-              accessibilityLabel="Message store"
+              accessibilityLabel={t('Message store')}
               className="h-9 w-9 items-center justify-center rounded-full bg-primary/10"
             >
               <Feather name="message-circle" size={16} color="#01B5E5" />
@@ -94,7 +97,8 @@ export const BookingCard = React.memo(function BookingCard({
         <View className="flex-row items-center">
           <Feather name={isSelfService ? 'user' : 'package'} size={13} color="#0284C7" />
           <Text className="ml-1.5 text-xs font-bold text-slate-600">
-            {booking.service_mode_label || (isSelfService ? 'Self-Service' : 'Drop-off')}
+            {getServiceModeLabel(booking.service_mode, booking.service_mode_label) ||
+              (isSelfService ? t('Self-Service') : t('Drop-off'))}
           </Text>
         </View>
         <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
@@ -117,10 +121,10 @@ export const BookingCard = React.memo(function BookingCard({
         />
         <Text className="ml-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
           {booking.assigned_washer && booking.assigned_dryer
-            ? 'Bays'
+            ? t('Bays')
             : isSelfService
-              ? 'Bay'
-              : 'Machine'}
+              ? t('Bay')
+              : t('Machine')}
         </Text>
         <View className="ml-2 flex-1 flex-row flex-wrap items-center gap-1.5">
           {booking.assigned_washer ? (
@@ -149,8 +153,8 @@ export const BookingCard = React.memo(function BookingCard({
               {booking.assigned_machine?.code
                 ? booking.assigned_machine.code
                 : isSelfService
-                  ? 'Select at counter'
-                  : 'Not assigned'}
+                  ? t('Select at counter')
+                  : t('Not assigned')}
             </Text>
           )}
         </View>
@@ -160,15 +164,17 @@ export const BookingCard = React.memo(function BookingCard({
       <View className="mt-4 flex-row rounded-2xl bg-slate-50 px-3 py-3">
         <View className="flex-1">
           <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            Service
+            {t('Service')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-700" numberOfLines={1}>
-            {booking.service_type_label}
+            {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
           </Text>
         </View>
         <View className="w-px bg-slate-200" />
         <View className="flex-1 pl-3">
-          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Load</Text>
+          <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            {t('Load')}
+          </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-700">
             {booking.weight_kg ? `${booking.weight_kg} kg` : '—'} · {booking.loads_count} load
             {booking.loads_count === 1 ? '' : 's'}
@@ -177,7 +183,7 @@ export const BookingCard = React.memo(function BookingCard({
         <View className="w-px bg-slate-200" />
         <View className="flex-1 pl-3">
           <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            Total
+            {t('Total')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-900">
             ₱{Number(booking.total_amount || 0).toFixed(2)}
@@ -194,8 +200,17 @@ export const BookingCard = React.memo(function BookingCard({
         />
         <Text className="ml-1.5 flex-1 text-xs font-semibold text-slate-500">
           {isCompleted
-            ? `${isSelfService ? 'Finished' : 'Completed'} ${formatPickup(booking.completed_at, '')}`
-            : `${isSelfService ? 'Estimated finish' : 'Pickup'} ${formatPickup(booking.estimated_pickup_at, isSelfService ? 'Not estimated yet' : 'No pickup time set')}`}
+            ? t('{value1} {value2}', {
+                value1: isSelfService ? t('Finished') : t('Completed'),
+                value2: formatPickup(booking.completed_at, ''),
+              })
+            : t('{value1} {value2}', {
+                value1: isSelfService ? t('Estimated finish') : t('Pickup'),
+                value2: formatPickup(
+                  booking.estimated_pickup_at,
+                  isSelfService ? t('Not estimated yet') : t('No pickup time set'),
+                ),
+              })}
         </Text>
       </View>
 
@@ -215,7 +230,9 @@ export const BookingCard = React.memo(function BookingCard({
             ) : isCancelled ? (
               <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/60 bg-rose-50 px-3">
                 <Feather name="x-circle" size={13} color="#BE123C" />
-                <Text className="ml-1.5 text-xs font-extrabold text-rose-700">Cancelled</Text>
+                <Text className="ml-1.5 text-xs font-extrabold text-rose-700">
+                  {t('Cancelled')}
+                </Text>
               </View>
             ) : isCompleted ? (
               <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 px-3">
@@ -234,7 +251,7 @@ export const BookingCard = React.memo(function BookingCard({
                 className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/80 bg-rose-50 px-3"
               >
                 <Feather name="x-circle" size={13} color="#BE123C" />
-                <Text className="ml-1.5 text-xs font-black text-rose-700">Cancel</Text>
+                <Text className="ml-1.5 text-xs font-black text-rose-700">{t('Cancel')}</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -243,7 +260,9 @@ export const BookingCard = React.memo(function BookingCard({
                 className="h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-3"
               >
                 <Text className="text-center text-xs font-bold text-slate-600">
-                  {isWaitingForMachine(booking) ? 'Waiting for machine' : 'Machine unavailable'}
+                  {isWaitingForMachine(booking)
+                    ? t('Waiting for machine')
+                    : t('Machine unavailable')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -255,7 +274,7 @@ export const BookingCard = React.memo(function BookingCard({
               className="h-11 items-center justify-center rounded-xl border border-slate-200 bg-white"
               style={{ width: 84, minWidth: 84, flexShrink: 0 }}
             >
-              <Text className="text-xs font-black text-slate-700">Details</Text>
+              <Text className="text-xs font-black text-slate-700">{t('Details')}</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -265,7 +284,7 @@ export const BookingCard = React.memo(function BookingCard({
             activeOpacity={0.8}
             className="h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white"
           >
-            <Text className="text-xs font-black text-slate-700">Details</Text>
+            <Text className="text-xs font-black text-slate-700">{t('Details')}</Text>
           </TouchableOpacity>
         )}
       </View>

@@ -1,3 +1,9 @@
+import {
+  getServiceTypeLabel,
+  getServiceModeLabel,
+  getPaymentStatusLabel,
+} from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -14,6 +20,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
   booking,
   className,
 }: BookingSpecsCardProps) {
+  const { t } = useTranslation();
   const { formatDateTime } = useFormatDate();
   const suppliesTotal =
     booking.supplies_total ??
@@ -31,7 +38,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
             <Feather name="file-text" size={13} color="#475569" />
           </View>
           <Text className="text-xs font-black uppercase tracking-[1.5px] text-slate-700">
-            Order Specifications
+            {t('Order Specifications')}
           </Text>
         </View>
 
@@ -43,20 +50,22 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
       {/* Key-Value Details */}
       <View className="mt-3 gap-3">
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">Service Plan</Text>
-          <Text className="text-xs font-bold text-slate-900">{booking.service_type_label}</Text>
-        </View>
-
-        <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">Service Mode</Text>
+          <Text className="text-xs font-semibold text-slate-500">{t('Service Plan')}</Text>
           <Text className="text-xs font-bold text-slate-900">
-            {booking.service_mode_label ||
-              (booking.service_mode === 'self_service' ? 'Self-Service' : 'Drop-off')}
+            {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
           </Text>
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">Weight & Loads</Text>
+          <Text className="text-xs font-semibold text-slate-500">{t('Service Mode')}</Text>
+          <Text className="text-xs font-bold text-slate-900">
+            {getServiceModeLabel(booking.service_mode, booking.service_mode_label) ||
+              (booking.service_mode === 'self_service' ? t('Self-Service') : t('Drop-off'))}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
+          <Text className="text-xs font-semibold text-slate-500">{t('Weight & Loads')}</Text>
           <Text className="text-xs font-bold text-slate-900">
             {booking.weight_kg} kg • {booking.loads_count} load
             {booking.loads_count === 1 ? '' : 's'}
@@ -65,7 +74,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
 
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">
-            {booking.service_mode === 'self_service' ? 'Booked At' : 'Intake Timestamp'}
+            {booking.service_mode === 'self_service' ? t('Booked At') : t('Intake Timestamp')}
           </Text>
           <Text className="text-xs font-bold text-slate-900">
             {formatDateTime(booking.dropped_off_at || booking.created_at)}
@@ -75,7 +84,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         {booking.estimated_pickup_at ? (
           <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
             <Text className="text-xs font-semibold text-slate-500">
-              {booking.service_mode === 'self_service' ? 'Estimated Finish' : 'Target Pickup'}
+              {booking.service_mode === 'self_service' ? t('Estimated Finish') : t('Target Pickup')}
             </Text>
             <Text className="text-xs font-bold text-[#01B5E5]">
               {formatDateTime(booking.estimated_pickup_at)}
@@ -84,7 +93,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
         ) : null}
 
         <View className="flex-row items-center justify-between border-b border-slate-100/70 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">Payment Status</Text>
+          <Text className="text-xs font-semibold text-slate-500">{t('Payment Status')}</Text>
           <View
             className={`rounded-full px-2.5 py-0.5 ${
               booking.payment_status === 'paid' ? 'bg-emerald-100' : 'bg-amber-100'
@@ -95,14 +104,15 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
                 booking.payment_status === 'paid' ? 'text-emerald-800' : 'text-amber-800'
               }`}
             >
-              {booking.payment_status} ({booking.payment_method?.toUpperCase() || 'CASH'})
+              {getPaymentStatusLabel(booking.payment_status)} (
+              {booking.payment_method?.toUpperCase() || 'CASH'})
             </Text>
           </View>
         </View>
 
         {/* Grand Total */}
         <View className="flex-row items-center justify-between pt-1">
-          <Text className="text-sm font-black text-slate-900">Total Amount</Text>
+          <Text className="text-sm font-black text-slate-900">{t('Total Amount')}</Text>
           <Text className="text-xl font-black text-slate-900">
             ₱{Number(booking.total_amount || 0).toFixed(2)}
           </Text>
@@ -116,7 +126,8 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
             <View className="flex-row items-center">
               <Feather name="layers" size={12} color="#64748B" />
               <Text className="ml-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                Add-on Supplies ({booking.items.length})
+                {t('Add-on Supplies (')}
+                {booking.items.length})
               </Text>
             </View>
             <Text className="text-xs font-black text-[#01B5E5]">
@@ -144,7 +155,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           <View className="flex-row items-center">
             <Feather name="info" size={13} color="#D97706" />
             <Text className="ml-1.5 text-[11px] font-black uppercase tracking-wider text-amber-800">
-              Special Instructions
+              {t('Special Instructions')}
             </Text>
           </View>
           <Text className="mt-1 text-xs font-medium text-amber-900 leading-4">

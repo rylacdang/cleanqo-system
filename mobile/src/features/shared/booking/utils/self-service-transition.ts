@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import type { Booking } from '@/types/booking';
 import { getNextBookingTransition, type BookingTransition } from '../constants/bookings';
 import { getMachineStartBlockReason } from './machines';
@@ -14,23 +15,25 @@ export function getSelfServiceTransition(booking: Booking): BookingTransition | 
     case 'folding':
       return {
         ...transition,
-        promptMessage: 'Remove your dry laundry from the dryer and start folding your clothes.',
+        promptMessage: t('Remove your dry laundry from the dryer and start folding your clothes.'),
       };
     case 'ready_for_pickup':
       return {
         ...transition,
-        actionTitle: 'Mark Laundry Ready',
-        buttonLabel: 'Mark Laundry Ready',
-        promptMessage:
+        actionTitle: t('Mark Laundry Ready'),
+        buttonLabel: t('Mark Laundry Ready'),
+        promptMessage: t(
           'Make sure your laundry is finished and removed from the machine, then mark it ready.',
+        ),
       };
     case 'completed':
       return {
         ...transition,
-        actionTitle: 'Finish Session',
-        buttonLabel: 'Finish Session',
-        promptMessage:
+        actionTitle: t('Finish Session'),
+        buttonLabel: t('Finish Session'),
+        promptMessage: t(
           'Confirm you have collected your laundry and left the machine empty to finish your session.',
+        ),
       };
     default:
       return transition;

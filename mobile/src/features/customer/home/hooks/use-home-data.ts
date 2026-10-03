@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useRouter } from 'expo-router';
@@ -19,12 +20,12 @@ function getInitials(name?: string | null): string {
 function getGreeting(): string {
   const currentHour = new Date().getHours();
   if (currentHour < 12) {
-    return 'Good morning';
+    return t('Good morning');
   }
   if (currentHour < 18) {
-    return 'Good afternoon';
+    return t('Good afternoon');
   }
-  return 'Good evening';
+  return t('Good evening');
 }
 
 const IN_PROGRESS_STATUSES: Booking['status'][] = [
@@ -40,6 +41,7 @@ const IN_PROGRESS_STATUSES: Booking['status'][] = [
  * All live data, derived summaries, and navigation handlers for the customer home screen.
  */
 export function useCustomerHomeData() {
+  const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const { bookings, activeBooking, loadBookings, isLoading, error, lastFetchedAt } =
@@ -173,7 +175,7 @@ export function useCustomerHomeData() {
     () => [
       {
         id: 'wash',
-        label: 'Wash',
+        label: t('Wash'),
         price: '₱80 / load',
         icon: 'droplet' as const,
         color: '#0284A8',
@@ -182,7 +184,7 @@ export function useCustomerHomeData() {
       },
       {
         id: 'dry',
-        label: 'Dry',
+        label: t('Dry'),
         price: '₱80 / load',
         icon: 'wind' as const,
         color: '#B45309',
@@ -191,7 +193,7 @@ export function useCustomerHomeData() {
       },
       {
         id: 'wash-dry',
-        label: 'Wash & Dry',
+        label: t('Wash & Dry'),
         price: '₱160 / load',
         icon: 'refresh-cw' as const,
         color: '#0F766E',
@@ -200,7 +202,7 @@ export function useCustomerHomeData() {
       },
       {
         id: 'wash-dry-fold',
-        label: 'Wash, Dry & Fold',
+        label: t('Wash, Dry & Fold'),
         price: '₱275 / load',
         icon: 'layers' as const,
         color: '#6D28D9',
@@ -208,15 +210,15 @@ export function useCustomerHomeData() {
         onPress: () => handleBookingPress('wash_and_dry_and_fold'),
       },
     ],
-    [handleBookingPress],
+    [handleBookingPress, t],
   );
 
   const quickLinks = useMemo(
     () => [
       {
         id: 'laundry',
-        title: 'My laundry',
-        description: 'Track an active order',
+        title: t('My laundry'),
+        description: t('Track an active order'),
         icon: 'inbox' as const,
         backgroundColor: '#E0F7FC',
         iconColor: '#0284A8',
@@ -224,15 +226,15 @@ export function useCustomerHomeData() {
       },
       {
         id: 'history',
-        title: 'Order history',
-        description: 'See your past visits',
+        title: t('Order history'),
+        description: t('See your past visits'),
         icon: 'clock' as const,
         backgroundColor: '#F1ECFF',
         iconColor: '#7352C7',
         onPress: () => goToHistory(),
       },
     ],
-    [goToLaundry, goToHistory],
+    [goToLaundry, goToHistory, t],
   );
 
   return {

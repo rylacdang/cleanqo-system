@@ -1,3 +1,5 @@
+import { useTranslation } from '@/localization';
+import { getServiceTypeLabel } from '@/localization/labels';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -15,6 +17,7 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
   activeBooking,
   onPress,
 }: CustomerHomeStatusCardProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-5">
       <TouchableOpacity
@@ -41,7 +44,10 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
             <View className="flex-1 ml-3">
               <View className="flex-row items-center gap-1.5">
                 <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
-                  {activeBooking.service_type_label}
+                  {getServiceTypeLabel(
+                    activeBooking.service_type,
+                    activeBooking.service_type_label,
+                  )}
                 </Text>
                 <View className="rounded-full bg-cyan-50 px-2 py-0.5 border border-cyan-100 shrink-0">
                   <Text className="text-[10px] font-extrabold text-cyan-800">
@@ -50,7 +56,8 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
                 </View>
               </View>
               <Text className="text-xs font-medium text-slate-500 mt-0.5" numberOfLines={1}>
-                Order #{activeBooking.booking_code} • Tap to track progress
+                {t('Order #')}
+                {activeBooking.booking_code} {t('• Tap to track progress')}
               </Text>
             </View>
           </>
@@ -60,9 +67,11 @@ export const CustomerHomeStatusCard = React.memo(function CustomerHomeStatusCard
               <Feather name="check-circle" size={18} color="#0F9F78" />
             </View>
             <View className="flex-1 ml-3">
-              <Text className="text-sm font-extrabold text-slate-900">Nothing in progress</Text>
+              <Text className="text-sm font-extrabold text-slate-900">
+                {t('Nothing in progress')}
+              </Text>
               <Text className="text-xs font-medium text-slate-500 mt-0.5">
-                Your next clean load will show here.
+                {t('Your next clean load will show here.')}
               </Text>
             </View>
           </>

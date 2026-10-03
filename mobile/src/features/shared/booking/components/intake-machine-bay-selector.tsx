@@ -1,3 +1,5 @@
+import { useTranslation } from '@/localization';
+import { getMachineStatusLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -20,6 +22,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
   onSelectMachine,
   isLoadingMachines,
 }: IntakeMachineBaySelectorProps) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const machines = useMemo(
     () => allMachines.filter((machine) => isCompatibleMachine(machine, serviceType)),
@@ -128,7 +131,10 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
               <View className="flex-row items-center gap-1.5">
                 <Text className="text-xs font-black text-slate-900">{m.code}</Text>
                 <View className="rounded bg-slate-100 px-1 py-0.2">
-                  <Text className="text-[9px] font-extrabold text-slate-600">Bay {bayNumber}</Text>
+                  <Text className="text-[9px] font-extrabold text-slate-600">
+                    {t('Bay')}
+                    {bayNumber}
+                  </Text>
                 </View>
                 <View className={`rounded px-1 py-0.2 ${isDryer ? 'bg-amber-50' : 'bg-sky-50'}`}>
                   <Text
@@ -136,12 +142,12 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                       isDryer ? 'text-amber-700' : 'text-sky-700'
                     }`}
                   >
-                    {isDryer ? 'Dryer' : 'Washer'}
+                    {isDryer ? t('Dryer') : t('Washer')}
                   </Text>
                 </View>
               </View>
               <Text className="text-[10px] font-medium text-slate-400 mt-0.5">
-                Capacity: {m.capacity_kg ? `${m.capacity_kg} kg` : '8.0 kg'}
+                {t('Capacity:')} {m.capacity_kg ? `${m.capacity_kg} kg` : '8.0 kg'}
               </Text>
             </View>
           </View>
@@ -157,7 +163,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                   isAvailable ? 'text-emerald-700' : 'text-slate-500'
                 }`}
               >
-                {isAvailable ? 'Available' : m.status_label || m.status}
+                {isAvailable
+                  ? t('Available')
+                  : getMachineStatusLabel(m.status, m.status_label) || m.status}
               </Text>
             </View>
             {isSelected ? (
@@ -169,15 +177,15 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         </TouchableOpacity>
       );
     },
-    [assignedMachineId, handleSelect],
+    [assignedMachineId, handleSelect, t],
   );
 
   return (
     <View className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3" style={shadows.card}>
       <View className="flex-row items-center justify-between mb-2.5">
         <View className="flex-row items-center">
-          <Text className="text-xs font-bold text-slate-700">Assign Machine Bay</Text>
-          <Text className="text-[10px] text-slate-400 font-medium ml-1.5">(Optional)</Text>
+          <Text className="text-xs font-bold text-slate-700">{t('Assign Machine Bay')}</Text>
+          <Text className="text-[10px] text-slate-400 font-medium ml-1.5">{t('(Optional)')}</Text>
         </View>
         {isLoadingMachines ? (
           <ActivityIndicator size="small" color="#01B5E5" />
@@ -185,7 +193,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           <View className="flex-row items-center rounded-full bg-emerald-50 px-2.5 py-0.5 border border-emerald-200">
             <View className="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5" />
             <Text className="text-[10px] font-black text-emerald-700">
-              {availableMachineCount} Available
+              {availableMachineCount} {t('Available')}
             </Text>
           </View>
         )}
@@ -222,14 +230,16 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
             </View>
             <View className="ml-3 flex-1">
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                {selectedMachine ? 'Preferred Machine' : 'Machine Allocation'}
+                {selectedMachine ? t('Preferred Machine') : t('Machine Allocation')}
               </Text>
               <Text className="text-xs font-black text-slate-900 mt-0.5" numberOfLines={1}>
                 {selectedMachine
-                  ? `${selectedMachine.code} • Bay ${selectedMachineBay} (${
-                      selectedMachineIsDryer ? 'Dryer' : 'Washer'
-                    })`
-                  : 'Automatic assignment'}
+                  ? t('{value1} • Bay {value2} ({value3})', {
+                      value1: selectedMachine.code,
+                      value2: selectedMachineBay,
+                      value3: selectedMachineIsDryer ? t('Dryer') : t('Washer'),
+                    })
+                  : t('Automatic assignment')}
               </Text>
             </View>
           </View>
@@ -237,11 +247,11 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           <View className="flex-row items-center gap-2">
             {selectedMachine ? (
               <View className="rounded-full bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                <Text className="text-[10px] font-black text-emerald-700">Selected</Text>
+                <Text className="text-[10px] font-black text-emerald-700">{t('Selected')}</Text>
               </View>
             ) : (
               <View className="rounded-full bg-slate-200/80 px-2 py-0.5">
-                <Text className="text-[10px] font-bold text-slate-600">Auto</Text>
+                <Text className="text-[10px] font-bold text-slate-600">{t('Auto')}</Text>
               </View>
             )}
             <View
@@ -272,9 +282,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
               <Feather name="inbox" size={15} color="#64748B" />
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-black text-slate-800">Automatic assignment</Text>
+              <Text className="text-xs font-black text-slate-800">{t('Automatic assignment')}</Text>
               <Text className="text-[10px] text-slate-400 font-medium mt-0.5">
-                Assign available machines; queue any missing machine
+                {t('Assign available machines; queue any missing machine')}
               </Text>
             </View>
           </View>
@@ -291,7 +301,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         {machines.length === 0 ? (
           <View className="py-4 items-center">
             <Text className="text-xs font-medium text-slate-400">
-              {isLoadingMachines ? 'Loading machine bays…' : 'No machine bays registered.'}
+              {isLoadingMachines ? t('Loading machine bays…') : t('No machine bays registered.')}
             </Text>
           </View>
         ) : (
@@ -303,9 +313,11 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                   <View className="flex-row items-center">
                     <Feather name="wind" size={11} color="#D97706" />
                     <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
-                      Dryers (
-                      {dryers.filter((m) => m.status?.toLowerCase().trim() === 'available').length}{' '}
-                      Available)
+                      {t('Dryers (')}
+                      {
+                        dryers.filter((m) => m.status?.toLowerCase().trim() === 'available').length
+                      }{' '}
+                      {t('Available)')}
                     </Text>
                   </View>
                   <Text className="text-[9.5px] font-semibold text-slate-400">D-01 to D-05</Text>
@@ -326,9 +338,11 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                   <View className="flex-row items-center">
                     <Feather name="droplet" size={11} color="#0284C7" />
                     <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
-                      Washers (
-                      {washers.filter((m) => m.status?.toLowerCase().trim() === 'available').length}{' '}
-                      Available)
+                      {t('Washers (')}
+                      {
+                        washers.filter((m) => m.status?.toLowerCase().trim() === 'available').length
+                      }{' '}
+                      {t('Available)')}
                     </Text>
                   </View>
                   <Text className="text-[9.5px] font-semibold text-slate-400">W-01 to W-05</Text>

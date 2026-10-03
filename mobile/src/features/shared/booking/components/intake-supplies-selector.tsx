@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -31,6 +32,7 @@ interface SupplyItemRowProps {
 
 const SupplyItemRow = React.memo(
   function SupplyItemRow({ item, qty, onUpdateQty }: SupplyItemRowProps) {
+    const { t } = useTranslation();
     const isMax = qty >= item.stock;
 
     return (
@@ -45,7 +47,9 @@ const SupplyItemRow = React.memo(
           </Text>
           <View className="flex-row items-center mt-0.5">
             <Text className="text-xs font-black text-primary">₱{item.unit_price.toFixed(2)}</Text>
-            <Text className="text-[10px] text-slate-400 ml-1.5">• {item.stock} in stock</Text>
+            <Text className="text-[10px] text-slate-400 ml-1.5">
+              • {item.stock} {t('in stock')}
+            </Text>
           </View>
         </View>
 
@@ -109,6 +113,7 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
   filteredSupplies,
   onUpdateSupplyQty,
 }: IntakeSuppliesSelectorProps) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -147,21 +152,27 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
           </View>
           <View className="flex-1">
             <View className="flex-row items-center">
-              <Text className="text-xs font-bold text-slate-700">Detergents & Supplies</Text>
+              <Text className="text-xs font-bold text-slate-700">{t('Detergents & Supplies')}</Text>
               {selectedSuppliesCount > 0 ? (
                 <View className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5">
                   <Text className="text-[10px] font-black text-emerald-800">
-                    {selectedSuppliesCount} added (+₱{suppliesTotal.toFixed(2)})
+                    {selectedSuppliesCount} {t('added (+₱')}
+                    {suppliesTotal.toFixed(2)})
                   </Text>
                 </View>
               ) : (
-                <Text className="text-[10px] text-slate-400 font-medium ml-1.5">(Optional)</Text>
+                <Text className="text-[10px] text-slate-400 font-medium ml-1.5">
+                  {t('(Optional)')}
+                </Text>
               )}
             </View>
             <Text className="text-[11px] text-slate-400 mt-0.5">
               {selectedSuppliesCount > 0
-                ? `${selectedSuppliesCount} retail item${selectedSuppliesCount > 1 ? 's' : ''} added to bill`
-                : 'Single-serve scoops, sachets & softeners'}
+                ? t('{value1} retail item{value2} added to bill', {
+                    value1: selectedSuppliesCount,
+                    value2: selectedSuppliesCount > 1 ? 's' : '',
+                  })
+                : t('Single-serve scoops, sachets & softeners')}
             </Text>
           </View>
         </View>
@@ -182,7 +193,7 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search detergent, softener, bleach..."
+            placeholder={t('Search detergent, softener, bleach...')}
             placeholderTextColor="#94A3B8"
             className="ml-2.5 flex-1 text-sm font-semibold text-slate-800 p-0"
             autoCorrect={false}
@@ -238,12 +249,12 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
         {isLoadingSupplies ? (
           <View className="py-4 items-center">
             <ActivityIndicator size="small" color="#01B5E5" />
-            <Text className="text-xs text-slate-400 mt-2">Loading inventory...</Text>
+            <Text className="text-xs text-slate-400 mt-2">{t('Loading inventory...')}</Text>
           </View>
         ) : displayedSupplies.length === 0 ? (
           <View className="py-4 items-center">
             <Text className="text-xs text-slate-400">
-              {searchQuery ? 'No matching supplies found.' : 'No supplies in this category.'}
+              {searchQuery ? t('No matching supplies found.') : t('No supplies in this category.')}
             </Text>
           </View>
         ) : (
@@ -266,8 +277,10 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
               >
                 <Text className="text-xs font-black text-primary">
                   {showAll
-                    ? 'Show less'
-                    : `Show all items (${searchedSupplies.length - INITIAL_DISPLAY_LIMIT} more)`}
+                    ? t('Show less')
+                    : t('Show all items ({value1} more)', {
+                        value1: searchedSupplies.length - INITIAL_DISPLAY_LIMIT,
+                      })}
                 </Text>
               </TouchableOpacity>
             )}

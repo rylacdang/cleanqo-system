@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemText } from '@/localization';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui/sonner';
@@ -21,6 +22,7 @@ interface UseCustomerBookingProps {
 }
 
 export function useCustomerBooking(props?: UseCustomerBookingProps) {
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const { isMutating, createBooking } = useCustomerBookingStore(
     useShallow((state) => ({
@@ -63,15 +65,15 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     let active = true;
     void profileService.getProfile().catch(() => {
       if (active && !useAuthStore.getState().user?.phone) {
-        toast.error('Unable to load your phone number', {
-          description: 'You can enter it manually for this booking.',
+        toast.error(t('Unable to load your phone number'), {
+          description: t('You can enter it manually for this booking.'),
         });
       }
     });
     return () => {
       active = false;
     };
-  }, [props?.visible]);
+  }, [props?.visible, t]);
 
   const isAvailableStatus = useCallback(
     (status: string | undefined) => status?.toLowerCase().trim() === 'available',
@@ -150,14 +152,14 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const categories = useMemo(() => {
     const catMap = new Map<string, string>();
-    catMap.set('all', 'All');
+    catMap.set('all', t('All'));
     supplies.forEach((s) => {
       if (s.category && s.category_label) {
-        catMap.set(s.category, s.category_label);
+        catMap.set(s.category, localizeSystemText(s.category_label));
       }
     });
     return Array.from(catMap.entries()).map(([key, label]) => ({ key, label }));
-  }, [supplies]);
+  }, [supplies, t]);
 
   const filteredSupplies = useMemo(() => {
     if (selectedCategory === 'all') return supplies;
@@ -207,7 +209,9 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const submitBooking = async (onSuccess: () => void) => {
     if (parsedWeight <= 0) {
-      toast.error('Invalid weight', { description: 'Please provide a valid laundry weight.' });
+      toast.error(t('Invalid weight'), {
+        description: t('Please provide a valid laundry weight.'),
+      });
       return;
     }
 
@@ -231,21 +235,29 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
         items: formattedItems.length > 0 ? formattedItems : undefined,
       });
 
-      toast.success('Laundry booking submitted!', {
+      toast.success(t('Laundry booking submitted!'), {
         description:
           newBooking.slot_status === 'queued_waiting'
-            ? `Order #${newBooking.booking_code} is waiting for machines. Assignment is automatic.`
+            ? t('Order #{value1} is waiting for machines. Assignment is automatic.', {
+                value1: newBooking.booking_code,
+              })
             : serviceMode === 'self_service'
-              ? `Order #${newBooking.booking_code}: your machines have been assigned.`
-              : `Order #${newBooking.booking_code} is scheduled. Drop off your items anytime.`,
+              ? t('Order #{value1}: your machines have been assigned.', {
+                  value1: newBooking.booking_code,
+                })
+              : t('Order #{value1} is scheduled. Drop off your items anytime.', {
+                  value1: newBooking.booking_code,
+                }),
       });
 
       resetForm();
       onSuccess();
     } catch (err: unknown) {
-      toast.error('Booking failed', {
+      toast.error(t('Booking failed'), {
         description:
-          err instanceof Error ? err.message : 'Unable to complete your booking. Please try again.',
+          err instanceof Error
+            ? err.message
+            : t('Unable to complete your booking. Please try again.'),
       });
     }
   };

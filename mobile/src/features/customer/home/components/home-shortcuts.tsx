@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -23,15 +24,20 @@ export const CustomerHomeShortcuts = React.memo(function CustomerHomeShortcuts({
   links,
   onMorePress,
 }: CustomerHomeShortcutsProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-end justify-between mb-3">
         <View>
-          <Text className="text-xl font-black text-slate-900 tracking-tight">Your shortcuts</Text>
-          <Text className="text-xs font-medium text-slate-500 mt-1">The things you use most</Text>
+          <Text className="text-xl font-black text-slate-900 tracking-tight">
+            {t('Your shortcuts')}
+          </Text>
+          <Text className="text-xs font-medium text-slate-500 mt-1">
+            {t('The things you use most')}
+          </Text>
         </View>
         <TouchableOpacity
-          accessibilityLabel="Open profile"
+          accessibilityLabel={t('Open profile')}
           onPress={onMorePress}
           activeOpacity={0.7}
         >
@@ -55,7 +61,7 @@ export const CustomerHomeShortcuts = React.memo(function CustomerHomeShortcuts({
               {link.description}
             </Text>
             <View className="flex-row items-center mt-3">
-              <Text className="text-[11px] font-extrabold text-cyan-700">Open</Text>
+              <Text className="text-[11px] font-extrabold text-cyan-700">{t('Open')}</Text>
               <Feather name="arrow-up-right" size={12} color="#0E7490" style={{ marginLeft: 4 }} />
             </View>
           </TouchableOpacity>

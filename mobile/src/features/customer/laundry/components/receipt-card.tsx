@@ -1,3 +1,5 @@
+import { getServiceTypeLabel, getPaymentStatusLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -24,6 +26,7 @@ export const ReceiptCard = React.memo(function ReceiptCard({
   onDone,
   onBookAgain,
 }: ReceiptCardProps) {
+  const { t } = useTranslation();
   const { formatDateTime } = useFormatDate();
   const isCancelled = booking.status === 'cancelled';
   const mascot = isCancelled ? MASCOT_DEFAULT : MASCOT_CELEBRATE;
@@ -57,20 +60,22 @@ export const ReceiptCard = React.memo(function ReceiptCard({
       <View className="mx-4 rounded-t-[28px] bg-white px-5 pb-6 pt-[70px]">
         <Text className="text-center text-2xl font-black tracking-tight text-slate-900">
           {isCancelled
-            ? 'Order Cancelled'
+            ? t('Order Cancelled')
             : booking.service_mode === 'self_service'
-              ? 'Session Finished'
-              : 'Laundry Completed'}
+              ? t('Session Finished')
+              : t('Laundry Completed')}
         </Text>
         <Text className="mt-1 text-center text-xs font-medium text-slate-400">
           {isCancelled
-            ? 'This order was cancelled and items were restocked.'
+            ? t('This order was cancelled and items were restocked.')
             : booking.service_mode === 'self_service'
-              ? 'You have finished your laundry session. Thanks for washing with us!'
-              : 'Your laundry has been successfully handed over.'}
+              ? t('You have finished your laundry session. Thanks for washing with us!')
+              : t('Your laundry has been successfully handed over.')}
         </Text>
 
-        <Text className="mt-5 text-center text-xs font-semibold text-slate-400">Total Paid</Text>
+        <Text className="mt-5 text-center text-xs font-semibold text-slate-400">
+          {t('Total Paid')}
+        </Text>
         <Text className="mt-1 text-center text-5xl font-black tracking-tight text-slate-900">
           ₱{Number(booking.total_amount || 0).toFixed(2)}
         </Text>
@@ -106,19 +111,21 @@ export const ReceiptCard = React.memo(function ReceiptCard({
         <View className="mt-6 gap-3 rounded-2xl bg-slate-100 p-4">
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Service
+              {t('Service')}
             </Text>
-            <Text className="text-xs font-black text-slate-800">{booking.service_type_label}</Text>
+            <Text className="text-xs font-black text-slate-800">
+              {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
+            </Text>
           </View>
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Reference
+              {t('Reference')}
             </Text>
             <Text className="text-xs font-black text-slate-800">#{booking.booking_code}</Text>
           </View>
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Date
+              {t('Date')}
             </Text>
             <Text className="text-xs font-bold text-slate-700">
               {formatDateTime(booking.completed_at || booking.dropped_off_at || booking.created_at)}
@@ -126,17 +133,20 @@ export const ReceiptCard = React.memo(function ReceiptCard({
           </View>
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Payment
+              {t('Payment')}
             </Text>
             <Text className="text-xs font-bold text-slate-700">
-              {booking.payment_method?.toUpperCase() || 'CASH'} • {booking.payment_status}
+              {booking.payment_method?.toUpperCase() || 'CASH'} •{' '}
+              {getPaymentStatusLabel(booking.payment_status)}
             </Text>
           </View>
         </View>
 
         {/* Mascot sign-off under the slip details */}
         <Text className="pt-5 text-center text-xs font-bold text-slate-500">
-          {isCancelled ? 'Bubbles hopes to serve you next time!' : 'Bubbles approves this wash!'}
+          {isCancelled
+            ? t('Bubbles hopes to serve you next time!')
+            : t('Bubbles approves this wash!')}
         </Text>
 
         {/* Actions */}
@@ -145,11 +155,11 @@ export const ReceiptCard = React.memo(function ReceiptCard({
           activeOpacity={0.85}
           className="mt-5 items-center rounded-2xl bg-primary py-4"
         >
-          <Text className="text-sm font-black text-white">Done</Text>
+          <Text className="text-sm font-black text-white">{t('Done')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onBookAgain} activeOpacity={0.7} className="mt-2.5 items-center">
           <Text className="text-xs font-black text-primary">
-            {isCancelled ? 'Book again' : 'Book another load'}
+            {isCancelled ? t('Book again') : t('Book another load')}
           </Text>
         </TouchableOpacity>
       </View>

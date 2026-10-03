@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import { create } from 'zustand';
 import { isFresh, RefreshOptions } from '@/constants/cache';
 import { bookingService } from '@/services/booking';
@@ -66,7 +67,7 @@ const getErrorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'message' in error) {
     return String(error.message);
   }
-  return 'Unable to complete the booking request.';
+  return t('Unable to complete the booking request.');
 };
 
 export const useCustomerBookingStore = create<CustomerBookingState>((set, get) => ({

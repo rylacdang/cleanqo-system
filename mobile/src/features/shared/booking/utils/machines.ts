@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import type { Booking, BookingMachine, BookingServiceType, BookingStatus } from '@/types/booking';
 
 export function getMachineStartBlockReason(
@@ -20,11 +21,11 @@ export function getMachineStartBlockReason(
     assigned?.id ??
     (legacyType === type ? booking.assigned_machine_id : null);
 
-  if (!machineId) return `Waiting for ${type}`;
+  if (!machineId) return t('Waiting for {value1}', { value1: type });
 
   const machine = assigned?.id === machineId ? assigned : legacy?.id === machineId ? legacy : null;
   if (machine && !['available', 'reserved'].includes(machine.status)) {
-    return `${type === 'washer' ? 'Washer' : 'Dryer'} unavailable`;
+    return t('{value1} unavailable', { value1: type === 'washer' ? t('Washer') : t('Dryer') });
   }
   return null;
 }
@@ -55,5 +56,5 @@ export function getPendingMachineTypes(booking: Booking): ('washer' | 'dryer')[]
 
 export function machineQueueLabel(booking: Booking): string | null {
   const missing = getPendingMachineTypes(booking);
-  return missing.length ? `Queued for ${missing.join(' & ')}` : null;
+  return missing.length ? t('Queued for {value1}', { value1: missing.join(' & ') }) : null;
 }

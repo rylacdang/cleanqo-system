@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { useTabSlideTransition } from '@/hooks/use-tab-slide-transition';
@@ -5,6 +6,7 @@ import { BottomNavbar } from '@/components/bottom-navbar';
 import { BubblesVoiceModal } from '@/features/shared/bubbles/components/bubbles-voice-modal';
 
 export default function CustomerTabsLayout() {
+  const { t } = useTranslation();
   const slideTransition = useTabSlideTransition();
   const router = useRouter();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
@@ -24,12 +26,12 @@ export default function CustomerTabsLayout() {
                 props.navigation.navigate(routeName);
               }}
               leftTabs={[
-                { id: 'home', label: 'Home', iconName: 'home' },
-                { id: 'laundry', label: 'My Laundry', iconName: 'inbox' },
+                { id: 'home', label: t('Home'), iconName: 'home' },
+                { id: 'laundry', label: t('My Laundry'), iconName: 'inbox' },
               ]}
               rightTabs={[
-                { id: 'history', label: 'History', iconName: 'clock' },
-                { id: 'profile', label: 'Profile', iconName: 'user' },
+                { id: 'history', label: t('History'), iconName: 'clock' },
+                { id: 'profile', label: t('Profile'), iconName: 'user' },
               ]}
               centerAction={{
                 label: 'Bubbles',

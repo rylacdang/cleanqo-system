@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,11 +12,41 @@ export interface CustomerFilterTabItem {
 }
 
 export const CUSTOMER_FILTER_TABS: CustomerFilterTabItem[] = [
-  { value: 'all', label: 'All', icon: 'layers' },
-  { value: 'in_progress', label: 'In Progress', icon: 'refresh-cw' },
-  { value: 'ready', label: 'Ready', icon: 'package' },
-  { value: 'pending', label: 'Pending', icon: 'clock' },
-  { value: 'completed', label: 'Completed', icon: 'check-circle' },
+  {
+    value: 'all',
+    get label() {
+      return t('All');
+    },
+    icon: 'layers',
+  },
+  {
+    value: 'in_progress',
+    get label() {
+      return t('In Progress');
+    },
+    icon: 'refresh-cw',
+  },
+  {
+    value: 'ready',
+    get label() {
+      return t('Ready');
+    },
+    icon: 'package',
+  },
+  {
+    value: 'pending',
+    get label() {
+      return t('Pending');
+    },
+    icon: 'clock',
+  },
+  {
+    value: 'completed',
+    get label() {
+      return t('Completed');
+    },
+    icon: 'check-circle',
+  },
 ];
 
 export interface BookingFilterTabsProps {
@@ -33,6 +64,7 @@ export const BookingFilterTabs = React.memo(function BookingFilterTabs({
   tabs = CUSTOMER_FILTER_TABS,
   className,
 }: BookingFilterTabsProps) {
+  useTranslation();
   const getIconColor = (value: CustomerBookingFilter, isActive: boolean) => {
     if (isActive) return '#FFFFFF';
     switch (value) {

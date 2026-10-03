@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -20,11 +21,12 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
   onProfilePress,
   onBellPress,
 }: CustomerHomeHeaderProps) {
+  const { t } = useTranslation();
   return (
     <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
       <View className="flex-row items-center gap-3">
         <TouchableOpacity
-          accessibilityLabel="Open profile"
+          accessibilityLabel={t('Open profile')}
           onPress={onProfilePress}
           activeOpacity={0.8}
           style={styles.headerAvatar}
@@ -39,7 +41,7 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
       </View>
 
       <TouchableOpacity
-        accessibilityLabel="Notifications"
+        accessibilityLabel={t('Notifications')}
         onPress={onBellPress}
         activeOpacity={0.8}
         style={styles.headerActionButton}

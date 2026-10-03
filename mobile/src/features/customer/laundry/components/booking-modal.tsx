@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +36,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
   onClose,
   onSuccess,
 }: CustomerBookingModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     user,
@@ -89,9 +91,9 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
       visible={visible}
       onClose={onClose}
       variant="page-sheet"
-      eyebrow="Fast Booking"
+      eyebrow={t('Fast Booking')}
       eyebrowColor="#01B5E5"
-      title="Book Laundry Service"
+      title={t('Book Laundry Service')}
       scrollable
       footer={
         <View
@@ -110,7 +112,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           <View className="flex-row items-center justify-between mb-2.5">
             <View>
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Estimated Total
+                {t('Estimated Total')}
               </Text>
               <View className="flex-row items-baseline">
                 <Text className="text-2xl font-black text-[#01B5E5]">
@@ -119,7 +121,8 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
               </View>
               {suppliesTotal > 0 && (
                 <Text className="text-[10px] font-semibold text-slate-400">
-                  Includes ₱{suppliesTotal.toFixed(2)} supplies
+                  {t('Includes ₱')}
+                  {suppliesTotal.toFixed(2)} {t('supplies')}
                 </Text>
               )}
             </View>
@@ -128,15 +131,19 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
               <View className="flex-row items-center rounded-full bg-[#01B5E5]/10 px-2.5 py-0.5 border border-[#01B5E5]/20">
                 <Feather name="check" size={11} color="#01B5E5" />
                 <Text className="ml-1 text-xs font-black text-[#01B5E5]">
-                  {parsedWeight || 8} kg • 1 Load
+                  {parsedWeight || 8} {t('kg • 1 Load')}
                 </Text>
               </View>
               <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
                 {assignedMachineId
-                  ? `Bay: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Assigned'} • ${serviceMode === 'drop_off' ? 'Reserved' : 'Ready'}`
+                  ? t('Bay: {value1} • {value2}', {
+                      value1:
+                        machines.find((m) => m.id === assignedMachineId)?.code || t('Assigned'),
+                      value2: serviceMode === 'drop_off' ? t('Reserved') : t('Ready'),
+                    })
                   : serviceMode === 'drop_off'
-                    ? 'Drop-off ready'
-                    : 'Self-service bay'}
+                    ? t('Drop-off ready')
+                    : t('Self-service bay')}
               </Text>
             </View>
           </View>
@@ -161,7 +168,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
               <View className="flex-row items-center gap-2">
                 <Feather name="calendar" size={17} color="#FFFFFF" />
                 <Text className="text-base font-black text-white tracking-wide">
-                  Confirm Laundry Booking
+                  {t('Confirm Laundry Booking')}
                 </Text>
               </View>
             )}
@@ -175,11 +182,11 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         style={shadows.card}
       >
         <View className="flex-row items-center justify-between mb-2.5">
-          <Text className="text-xs font-bold text-slate-700">Customer Details</Text>
+          <Text className="text-xs font-bold text-slate-700">{t('Customer Details')}</Text>
           <View className="flex-row items-center rounded-full bg-sky-50 px-2.5 py-0.5 border border-sky-100">
             <Feather name="user" size={10} color="#0284C7" />
             <Text className="ml-1 text-[11px] font-extrabold text-sky-700">
-              {user?.name || 'Customer'}
+              {user?.name || t('Customer')}
             </Text>
           </View>
         </View>
@@ -187,13 +194,13 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         <Input
           label={
             serviceMode === 'self_service'
-              ? 'Contact phone (Optional)'
-              : 'Contact phone (Optional for pickup SMS)'
+              ? t('Contact phone (Optional)')
+              : t('Contact phone (Optional for pickup SMS)')
           }
           iconName="phone"
           value={customerPhone}
           onChangeText={setCustomerPhone}
-          placeholder="e.g. 09171234567"
+          placeholder={t('e.g. 09171234567')}
           keyboardType="phone-pad"
         />
       </View>
@@ -203,7 +210,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2">Service Mode</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2">{t('Service Mode')}</Text>
         <View className="flex-row gap-2">
           <TouchableOpacity
             activeOpacity={0.8}
@@ -231,10 +238,10 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
                 serviceMode === 'drop_off' ? 'text-[#0284C7]' : 'text-slate-800'
               }`}
             >
-              Drop-off Service
+              {t('Drop-off Service')}
             </Text>
             <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              Staff washes & folds for you
+              {t('Staff washes & folds for you')}
             </Text>
           </TouchableOpacity>
 
@@ -264,10 +271,10 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
                 serviceMode === 'self_service' ? 'text-[#0284C7]' : 'text-slate-800'
               }`}
             >
-              Self-Service
+              {t('Self-Service')}
             </Text>
             <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              Use machines on-site
+              {t('Use machines on-site')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -278,7 +285,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">Select Service</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
         <View className="flex-row flex-wrap justify-between gap-y-2">
           {SERVICE_OPTIONS.map((opt) => {
             const isSelected = serviceType === opt.value;
@@ -343,9 +350,9 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         style={shadows.card}
       >
         <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-xs font-bold text-slate-700">Estimated Laundry Weight</Text>
+          <Text className="text-xs font-bold text-slate-700">{t('Estimated Laundry Weight')}</Text>
           <View className="flex-row items-center rounded-full bg-slate-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-slate-500">Max 8.0 kg / load</Text>
+            <Text className="text-[10px] font-bold text-slate-500">{t('Max 8.0 kg / load')}</Text>
           </View>
         </View>
 
@@ -407,7 +414,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">Payment Method</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Payment Method')}</Text>
 
         <View className="flex-row gap-2">
           <TouchableOpacity
@@ -431,7 +438,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
                 paymentMethod === 'cash' ? 'text-[#01B5E5]' : 'text-slate-700'
               }`}
             >
-              Pay at Counter
+              {t('Pay at Counter')}
             </Text>
           </TouchableOpacity>
 
@@ -465,11 +472,13 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2">Special Care Instructions</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2">
+          {t('Special Care Instructions')}
+        </Text>
         <TextInput
           value={specialNotes}
           onChangeText={setSpecialNotes}
-          placeholder="e.g. Delicates in separate mesh, gentle spin, cold water"
+          placeholder={t('e.g. Delicates in separate mesh, gentle spin, cold water')}
           multiline
           numberOfLines={2}
           className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900"

@@ -1,3 +1,5 @@
+import { useTranslation, localizeSystemError } from '@/localization';
+import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -35,6 +37,7 @@ import {
 } from '@/features/customer/laundry';
 
 export default function MyLaundryScreen() {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -122,8 +125,16 @@ export default function MyLaundryScreen() {
       // Search query filter
       if (q) {
         const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
-        const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
-        const matchMode = (booking.service_mode_label || '').toLowerCase().includes(q);
+        const matchService = (
+          getServiceTypeLabel(booking.service_type, booking.service_type_label, language) || ''
+        )
+          .toLowerCase()
+          .includes(q);
+        const matchMode = (
+          getServiceModeLabel(booking.service_mode, booking.service_mode_label, language) || ''
+        )
+          .toLowerCase()
+          .includes(q);
         const matchMachine =
           (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
           (booking.assigned_machine?.name || '').toLowerCase().includes(q);
@@ -134,26 +145,30 @@ export default function MyLaundryScreen() {
 
       return true;
     });
-  }, [filter, activeBookings, search]);
+  }, [filter, activeBookings, search, language]);
 
   const handleCancel = (booking: Booking) => {
     Alert.alert(
-      'Cancel Booking',
-      `Are you sure you want to cancel order #${booking.booking_code}? Any reserved items will be restocked.`,
+      t('Cancel Booking'),
+      t('Are you sure you want to cancel order #{value1}? Any reserved items will be restocked.', {
+        value1: booking.booking_code,
+      }),
       [
-        { text: 'Keep Booking', style: 'cancel' },
+        { text: t('Keep Booking'), style: 'cancel' },
         {
-          text: 'Yes, Cancel',
+          text: t('Yes, Cancel'),
           style: 'destructive',
           onPress: async () => {
             try {
               await cancelBooking(booking.id);
-              toast.success('Booking cancelled', {
-                description: `Order #${booking.booking_code} has been cancelled.`,
+              toast.success(t('Booking cancelled'), {
+                description: t('Order #{value1} has been cancelled.', {
+                  value1: booking.booking_code,
+                }),
               });
             } catch (err) {
-              toast.error('Cancellation failed', {
-                description: err instanceof Error ? err.message : 'Could not cancel booking.',
+              toast.error(t('Cancellation failed'), {
+                description: err instanceof Error ? err.message : t('Could not cancel booking.'),
               });
             }
           },
@@ -165,9 +180,10 @@ export default function MyLaundryScreen() {
   const handleMessage = useCallback(
     (booking: Booking) => {
       if (!booking?.assigned_staff_id) {
-        toast.info('Staff Not Assigned', {
-          description:
+        toast.info(t('Staff Not Assigned'), {
+          description: t(
             'You will be able to message the staff once your laundry booking has been claimed.',
+          ),
         });
         return;
       }
@@ -179,7 +195,7 @@ export default function MyLaundryScreen() {
         params: { id: 'new', peerId: String(booking.assigned_staff_id) },
       });
     },
-    [router],
+    [router, t],
   );
 
   const handleAdvance = async (booking: Booking) => {
@@ -188,15 +204,15 @@ export default function MyLaundryScreen() {
 
     try {
       await advanceBookingStatus(booking.id, next);
-      toast.success('Status updated', {
-        description: `Booking #${booking.booking_code} moved to ${getCustomerBookingStatusLabel(
-          booking,
-          next,
-        )}.`,
+      toast.success(t('Status updated'), {
+        description: t('Booking #{value1} moved to {value2}.', {
+          value1: booking.booking_code,
+          value2: getCustomerBookingStatusLabel(booking, next),
+        }),
       });
     } catch (err) {
-      toast.error('Update failed', {
-        description: err instanceof Error ? err.message : 'Could not advance booking status.',
+      toast.error(t('Update failed'), {
+        description: err instanceof Error ? err.message : t('Could not advance booking status.'),
       });
     }
   };
@@ -232,10 +248,12 @@ export default function MyLaundryScreen() {
         {/* Top Header */}
         <View className="px-5 pb-2 pt-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-[28px] font-black tracking-tight text-slate-900">My Laundry</Text>
+            <Text className="text-[28px] font-black tracking-tight text-slate-900">
+              {t('My Laundry')}
+            </Text>
 
             <TouchableOpacity
-              accessibilityLabel="New laundry booking"
+              accessibilityLabel={t('New laundry booking')}
               onPress={() => setIsBookingModalOpen(true)}
               activeOpacity={0.8}
               className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
@@ -250,7 +268,7 @@ export default function MyLaundryScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search code, service, station..."
+              placeholder={t('Search code, service, station...')}
               placeholderTextColor="#94A3B8"
               className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
               clearButtonMode="while-editing"
@@ -281,9 +299,9 @@ export default function MyLaundryScreen() {
             onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
             className="mx-5 mb-3 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
           >
-            <Text className="text-sm font-bold text-rose-700">{error}</Text>
+            <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
             <Text className="mt-1 text-xs font-semibold text-rose-500">
-              {hasCache ? 'Tap to dismiss' : 'Tap to retry'}
+              {hasCache ? t('Tap to dismiss') : t('Tap to retry')}
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -294,25 +312,25 @@ export default function MyLaundryScreen() {
             <View>
               <Text className="text-lg font-black text-slate-900">
                 {filter === 'all'
-                  ? 'All Laundry'
+                  ? t('All Laundry')
                   : filter === 'in_progress'
-                    ? 'In Progress'
+                    ? t('In Progress')
                     : filter === 'ready'
                       ? filteredBookings.some((booking) => booking.service_mode === 'self_service')
-                        ? 'Laundry Ready'
-                        : 'Ready for Pickup'
+                        ? t('Laundry Ready')
+                        : t('Ready for Pickup')
                       : filteredBookings.some((booking) => booking.service_mode === 'self_service')
-                        ? 'Waiting to Start'
-                        : 'Pending Drop-offs'}
+                        ? t('Waiting to Start')
+                        : t('Pending Drop-offs')}
               </Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
                 {filter === 'all'
-                  ? 'Your active laundry tickets'
-                  : `Orders currently ${filter.replace(/_/g, ' ')}`}
+                  ? t('Your active laundry tickets')
+                  : t('Orders currently {value1}', { value1: filter.replace(/_/g, ' ') })}
               </Text>
             </View>
             <Text className="text-xs font-black text-primary">
-              {filteredBookings.length} orders
+              {filteredBookings.length} {t('orders')}
             </Text>
           </View>
 
@@ -342,12 +360,16 @@ export default function MyLaundryScreen() {
                 <Feather name={search ? 'search' : 'inbox'} size={30} color="#01B5E5" />
               </View>
               <Text className="mt-4 text-lg font-black text-slate-900">
-                {search ? 'No matching bookings' : 'No laundry found'}
+                {search ? t('No matching bookings') : t('No laundry found')}
               </Text>
               <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px]">
                 {search
-                  ? `No bookings match "${search}". Try searching with another keyword.`
-                  : 'Drop off your clothes or schedule a wash to track your live laundry progress here. Finished orders move to History.'}
+                  ? t('No bookings match "{value1}". Try searching with another keyword.', {
+                      value1: search,
+                    })
+                  : t(
+                      'Drop off your clothes or schedule a wash to track your live laundry progress here. Finished orders move to History.',
+                    )}
               </Text>
 
               {!search && (
@@ -358,7 +380,9 @@ export default function MyLaundryScreen() {
                   style={shadows.compact}
                 >
                   <Feather name="plus-circle" size={18} color="#FFFFFF" />
-                  <Text className="ml-2 text-sm font-black text-white">Book Laundry Now</Text>
+                  <Text className="ml-2 text-sm font-black text-white">
+                    {t('Book Laundry Now')}
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>

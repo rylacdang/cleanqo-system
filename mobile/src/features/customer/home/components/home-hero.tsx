@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -13,6 +14,7 @@ interface CustomerHomeHeroProps {
 export const CustomerHomeHero = React.memo(function CustomerHomeHero({
   onBookPress,
 }: CustomerHomeHeroProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-8">
       <View style={styles.heroCard}>
@@ -21,7 +23,7 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
           <View style={styles.heroMascotBodyClip}>
             <Image
               source={CUSTOMER_MASCOT}
-              accessibilityLabel="CleanQo mascot holding fresh laundry"
+              accessibilityLabel={t('CleanQo mascot holding fresh laundry')}
               style={[styles.heroMascotImage, styles.heroMascotBodyImage]}
               contentFit="contain"
             />
@@ -31,14 +33,16 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
         {/* Left: Customer booking details and primary action */}
         <View style={styles.heroContentRight}>
           <Text className="text-[17px] font-black text-white leading-tight">
-            Fresh clothes,{'\n'}less effort
+            {t('Fresh clothes,')}
+            {'\n'}
+            {t('less effort')}{' '}
           </Text>
           <Text className="text-xs font-semibold text-white/90 mt-1">
-            Drop off your laundry and relax.
+            {t('Drop off your laundry and relax.')}{' '}
           </Text>
 
           <TouchableOpacity onPress={onBookPress} activeOpacity={0.85} style={styles.heroButton}>
-            <Text style={styles.heroButtonText}>Book a Service</Text>
+            <Text style={styles.heroButtonText}>{t('Book a Service')}</Text>
             <View style={styles.heroButtonArrowCircle}>
               <Feather name="arrow-right" size={11} color="#020617" />
             </View>

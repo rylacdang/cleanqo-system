@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -25,13 +26,19 @@ interface StepItem {
   icon: keyof typeof Feather.glyphMap;
 }
 
-function getStepsForBooking(booking: Booking): StepItem[] {
+function getStepsForBooking(
+  booking: Booking,
+  t: ReturnType<typeof useTranslation>['t'],
+): StepItem[] {
   if (booking.service_mode === 'self_service') {
     const steps: Omit<StepItem, 'step'>[] = [
       {
         key: 'pending',
-        label: booking.slot_status === 'queued_waiting' ? 'Waiting for Machines' : 'Ready to Start',
-        description: 'Start your first cycle once its machine is assigned',
+        label:
+          booking.slot_status === 'queued_waiting'
+            ? t('Waiting for Machines')
+            : t('Ready to Start'),
+        description: t('Start your first cycle once its machine is assigned'),
         icon: 'clipboard',
       },
     ];
@@ -39,8 +46,8 @@ function getStepsForBooking(booking: Booking): StepItem[] {
     if (booking.service_type !== 'dry') {
       steps.push({
         key: 'washing',
-        label: 'Washing Cycle',
-        description: 'Load your laundry into the washer and start washing',
+        label: t('Washing Cycle'),
+        description: t('Load your laundry into the washer and start washing'),
         icon: 'refresh-cw',
       });
     }
@@ -48,8 +55,8 @@ function getStepsForBooking(booking: Booking): StepItem[] {
     if (booking.service_type !== 'wash') {
       steps.push({
         key: 'drying',
-        label: 'Drying Cycle',
-        description: 'Load your laundry into the dryer and start drying',
+        label: t('Drying Cycle'),
+        description: t('Load your laundry into the dryer and start drying'),
         icon: 'wind',
       });
     }
@@ -57,8 +64,8 @@ function getStepsForBooking(booking: Booking): StepItem[] {
     if (booking.service_type === 'wash_and_dry_and_fold') {
       steps.push({
         key: 'folding',
-        label: 'Folding',
-        description: 'Unload the dryer and fold your clean laundry',
+        label: t('Folding'),
+        description: t('Unload the dryer and fold your clean laundry'),
         icon: 'layers',
       });
     }
@@ -66,14 +73,14 @@ function getStepsForBooking(booking: Booking): StepItem[] {
     steps.push(
       {
         key: 'ready_for_pickup',
-        label: 'Laundry Ready',
-        description: 'Collect your clean laundry to finish the session',
+        label: t('Laundry Ready'),
+        description: t('Collect your clean laundry to finish the session'),
         icon: 'package',
       },
       {
         key: 'completed',
-        label: 'Session Finished',
-        description: 'Self-service laundry cycle finished and machine freed',
+        label: t('Session Finished'),
+        description: t('Self-service laundry cycle finished and machine freed'),
         icon: 'check-circle',
       },
     );
@@ -88,36 +95,38 @@ function getStepsForBooking(booking: Booking): StepItem[] {
         {
           step: 1,
           key: 'pending',
-          label: 'Intake Recorded',
-          description: 'Order registered and queued for staff intake',
+          label: t('Intake Recorded'),
+          description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: 'Staff Claimed',
-          description: 'Claimed by staff & queued for washer',
+          label: t('Staff Claimed'),
+          description: t('Claimed by staff & queued for washer'),
           icon: 'user-check',
         },
         {
           step: 3,
           key: 'washing',
-          label: 'Washing Cycle',
-          description: 'Active wash cycle in washer bay (~37 mins)',
+          label: t('Washing Cycle'),
+          get description() {
+            return t('Active wash cycle in washer bay (~37 mins)');
+          },
           icon: 'refresh-cw',
         },
         {
           step: 4,
           key: 'ready_for_pickup',
-          label: 'Ready for Pickup',
-          description: 'Washed and packaged at pickup counter',
+          label: t('Ready for Pickup'),
+          description: t('Washed and packaged at pickup counter'),
           icon: 'package',
         },
         {
           step: 5,
           key: 'completed',
-          label: 'Completed & Handed Over',
-          description: 'Payment finalized and laundry released',
+          label: t('Completed & Handed Over'),
+          description: t('Payment finalized and laundry released'),
           icon: 'check-circle',
         },
       ];
@@ -127,36 +136,40 @@ function getStepsForBooking(booking: Booking): StepItem[] {
         {
           step: 1,
           key: 'pending',
-          label: 'Intake Recorded',
-          description: 'Order registered and queued for staff intake',
+          label: t('Intake Recorded'),
+          description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: 'Staff Claimed',
-          description: 'Claimed by staff & queued for dryer',
+          label: t('Staff Claimed'),
+          description: t('Claimed by staff & queued for dryer'),
           icon: 'user-check',
         },
         {
           step: 3,
           key: 'drying',
-          label: 'Tumble Drying Cycle',
-          description: 'Active tumble drying in dryer bay (~40 mins)',
+          get label() {
+            return t('Tumble Drying Cycle');
+          },
+          get description() {
+            return t('Active tumble drying in dryer bay (~40 mins)');
+          },
           icon: 'wind',
         },
         {
           step: 4,
           key: 'ready_for_pickup',
-          label: 'Ready for Pickup',
-          description: 'Dried and packaged at pickup counter',
+          label: t('Ready for Pickup'),
+          description: t('Dried and packaged at pickup counter'),
           icon: 'package',
         },
         {
           step: 5,
           key: 'completed',
-          label: 'Completed & Handed Over',
-          description: 'Payment finalized and laundry released',
+          label: t('Completed & Handed Over'),
+          description: t('Payment finalized and laundry released'),
           icon: 'check-circle',
         },
       ];
@@ -166,43 +179,47 @@ function getStepsForBooking(booking: Booking): StepItem[] {
         {
           step: 1,
           key: 'pending',
-          label: 'Intake Recorded',
-          description: 'Order registered and queued for staff intake',
+          label: t('Intake Recorded'),
+          description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: 'Staff Claimed',
-          description: 'Claimed by staff & assigned to bay',
+          label: t('Staff Claimed'),
+          description: t('Claimed by staff & assigned to bay'),
           icon: 'user-check',
         },
         {
           step: 3,
           key: 'washing',
-          label: 'Washing Cycle',
-          description: 'Active wash cycle in washer bay (~37 mins)',
+          label: t('Washing Cycle'),
+          get description() {
+            return t('Active wash cycle in washer bay (~37 mins)');
+          },
           icon: 'refresh-cw',
         },
         {
           step: 4,
           key: 'drying',
-          label: 'Drying Cycle',
-          description: 'Tumble drying in dryer bay (~40 mins)',
+          label: t('Drying Cycle'),
+          get description() {
+            return t('Tumble drying in dryer bay (~40 mins)');
+          },
           icon: 'wind',
         },
         {
           step: 5,
           key: 'ready_for_pickup',
-          label: 'Ready for Pickup',
-          description: 'Cleaned and placed on shelf for customer collection',
+          label: t('Ready for Pickup'),
+          description: t('Cleaned and placed on shelf for customer collection'),
           icon: 'package',
         },
         {
           step: 6,
           key: 'completed',
-          label: 'Completed & Handed Over',
-          description: 'Payment finalized and laundry released',
+          label: t('Completed & Handed Over'),
+          description: t('Payment finalized and laundry released'),
           icon: 'check-circle',
         },
       ];
@@ -213,50 +230,54 @@ function getStepsForBooking(booking: Booking): StepItem[] {
         {
           step: 1,
           key: 'pending',
-          label: 'Intake Recorded',
-          description: 'Order registered and queued for staff intake',
+          label: t('Intake Recorded'),
+          description: t('Order registered and queued for staff intake'),
           icon: 'clipboard',
         },
         {
           step: 2,
           key: 'assigned',
-          label: 'Staff Claimed',
-          description: 'Claimed by staff & assigned to bay',
+          label: t('Staff Claimed'),
+          description: t('Claimed by staff & assigned to bay'),
           icon: 'user-check',
         },
         {
           step: 3,
           key: 'washing',
-          label: 'Washing Cycle',
-          description: 'Active wash cycle in washer bay (~37 mins)',
+          label: t('Washing Cycle'),
+          get description() {
+            return t('Active wash cycle in washer bay (~37 mins)');
+          },
           icon: 'refresh-cw',
         },
         {
           step: 4,
           key: 'drying',
-          label: 'Drying Cycle',
-          description: 'Tumble drying in dryer bay (~40 mins)',
+          label: t('Drying Cycle'),
+          get description() {
+            return t('Tumble drying in dryer bay (~40 mins)');
+          },
           icon: 'wind',
         },
         {
           step: 5,
           key: 'folding',
-          label: 'Folding & Packaging',
-          description: 'Staff folding, inspecting, and bagging garments',
+          label: t('Folding & Packaging'),
+          description: t('Staff folding, inspecting, and bagging garments'),
           icon: 'layers',
         },
         {
           step: 6,
           key: 'ready_for_pickup',
-          label: 'Ready for Pickup',
-          description: 'Folded & packaged at the pickup counter',
+          label: t('Ready for Pickup'),
+          description: t('Folded & packaged at the pickup counter'),
           icon: 'package',
         },
         {
           step: 7,
           key: 'completed',
-          label: 'Completed & Handed Over',
-          description: 'Payment finalized and laundry released',
+          label: t('Completed & Handed Over'),
+          description: t('Payment finalized and laundry released'),
           icon: 'check-circle',
         },
       ];
@@ -267,7 +288,8 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
   booking,
   className,
 }: BookingStageStepperProps) {
-  const steps = useMemo(() => getStepsForBooking(booking), [booking]);
+  const { t } = useTranslation();
+  const steps = useMemo(() => getStepsForBooking(booking, t), [booking, t]);
   const isCancelled = booking.status === 'cancelled';
   const isCompleted = booking.status === 'completed';
 
@@ -338,10 +360,12 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
         <View>
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
             {booking.service_mode === 'self_service'
-              ? 'Self-Service Tracking'
-              : 'Lifecycle Progression'}
+              ? t('Self-Service Tracking')
+              : t('Lifecycle Progression')}
           </Text>
-          <Text className="mt-0.5 text-base font-black text-slate-900">Laundry Stage Tracking</Text>
+          <Text className="mt-0.5 text-base font-black text-slate-900">
+            {t('Laundry Stage Tracking')}
+          </Text>
         </View>
 
         {!isCancelled && (
@@ -360,7 +384,7 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                 isCompleted ? 'text-emerald-700' : 'text-primary'
               }`}
             >
-              {isCompleted ? 'Finalized' : 'Live Tracking'}
+              {isCompleted ? t('Finalized') : t('Live Tracking')}
             </Text>
           </View>
         )}

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -24,6 +25,7 @@ import { Booking } from '@/types/booking';
  * Standalone keepsake receipt for a completed or cancelled order.
  */
 export default function CustomerOrderReceiptScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -77,23 +79,23 @@ export default function CustomerOrderReceiptScreen() {
       });
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) {
-        toast.error('Sharing unavailable', {
-          description: 'Sharing is not available on this device.',
+        toast.error(t('Sharing unavailable'), {
+          description: t('Sharing is not available on this device.'),
         });
         return;
       }
       await Sharing.shareAsync(uri, {
         mimeType: 'image/png',
-        dialogTitle: `Receipt #${booking.booking_code}`,
+        dialogTitle: t('Receipt #{value1}', { value1: booking.booking_code }),
       });
     } catch (err) {
-      toast.error('Export failed', {
-        description: err instanceof Error ? err.message : 'Could not export the receipt image.',
+      toast.error(t('Export failed'), {
+        description: err instanceof Error ? err.message : t('Could not export the receipt image.'),
       });
     } finally {
       setIsExporting(false);
     }
-  }, [booking, isExporting]);
+  }, [booking, isExporting, t]);
 
   if ((isLoading || isRefreshing) && !booking) {
     return (
@@ -117,12 +119,12 @@ export default function CustomerOrderReceiptScreen() {
         <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50">
           <Feather name="alert-circle" size={32} color="#E11D48" />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">Receipt Not Found</Text>
+        <Text className="mt-4 text-xl font-black text-slate-900">{t('Receipt Not Found')}</Text>
         <Text className="mt-1 text-center text-sm font-medium text-slate-500">
-          This order receipt could not be loaded or is not accessible.
+          {t('This order receipt could not be loaded or is not accessible.')}
         </Text>
         <Button
-          label="Back to History"
+          label={t('Back to History')}
           variant="outline"
           size="md"
           className="mt-6"
@@ -148,7 +150,7 @@ export default function CustomerOrderReceiptScreen() {
 
         <View className="items-center">
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
-            Order Receipt
+            {t('Order Receipt')}
           </Text>
           <Text className="text-base font-black text-slate-900 tracking-tight">
             {booking.booking_code}

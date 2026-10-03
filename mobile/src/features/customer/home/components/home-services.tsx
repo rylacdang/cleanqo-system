@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -21,11 +22,14 @@ interface CustomerHomeServicesProps {
 export const CustomerHomeServices = React.memo(function CustomerHomeServices({
   services,
 }: CustomerHomeServicesProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-6">
-      <Text className="text-xl font-black text-slate-900 tracking-tight">Book a service</Text>
+      <Text className="text-xl font-black text-slate-900 tracking-tight">
+        {t('Book a service')}
+      </Text>
       <Text className="text-xs font-medium text-slate-500 mt-1 mb-3">
-        Choose what your laundry needs
+        {t('Choose what your laundry needs')}
       </Text>
 
       <View className="flex-row flex-wrap gap-3">

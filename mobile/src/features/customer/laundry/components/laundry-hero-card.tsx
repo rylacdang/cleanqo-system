@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -22,6 +23,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   onMessage,
   className,
 }: BookingHeroCardProps) {
+  const { t } = useTranslation();
   const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
   const isSelfService = booking.service_mode === 'self_service';
 
@@ -29,25 +31,25 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
     switch (booking.status) {
       case 'pending':
         if (isSelfService) {
-          return getSelfServiceTransition(booking) ? 'Ready to Start' : 'Waiting for Machine';
+          return getSelfServiceTransition(booking) ? t('Ready to Start') : t('Waiting for Machine');
         }
-        return 'Intake Confirmed';
+        return t('Intake Confirmed');
       case 'assigned':
-        return machineQueueLabel(booking) ? 'Waiting for Machines' : 'Allocated to Bay';
+        return machineQueueLabel(booking) ? t('Waiting for Machines') : t('Allocated to Bay');
       case 'in_progress':
-        return isSelfService ? 'Cycle in Progress' : 'Laundry in Progress';
+        return isSelfService ? t('Cycle in Progress') : t('Laundry in Progress');
       case 'washing':
-        return 'Washing in Progress';
+        return t('Washing in Progress');
       case 'drying':
-        return 'Drying in Progress';
+        return t('Drying in Progress');
       case 'folding':
-        return isSelfService ? 'Folding in Progress' : 'Folding & Packaging';
+        return isSelfService ? t('Folding in Progress') : t('Folding & Packaging');
       case 'ready_for_pickup':
-        return isSelfService ? 'Laundry Ready' : 'Ready for Pickup!';
+        return isSelfService ? t('Laundry Ready') : t('Ready for Pickup!');
       case 'completed':
-        return isSelfService ? 'Session Finished' : 'Laundry Completed';
+        return isSelfService ? t('Session Finished') : t('Laundry Completed');
       case 'cancelled':
-        return 'Booking Cancelled';
+        return t('Booking Cancelled');
       default:
         return currentStatusConfig.label;
     }
@@ -55,16 +57,19 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
 
   const getMachineDisplay = () => {
     if (booking.assigned_washer && booking.assigned_dryer) {
-      return `Washer ${booking.assigned_washer.code} & Dryer ${booking.assigned_dryer.code}`;
+      return t('Washer {value1} & Dryer {value2}', {
+        value1: booking.assigned_washer.code,
+        value2: booking.assigned_dryer.code,
+      });
     }
     if (booking.assigned_washer) {
-      return `Washer ${booking.assigned_washer.code}`;
+      return t('Washer {value1}', { value1: booking.assigned_washer.code });
     }
     if (booking.assigned_dryer) {
-      return `Dryer ${booking.assigned_dryer.code}`;
+      return t('Dryer {value1}', { value1: booking.assigned_dryer.code });
     }
     if (booking.assigned_machine) {
-      return `Bay ${booking.assigned_machine.code}`;
+      return t('Bay {value1}', { value1: booking.assigned_machine.code });
     }
     return null;
   };
@@ -77,8 +82,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       return;
     }
     Linking.openURL(`tel:${STORE_HOTLINE}`).catch(() => {
-      toast.info('Store Hotline', {
-        description: `Please call our counter hotline at ${STORE_HOTLINE}.`,
+      toast.info(t('Store Hotline'), {
+        description: t('Please call our counter hotline at {value1}.', { value1: STORE_HOTLINE }),
       });
     });
   };
@@ -88,8 +93,10 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       onMessage();
       return;
     }
-    toast.info('Staff messaging coming soon', {
-      description: 'In-app chat between staff and customer will be available in a future update.',
+    toast.info(t('Staff messaging coming soon'), {
+      description: t(
+        'In-app chat between staff and customer will be available in a future update.',
+      ),
     });
   };
 
@@ -131,7 +138,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             style={{ marginRight: 4 }}
           />
           <Text className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
-            {isSelfService ? 'Self-Service' : 'Drop-off'}
+            {isSelfService ? t('Self-Service') : t('Drop-off')}
           </Text>
         </View>
       </View>
@@ -143,7 +150,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         </Text>
         {machineQueueLabel(booking) ? (
           <Text className="mt-1 text-xs font-bold text-amber-700">
-            {machineQueueLabel(booking)}. Assignment is automatic.
+            {machineQueueLabel(booking)}
+            {t('. Assignment is automatic.')}
           </Text>
         ) : null}
 
@@ -151,12 +159,12 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           {['in_progress', 'washing', 'drying', 'folding'].includes(booking.status) ? (
             isSelfService ? (
               booking.status === 'folding' ? (
-                'Your laundry is dry. Fold your clothes, then mark them ready.'
+                t('Your laundry is dry. Fold your clothes, then mark them ready.')
               ) : (
                 <>
-                  Your DIY laundry cycle is active in{' '}
+                  {t('Your DIY laundry cycle is active in')}{' '}
                   <Text className="font-black text-slate-900">
-                    {getMachineDisplay() || 'assigned bay'}
+                    {getMachineDisplay() || t('assigned bay')}
                   </Text>
                   .
                 </>
@@ -165,11 +173,11 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               <>
                 {booking.status === 'washing' ? (
                   <>
-                    Your items are currently being washed
+                    {t('Your items are currently being washed')}
                     {booking.assigned_washer ? (
                       <>
                         {' '}
-                        in{' '}
+                        {t('in')}{' '}
                         <Text className="font-black text-slate-900">
                           {booking.assigned_washer.code}
                         </Text>
@@ -179,11 +187,11 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                   </>
                 ) : booking.status === 'drying' ? (
                   <>
-                    Your items are currently tumble drying
+                    {t('Your items are currently tumble drying')}
                     {booking.assigned_dryer ? (
                       <>
                         {' '}
-                        in{' '}
+                        {t('in')}{' '}
                         <Text className="font-black text-slate-900">
                           {booking.assigned_dryer.code}
                         </Text>
@@ -192,14 +200,19 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                     .
                   </>
                 ) : booking.status === 'folding' ? (
-                  <>Our staff is carefully folding, inspecting, and packaging your clean laundry.</>
+                  <>
+                    {t(
+                      'Our staff is carefully folding, inspecting, and packaging your clean laundry.',
+                    )}
+                  </>
                 ) : (
                   <>
-                    Our specialist is actively washing, drying, and caring for your items
+                    {t('Our specialist is actively washing, drying, and caring for your items')}
                     {getMachineDisplay() ? (
                       <>
                         {' '}
-                        in <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                        {t('in')}
+                        <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
                       </>
                     ) : null}
                     .
@@ -210,43 +223,49 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           ) : booking.status === 'ready_for_pickup' ? (
             isSelfService ? (
               <>
-                Your laundry is ready. Collect your clothes and tap Finish Session when you are
-                done.
+                {t(
+                  'Your laundry is ready. Collect your clothes and tap Finish Session when you are done.',
+                )}
               </>
             ) : (
               <>
-                Fresh, folded, and bagged! Present reference{' '}
-                <Text className="font-black text-slate-900">#{booking.booking_code}</Text> at the
-                counter to claim.
+                {t('Fresh, folded, and bagged! Present reference')}{' '}
+                <Text className="font-black text-slate-900">#{booking.booking_code}</Text>{' '}
+                {t('at the counter to claim.')}
               </>
             )
           ) : booking.status === 'assigned' ? (
             getMachineDisplay() ? (
               <>
-                Queued for <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>.
-                Ready to begin.
+                {t('Queued for')}
+                <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                {t('. Ready to begin.')}
               </>
             ) : (
-              'Your order is queued and will be loaded into an available bay shortly.'
+              t('Your order is queued and will be loaded into an available bay shortly.')
             )
           ) : booking.status === 'pending' ? (
             isSelfService ? (
               getSelfServiceTransition(booking) ? (
-                'Your first machine is assigned. Load your laundry, then tap Start to begin.'
+                t('Your first machine is assigned. Load your laundry, then tap Start to begin.')
               ) : (
-                'Your booking is queued. A machine will be assigned automatically when available.'
+                t(
+                  'Your booking is queued. A machine will be assigned automatically when available.',
+                )
               )
             ) : (
-              'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.'
+              t(
+                'Your booking ticket is registered. Bring your laundry to our counter anytime to begin.',
+              )
             )
           ) : booking.status === 'completed' ? (
             isSelfService ? (
-              'Your self-service session is finished. Thank you for washing with CleanQo!'
+              t('Your self-service session is finished. Thank you for washing with CleanQo!')
             ) : (
-              'Your clothes have been collected. Thank you for washing with CleanQo!'
+              t('Your clothes have been collected. Thank you for washing with CleanQo!')
             )
           ) : booking.status === 'cancelled' ? (
-            'This booking was cancelled and any reserved items were returned to inventory.'
+            t('This booking was cancelled and any reserved items were returned to inventory.')
           ) : (
             currentStatusConfig.description
           )}
@@ -259,10 +278,10 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <View className="flex-row items-center">
             <Feather name="help-circle" size={13} color="#64748B" />
             <Text className="ml-1.5 text-xs font-semibold text-slate-500">
-              Need assistance with this order?
+              {t('Need assistance with this order?')}
             </Text>
           </View>
-          <Text className="text-[10px] font-bold text-slate-400">CleanQo Counter</Text>
+          <Text className="text-[10px] font-bold text-slate-400">{t('CleanQo Counter')}</Text>
         </View>
 
         <View className="flex-row gap-2">
@@ -272,7 +291,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3"
           >
             <Feather name="phone" size={14} color="#059669" />
-            <Text className="ml-2 text-xs font-black text-emerald-800">Call</Text>
+            <Text className="ml-2 text-xs font-black text-emerald-800">{t('Call')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -281,7 +300,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
           >
             <Feather name="message-square" size={14} color="#FFFFFF" />
-            <Text className="ml-2 text-xs font-black text-white">Message</Text>
+            <Text className="ml-2 text-xs font-black text-white">{t('Message')}</Text>
           </TouchableOpacity>
         </View>
       </View>

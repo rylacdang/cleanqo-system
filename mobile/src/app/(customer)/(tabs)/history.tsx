@@ -1,3 +1,7 @@
+import { formatDateOnly } from '@/utils/date';
+import { useTranslation, localizeSystemError } from '@/localization';
+import { getServiceTypeLabel } from '@/localization/labels';
+import { getLocale } from '@/store/use-language-store';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -36,6 +40,7 @@ const groupDateOf = (booking: Booking): Date | null => {
 };
 
 export default function OrderHistoryScreen() {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -96,7 +101,11 @@ export default function OrderHistoryScreen() {
     return historyBookings.filter((booking) => {
       if (q) {
         const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
-        const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
+        const matchService = (
+          getServiceTypeLabel(booking.service_type, booking.service_type_label, language) || ''
+        )
+          .toLowerCase()
+          .includes(q);
         const matchStatus = getCustomerBookingStatusLabel(booking).toLowerCase().includes(q);
 
         return matchCode || matchService || matchStatus;
@@ -104,7 +113,7 @@ export default function OrderHistoryScreen() {
 
       return true;
     });
-  }, [historyBookings, query]);
+  }, [historyBookings, query, language]);
 
   // Newest-first month groups for the timeline.
   const monthGroups = useMemo<MonthGroup[]>(() => {
@@ -114,8 +123,8 @@ export default function OrderHistoryScreen() {
       const date = groupDateOf(booking);
       const key = date ? `${date.getFullYear()}-${date.getMonth()}` : 'undated';
       const label = date
-        ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-        : 'Older records';
+        ? date.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })
+        : t('Older records');
       const time = date ? date.getTime() : 0;
 
       const existing = buckets.get(key);
@@ -133,7 +142,7 @@ export default function OrderHistoryScreen() {
         const timeB = buckets.get(b.key)?.time ?? 0;
         return timeB - timeA;
       });
-  }, [filteredHistory]);
+  }, [filteredHistory, t]);
 
   const handleRefresh = async () => {
     setIsManualRefreshing(true);
@@ -176,7 +185,7 @@ export default function OrderHistoryScreen() {
         {/* Top Header (untouched) */}
         <View className="px-5 pb-2 pt-3">
           <Text className="text-[28px] font-black tracking-tight text-slate-900">
-            Laundry History
+            {t('Laundry History')}
           </Text>
 
           {/* Search Bar */}
@@ -185,7 +194,7 @@ export default function OrderHistoryScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Search code, service, status..."
+              placeholder={t('Search code, service, status...')}
               placeholderTextColor="#94A3B8"
               className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
               clearButtonMode="while-editing"
@@ -216,7 +225,7 @@ export default function OrderHistoryScreen() {
                 ₱{summary.spent.toFixed(2)}
               </Text>
               <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                Total spent
+                {t('Total spent')}
               </Text>
             </View>
 
@@ -228,7 +237,7 @@ export default function OrderHistoryScreen() {
               </View>
               <Text className="mt-1.5 text-base font-black text-slate-900">{summary.washes}</Text>
               <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                Washes done
+                {t('Washes done')}
               </Text>
             </View>
 
@@ -242,7 +251,7 @@ export default function OrderHistoryScreen() {
                 {summary.kilos % 1 === 0 ? summary.kilos : summary.kilos.toFixed(1)} kg
               </Text>
               <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                Cleaned
+                {t('Cleaned')}
               </Text>
             </View>
           </View>
@@ -252,13 +261,13 @@ export default function OrderHistoryScreen() {
         <View className="px-5 pt-5">
           <View className="mb-4 flex-row items-end justify-between">
             <View>
-              <Text className="text-lg font-black text-slate-900">Timeline</Text>
+              <Text className="text-lg font-black text-slate-900">{t('Timeline')}</Text>
               <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                Your past wash records
+                {t('Your past wash records')}
               </Text>
             </View>
             <Text className="text-xs font-black text-primary">
-              {filteredHistory.length} laundry
+              {filteredHistory.length} {t('laundry')}
             </Text>
           </View>
 
@@ -268,8 +277,8 @@ export default function OrderHistoryScreen() {
               accessibilityRole="button"
               className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
             >
-              <Text className="text-sm font-bold text-rose-700">{error}</Text>
-              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to retry</Text>
+              <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
+              <Text className="mt-1 text-xs font-semibold text-rose-500">{t('Tap to retry')}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -289,7 +298,7 @@ export default function OrderHistoryScreen() {
                   <Text className="ml-2 text-sm font-black text-slate-900">
                     {group.label}{' '}
                     <Text className="text-xs font-bold text-slate-400">
-                      ({group.bookings.length} laundry)
+                      ({group.bookings.length} {t('laundry)')}
                     </Text>
                   </Text>
                 </View>
@@ -321,15 +330,20 @@ export default function OrderHistoryScreen() {
                                 }`}
                               />
                               <Text className="text-sm font-black text-slate-900" numberOfLines={1}>
-                                {booking.service_type_label}
+                                {getServiceTypeLabel(
+                                  booking.service_type,
+                                  booking.service_type_label,
+                                )}
                               </Text>
                             </View>
                             <Text className="mt-1 text-xs font-semibold text-slate-400">
                               #{booking.booking_code} •{' '}
-                              {booking.completed_formatted ||
-                                booking.dropped_off_formatted ||
-                                booking.created_at_formatted ||
-                                'Past order'}
+                              {formatDateOnly(
+                                booking.completed_at ||
+                                  booking.dropped_off_at ||
+                                  booking.created_at,
+                                t('Past order'),
+                              )}
                             </Text>
                           </View>
 
@@ -345,7 +359,7 @@ export default function OrderHistoryScreen() {
 
                         <View className="mt-2 flex-row items-center justify-between">
                           <Text className="text-xs font-semibold text-slate-500">
-                            {booking.weight_kg} kg • {booking.loads_count} Load
+                            {booking.weight_kg} kg • {booking.loads_count} {t('Load')}
                             {booking.loads_count === 1 ? '' : 's'}
                           </Text>
                           <Text
@@ -365,12 +379,14 @@ export default function OrderHistoryScreen() {
                           >
                             <Feather name="rotate-ccw" size={12} color="#01B5E5" />
                             <Text className="ml-1.5 text-xs font-black text-primary">
-                              Book again
+                              {t('Book again')}
                             </Text>
                           </TouchableOpacity>
 
                           <View className="flex-row items-center gap-0.5">
-                            <Text className="text-[11px] font-bold text-slate-400">Receipt</Text>
+                            <Text className="text-[11px] font-bold text-slate-400">
+                              {t('Receipt')}
+                            </Text>
                             <Feather name="chevron-right" size={14} color="#94A3B8" />
                           </View>
                         </View>
@@ -387,12 +403,16 @@ export default function OrderHistoryScreen() {
                 <Feather name={query ? 'search' : 'clock'} size={30} color="#01B5E5" />
               </View>
               <Text className="mt-4 text-lg font-black text-slate-900">
-                {query ? 'No matching orders' : 'No past orders yet'}
+                {query ? t('No matching orders') : t('No past orders yet')}
               </Text>
               <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px]">
                 {query
-                  ? `No orders match "${query}". Try searching with another keyword.`
-                  : 'Once your laundry is washed and completed, your orders and receipts will show here.'}
+                  ? t('No orders match "{value1}". Try searching with another keyword.', {
+                      value1: query,
+                    })
+                  : t(
+                      'Once your laundry is washed and completed, your orders and receipts will show here.',
+                    )}
               </Text>
             </View>
           )}

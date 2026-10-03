@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -31,6 +32,7 @@ import { Booking } from '@/types/booking';
 import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 
 export default function CustomerLaundryDetailScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -97,17 +99,18 @@ export default function CustomerLaundryDetailScreen() {
   const handleCallStore = useCallback(() => {
     const storePhone = '09171234567';
     Linking.openURL(`tel:${storePhone}`).catch(() => {
-      toast.info('Store Hotline', {
-        description: `Please call our counter hotline at ${storePhone}.`,
+      toast.info(t('Store Hotline'), {
+        description: t('Please call our counter hotline at {value1}.', { value1: storePhone }),
       });
     });
-  }, []);
+  }, [t]);
 
   const handleMessageStore = useCallback(() => {
     if (!booking?.assigned_staff_id) {
-      toast.info('Staff Not Assigned', {
-        description:
+      toast.info(t('Staff Not Assigned'), {
+        description: t(
           'You will be able to message the staff once your laundry booking has been claimed.',
+        ),
       });
       return;
     }
@@ -118,35 +121,40 @@ export default function CustomerLaundryDetailScreen() {
       pathname: '/(customer)/chat/[id]',
       params: { id: 'new', peerId: String(booking.assigned_staff_id) },
     });
-  }, [booking, router]);
+  }, [booking, router, t]);
 
   const handleCancelBooking = useCallback(() => {
     if (!booking) return;
 
     Alert.alert(
-      'Cancel Booking',
-      `Are you sure you want to cancel booking #${booking.booking_code}? Any reserved items will be restocked.`,
+      t('Cancel Booking'),
+      t(
+        'Are you sure you want to cancel booking #{value1}? Any reserved items will be restocked.',
+        { value1: booking.booking_code },
+      ),
       [
-        { text: 'Keep Booking', style: 'cancel' },
+        { text: t('Keep Booking'), style: 'cancel' },
         {
-          text: 'Yes, Cancel',
+          text: t('Yes, Cancel'),
           style: 'destructive',
           onPress: async () => {
             try {
               await cancelBooking(booking.id);
-              toast.success('Booking cancelled', {
-                description: `Order #${booking.booking_code} has been cancelled.`,
+              toast.success(t('Booking cancelled'), {
+                description: t('Order #{value1} has been cancelled.', {
+                  value1: booking.booking_code,
+                }),
               });
             } catch (err) {
-              toast.error('Cancellation failed', {
-                description: err instanceof Error ? err.message : 'Could not cancel booking.',
+              toast.error(t('Cancellation failed'), {
+                description: err instanceof Error ? err.message : t('Could not cancel booking.'),
               });
             }
           },
         },
       ],
     );
-  }, [booking, cancelBooking]);
+  }, [booking, cancelBooking, t]);
 
   const handleConfirmAdvance = async () => {
     if (!booking || !nextTransition) return;
@@ -157,17 +165,17 @@ export default function CustomerLaundryDetailScreen() {
         nextTransition.nextStatus,
         statusNotes.trim() ? statusNotes.trim() : undefined,
       );
-      toast.success('Stage advanced', {
-        description: `Booking #${booking.booking_code} moved to ${getCustomerBookingStatusLabel(
-          booking,
-          nextTransition.nextStatus,
-        )}.`,
+      toast.success(t('Stage advanced'), {
+        description: t('Booking #{value1} moved to {value2}.', {
+          value1: booking.booking_code,
+          value2: getCustomerBookingStatusLabel(booking, nextTransition.nextStatus),
+        }),
       });
       setStatusNotes('');
       setShowStatusModal(false);
     } catch (err) {
-      toast.error('Update failed', {
-        description: err instanceof Error ? err.message : 'Could not advance booking stage.',
+      toast.error(t('Update failed'), {
+        description: err instanceof Error ? err.message : t('Could not advance booking stage.'),
       });
     }
   };
@@ -194,12 +202,12 @@ export default function CustomerLaundryDetailScreen() {
         <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200">
           <Feather name="alert-circle" size={32} color="#E11D48" />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">Ticket Not Found</Text>
+        <Text className="mt-4 text-xl font-black text-slate-900">{t('Ticket Not Found')}</Text>
         <Text className="mt-1 text-center text-sm font-medium text-slate-500">
-          This laundry ticket could not be loaded or is not accessible.
+          {t('This laundry ticket could not be loaded or is not accessible.')}
         </Text>
         <Button
-          label="Back to Laundry"
+          label={t('Back to Laundry')}
           variant="outline"
           size="md"
           className="mt-6"
@@ -225,7 +233,7 @@ export default function CustomerLaundryDetailScreen() {
 
         <View className="items-center">
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
-            Laundry Ticket
+            {t('Laundry Ticket')}
           </Text>
           <Text className="text-base font-black text-slate-900 tracking-tight">
             {booking.booking_code}
@@ -264,8 +272,10 @@ export default function CustomerLaundryDetailScreen() {
           >
             <View className="flex-row items-center">
               <Feather name="alert-circle" size={16} color="#BE123C" />
-              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">{error}</Text>
-              <Text className="text-[10px] font-bold text-rose-500">Dismiss</Text>
+              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">
+                {localizeSystemError(error)}
+              </Text>
+              <Text className="text-[10px] font-bold text-rose-500">{t('Dismiss')}</Text>
             </View>
           </TouchableOpacity>
         ) : null}
@@ -325,7 +335,7 @@ export default function CustomerLaundryDetailScreen() {
           ]}
         >
           <Button
-            label="Cancel Booking Request"
+            label={t('Cancel Booking Request')}
             variant="outline"
             size="lg"
             loading={isMutating}
@@ -346,14 +356,14 @@ export default function CustomerLaundryDetailScreen() {
           footer={
             <View className="mt-5 flex-row gap-2.5">
               <Button
-                label="Cancel"
+                label={t('Cancel')}
                 variant="outline"
                 size="md"
                 className="flex-1"
                 onPress={() => setShowStatusModal(false)}
               />
               <Button
-                label="Confirm"
+                label={t('Confirm')}
                 size="md"
                 loading={isMutating}
                 className="flex-1"
@@ -363,8 +373,8 @@ export default function CustomerLaundryDetailScreen() {
           }
         >
           <Text className="text-xs font-medium text-slate-500 leading-5">
-            Confirm moving booking{' '}
-            <Text className="font-bold text-slate-900">{booking.booking_code}</Text> to{' '}
+            {t('Confirm moving booking')}{' '}
+            <Text className="font-bold text-slate-900">{booking.booking_code}</Text> {t('to')}{' '}
             <Text className="font-bold text-primary">
               {getCustomerBookingStatusLabel(booking, nextTransition.nextStatus)}
             </Text>
@@ -377,12 +387,12 @@ export default function CustomerLaundryDetailScreen() {
 
           <View className="mt-4">
             <Text className="mb-1.5 text-xs font-bold text-slate-700">
-              Customer Notes (Optional)
+              {t('Customer Notes (Optional)')}
             </Text>
             <TextInput
               value={statusNotes}
               onChangeText={setStatusNotes}
-              placeholder="e.g., Wash cycle finished, clothes unloaded from bay"
+              placeholder={t('e.g., Wash cycle finished, clothes unloaded from bay')}
               placeholderTextColor="#94A3B8"
               multiline
               numberOfLines={3}

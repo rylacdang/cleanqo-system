@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ import {
 } from '@/features/customer/home';
 
 export default function CustomerHomeScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
 
@@ -51,14 +53,14 @@ export default function CustomerHomeScreen() {
             <TouchableOpacity
               onPress={home.onRefresh}
               accessibilityRole="button"
-              accessibilityLabel="Retry loading home"
+              accessibilityLabel={t('Retry loading home')}
               disabled={home.isRefreshing}
               className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
               activeOpacity={0.8}
             >
               <Text className="text-xs font-bold text-rose-700">{home.error}</Text>
               <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
-                Tap to retry, or pull to refresh
+                {t('Tap to retry, or pull to refresh')}
               </Text>
             </TouchableOpacity>
           </View>

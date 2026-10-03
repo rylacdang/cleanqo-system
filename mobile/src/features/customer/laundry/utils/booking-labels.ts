@@ -1,3 +1,5 @@
+import { t } from '@/localization';
+import { getBookingStatusLabel } from '@/localization/labels';
 import type { Booking, BookingStatus } from '@/types/booking';
 import { STATUS_CONFIG } from '@/features/shared/booking/constants/bookings';
 import { getSelfServiceTransition } from '@/features/shared/booking/utils/self-service-transition';
@@ -7,27 +9,30 @@ export function getCustomerBookingStatusLabel(
   status: BookingStatus = booking.status,
 ): string {
   if (booking.service_mode !== 'self_service') {
-    return (status === booking.status && booking.status_label) || STATUS_CONFIG[status].label;
+    return (
+      (status === booking.status && getBookingStatusLabel(booking.status, booking.status_label)) ||
+      STATUS_CONFIG[status].label
+    );
   }
 
   switch (status) {
     case 'pending':
     case 'assigned':
       return getSelfServiceTransition({ ...booking, status })
-        ? 'Ready to Start'
-        : 'Waiting for Machine';
+        ? t('Ready to Start')
+        : t('Waiting for Machine');
     case 'in_progress':
-      return booking.service_type === 'dry' ? 'Drying' : 'Washing';
+      return booking.service_type === 'dry' ? t('Drying') : t('Washing');
     case 'washing':
-      return 'Washing';
+      return t('Washing');
     case 'drying':
-      return 'Drying';
+      return t('Drying');
     case 'folding':
-      return 'Folding';
+      return t('Folding');
     case 'ready_for_pickup':
-      return 'Laundry Ready';
+      return t('Laundry Ready');
     case 'completed':
-      return 'Session Finished';
+      return t('Session Finished');
     default:
       return STATUS_CONFIG[status].label;
   }
