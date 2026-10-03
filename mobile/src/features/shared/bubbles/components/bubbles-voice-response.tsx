@@ -5,25 +5,28 @@ import { BubblesMarkdown } from './bubbles-markdown';
 
 interface BubblesVoiceResponseProps {
   response: string;
+  isStreaming?: boolean;
   isPlayingVoice: boolean;
   onTogglePlayback: () => void;
 }
 
 export function BubblesVoiceResponse({
   response,
+  isStreaming = false,
   isPlayingVoice,
   onTogglePlayback,
 }: BubblesVoiceResponseProps) {
   const { t } = useTranslation();
   return (
-    <View className="min-h-0 flex-1 overflow-hidden rounded-3xl border border-white bg-white/90">
-      <View className="shrink-0 flex-row items-center gap-3 border-b border-primary-50 px-4 py-3">
+    <View className="min-h-0 flex-1 overflow-hidden">
+      <View className="shrink-0 flex-row items-center gap-3 px-4 py-3">
         <View className="h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary-100">
           <Feather name="message-circle" size={18} color="#0284C7" />
         </View>
         <Text className="flex-1 text-sm font-bold text-primary-900">{t('Bubbles’ answer')}</Text>
         <TouchableOpacity
           onPress={onTogglePlayback}
+          disabled={isStreaming && !isPlayingVoice}
           accessibilityRole="button"
           accessibilityLabel={
             isPlayingVoice ? t('Stop spoken response') : t('Play spoken response')
@@ -48,7 +51,7 @@ export function BubblesVoiceResponse({
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
       >
-        <BubblesMarkdown content={response} theme="light" size="lg" />
+        <BubblesMarkdown content={response} streaming={isStreaming} theme="light" size="lg" />
       </ScrollView>
     </View>
   );

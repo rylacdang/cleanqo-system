@@ -1,12 +1,23 @@
 import { apiClient } from '@/api/client';
+import { File } from 'expo-file-system';
 import { ApiResponse } from '@/types/auth';
-import { BubblesChatPayload, BubblesChatResponse, BubblesVoiceResponse } from '@/types/bubbles';
+import {
+  BubblesChatPayload,
+  BubblesChatResponse,
+  BubblesVoiceResponse,
+  BubblesStreamOptions,
+} from '@/types/bubbles';
+import { streamBubbles } from './bubbles-stream';
 
 export const bubblesApi = {
   /**
    * Send a chat message to Bubbles AI assistant.
    */
-  async sendMessage(payload: BubblesChatPayload): Promise<BubblesChatResponse> {
+  async sendMessage(
+    payload: BubblesChatPayload,
+    options?: BubblesStreamOptions,
+  ): Promise<BubblesChatResponse> {
+    if (options) return streamBubbles('bubbles', JSON.stringify(payload), options);
     const response = await apiClient.post<ApiResponse<BubblesChatResponse>>('bubbles', payload);
     return response.data.data;
   },
@@ -14,7 +25,23 @@ export const bubblesApi = {
   /**
    * Send a voice recording to Bubbles AI assistant for transcription & chat.
    */
-  async sendVoiceMessage(formData: FormData): Promise<BubblesVoiceResponse> {
+  async sendVoiceMessage(
+    formData: FormData,
+    options?: BubblesStreamOptions,
+  ): Promise<BubblesVoiceResponse> {
+    if (options) {
+      // Expo's streaming fetch needs file bytes rather than React Native URI parts.
+      const upload = new FormData();
+      for (const [name, value] of formData.entries()) {
+        upload.append(
+          name,
+          typeof value === 'object' && 'uri' in value
+            ? (new File(String(value.uri)) as unknown as Blob)
+            : value,
+        );
+      }
+      return streamBubbles('bubbles/voice', upload, options);
+    }
     const response = await apiClient.post<ApiResponse<BubblesVoiceResponse>>(
       'bubbles/voice',
       formData,

@@ -1,8 +1,14 @@
 import { t } from '@/localization';
 import { create } from 'zustand';
-import { BubblesHistoryEntry, BubblesMessage, BubblesVoiceResponse } from '@/types/bubbles';
+import {
+  BubblesHistoryEntry,
+  BubblesMessage,
+  BubblesVoiceResponse,
+  BubblesStreamOptions,
+} from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
 import { audioRecorderService } from '@/services/voice/audio-recorder.service';
+import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { stripMarkdown } from '@/features/shared/bubbles/components/bubbles-markdown';
 import { useAuthStore } from './use-auth-store';
 
@@ -38,6 +44,7 @@ interface BubblesState {
     role: 'customer' | 'staff',
     audioUri: string,
     durationSeconds?: number,
+    options?: BubblesStreamOptions,
   ) => Promise<BubblesVoiceResponse | null>;
   startNewChat: (role: 'customer' | 'staff', text: string) => Promise<void>;
   openRecentChat: (role: 'customer' | 'staff', chatId: string) => void;
@@ -54,6 +61,67 @@ const createInitialRoleSession = (): RoleSession => ({
   activeChatId: null,
   promptHistory: [],
 });
+
+let activeRequest: AbortController | null = null;
+const cancelStream = () => {
+  activeRequest?.abort();
+  activeRequest = null;
+  useBubblesStore.setState((state) => {
+    const interrupted = (messages: BubblesMessage[]) =>
+      messages.map((message) =>
+        message.status === 'streaming' || message.status === 'sending'
+          ? { ...message, status: 'error' as const }
+          : message,
+      );
+    return {
+      sessions: {
+        customer: {
+          ...state.sessions.customer,
+          messages: interrupted(state.sessions.customer.messages),
+        },
+        staff: { ...state.sessions.staff, messages: interrupted(state.sessions.staff.messages) },
+      },
+      recentChats: state.recentChats.map((chat) => ({
+        ...chat,
+        messages: interrupted(chat.messages),
+      })),
+    };
+  });
+};
+
+/** Keep a single growing reply and ignore updates after account/conversation changes. */
+function updateReply(
+  role: 'customer' | 'staff',
+  chatId: string,
+  id: string,
+  text: string,
+  status: BubblesMessage['status'],
+) {
+  useBubblesStore.setState((state) => {
+    const session = state.sessions[role];
+    if (session.activeChatId !== chatId) return state;
+    const reply: BubblesMessage = {
+      id,
+      sender: 'bubbles',
+      text,
+      status,
+      createdAt: new Date().toISOString(),
+    };
+    const messages = session.messages.some((message) => message.id === id)
+      ? session.messages.map((message) =>
+          message.id === id ? { ...message, text, status } : message,
+        )
+      : [...session.messages, reply];
+    return {
+      sessions: { ...state.sessions, [role]: { ...session, messages } },
+      recentChats: state.recentChats.map((chat) =>
+        chat.id === chatId
+          ? { ...chat, messages, responseSnippet: stripMarkdown(text).slice(0, 85).trim() }
+          : chat,
+      ),
+    };
+  });
+}
 
 export const useBubblesStore = create<BubblesState>((set, get) => ({
   sessions: {
@@ -124,23 +192,29 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
       };
     });
 
+    const request = new AbortController();
+    activeRequest = request;
+    const replyId = `bubbles-${Date.now()}`;
     try {
-      const response = await bubblesService.sendMessage({
-        message: trimmed,
-        conversation_id: currentSession.conversationId,
-      });
-
-      const bubblesMessage: BubblesMessage = {
-        id: `bubbles-${Date.now()}`,
-        sender: 'bubbles',
-        text: response.response,
-        createdAt: new Date().toISOString(),
-        status: 'sent',
-      };
+      const response = await bubblesService.sendMessage(
+        {
+          message: trimmed,
+          conversation_id: currentSession.conversationId,
+        },
+        {
+          signal: request.signal,
+          onText: (text) => {
+            if (activeRequest === request)
+              updateReply(role, currentChatId, replyId, text, 'streaming');
+          },
+        },
+      );
+      if (activeRequest !== request) return;
+      updateReply(role, currentChatId, replyId, response.response, 'sent');
 
       set((state) => {
         const session = state.sessions[role];
-        const finalMessages = [...session.messages, bubblesMessage];
+        const finalMessages = session.messages;
         const finalConversationId = response.conversation_id ?? session.conversationId;
 
         return {
@@ -166,6 +240,9 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         };
       });
     } catch (err) {
+      if (activeRequest !== request) return;
+      const partial = get().sessions[role].messages.find((message) => message.id === replyId);
+      if (partial) updateReply(role, currentChatId, replyId, partial.text, 'error');
       const errorMessage = err instanceof Error ? err.message : t('Failed to send message.');
       set({
         isLoading: false,
@@ -178,6 +255,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
     role: 'customer' | 'staff',
     audioUri: string,
     durationSeconds?: number,
+    options?: BubblesStreamOptions,
   ) => {
     if (get().isLoading) return null;
 
@@ -224,8 +302,44 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
       error: null,
     }));
 
+    const request = new AbortController();
+    activeRequest = request;
+    const abort = () => {
+      if (activeRequest === request) {
+        cancelStream();
+        set({ isLoading: false });
+      }
+    };
+    options?.signal?.addEventListener('abort', abort);
+    if (options?.signal?.aborted) abort();
+    const replyId = `bubbles-${Date.now()}`;
     try {
-      const response = await bubblesService.sendVoiceMessage(formData);
+      const response = await bubblesService.sendVoiceMessage(formData, {
+        signal: request.signal,
+        onTranscription: (text) => {
+          if (activeRequest !== request) return;
+          set((state) => ({
+            sessions: {
+              ...state.sessions,
+              [role]: {
+                ...state.sessions[role],
+                messages: state.sessions[role].messages.map((message) =>
+                  message.id === tempUserMessageId
+                    ? { ...message, text: text || message.text, status: 'sent' as const }
+                    : message,
+                ),
+              },
+            },
+          }));
+          options?.onTranscription?.(text);
+        },
+        onText: (text) => {
+          if (activeRequest !== request) return;
+          updateReply(role, currentChatId, replyId, text, 'streaming');
+          options?.onText?.(text);
+        },
+      });
+      if (activeRequest !== request) return null;
       const transcribedText = response.transcription?.trim();
 
       if (!transcribedText) {
@@ -251,7 +365,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
       };
 
       const bubblesMessage: BubblesMessage = {
-        id: `bubbles-${Date.now()}`,
+        id: replyId,
         sender: 'bubbles',
         text: response.response,
         createdAt: new Date().toISOString(),
@@ -302,131 +416,41 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 
       return response;
     } catch (err) {
+      if (activeRequest !== request) return null;
+      const partial = get().sessions[role].messages.find((message) => message.id === replyId);
+      if (partial) updateReply(role, currentChatId, replyId, partial.text, 'error');
       const errorMessage = err instanceof Error ? err.message : t('Voice command failed.');
       set((state) => ({
         sessions: {
           ...state.sessions,
           [role]: {
             ...state.sessions[role],
-            messages: currentSession.messages,
+            messages: state.sessions[role].messages.map((message) =>
+              message.id === tempUserMessageId && message.status === 'sending'
+                ? { ...message, status: 'error' as const }
+                : message,
+            ),
           },
         },
         isLoading: false,
         error: errorMessage,
       }));
       return null;
+    } finally {
+      options?.signal?.removeEventListener('abort', abort);
     }
   },
 
-  startNewChat: async (role: 'customer' | 'staff', text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || get().isLoading) return;
-
-    const currentUserId = useAuthStore.getState().user?.id ?? null;
-    const userMessageId = `user-${Date.now()}`;
-    const userMessage: BubblesMessage = {
-      id: userMessageId,
-      sender: 'user',
-      text: trimmed,
-      createdAt: new Date().toISOString(),
-      status: 'sent',
-    };
-
-    const newChatId = `chat-${Date.now()}`;
-    const initialMessages = [userMessage];
-
-    const chatItem: RecentChatItem = {
-      id: newChatId,
-      role,
-      userId: currentUserId,
-      query: trimmed,
-      responseSnippet: 'Thinking...',
-      timestamp: new Date().toISOString(),
-      messages: initialMessages,
-      conversationId: null,
-    };
-
-    set((state) => {
-      const currentSession = state.sessions[role];
-      const updatedPromptHistory = [
-        { query: trimmed, timestamp: userMessage.createdAt },
-        ...currentSession.promptHistory.filter(
-          (item) => item.query.toLowerCase() !== trimmed.toLowerCase(),
-        ),
-      ].slice(0, 15);
-
-      return {
-        sessions: {
-          ...state.sessions,
-          [role]: {
-            messages: initialMessages,
-            conversationId: null,
-            activeChatId: newChatId,
-            promptHistory: updatedPromptHistory,
-          },
-        },
-        recentChats: [chatItem, ...state.recentChats.filter((c) => c.id !== newChatId)].slice(
-          0,
-          20,
-        ),
-        isLoading: true,
-        error: null,
-      };
-    });
-
-    try {
-      const response = await bubblesService.sendMessage({
-        message: trimmed,
-        conversation_id: null,
-      });
-
-      const bubblesMessage: BubblesMessage = {
-        id: `bubbles-${Date.now()}`,
-        sender: 'bubbles',
-        text: response.response,
-        createdAt: new Date().toISOString(),
-        status: 'sent',
-      };
-
-      set((state) => {
-        const currentSession = state.sessions[role];
-        const finalMessages = [...currentSession.messages, bubblesMessage];
-        const finalConversationId = response.conversation_id ?? null;
-
-        return {
-          sessions: {
-            ...state.sessions,
-            [role]: {
-              ...currentSession,
-              messages: finalMessages,
-              conversationId: finalConversationId,
-            },
-          },
-          recentChats: state.recentChats.map((c) =>
-            c.id === newChatId
-              ? {
-                  ...c,
-                  responseSnippet: stripMarkdown(response.response).slice(0, 85).trim(),
-                  messages: finalMessages,
-                  conversationId: finalConversationId,
-                }
-              : c,
-          ),
-          isLoading: false,
-        };
-      });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : t('Failed to send message.');
-      set({
-        isLoading: false,
-        error: errorMessage,
-      });
-    }
+  startNewChat: async (role, text) => {
+    if (!text.trim() || get().isLoading) return;
+    get().resetConversation(role);
+    await get().sendMessage(role, text);
   },
 
   openRecentChat: (role: 'customer' | 'staff', chatId: string) => {
     const chat = get().recentChats.find((c) => c.id === chatId && c.role === role);
     if (!chat) return;
+    cancelStream();
 
     set((state) => ({
       sessions: {
@@ -444,6 +468,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
   },
 
   resetConversation: (role: 'customer' | 'staff') => {
+    cancelStream();
     set((state) => ({
       sessions: {
         ...state.sessions,
@@ -475,6 +500,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
   },
 
   resetActiveSessions: () => {
+    cancelStream();
     set((state) => ({
       sessions: {
         customer: {
@@ -496,6 +522,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
   },
 
   resetAll: () => {
+    cancelStream();
     set({
       sessions: {
         customer: createInitialRoleSession(),
@@ -512,6 +539,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 // so the user starts cleanly at the home hub, while PRESERVING recent conversation history.
 useAuthStore.subscribe((state, prevState) => {
   if (state.user?.id !== prevState.user?.id) {
+    void bubblesVoiceService.stop();
     useBubblesStore.getState().resetActiveSessions();
   }
 });

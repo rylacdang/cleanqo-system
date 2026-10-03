@@ -271,6 +271,115 @@ class BubblesVoiceService {
   }
 
   /**
+   * Buffer unfinished sentences and append spoken chunks without restarting earlier speech.
+   */
+  public createStream(options: BubblesVoiceOptions = {}) {
+    const language = options.language ?? useLanguageStore.getState().language;
+    const speakId = ++this.currentSpeakId;
+    this.primingVoice = null;
+    this.activeOnStopped?.();
+    this.activeSpeakingText = null;
+    let closed = false;
+    let ended = false;
+    let playing = false;
+    let consumed = 0;
+    let text = '';
+    const queue: string[] = [];
+    const close = (callback?: () => void) => {
+      if (closed || this.currentSpeakId !== speakId) return;
+      closed = true;
+      queue.length = 0;
+      this.activeSpeakingText = null;
+      this.activeOnStopped = null;
+      callback?.();
+    };
+    this.activeOnStopped = () => {
+      if (closed) return;
+      closed = true;
+      queue.length = 0;
+      options.onStopped?.();
+    };
+    const ready = Promise.all([this.resolveMascotVoice(language), Speech.stop()]);
+    void ready
+      .then(() => {
+        if (!closed && this.currentSpeakId === speakId) void this.warmup(language, true);
+      })
+      .catch(() => {});
+    const pump = async () => {
+      try {
+        const [voice] = await ready;
+        if (closed || playing || this.currentSpeakId !== speakId) return;
+        const chunk = queue.shift();
+        if (!chunk) {
+          if (ended) close(options.onDone);
+          return;
+        }
+        playing = true;
+        if (this.primingVoice) {
+          this.primingVoice = null;
+          await Speech.stop();
+          if (closed || this.currentSpeakId !== speakId) return;
+        }
+        this.activeSpeakingText = text;
+        Speech.speak(chunk, {
+          voice: options.voice ?? voice.identifier,
+          language: voice.language,
+          pitch: options.pitch ?? voice.pitch,
+          rate: options.rate ?? voice.rate,
+          onStart: () => {
+            if (!closed && this.currentSpeakId === speakId) options.onStart?.();
+          },
+          onDone: () => {
+            playing = false;
+            void pump();
+          },
+          onStopped: () => close(options.onStopped),
+          onError: (error) => close(() => options.onError?.(new Error(String(error)))),
+        });
+      } catch (error) {
+        close(() => options.onError?.(error instanceof Error ? error : new Error(String(error))));
+      }
+    };
+    const flush = (all = false) => {
+      let remaining = text.slice(consumed);
+      while (remaining) {
+        const boundary = remaining.search(/[.!?]["”')\]]*(?=\s)|\r?\n/);
+        let end = boundary >= 0 ? boundary + 1 : 0;
+        // Bound speech latency for long sentences while retaining whole words and numbers.
+        if (!end && remaining.length > 240) end = remaining.lastIndexOf(' ', 200);
+        if (!end && all) end = remaining.length;
+        if (end <= 0) break;
+        const raw = remaining.slice(0, end);
+        consumed += end;
+        queue.push(...this.splitIntoSentences(this.prepareSpeechText(raw, language)));
+        remaining = text.slice(consumed);
+      }
+      void pump();
+    };
+    // Handle preparation failures even when no text ever arrives.
+    void ready.catch((error) => close(() => options.onError?.(new Error(String(error)))));
+    return {
+      update: (value: string) => {
+        if (closed || ended || this.currentSpeakId !== speakId) return;
+        text = value;
+        flush();
+      },
+      finish: (value: string) => {
+        if (closed || this.currentSpeakId !== speakId) return;
+        text = value;
+        ended = true;
+        flush(true);
+      },
+      stop: () => {
+        if (this.currentSpeakId === speakId && !closed) {
+          close(options.onStopped);
+          void Speech.stop().catch(() => {});
+        }
+      },
+    };
+  }
+
+  /**
    * Clear old speech and enqueue short utterances using the selected language.
    */
   public async speak(text: string, options?: BubblesVoiceOptions): Promise<void> {

@@ -8,7 +8,9 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Streaming\Events\TextDelta;
 use Laravel\Ai\Transcription;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BubblesService
 {
@@ -48,6 +50,19 @@ class BubblesService
     }
 
     /**
+     * Stream public reply text only; keep reasoning and tool payloads on the server.
+     */
+    public function streamChat(User $user, string $message, ?string $conversationId = null, ?Language $language = null): StreamedResponse
+    {
+        $language ??= $user->settings->preferred_language;
+
+        return response()->stream(function () use ($user, $message, $conversationId, $language) {
+            yield $this->streamEvent(['type' => 'start']);
+            yield from $this->replyEvents($user, $message, $conversationId, $language);
+        }, headers: $this->streamHeaders());
+    }
+
+    /**
      * Process a voice message: transcribe the audio via Groq Whisper and pass to Bubbles.
      *
      * @return array{transcription: string, response: string, conversation_id: string|null}
@@ -55,6 +70,7 @@ class BubblesService
     public function voiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null, ?Language $language = null): array
     {
         $language ??= $user->settings->preferred_language;
+
         try {
             $transcriptionResponse = Transcription::of($audioFile)
                 ->generate(provider: Lab::Groq);
@@ -95,6 +111,39 @@ class BubblesService
     }
 
     /**
+     * Send the transcript before generating the reply so voice clients can render immediately.
+     */
+    public function streamVoiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null, ?Language $language = null): StreamedResponse
+    {
+        $language ??= $user->settings->preferred_language;
+
+        return response()->stream(function () use ($user, $audioFile, $conversationId, $language) {
+            yield $this->streamEvent(['type' => 'start']);
+            try {
+                $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::Groq)->text);
+            } catch (\Throwable $e) {
+                Log::error('Bubbles streaming transcription failed.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+                yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
+                    ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
+                    : 'I had trouble processing that voice command. Please try speaking again or send a text message.']);
+
+                return;
+            }
+
+            yield $this->streamEvent(['type' => 'transcription', 'transcription' => $transcription]);
+            if ($transcription === '') {
+                yield $this->streamEvent(['type' => 'complete', 'response' => $language === Language::TAGALOG
+                    ? 'Hindi ko gaanong narinig. Pakisubukang magsalita ulit!'
+                    : "I couldn't quite catch what you said. Please try speaking again!", 'conversation_id' => $conversationId]);
+
+                return;
+            }
+
+            yield from $this->replyEvents($user, $transcription, $conversationId, $language);
+        }, headers: $this->streamHeaders());
+    }
+
+    /**
      * Transcribe an audio file into text.
      */
     public function transcribe(UploadedFile $audioFile): string
@@ -111,5 +160,54 @@ class BubblesService
 
             return '';
         }
+    }
+
+    /**
+     * Generate reply text events and the final conversation details.
+     *
+     * @return \Generator<int, string>
+     */
+    private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
+    {
+        try {
+            $agent = new BubblesAssistantAgent($user, $language);
+            $stream = $conversationId
+                ? $agent->continue($conversationId, as: $user)->stream($message)
+                : $agent->forUser($user)->stream($message);
+            $messageId = null;
+            foreach ($stream as $event) {
+                if ($event instanceof TextDelta) {
+                    $delta = $messageId !== null && $messageId !== $event->messageId ? "\n\n".$event->delta : $event->delta;
+                    $messageId = $event->messageId;
+                    yield $this->streamEvent(['type' => 'delta', 'delta' => $delta]);
+                }
+            }
+            yield $this->streamEvent(['type' => 'complete', 'response' => $stream->text ?? '', 'conversation_id' => $stream->conversationId]);
+        } catch (\Throwable $e) {
+            Log::error('Bubbles streaming chat failed.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
+                ? 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'
+                : "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature."]);
+        }
+    }
+
+    /**
+     * Encode a public event as a server-sent event frame.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function streamEvent(array $event): string
+    {
+        return 'data: '.json_encode($event, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\n\n";
+    }
+
+    /**
+     * Prevent buffering and caching of streamed replies.
+     *
+     * @return array<string, string>
+     */
+    private function streamHeaders(): array
+    {
+        return ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no'];
     }
 }

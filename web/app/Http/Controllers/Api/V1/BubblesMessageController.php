@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ai\BubblesMessageRequest;
 use App\Services\BubblesService;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BubblesMessageController extends Controller
 {
@@ -17,8 +18,12 @@ class BubblesMessageController extends Controller
     /**
      * Handle a Bubbles AI chatbot message.
      */
-    public function __invoke(BubblesMessageRequest $request): JsonResponse
+    public function __invoke(BubblesMessageRequest $request): JsonResponse|StreamedResponse
     {
+        if ($request->accepts('text/event-stream') && ! $request->accepts('application/json')) {
+            return $this->bubblesService->streamChat($request->user(), (string) $request->validated('message'), $request->validated('conversation_id'), Language::tryFrom((string) $request->validated('language')));
+        }
+
         $result = $this->bubblesService->chat($request->user(), (string) $request->validated('message'), $request->validated('conversation_id'), Language::tryFrom((string) $request->validated('language')));
 
         return $this->successResponse($result, 'Bubbles responded successfully.');

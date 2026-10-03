@@ -8,7 +8,7 @@ export interface BubblesMessage {
   sender: 'user' | 'bubbles';
   text: string;
   createdAt: string;
-  status?: 'sending' | 'sent' | 'error';
+  status?: 'sending' | 'streaming' | 'sent' | 'error';
 }
 
 export interface BubblesChatPayload {
@@ -26,6 +26,12 @@ export interface BubblesVoiceResponse {
   transcription: string;
   response: string;
   conversation_id: string | null;
+}
+
+export interface BubblesStreamOptions {
+  signal?: AbortSignal;
+  onText?: (text: string) => void;
+  onTranscription?: (text: string) => void;
 }
 
 export interface BubblesSuggestion {

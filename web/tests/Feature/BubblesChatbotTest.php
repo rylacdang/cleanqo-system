@@ -18,6 +18,7 @@ use App\Models\Supply;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
+use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
 test('bubbles uses the selected language without changing the user message or saved preference', function (string $role, ?string $saved, ?string $selected, string $expected) {
@@ -581,4 +582,81 @@ test('create booking tool supports phone aliases like phone or phone_number', fu
         'customer_name' => 'John Doe',
         'customer_phone' => '09123456789',
     ]);
+});
+
+test('bubbles streams reply chunks and saves a resumable conversation', function (string $role, string $language, string $reply) {
+    $user = User::factory()->{$role}()->create();
+    BubblesAssistantAgent::fake(fn () => $reply)->preventStrayPrompts();
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', [
+        'message' => 'Hello', 'language' => $language,
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertOk()->assertStreamed()->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->where('type', 'delta')->pluck('delta')->implode(''))->toBe($reply);
+    expect($events->pluck('type')->unique()->values()->all())->toBe(['start', 'delta', 'complete']);
+    $complete = $events->last();
+    expect($complete['response'])->toBe($reply);
+    expect($complete['conversation_id'])->toBeUuid();
+    $this->assertDatabaseHas('agent_conversations', ['id' => $complete['conversation_id'], 'participant_id' => $user->id, 'participant_type' => $user->getMorphClass()]);
+
+    $followup = $this->postJson('/api/v1/bubbles', [
+        'message' => 'More', 'conversation_id' => $complete['conversation_id'], 'language' => $language,
+    ], ['Accept' => 'text/event-stream']);
+    $followup->assertStreamed();
+    $followupEvents = collect(explode("\n\n", trim($followup->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($followupEvents->last()['conversation_id'])->toBe($complete['conversation_id']);
+    BubblesAssistantAgent::assertPrompted(fn ($prompt) => str_contains((string) $prompt->agent->instructions(), $language === 'tl' ? 'Tagalog (tl)' : 'English (en)'));
+})->with([
+    'customer English' => ['customer', 'en', 'Hello there.'],
+    'staff Tagalog' => ['staff', 'tl', 'Kumusta! Handa akong tumulong.'],
+]);
+
+test('bubbles streams a translated error without exposing provider details or claiming completion', function () {
+    $user = User::factory()->customer()->create();
+    BubblesAssistantAgent::fake(function () {
+        throw new RuntimeException('Private provider detail');
+    });
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', [
+        'message' => 'Hello', 'language' => 'tl',
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->pluck('type')->all())->toBe(['start', 'error']);
+    expect($events->last()['message'])->toBe('May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.');
+    BubblesAssistantAgent::assertPrompted('Hello');
+});
+
+test('bubbles stream requests keep authentication and input validation', function () {
+    $this->postJson('/api/v1/bubbles', ['message' => 'Hello'], ['Accept' => 'text/event-stream'])->assertUnauthorized();
+    $user = User::factory()->customer()->create();
+    $this->actingAs($user)->postJson('/api/v1/bubbles', ['language' => 'fr'], ['Accept' => 'text/event-stream'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['message', 'language']);
+});
+
+test('streamed booking tools execute once and keep their payloads out of the reply stream', function () {
+    $user = User::factory()->customer()->create();
+    BubblesAssistantAgent::fake([
+        new ToolCall('intake-request', 'CreateBookingTool', [
+            'service_type' => 'wash', 'service_mode' => 'drop_off', 'payment_method' => 'cash',
+        ]),
+        'Your laundry request is awaiting weighing.',
+    ])->preventStrayPrompts();
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', [
+        'message' => 'Book wash and pay cash.',
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->pluck('type')->unique()->values()->all())->toBe(['start', 'delta', 'complete']);
+    expect($events->last()['response'])->toBe('Your laundry request is awaiting weighing.');
+    $this->assertDatabaseCount('bookings', 1);
+    $this->assertDatabaseHas('bookings', [
+        'customer_id' => $user->id, 'intake_status' => 'awaiting_intake', 'weight_kg' => null,
+        'loads_count' => null, 'total_amount' => null,
+    ]);
+    BubblesAssistantAgent::assertPrompted('Book wash and pay cash.');
 });

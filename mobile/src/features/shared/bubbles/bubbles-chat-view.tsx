@@ -103,9 +103,9 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
   useEffect(() => {
     if (messages.length > 0 && !isViewingHub) {
-      scrollToBottom(true);
+      scrollToBottom(!isLoading);
     }
-  }, [messages.length, isLoading, isViewingHub, scrollToBottom]);
+  }, [messages, isLoading, isViewingHub, scrollToBottom]);
 
   // Automatically show the multi-step form for any missing booking fields after AI responds
   useEffect(() => {
@@ -367,7 +367,11 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               contentContainerStyle={{ paddingTop: 12, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              ListFooterComponent={isLoading ? <BubblesTypingIndicator /> : null}
+              ListFooterComponent={
+                isLoading && !messages.some((message) => message.status === 'streaming') ? (
+                  <BubblesTypingIndicator />
+                ) : null
+              }
             />
 
             {/* Quick Suggestions Chips above input bar */}

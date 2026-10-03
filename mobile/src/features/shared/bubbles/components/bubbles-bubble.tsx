@@ -73,88 +73,90 @@ export const BubblesBubble = React.memo(function BubblesBubble({
 
       <View className="w-full">
         <View className="px-4 pt-1 pb-0">
-          <BubblesMarkdown content={message.text} />
+          <BubblesMarkdown content={message.text} streaming={message.status === 'streaming'} />
         </View>
 
         {/* Action icons row under bot response */}
-        <View className="flex-row items-center px-1">
-          {/* Copy Icon */}
-          <TouchableOpacity
-            onPress={handleCopy}
-            activeOpacity={0.7}
-            className="h-11 w-11 shrink-0 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={copied ? t('Response copied') : t('Copy response')}
-          >
-            <Feather
-              name={copied ? 'check' : 'copy'}
-              size={14}
-              color={copied ? '#01B5E5' : '#94A3B8'}
-            />
-          </TouchableOpacity>
-
-          {/* Speaker / Listen to Bubbles Mascot Voice */}
-          <TouchableOpacity
-            onPress={handleToggleSpeak}
-            activeOpacity={0.7}
-            className="h-11 w-11 shrink-0 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={
-              isSpeakingThis ? t('Stop spoken response') : t('Listen to response')
-            }
-          >
-            <Feather
-              name={isSpeakingThis ? 'volume-2' : 'volume-1'}
-              size={14}
-              color={isSpeakingThis ? '#01B5E5' : '#94A3B8'}
-            />
-          </TouchableOpacity>
-
-          {/* Thumbs Up */}
-          <TouchableOpacity
-            onPress={() => setFeedback(feedback === 'liked' ? null : 'liked')}
-            activeOpacity={0.7}
-            className="h-11 w-11 shrink-0 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={t('Like response')}
-            accessibilityState={{ selected: feedback === 'liked' }}
-          >
-            <Feather
-              name="thumbs-up"
-              size={14}
-              color={feedback === 'liked' ? '#01B5E5' : '#94A3B8'}
-            />
-          </TouchableOpacity>
-
-          {/* Thumbs Down */}
-          <TouchableOpacity
-            onPress={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
-            activeOpacity={0.7}
-            className="h-11 w-11 shrink-0 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={t('Dislike response')}
-            accessibilityState={{ selected: feedback === 'disliked' }}
-          >
-            <Feather
-              name="thumbs-down"
-              size={14}
-              color={feedback === 'disliked' ? '#E11D48' : '#94A3B8'}
-            />
-          </TouchableOpacity>
-
-          {/* Regenerate / Retry */}
-          {onRetry ? (
+        {message.status === 'sent' ? (
+          <View className="flex-row items-center px-1">
+            {/* Copy Icon */}
             <TouchableOpacity
-              onPress={() => onRetry(message.text)}
+              onPress={handleCopy}
               activeOpacity={0.7}
               className="h-11 w-11 shrink-0 items-center justify-center"
               accessibilityRole="button"
-              accessibilityLabel={t('Regenerate response')}
+              accessibilityLabel={copied ? t('Response copied') : t('Copy response')}
             >
-              <Feather name="rotate-cw" size={14} color="#94A3B8" />
+              <Feather
+                name={copied ? 'check' : 'copy'}
+                size={14}
+                color={copied ? '#01B5E5' : '#94A3B8'}
+              />
             </TouchableOpacity>
-          ) : null}
-        </View>
+
+            {/* Speaker / Listen to Bubbles Mascot Voice */}
+            <TouchableOpacity
+              onPress={handleToggleSpeak}
+              activeOpacity={0.7}
+              className="h-11 w-11 shrink-0 items-center justify-center"
+              accessibilityRole="button"
+              accessibilityLabel={
+                isSpeakingThis ? t('Stop spoken response') : t('Listen to response')
+              }
+            >
+              <Feather
+                name={isSpeakingThis ? 'volume-2' : 'volume-1'}
+                size={14}
+                color={isSpeakingThis ? '#01B5E5' : '#94A3B8'}
+              />
+            </TouchableOpacity>
+
+            {/* Thumbs Up */}
+            <TouchableOpacity
+              onPress={() => setFeedback(feedback === 'liked' ? null : 'liked')}
+              activeOpacity={0.7}
+              className="h-11 w-11 shrink-0 items-center justify-center"
+              accessibilityRole="button"
+              accessibilityLabel={t('Like response')}
+              accessibilityState={{ selected: feedback === 'liked' }}
+            >
+              <Feather
+                name="thumbs-up"
+                size={14}
+                color={feedback === 'liked' ? '#01B5E5' : '#94A3B8'}
+              />
+            </TouchableOpacity>
+
+            {/* Thumbs Down */}
+            <TouchableOpacity
+              onPress={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
+              activeOpacity={0.7}
+              className="h-11 w-11 shrink-0 items-center justify-center"
+              accessibilityRole="button"
+              accessibilityLabel={t('Dislike response')}
+              accessibilityState={{ selected: feedback === 'disliked' }}
+            >
+              <Feather
+                name="thumbs-down"
+                size={14}
+                color={feedback === 'disliked' ? '#E11D48' : '#94A3B8'}
+              />
+            </TouchableOpacity>
+
+            {/* Regenerate / Retry */}
+            {onRetry ? (
+              <TouchableOpacity
+                onPress={() => onRetry(message.text)}
+                activeOpacity={0.7}
+                className="h-11 w-11 shrink-0 items-center justify-center"
+                accessibilityRole="button"
+                accessibilityLabel={t('Regenerate response')}
+              >
+                <Feather name="rotate-cw" size={14} color="#94A3B8" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );

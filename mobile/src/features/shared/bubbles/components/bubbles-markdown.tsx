@@ -1,8 +1,11 @@
 import React, { useMemo } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { BubblesStreamText } from './bubbles-stream-text';
 
 export interface BubblesMarkdownProps {
   content: string;
+  streaming?: boolean;
   theme?: 'light' | 'dark';
   size?: 'sm' | 'md' | 'lg';
 }
@@ -24,6 +27,7 @@ function renderInlineFormatted(
   rawText: string,
   theme: 'light' | 'dark' = 'light',
   size: 'sm' | 'md' | 'lg' = 'md',
+  animate = false,
 ) {
   if (!rawText) return null;
 
@@ -48,7 +52,11 @@ function renderInlineFormatted(
             lineHeight,
           }}
         >
-          {part.slice(2, -2)}
+          <BubblesStreamText
+            text={part.slice(2, -2)}
+            color={isDark ? '#FFFFFF' : '#0F172A'}
+            animate={animate}
+          />
         </Text>
       );
     }
@@ -63,7 +71,11 @@ function renderInlineFormatted(
             lineHeight,
           }}
         >
-          {part.slice(1, -1)}
+          <BubblesStreamText
+            text={part.slice(1, -1)}
+            color={isDark ? '#E2E8F0' : '#334155'}
+            animate={animate}
+          />
         </Text>
       );
     }
@@ -81,7 +93,11 @@ function renderInlineFormatted(
             borderRadius: 4,
           }}
         >
-          {part.slice(1, -1)}
+          <BubblesStreamText
+            text={part.slice(1, -1)}
+            color={isDark ? '#38BDF8' : '#0284A8'}
+            animate={animate}
+          />
         </Text>
       );
     }
@@ -94,7 +110,7 @@ function renderInlineFormatted(
           lineHeight,
         }}
       >
-        {part}
+        <BubblesStreamText text={part} color={isDark ? '#F1F5F9' : '#1E293B'} animate={animate} />
       </Text>
     );
   });
@@ -148,6 +164,7 @@ function parseTableRow(line: string): string[] {
 }
 
 interface MarkdownTableProps {
+  animate?: boolean;
   headers: string[];
   rows: string[][];
   isLast?: boolean;
@@ -156,6 +173,7 @@ interface MarkdownTableProps {
 }
 
 const MarkdownTable = React.memo(function MarkdownTable({
+  animate = false,
   headers,
   rows,
   isLast,
@@ -233,7 +251,7 @@ const MarkdownTable = React.memo(function MarkdownTable({
                   textAlign: 'left',
                 }}
               >
-                {renderInlineFormatted(header, theme, size)}
+                {renderInlineFormatted(header, theme, size, animate)}
               </Text>
             </View>
           ))}
@@ -278,7 +296,7 @@ const MarkdownTable = React.memo(function MarkdownTable({
                       textAlign: 'left',
                     }}
                   >
-                    {renderInlineFormatted(cell, theme, size)}
+                    {renderInlineFormatted(cell, theme, size, animate)}
                   </Text>
                 </View>
               );
@@ -292,9 +310,12 @@ const MarkdownTable = React.memo(function MarkdownTable({
 
 export const BubblesMarkdown = React.memo(function BubblesMarkdown({
   content,
+  streaming = false,
   theme = 'light',
   size = 'md',
 }: BubblesMarkdownProps) {
+  const reduceMotion = useReducedMotion();
+  const animate = streaming && !reduceMotion;
   const isDark = theme === 'dark';
   const isLg = size === 'lg';
   const textColor = isDark ? '#F1F5F9' : '#1E293B';
@@ -468,7 +489,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     letterSpacing: block.level === 3 ? 0.6 : -0.2,
                   }}
                 >
-                  {renderInlineFormatted(block.text, theme, size)}
+                  {renderInlineFormatted(block.text, theme, size, animate)}
                 </Text>
               </View>
             );
@@ -512,7 +533,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                         color: textColor,
                       }}
                     >
-                      {renderInlineFormatted(item, theme, size)}
+                      {renderInlineFormatted(item, theme, size, animate)}
                     </Text>
                   </View>
                 ))}
@@ -558,7 +579,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                         color: textColor,
                       }}
                     >
-                      {renderInlineFormatted(item.text, theme, size)}
+                      {renderInlineFormatted(item.text, theme, size, animate)}
                     </Text>
                   </View>
                 ))}
@@ -568,6 +589,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
           case 'table':
             return (
               <MarkdownTable
+                animate={animate}
                 key={index}
                 headers={block.headers}
                 rows={block.rows}
@@ -614,7 +636,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     lineHeight: 18,
                   }}
                 >
-                  {block.code}
+                  <BubblesStreamText text={block.code} color="#F8FAFC" animate={animate} />
                 </Text>
               </View>
             );
@@ -649,7 +671,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     color: textColor,
                   }}
                 >
-                  {renderInlineFormatted(block.text, theme, size)}
+                  {renderInlineFormatted(block.text, theme, size, animate)}
                 </Text>
               </View>
             );

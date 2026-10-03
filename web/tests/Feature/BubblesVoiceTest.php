@@ -174,3 +174,59 @@ test('staff can use bubbles voice command', function () {
             ],
         ]);
 });
+
+test('bubbles voice streams the transcript before reply chunks', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake(['Magkano ang laba?'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake(['P80 bawat load.'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', [
+        'audio' => $audio, 'language' => 'tl',
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertOk()->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events[1])->toBe(['type' => 'transcription', 'transcription' => 'Magkano ang laba?']);
+    expect($events->where('type', 'delta')->pluck('delta')->implode(''))->toBe('P80 bawat load.');
+    expect($events->last()['response'])->toBe('P80 bawat load.');
+    expect($events->last()['conversation_id'])->toBeUuid();
+    Transcription::assertGenerated(fn () => true);
+    BubblesAssistantAgent::assertPrompted('Magkano ang laba?');
+});
+
+test('bubbles voice streams guidance for silence without running the agent', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake(['   ']);
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('silence.m4a', 'fake audio bytes', 'audio/m4a');
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', [
+        'audio' => $audio, 'language' => 'tl',
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->pluck('type')->all())->toBe(['start', 'transcription', 'complete']);
+    expect($events->last()['response'])->toBe('Hindi ko gaanong narinig. Pakisubukang magsalita ulit!');
+    expect($events->last()['conversation_id'])->toBeNull();
+    Transcription::assertGenerated(fn () => true);
+    BubblesAssistantAgent::assertNeverPrompted();
+});
+
+test('bubbles voice streams a translated transcription error without running the agent', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake(function () {
+        throw new RuntimeException('Private transcription detail');
+    });
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', [
+        'audio' => $audio, 'language' => 'tl',
+    ], ['Accept' => 'text/event-stream']);
+    $response->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->pluck('type')->all())->toBe(['start', 'error']);
+    expect($events->last()['message'])->toBe('Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.');
+    Transcription::assertGenerated(fn () => true);
+    BubblesAssistantAgent::assertNeverPrompted();
+});
