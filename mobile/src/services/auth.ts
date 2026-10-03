@@ -1,3 +1,5 @@
+import { languageService } from '@/services/language';
+import { useLanguageStore } from '@/store/use-language-store';
 import { authApi } from '@/api/auth';
 import { useAuthStore } from '@/store/use-auth-store';
 import { AuthData, LoginPayload, RegisterPayload, SocialAuthPayload, User } from '@/types/auth';
@@ -9,11 +11,13 @@ export const authService = {
    */
   async login(payload: LoginPayload): Promise<AuthData> {
     const response = await authApi.login(payload);
-    const { user, token, redirect_to } = response.data;
+    const { user: accountUser, token, redirect_to } = response.data;
+    const user = languageService.activateUser(accountUser);
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
+    void languageService.syncPending();
 
     return { user, token, redirect_to };
   },
@@ -23,11 +27,13 @@ export const authService = {
    */
   async register(payload: RegisterPayload): Promise<User> {
     const response = await authApi.register(payload);
-    const { user, token } = response.data;
+    const { user: accountUser, token } = response.data;
+    const user = languageService.activateUser(accountUser);
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
+    void languageService.syncPending();
 
     return user;
   },
@@ -37,11 +43,13 @@ export const authService = {
    */
   async socialLogin(payload: SocialAuthPayload): Promise<User> {
     const response = await authApi.socialAuth(payload);
-    const { user, token } = response.data;
+    const { user: accountUser, token } = response.data;
+    const user = languageService.activateUser(accountUser);
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
+    void languageService.syncPending();
 
     return user;
   },
@@ -55,6 +63,7 @@ export const authService = {
     } catch (error) {
       console.warn('Logout API error:', error);
     } finally {
+      languageService.deactivate();
       await storage.clearAll();
       useAuthStore.getState().clearAuth();
     }
@@ -64,6 +73,7 @@ export const authService = {
    * Restore existing session from SecureStore on app launch.
    */
   async restoreSession(): Promise<boolean> {
+    await languageService.hydrate();
     const store = useAuthStore.getState();
     store.setLoading(true);
 
@@ -78,21 +88,34 @@ export const authService = {
 
       if (cachedUser) {
         // Fast path: cached session restored instantly (~30ms) without blocking on network.
-        store.setAuth(cachedUser, token);
+        const localizedUser = languageService.activateUser(cachedUser);
+        store.setAuth(localizedUser, token);
+        const requestedRevision = useLanguageStore.getState().revision;
+        void languageService.syncPending();
 
         // Silent background verification (stale-while-revalidate)
         authApi
           .getMe()
           .then(async (response) => {
-            const freshUser = response.data.user;
+            if (
+              useAuthStore.getState().token !== token ||
+              useLanguageStore.getState().activeUserId !== cachedUser.id
+            )
+              return;
+            const freshUser = languageService.acceptUser(response.data.user, requestedRevision);
             await storage.setUser(freshUser);
-            useAuthStore.getState().setUser(freshUser);
+            if (useAuthStore.getState().token === token) {
+              useAuthStore
+                .getState()
+                .setUser(languageService.acceptUser(freshUser, requestedRevision));
+            }
           })
           .catch(async (error) => {
             // Only invalidate if the server explicitly rejected credentials (401/403)
             const status =
               error && typeof error === 'object' && 'status' in error ? error.status : null;
-            if (status === 401 || status === 403) {
+            if ((status === 401 || status === 403) && useAuthStore.getState().token === token) {
+              languageService.deactivate();
               await storage.clearAll();
               useAuthStore.getState().clearAuth();
             }
@@ -103,10 +126,11 @@ export const authService = {
 
       // Slow path: token exists but user profile was not cached; fetch before proceeding
       const response = await authApi.getMe();
-      const freshUser = response.data.user;
+      const freshUser = languageService.activateUser(response.data.user);
 
       await storage.setUser(freshUser);
       store.setAuth(freshUser, token);
+      void languageService.syncPending();
       return true;
     } catch {
       await storage.clearAll();

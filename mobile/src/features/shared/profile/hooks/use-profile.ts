@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -16,6 +17,7 @@ import {
 } from '../utils/profile';
 
 export function useProfile() {
+  const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const isProfileLoaded = useAuthStore((state) => state.isProfileLoaded);
@@ -85,11 +87,11 @@ export function useProfile() {
     try {
       await profileService.updateProfile(createProfilePayload(form));
       setIsEditOpen(false);
-      toast.success('Profile updated');
+      toast.success(t('Profile updated'));
     } catch (error) {
       const failure = getProfileError(error);
       setErrors(failure.errors);
-      Alert.alert('Unable to save profile', failure.message);
+      Alert.alert(t('Unable to save profile'), failure.message);
     } finally {
       mutationRef.current = false;
       setIsSaving(false);
@@ -119,11 +121,11 @@ export function useProfile() {
     try {
       await profileService.updateProfile(createAddressPayload(addressForm));
       setIsAddressOpen(false);
-      toast.success('Address updated');
+      toast.success(t('Address updated'));
     } catch (error) {
       const failure = getProfileError(error);
       setErrors(failure.errors);
-      Alert.alert('Unable to save address', failure.message);
+      Alert.alert(t('Unable to save address'), failure.message);
     } finally {
       mutationRef.current = false;
       setIsSaving(false);
@@ -161,7 +163,9 @@ export function useProfile() {
           password,
           password_confirmation: confirmation,
         });
-        toast.success('Password updated', { description: 'Other devices have been signed out.' });
+        toast.success(t('Password updated'), {
+          description: t('Other devices have been signed out.'),
+        });
       }
       setSecurityAction(null);
       setCurrentPassword('');
@@ -171,7 +175,9 @@ export function useProfile() {
       const failure = getProfileError(error);
       setErrors(failure.errors);
       Alert.alert(
-        securityAction === 'delete' ? 'Unable to delete account' : 'Unable to change password',
+        securityAction === 'delete'
+          ? t('Unable to delete account')
+          : t('Unable to change password'),
         failure.message,
       );
     } finally {
@@ -181,10 +187,10 @@ export function useProfile() {
   };
 
   const logout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out of CleanQo?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Log Out'), t('Are you sure you want to log out of CleanQo?'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Log Out',
+        text: t('Log Out'),
         style: 'destructive',
         onPress: async () => {
           if (mutationRef.current) return;

@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -20,6 +21,7 @@ import { authService } from '@/services/auth';
 import { ApiError } from '@/types/auth';
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,13 +34,13 @@ export default function LoginScreen() {
     const newErrors: { email?: string; password?: string } = {};
 
     if (!email.trim()) {
-      newErrors.email = 'Please enter your email address';
+      newErrors.email = t('Please enter your email address');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = t('Please enter a valid email address');
     }
 
     if (!password) {
-      newErrors.password = 'Please enter your password';
+      newErrors.password = t('Please enter your password');
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -78,7 +80,9 @@ export default function LoginScreen() {
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
       } else {
-        setErrors({ general: apiError.message || 'Login failed. Please check your credentials.' });
+        setErrors({
+          general: apiError.message || t('Login failed. Please check your credentials.'),
+        });
       }
     } finally {
       setLoading(false);
@@ -87,8 +91,8 @@ export default function LoginScreen() {
 
   const handleSocialAuth = (provider: 'google' | 'facebook') => {
     Alert.alert(
-      `${provider.charAt(0).toUpperCase() + provider.slice(1)} Sign-In`,
-      'Social OAuth token exchange is ready on the backend API.',
+      t('{value1} Sign-In', { value1: provider.charAt(0).toUpperCase() + provider.slice(1) }),
+      t('Social OAuth token exchange is ready on the backend API.'),
     );
   };
 
@@ -115,8 +119,10 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             <View className="items-center">
-              <Text className="text-xl font-bold tracking-tight text-slate-900">Welcome back</Text>
-              <Text className="mt-0.5 text-xs text-slate-400">Login to your account</Text>
+              <Text className="text-xl font-bold tracking-tight text-slate-900">
+                {t('Welcome back')}
+              </Text>
+              <Text className="mt-0.5 text-xs text-slate-400">{t('Login to your account')}</Text>
             </View>
           </View>
 
@@ -124,7 +130,7 @@ export default function LoginScreen() {
           {errors.general && (
             <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200">
               <Text className="text-xs font-medium text-rose-600 text-center">
-                {errors.general}
+                {localizeSystemError(errors.general)}
               </Text>
             </View>
           )}
@@ -132,7 +138,7 @@ export default function LoginScreen() {
           {/* Inputs Form */}
           <View className="mt-8">
             <Input
-              label="Email Address"
+              label={t('Email Address')}
               placeholder="name@example.com"
               value={email}
               onChangeText={(text) => {
@@ -148,7 +154,7 @@ export default function LoginScreen() {
             />
 
             <Input
-              label="Password"
+              label={t('Password')}
               placeholder="••••••••"
               value={password}
               onChangeText={(text) => {
@@ -177,17 +183,17 @@ export default function LoginScreen() {
                 >
                   {rememberMe && <Feather name="check" size={12} color="#FFFFFF" />}
                 </View>
-                <Text className="text-xs font-medium text-slate-600">Remember me</Text>
+                <Text className="text-xs font-medium text-slate-600">{t('Remember me')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity activeOpacity={0.7} className="py-1">
-                <Text className="text-xs font-bold text-primary">Forgot Password?</Text>
+                <Text className="text-xs font-bold text-primary">{t('Forgot Password?')}</Text>
               </TouchableOpacity>
             </View>
 
             {/* Primary Sign In Button */}
             <Button
-              label="Sign In"
+              label={t('Sign In')}
               onPress={handleLogin}
               loading={loading}
               rightIcon={<Feather name="arrow-right" size={18} color="#FFFFFF" />}
@@ -196,14 +202,14 @@ export default function LoginScreen() {
             {/* Simple Divider */}
             <View className="my-5 flex-row items-center justify-center">
               <View className="h-px flex-1 bg-slate-200" />
-              <Text className="mx-4 text-xs font-normal text-slate-400">or</Text>
+              <Text className="mx-4 text-xs font-normal text-slate-400">{t('or')}</Text>
               <View className="h-px flex-1 bg-slate-200" />
             </View>
 
             {/* Social Buttons (1 column stacked) */}
             <View className="gap-3">
               <Button
-                label="Sign in with Google"
+                label={t('Sign in with Google')}
                 variant="social"
                 size="lg"
                 onPress={() => handleSocialAuth('google')}
@@ -229,7 +235,7 @@ export default function LoginScreen() {
                 }
               />
               <Button
-                label="Sign in with Facebook"
+                label={t('Sign in with Facebook')}
                 variant="social"
                 size="lg"
                 onPress={() => handleSocialAuth('facebook')}
@@ -247,9 +253,9 @@ export default function LoginScreen() {
 
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
-            <Text className="text-sm text-slate-500">{"Don't have an account? "}</Text>
+            <Text className="text-sm text-slate-500">{t("Don't have an account? ")}</Text>
             <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
-              <Text className="text-sm font-bold text-primary">Sign up</Text>
+              <Text className="text-sm font-bold text-primary">{t('Sign up')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

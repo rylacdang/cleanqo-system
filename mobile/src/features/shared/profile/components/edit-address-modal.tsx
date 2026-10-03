@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,11 +12,41 @@ const ADDRESS_FIELDS: {
   label: string;
   maxLength: number;
 }[] = [
-  { key: 'address_line_1', label: 'Street address', maxLength: 255 },
-  { key: 'address_line_2', label: 'Unit / building / barangay', maxLength: 255 },
-  { key: 'city', label: 'City / municipality', maxLength: 100 },
-  { key: 'province', label: 'Province', maxLength: 100 },
-  { key: 'postal_code', label: 'Postal code', maxLength: 20 },
+  {
+    key: 'address_line_1',
+    get label() {
+      return t('Street address');
+    },
+    maxLength: 255,
+  },
+  {
+    key: 'address_line_2',
+    get label() {
+      return t('Unit / building / barangay');
+    },
+    maxLength: 255,
+  },
+  {
+    key: 'city',
+    get label() {
+      return t('City / municipality');
+    },
+    maxLength: 100,
+  },
+  {
+    key: 'province',
+    get label() {
+      return t('Province');
+    },
+    maxLength: 100,
+  },
+  {
+    key: 'postal_code',
+    get label() {
+      return t('Postal code');
+    },
+    maxLength: 20,
+  },
 ];
 
 interface EditAddressModalProps {
@@ -37,6 +68,7 @@ export function EditAddressModal({
   onSave,
   onClose,
 }: EditAddressModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
 
@@ -45,7 +77,7 @@ export function EditAddressModal({
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Edit address"
+      title={t('Edit address')}
       className="px-5 pb-0 pt-4"
       sheetHeight={height * 0.75}
       scrollable
@@ -55,7 +87,7 @@ export function EditAddressModal({
           className="pt-3"
           style={{ paddingBottom: Math.max(insets.bottom, 20), flexShrink: 0 }}
         >
-          <Button label="Save Changes" loading={isSaving} onPress={onSave} />
+          <Button label={t('Save Changes')} loading={isSaving} onPress={onSave} />
         </View>
       }
     >

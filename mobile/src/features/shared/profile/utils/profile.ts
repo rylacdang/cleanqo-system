@@ -1,3 +1,5 @@
+import { getLocale } from '@/store/use-language-store';
+import { t } from '@/localization';
 import { ApiError, User } from '@/types/auth';
 import { AddressForm, ProfileForm, ProfileUpdatePayload } from '@/types/profile';
 
@@ -43,7 +45,7 @@ export function getProfileError(error: unknown): ApiError {
   if (error && typeof error === 'object' && 'message' in error) {
     return error as ApiError;
   }
-  return { message: 'Unable to complete this request. Please try again.' };
+  return { message: t('Unable to complete this request. Please try again.') };
 }
 
 export function getProfileAddress(user: User | null): string {
@@ -68,5 +70,5 @@ export function getMemberSince(createdAt?: string | null): string | null {
   const date = new Date(createdAt);
   return Number.isNaN(date.getTime())
     ? null
-    : date.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+    : date.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
 }

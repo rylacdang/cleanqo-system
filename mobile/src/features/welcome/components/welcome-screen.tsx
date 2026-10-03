@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { t, useTranslation } from '@/localization';
+import React, { useEffect, useRef } from 'react';
+import { languageService } from '@/services/language';
 import {
   Animated,
   ScrollView,
@@ -16,30 +18,54 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 import { useWelcomeTransition } from '../hooks/use-welcome-transition';
 
 const LANGUAGES = [
-  { value: 'en', label: 'English', description: 'Let’s get started.' },
-  { value: 'tl', label: 'Tagalog', description: 'Tara, simulan na natin.' },
+  {
+    value: 'en',
+    label: 'English',
+    description: 'Let’s get started.',
+  },
+  {
+    value: 'tl',
+    label: 'Tagalog',
+    description: 'Tara, simulan na natin.',
+  },
 ] as const;
 
 const WELCOME_PAGES = [
   {
-    title: 'Fresh laundry.\nMade simple.',
-    description: 'Welcome to CleanQo, your neighborhood laundry shop.',
+    get title() {
+      return t('Fresh laundry.\nMade simple.');
+    },
+    get description() {
+      return t('Welcome to CleanQo, your neighborhood laundry shop.');
+    },
   },
   {
-    title: 'A little help\nfrom Bubbles.',
-    description: 'Your AI laundry companion. Ask a question or just start talking.',
+    get title() {
+      return t('A little help\nfrom Bubbles.');
+    },
+    get description() {
+      return t('Your AI laundry companion. Ask a question or just start talking.');
+    },
   },
-  { title: 'Your laundry.\nYour language.', description: 'Anong wika ang gusto mong gamitin?' },
+  {
+    get title() {
+      return t('Your laundry.\nYour language.');
+    },
+    get description() {
+      return t('Anong wika ang gusto mong gamitin?');
+    },
+  },
 ] as const;
 
 function NextButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  const { t } = useTranslation();
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.8}
       accessibilityRole="button"
-      accessibilityLabel="Continue"
+      accessibilityLabel={t('Continue')}
       className="h-16 w-16 rounded-full bg-primary-700 items-center justify-center"
     >
       <Feather name="chevrons-right" size={26} color="#FFFFFF" />
@@ -48,9 +74,9 @@ function NextButton({ onPress, disabled }: { onPress: () => void; disabled: bool
 }
 
 export function WelcomeScreen() {
+  const { t, language } = useTranslation();
   const router = useRouter();
   const { height, width } = useWindowDimensions();
-  const [language, setLanguage] = useState<'en' | 'tl'>('en');
   const transition = useWelcomeTransition(WELCOME_PAGES.length);
   const { pageIndex, isTransitioning, changePage } = transition;
   const scrollRef = useRef<ScrollView>(null);
@@ -116,7 +142,7 @@ export function WelcomeScreen() {
               activeOpacity={0.7}
               className="py-3 pl-4"
             >
-              <Text className="text-xs font-semibold text-white/90">Skip</Text>
+              <Text className="text-xs font-semibold text-white/90">{t('Skip')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -155,7 +181,7 @@ export function WelcomeScreen() {
                     return (
                       <TouchableOpacity
                         key={option.value}
-                        onPress={() => setLanguage(option.value)}
+                        onPress={() => languageService.selectWelcome(option.value)}
                         activeOpacity={0.85}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: selected }}
@@ -200,7 +226,7 @@ export function WelcomeScreen() {
                       source={require('@/assets/images/cleanqo.avif')}
                       style={{ width: '80%', height: '80%' }}
                       contentFit="contain"
-                      accessibilityLabel="CleanQo shop logo"
+                      accessibilityLabel={t('CleanQo shop logo')}
                     />
                   </View>
                 ) : (
@@ -208,7 +234,7 @@ export function WelcomeScreen() {
                     source={require('@/assets/images/mascots/bubbles-voice-companion.avif')}
                     style={{ width: width * 1.18, height: mascotHeight }}
                     contentFit="contain"
-                    accessibilityLabel="Bubbles, your AI laundry companion"
+                    accessibilityLabel={t('Bubbles, your AI laundry companion')}
                   />
                 )}
               </Animated.View>
@@ -238,7 +264,7 @@ export function WelcomeScreen() {
                   accessibilityRole="button"
                   className="h-16 rounded-[22px] bg-primary-700 flex-row items-center justify-between px-6"
                 >
-                  <Text className="text-base font-bold text-white">Get started</Text>
+                  <Text className="text-base font-bold text-white">{t('Get started')}</Text>
                   <View className="h-9 w-9 rounded-full bg-white items-center justify-center">
                     <Feather name="arrow-right" size={18} color="#0369A1" />
                   </View>
@@ -252,7 +278,7 @@ export function WelcomeScreen() {
               onPress={() => pageIndex > 0 && changePage(pageIndex - 1)}
               disabled={isFirstPage || isTransitioning}
               accessibilityRole="button"
-              accessibilityLabel="Previous introduction page"
+              accessibilityLabel={t('Previous introduction page')}
               className="h-12 w-12 items-center justify-center"
             >
               {!isFirstPage ? <Feather name="arrow-left" size={20} color="#FFFFFF" /> : null}
@@ -264,7 +290,10 @@ export function WelcomeScreen() {
                   onPress={() => changePage(index)}
                   disabled={isTransitioning}
                   accessibilityRole="button"
-                  accessibilityLabel={`Introduction page ${index + 1} of ${WELCOME_PAGES.length}`}
+                  accessibilityLabel={t('Introduction page {value1} of {value2}', {
+                    value1: index + 1,
+                    value2: WELCOME_PAGES.length,
+                  })}
                   accessibilityState={{ selected: pageIndex === index }}
                   className="py-4 px-1"
                 >

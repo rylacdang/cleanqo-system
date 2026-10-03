@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { BaseModal } from '@/components/ui/modal';
@@ -32,23 +33,28 @@ export function ProfileSecurityModal({
   onSubmit,
   onClose,
 }: ProfileSecurityModalProps) {
+  const { t } = useTranslation();
   const isDeleting = action === 'delete';
 
   return (
     <BaseModal
       visible={action !== null}
       onClose={onClose}
-      title={isDeleting ? 'Delete account' : 'Change password'}
+      title={isDeleting ? t('Delete account') : t('Change password')}
       scrollable
     >
       <View className="px-5 py-5">
         <Text className="text-sm text-slate-500 mb-5">
           {isDeleting
-            ? 'This permanently deletes your account. Finish or cancel active bookings first. Completed booking records are retained by the shop.'
-            : 'Enter your current password and a new password. Your other devices will be signed out.'}
+            ? t(
+                'This permanently deletes your account. Finish or cancel active bookings first. Completed booking records are retained by the shop.',
+              )
+            : t(
+                'Enter your current password and a new password. Your other devices will be signed out.',
+              )}
         </Text>
         <Input
-          label="Current password"
+          label={t('Current password')}
           value={currentPassword}
           onChangeText={onCurrentPasswordChange}
           isPassword
@@ -59,7 +65,7 @@ export function ProfileSecurityModal({
         {!isDeleting && (
           <>
             <Input
-              label="New password"
+              label={t('New password')}
               value={password}
               onChangeText={onPasswordChange}
               isPassword
@@ -68,7 +74,7 @@ export function ProfileSecurityModal({
               error={errors?.password?.[0]}
             />
             <Input
-              label="Confirm new password"
+              label={t('Confirm new password')}
               value={confirmation}
               onChangeText={onConfirmationChange}
               isPassword
@@ -79,7 +85,7 @@ export function ProfileSecurityModal({
           </>
         )}
         <Button
-          label={isDeleting ? 'Delete My Account' : 'Update Password'}
+          label={isDeleting ? t('Delete My Account') : t('Update Password')}
           loading={isSubmitting}
           disabled={!currentPassword || (!isDeleting && (!password || !confirmation))}
           className={isDeleting ? 'bg-rose-500' : ''}

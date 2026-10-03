@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
   Keyboard,
@@ -18,6 +19,7 @@ import { authService } from '@/services/auth';
 import { ApiError } from '@/types/auth';
 
 export default function RegisterScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -44,25 +46,25 @@ export default function RegisterScreen() {
       terms?: string;
     } = {};
 
-    if (!name.trim()) newErrors.name = 'Please enter your full name';
+    if (!name.trim()) newErrors.name = t('Please enter your full name');
     if (!email.trim()) {
-      newErrors.email = 'Please enter your email';
+      newErrors.email = t('Please enter your email');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = t('Please enter a valid email address');
     }
 
     if (!password) {
-      newErrors.password = 'Please create a password';
+      newErrors.password = t('Please create a password');
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('Password must be at least 8 characters');
     }
 
     if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = t('Passwords do not match');
     }
 
     if (!agreeTerms) {
-      newErrors.terms = 'Please accept the terms to create your account';
+      newErrors.terms = t('Please accept the terms to create your account');
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -99,7 +101,7 @@ export default function RegisterScreen() {
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
       } else {
-        setErrors({ general: apiError.message || 'Registration failed. Please try again.' });
+        setErrors({ general: apiError.message || t('Registration failed. Please try again.') });
       }
     } finally {
       setLoading(false);
@@ -130,9 +132,9 @@ export default function RegisterScreen() {
 
             <View className="items-center">
               <Text className="text-xl font-bold tracking-tight text-slate-900">
-                {"Let's get started!"}
+                {t("Let's get started!")}
               </Text>
-              <Text className="mt-0.5 text-xs text-slate-400">Create your new account</Text>
+              <Text className="mt-0.5 text-xs text-slate-400">{t('Create your new account')}</Text>
             </View>
           </View>
 
@@ -140,7 +142,7 @@ export default function RegisterScreen() {
           {errors.general && (
             <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200">
               <Text className="text-xs font-medium text-rose-600 text-center">
-                {errors.general}
+                {localizeSystemError(errors.general)}
               </Text>
             </View>
           )}
@@ -148,7 +150,7 @@ export default function RegisterScreen() {
           {/* Inputs Form */}
           <View className="mt-8">
             <Input
-              label="Full Name"
+              label={t('Full Name')}
               placeholder="Juan Dela Cruz"
               value={name}
               onChangeText={(text) => {
@@ -164,7 +166,7 @@ export default function RegisterScreen() {
             />
 
             <Input
-              label="Email Address"
+              label={t('Email Address')}
               placeholder="name@example.com"
               value={email}
               onChangeText={(text) => {
@@ -180,8 +182,8 @@ export default function RegisterScreen() {
             />
 
             <Input
-              label="Password"
-              placeholder="At least 8 characters"
+              label={t('Password')}
+              placeholder={t('At least 8 characters')}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
@@ -196,8 +198,8 @@ export default function RegisterScreen() {
             />
 
             <Input
-              label="Confirm Password"
-              placeholder="Re-enter your password"
+              label={t('Confirm Password')}
+              placeholder={t('Re-enter your password')}
               value={confirmPassword}
               onChangeText={(text) => {
                 setConfirmPassword(text);
@@ -234,9 +236,10 @@ export default function RegisterScreen() {
                 {agreeTerms && <Feather name="check" size={12} color="#FFFFFF" />}
               </View>
               <Text className="flex-1 text-xs leading-5 text-slate-600">
-                {"I agree to CleanQo's "}
-                <Text className="font-semibold text-primary">Terms of Service</Text> and{' '}
-                <Text className="font-semibold text-primary">Privacy Policy</Text>.
+                {t("I agree to CleanQo's ")}
+                <Text className="font-semibold text-primary">{t('Terms of Service')}</Text>{' '}
+                {t('and')} <Text className="font-semibold text-primary">{t('Privacy Policy')}</Text>
+                .
               </Text>
             </TouchableOpacity>
             {errors.terms ? (
@@ -245,7 +248,7 @@ export default function RegisterScreen() {
 
             {/* Primary Action Button */}
             <Button
-              label="Create account"
+              label={t('Create account')}
               onPress={handleRegister}
               loading={loading}
               className="mt-2"
@@ -255,9 +258,9 @@ export default function RegisterScreen() {
 
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
-            <Text className="text-sm text-slate-500">Already have an account? </Text>
+            <Text className="text-sm text-slate-500">{t('Already have an account?')}</Text>
             <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
-              <Text className="text-sm font-bold text-primary">Sign in</Text>
+              <Text className="text-sm font-bold text-primary">{t('Sign in')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

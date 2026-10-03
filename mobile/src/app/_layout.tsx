@@ -1,6 +1,6 @@
 import '../global.css';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -8,6 +8,7 @@ import { configureReanimatedLogger } from 'react-native-reanimated';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { Toaster } from '@/components/ui/sonner';
 import { authService } from '@/services/auth';
+import { LanguageSync } from '@/localization/language-sync';
 
 // Prevent native splash screen from auto-hiding before auth session is resolved
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -17,14 +18,20 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 configureReanimatedLogger({ strict: false });
 
 export default function RootLayout() {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     authService.restoreSession().finally(() => {
-      // Small frame delay to ensure the initial route has mounted its first render
-      requestAnimationFrame(() => {
-        SplashScreen.hideAsync().catch(() => undefined);
-      });
+      setReady(true);
     });
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const frame = requestAnimationFrame(() => SplashScreen.hideAsync().catch(() => undefined));
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -47,6 +54,7 @@ export default function RootLayout() {
           <Stack.Screen name="(staff)" options={{ animation: 'fade' }} />
         </Stack>
         <Toaster position="top-center" />
+        <LanguageSync />
       </GestureHandlerRootView>
     </SafeAreaProvider>
   );

@@ -1,3 +1,5 @@
+import { getLocale } from '@/store/use-language-store';
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import { Keyboard, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,6 +13,7 @@ interface BirthdayFieldProps {
 }
 
 export function BirthdayField({ value, onChange, disabled, error }: BirthdayFieldProps) {
+  const { t } = useTranslation();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const today = new Date();
   const selectedDate = value ? new Date(`${value}T12:00:00`) : today;
@@ -27,7 +30,7 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
   return (
     <View className="mb-4 w-full">
       <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-        Birthday
+        {t('Birthday')}
       </Text>
       <TouchableOpacity
         onPress={() => {
@@ -36,15 +39,19 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
         }}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel="Select birthday"
+        accessibilityLabel={t('Select birthday')}
         className={`h-[54px] flex-row items-center rounded-2xl border px-4 ${
           error ? 'border-rose-400 bg-rose-50/60' : 'border-slate-200 bg-slate-50'
         }`}
       >
         <Text className={`flex-1 text-base ${value ? 'text-slate-900' : 'text-slate-400'}`}>
           {value
-            ? date.toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })
-            : 'Select your birthday'}
+            ? date.toLocaleDateString(getLocale(), {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            : t('Select your birthday')}
         </Text>
         <Feather name="calendar" size={18} color="#94A3B8" />
       </TouchableOpacity>
@@ -69,10 +76,14 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
           accessibilityRole="button"
           className="self-start mt-2"
         >
-          <Text className="text-xs font-semibold text-slate-500">Clear birthday</Text>
+          <Text className="text-xs font-semibold text-slate-500">{t('Clear birthday')}</Text>
         </TouchableOpacity>
       ) : null}
-      {error ? <Text className="mt-1.5 text-xs font-medium text-rose-500">{error}</Text> : null}
+      {error ? (
+        <Text className="mt-1.5 text-xs font-medium text-rose-500">
+          {localizeSystemError(error)}
+        </Text>
+      ) : null}
     </View>
   );
 }

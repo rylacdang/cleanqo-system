@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { TextInputProps, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,11 +15,26 @@ const PROFILE_FIELDS: {
   keyboardType?: TextInputProps['keyboardType'];
   maxLength?: number;
 }[] = [
-  { key: 'name', label: 'Full name', maxLength: 255 },
-  { key: 'email', label: 'Email', keyboardType: 'email-address', maxLength: 255 },
+  {
+    key: 'name',
+    get label() {
+      return t('Full name');
+    },
+    maxLength: 255,
+  },
+  {
+    key: 'email',
+    get label() {
+      return t('Email');
+    },
+    keyboardType: 'email-address',
+    maxLength: 255,
+  },
   {
     key: 'phone',
-    label: 'Phone number',
+    get label() {
+      return t('Phone number');
+    },
     placeholder: '09XXXXXXXXX',
     keyboardType: 'phone-pad',
     maxLength: 50,
@@ -44,6 +60,7 @@ export function EditProfileModal({
   onSave,
   onClose,
 }: EditProfileModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
 
@@ -52,7 +69,7 @@ export function EditProfileModal({
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Edit profile"
+      title={t('Edit profile')}
       className="px-5 pb-0 pt-4"
       sheetHeight={height * 0.75}
       scrollable
@@ -62,7 +79,7 @@ export function EditProfileModal({
           className="pt-3"
           style={{ paddingBottom: Math.max(insets.bottom, 20), flexShrink: 0 }}
         >
-          <Button label="Save Changes" loading={isSaving} onPress={onSave} />
+          <Button label={t('Save Changes')} loading={isSaving} onPress={onSave} />
         </View>
       }
     >

@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,6 +22,7 @@ import { EditAddressModal } from './edit-address-modal';
 import { EditProfileModal } from './edit-profile-modal';
 import { ProfileSecurityModal } from './profile-security-modal';
 import { ProfileSkeleton } from './profile-skeleton';
+import { LanguageSelector } from './language-selector';
 
 interface ProfileRowProps {
   icon: keyof typeof Feather.glyphMap;
@@ -54,6 +56,8 @@ function ProfileRow({ icon, label, value, onPress, disabled, destructive }: Prof
 }
 
 export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
+  const { t, language } = useTranslation();
+  const [languageOpen, setLanguageOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
@@ -84,7 +88,9 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
         }
       >
         <View className="px-5 pb-2 pt-3 flex-row items-center justify-between">
-          <Text className="text-[28px] font-black text-slate-900 tracking-tight">Profile</Text>
+          <Text className="text-[28px] font-black text-slate-900 tracking-tight">
+            {t('Profile')}
+          </Text>
           <View className="flex-row items-center gap-2">
             {profile.isRefreshing && !profile.isInitialLoading ? (
               <ActivityIndicator size="small" color="#01B5E5" />
@@ -97,7 +103,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
             ) : (
               <View className="bg-white border border-slate-200 px-3.5 py-2 rounded-full flex-row items-center">
                 <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
-                <Text className="text-xs font-bold text-slate-600">Online</Text>
+                <Text className="text-xs font-bold text-slate-600">{t('Online')}</Text>
               </View>
             )}
           </View>
@@ -117,7 +123,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                     source={{ uri: avatarUrl }}
                     onError={() => setFailedAvatarUrl(avatarUrl)}
                     style={{ width: '100%', height: '100%' }}
-                    accessibilityLabel="Profile photo"
+                    accessibilityLabel={t('Profile photo')}
                   />
                 ) : (
                   <Text className="text-2xl font-black text-primary tracking-widest">
@@ -127,7 +133,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               </View>
               <View className="flex-row items-center mt-3 gap-1.5">
                 <Text className="text-xl font-black text-slate-900 tracking-tight">
-                  {user?.name || (role === 'staff' ? 'Staff' : 'Customer')}
+                  {user?.name || (role === 'staff' ? t('Staff') : t('Customer'))}
                 </Text>
                 {user?.email_verified_at ? (
                   <MaterialIcons name="verified" size={22} color="#01B5E5" />
@@ -135,10 +141,10 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               </View>
               <Text className="text-xs font-semibold text-slate-400 mt-1">
                 {memberSince
-                  ? `Member since ${memberSince}`
+                  ? t('Member since {value1}', { value1: memberSince })
                   : role === 'staff'
-                    ? 'Staff account'
-                    : 'Customer account'}
+                    ? t('Staff account')
+                    : t('Customer account')}
               </Text>
             </View>
 
@@ -149,8 +155,10 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                   disabled={busy || profile.isRefreshing}
                   className="bg-rose-50 border border-rose-100 rounded-2xl p-4 mb-3.5"
                 >
-                  <Text className="text-sm text-rose-600">{profile.refreshError}</Text>
-                  <Text className="text-xs font-bold text-rose-600 mt-1">Tap to retry</Text>
+                  <Text className="text-sm text-rose-600">
+                    {localizeSystemError(profile.refreshError)}
+                  </Text>
+                  <Text className="text-xs font-bold text-rose-600 mt-1">{t('Tap to retry')}</Text>
                 </TouchableOpacity>
               ) : null}
 
@@ -168,9 +176,11 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                     </Text>
                   </View>
                   <View className="flex-1">
-                    <Text className="text-sm font-black text-slate-900">Personal details</Text>
+                    <Text className="text-sm font-black text-slate-900">
+                      {t('Personal details')}
+                    </Text>
                     <Text className="text-xs text-slate-500 mt-0.5" numberOfLines={1}>
-                      {user?.email || 'Add your email'}
+                      {user?.email || t('Add your email')}
                     </Text>
                   </View>
                 </View>
@@ -183,22 +193,22 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               >
                 <ProfileRow
                   icon="phone"
-                  label="Phone number"
-                  value={user?.phone || 'Add your phone number'}
+                  label={t('Phone number')}
+                  value={user?.phone || t('Add your phone number')}
                   onPress={profile.openEdit}
                   disabled={!canEdit}
                 />
                 <ProfileRow
                   icon="map-pin"
-                  label="Address"
-                  value={getProfileAddress(user) || 'Add your address'}
+                  label={t('Address')}
+                  value={getProfileAddress(user) || t('Add your address')}
                   onPress={profile.openAddress}
                   disabled={!canEdit}
                 />
                 <ProfileRow
                   icon="calendar"
-                  label="Birthday"
-                  value={user?.birthday || 'Add your birthday'}
+                  label={t('Birthday')}
+                  value={user?.birthday || t('Add your birthday')}
                   onPress={profile.openEdit}
                   disabled={!canEdit}
                 />
@@ -208,9 +218,19 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
                 style={shadows.card}
               >
-                <ProfileRow icon="globe" label="Language" value="English" />
-                <ProfileRow icon="sun" label="Theme" value="Light" />
-                <ProfileRow icon="clock" label="Timezone" value={user?.timezone || 'Asia/Manila'} />
+                <ProfileRow
+                  icon="globe"
+                  label={t('Language')}
+                  value={language === 'tl' ? t('Tagalog') : t('English')}
+                  onPress={() => setLanguageOpen(true)}
+                  disabled={busy}
+                />
+                <ProfileRow icon="sun" label={t('Theme')} value={t('Light')} />
+                <ProfileRow
+                  icon="clock"
+                  label={t('Timezone')}
+                  value={user?.timezone || 'Asia/Manila'}
+                />
               </View>
 
               {role === 'customer' ? (
@@ -221,13 +241,13 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                   >
                     <ProfileRow
                       icon="credit-card"
-                      label="Loyalty card"
-                      value="Your virtual rewards card · Coming soon"
+                      label={t('Loyalty card')}
+                      value={t('Your virtual rewards card · Coming soon')}
                       disabled={busy}
                       onPress={() =>
                         Alert.alert(
-                          'Loyalty card',
-                          'Coming soon. Your virtual card will be based on your loyalty points.',
+                          t('Loyalty card'),
+                          t('Coming soon. Your virtual card will be based on your loyalty points.'),
                         )
                       }
                     />
@@ -243,13 +263,15 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                   >
                     <ProfileRow
                       icon="pause-circle"
-                      label="Temporarily close shop"
-                      value="Water, electricity, or other interruptions"
+                      label={t('Temporarily close shop')}
+                      value={t('Water, electricity, or other interruptions')}
                       disabled={busy}
                       onPress={() =>
                         Alert.alert(
-                          'Temporarily close shop',
-                          'Coming soon. This will let staff pause bookings and notify customers and admins during shop interruptions.',
+                          t('Temporarily close shop'),
+                          t(
+                            'Coming soon. This will let staff pause bookings and notify customers and admins during shop interruptions.',
+                          ),
                         )
                       }
                     />
@@ -263,12 +285,12 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               >
                 <ProfileRow
                   icon="lock"
-                  label="Change password"
+                  label={t('Change password')}
                   value={
                     !hasPassword
                       ? user?.provider_name
-                        ? 'This account uses social sign-in.'
-                        : 'Refresh your profile to check password availability.'
+                        ? t('This account uses social sign-in.')
+                        : t('Refresh your profile to check password availability.')
                       : undefined
                   }
                   onPress={() => profile.openSecurity('password')}
@@ -276,8 +298,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 />
                 <ProfileRow
                   icon="trash-2"
-                  label="Delete account"
-                  value={!hasPassword ? 'A local password is required.' : undefined}
+                  label={t('Delete account')}
+                  value={!hasPassword ? t('A local password is required.') : undefined}
                   onPress={() => profile.openSecurity('delete')}
                   disabled={!canEdit || !hasPassword}
                   destructive
@@ -293,7 +315,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               >
                 <Feather name="log-out" size={18} color="#EF4444" />
                 <Text className="text-sm font-black text-rose-500 ml-2">
-                  {profile.isLoggingOut ? 'Logging out...' : 'Log Out'}
+                  {profile.isLoggingOut ? t('Logging out...') : t('Log Out')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -301,6 +323,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
         )}
       </ScrollView>
 
+      <LanguageSelector visible={languageOpen} onClose={() => setLanguageOpen(false)} />
       <EditProfileModal
         visible={profile.isEditOpen}
         form={profile.form}

@@ -1,10 +1,12 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { View } from 'react-native';
 import { Skeleton, SkeletonCircle } from '@/components/ui/skeleton';
 
 export function ProfileSkeleton() {
+  const { t } = useTranslation();
   return (
-    <View accessibilityLabel="Loading profile" accessibilityRole="progressbar">
+    <View accessibilityLabel={t('Loading profile')} accessibilityRole="progressbar">
       <View className="items-center mt-3 mb-6" style={{ gap: 12 }}>
         <SkeletonCircle size={96} />
         <Skeleton width={180} height={24} />

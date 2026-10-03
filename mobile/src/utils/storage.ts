@@ -4,8 +4,29 @@ import { User } from '@/types/auth';
 
 const TOKEN_KEY = 'cleanqo_auth_token';
 const USER_KEY = 'cleanqo_auth_user';
+const LANGUAGE_KEY = 'cleanqo_language_preferences';
+let userWrites: Promise<void> = Promise.resolve();
+
+function queueUserWrite(write: () => Promise<void>): Promise<void> {
+  userWrites = userWrites.catch(() => undefined).then(write);
+  return userWrites;
+}
 
 export const storage = {
+  async getLanguagePreferences(): Promise<string | null> {
+    if (Platform.OS === 'web') {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(LANGUAGE_KEY) : null;
+    }
+    return SecureStore.getItemAsync(LANGUAGE_KEY);
+  },
+
+  async setLanguagePreferences(value: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(LANGUAGE_KEY, value);
+      return;
+    }
+    await SecureStore.setItemAsync(LANGUAGE_KEY, value);
+  },
   async getToken(): Promise<string | null> {
     try {
       if (Platform.OS === 'web') {
@@ -56,28 +77,32 @@ export const storage = {
   },
 
   async setUser(user: User): Promise<void> {
-    try {
-      const serialized = JSON.stringify(user);
-      if (Platform.OS === 'web') {
-        if (typeof localStorage !== 'undefined') localStorage.setItem(USER_KEY, serialized);
-        return;
+    return queueUserWrite(async () => {
+      try {
+        const serialized = JSON.stringify(user);
+        if (Platform.OS === 'web') {
+          if (typeof localStorage !== 'undefined') localStorage.setItem(USER_KEY, serialized);
+          return;
+        }
+        await SecureStore.setItemAsync(USER_KEY, serialized);
+      } catch (error) {
+        console.warn('Failed to save user data to secure storage', error);
       }
-      await SecureStore.setItemAsync(USER_KEY, serialized);
-    } catch (error) {
-      console.warn('Failed to save user data to secure storage', error);
-    }
+    });
   },
 
   async removeUser(): Promise<void> {
-    try {
-      if (Platform.OS === 'web') {
-        if (typeof localStorage !== 'undefined') localStorage.removeItem(USER_KEY);
-        return;
+    return queueUserWrite(async () => {
+      try {
+        if (Platform.OS === 'web') {
+          if (typeof localStorage !== 'undefined') localStorage.removeItem(USER_KEY);
+          return;
+        }
+        await SecureStore.deleteItemAsync(USER_KEY);
+      } catch (error) {
+        console.warn('Failed to remove user data from secure storage', error);
       }
-      await SecureStore.deleteItemAsync(USER_KEY);
-    } catch (error) {
-      console.warn('Failed to remove user data from secure storage', error);
-    }
+    });
   },
 
   async clearAll(): Promise<void> {
