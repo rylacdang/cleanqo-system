@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import React from 'react';
 import {
   ImageSourcePropType,
@@ -42,13 +43,37 @@ export interface BottomNavbarProps {
 }
 
 const DEFAULT_LEFT_TABS: [TabItem, TabItem] = [
-  { id: 'home', label: 'Home', iconName: 'home' },
-  { id: 'discover', label: 'Discover', iconName: 'compass' },
+  {
+    id: 'home',
+    get label() {
+      return t('Home');
+    },
+    iconName: 'home',
+  },
+  {
+    id: 'discover',
+    get label() {
+      return t('Discover');
+    },
+    iconName: 'compass',
+  },
 ];
 
 const DEFAULT_RIGHT_TABS: [TabItem, TabItem] = [
-  { id: 'activity', label: 'Activity', iconName: 'activity' },
-  { id: 'account', label: 'Assets', iconName: 'credit-card' },
+  {
+    id: 'activity',
+    get label() {
+      return t('Activity');
+    },
+    iconName: 'activity',
+  },
+  {
+    id: 'account',
+    get label() {
+      return t('Assets');
+    },
+    iconName: 'credit-card',
+  },
 ];
 
 const DEFAULT_CENTER_ACTION: CenterAction = {

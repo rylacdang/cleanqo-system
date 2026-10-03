@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -120,6 +121,7 @@ export function BaseModal({
   children,
   animationType,
 }: BaseModalProps) {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const isPageSheet = variant === 'page-sheet';
   const isBottomSheet = variant === 'bottom-sheet';
@@ -197,7 +199,7 @@ export function BaseModal({
                     <TouchableOpacity
                       onPress={onClose}
                       activeOpacity={0.7}
-                      accessibilityLabel="Close modal"
+                      accessibilityLabel={t('Close modal')}
                       className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 shrink-0"
                       style={shadows.compact}
                     >
@@ -252,7 +254,7 @@ export function BaseModal({
               activeOpacity={1}
               onPress={onClose}
               className="flex-1"
-              accessibilityLabel="Dismiss sheet"
+              accessibilityLabel={t('Dismiss sheet')}
             />
           )}
 
@@ -284,7 +286,7 @@ export function BaseModal({
                   <TouchableOpacity
                     onPress={onClose}
                     activeOpacity={0.7}
-                    accessibilityLabel="Close sheet"
+                    accessibilityLabel={t('Close sheet')}
                     className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
                   >
                     <Feather name="x" size={20} color="#64748B" />
@@ -332,7 +334,7 @@ export function BaseModal({
             activeOpacity={1}
             onPress={onClose}
             className="absolute inset-0"
-            accessibilityLabel="Dismiss dialog"
+            accessibilityLabel={t('Dismiss dialog')}
           />
         )}
 
@@ -367,7 +369,7 @@ export function BaseModal({
                 <TouchableOpacity
                   onPress={onClose}
                   activeOpacity={0.7}
-                  accessibilityLabel="Close dialog"
+                  accessibilityLabel={t('Close dialog')}
                   className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
                 >
                   <Feather name="x" size={20} color="#64748B" />

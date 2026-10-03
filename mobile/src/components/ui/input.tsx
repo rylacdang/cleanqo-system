@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import { Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -14,6 +15,7 @@ export function Input({ label, iconName, isPassword = false, error, hint, ...pro
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  useTranslation();
   return (
     <View className="mb-4 w-full">
       <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -66,7 +68,9 @@ export function Input({ label, iconName, isPassword = false, error, hint, ...pro
       </View>
 
       {error ? (
-        <Text className="mt-1.5 text-xs font-medium text-rose-500">{error}</Text>
+        <Text className="mt-1.5 text-xs font-medium text-rose-500">
+          {localizeSystemError(error)}
+        </Text>
       ) : hint ? (
         <Text className="mt-1 text-xs text-slate-400">{hint}</Text>
       ) : null}

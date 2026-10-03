@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useCallback, useState, type ReactNode } from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ export function DeferredScreen({
   fallback,
   initiallyReady = false,
 }: DeferredScreenProps) {
+  const { t } = useTranslation();
   const [ready, setReady] = useState(initiallyReady);
   const insets = useSafeAreaInsets();
 
@@ -37,7 +39,7 @@ export function DeferredScreen({
   return (
     <View
       style={[styles.screen, { paddingTop: insets.top }]}
-      accessibilityLabel={`${title} loading`}
+      accessibilityLabel={t('{value1} loading', { value1: title })}
     >
       <StatusBar barStyle="dark-content" />
       <Text style={styles.title}>{title}</Text>
