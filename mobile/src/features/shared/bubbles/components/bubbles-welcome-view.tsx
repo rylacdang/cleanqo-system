@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -9,37 +10,49 @@ const MASCOT_IMAGE = require('../../../../../assets/images/mascots/frontal-stand
 export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
   {
     id: 'w-c1',
-    label: 'Service & Pricing',
+    get label() {
+      return t('Service & Pricing');
+    },
     prompt: 'What services do you offer and how much do they cost?',
     iconName: 'tag',
   },
   {
     id: 'w-c2',
-    label: 'Machine Bays',
+    get label() {
+      return t('Machine Bays');
+    },
     prompt: 'Are washers and dryers available right now?',
     iconName: 'disc',
   },
   {
     id: 'w-c3',
-    label: 'Track My Orders',
+    get label() {
+      return t('Track My Orders');
+    },
     prompt: 'What is the status of my active laundry orders?',
     iconName: 'inbox',
   },
   {
     id: 'w-c4',
-    label: 'Stain Guide',
+    get label() {
+      return t('Stain Guide');
+    },
     prompt: 'How do I remove tough coffee and grease stains?',
     iconName: 'feather',
   },
   {
     id: 'w-c5',
-    label: 'Store Hours',
+    get label() {
+      return t('Store Hours');
+    },
     prompt: 'What are your operating hours?',
     iconName: 'clock',
   },
   {
     id: 'w-c6',
-    label: 'Payment Methods',
+    get label() {
+      return t('Payment Methods');
+    },
     prompt: 'What payment methods do you accept?',
     iconName: 'credit-card',
   },
@@ -48,37 +61,49 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
 export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
   {
     id: 'w-s1',
-    label: 'Available Dryers',
+    get label() {
+      return t('Available Dryers');
+    },
     prompt: 'Which dryers are available right now?',
     iconName: 'disc',
   },
   {
     id: 'w-s2',
-    label: 'Supply Levels',
+    get label() {
+      return t('Supply Levels');
+    },
     prompt: 'Are we running low on any detergents or softeners?',
     iconName: 'package',
   },
   {
     id: 'w-s3',
-    label: 'Lookup Booking',
+    get label() {
+      return t('Lookup Booking');
+    },
     prompt: 'Can you help me look up a customer booking code?',
     iconName: 'search',
   },
   {
     id: 'w-s4',
-    label: 'Machine Bays',
+    get label() {
+      return t('Machine Bays');
+    },
     prompt: 'Show all machine bays and current running status.',
     iconName: 'activity',
   },
   {
     id: 'w-s5',
-    label: 'Operating Hours',
+    get label() {
+      return t('Operating Hours');
+    },
     prompt: 'What are the shop operating hours?',
     iconName: 'clock',
   },
   {
     id: 'w-s6',
-    label: 'Store Location',
+    get label() {
+      return t('Store Location');
+    },
     prompt: 'What is our exact shop address?',
     iconName: 'map-pin',
   },
@@ -99,6 +124,7 @@ export const BubblesWelcomeView = React.memo(function BubblesWelcomeView({
   onEnterChatMode,
   disabled = false,
 }: BubblesWelcomeViewProps) {
+  const { t } = useTranslation();
   const cards = role === 'staff' ? STAFF_WELCOME_CARDS : CUSTOMER_WELCOME_CARDS;
 
   return (
@@ -127,29 +153,31 @@ export const BubblesWelcomeView = React.memo(function BubblesWelcomeView({
       <View className="mb-4 flex-row items-center rounded-full bg-[#01B5E5]/10 border border-[#01B5E5]/25 px-4 py-1.5 shadow-2xs">
         <Feather name="zap" size={13} color="#01B5E5" />
         <Text className="ml-1.5 text-xs font-bold text-[#01B5E5]">
-          {role === 'staff' ? 'Staff Operations AI' : 'AI Laundry Assistant'}
+          {role === 'staff' ? t('Staff Operations AI') : t('AI Laundry Assistant')}
         </Text>
       </View>
 
       {/* Main Headline */}
       <Text className="text-center text-2xl font-black tracking-tight text-slate-900 leading-tight">
-        {role === 'staff' ? 'Smart Shifts. Fast Ops.' : 'Smart Laundry. Fast Service.'}
+        {role === 'staff' ? t('Smart Shifts. Fast Ops.') : t('Smart Laundry. Fast Service.')}
       </Text>
       <Text className="text-center text-2xl font-black tracking-tight text-[#01B5E5] leading-tight mb-2">
-        With Bubbles.
+        {t('With Bubbles.')}
       </Text>
 
       {/* Subtitle */}
       <Text className="text-center text-xs font-medium text-slate-500 leading-relaxed max-w-[310px] mb-6">
         {role === 'staff'
-          ? 'Real-time assistant for dryer availability, stock alerts, and customer order lookup.'
+          ? t(
+              'Real-time assistant for dryer availability, stock alerts, and customer order lookup.',
+            )
           : 'Your 24/7 companion for stain removal guides, machine availability, and live order tracking.'}
       </Text>
 
       {/* Prompt Cards Grid (2 columns) */}
       <View className="w-full mb-6">
         <Text className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 ml-1">
-          Popular Questions
+          {t('Popular Questions')}
         </Text>
 
         <View className="flex-row flex-wrap justify-between gap-y-2.5">
@@ -186,14 +214,18 @@ export const BubblesWelcomeView = React.memo(function BubblesWelcomeView({
         className="w-full flex-row items-center justify-center rounded-full bg-[#01B5E5] py-4 shadow-md shadow-[#01B5E5]/30 active:scale-[0.99]"
       >
         <Feather name="message-circle" size={18} color="#FFFFFF" />
-        <Text className="ml-2 text-sm font-bold text-white tracking-wide">Start Chatting</Text>
+        <Text className="ml-2 text-sm font-bold text-white tracking-wide">
+          {t('Start Chatting')}
+        </Text>
         <Feather name="arrow-right" size={16} color="#FFFFFF" style={{ marginLeft: 8 }} />
       </TouchableOpacity>
 
       {/* Secondary Custom Question Link */}
       {onEnterChatMode ? (
         <TouchableOpacity onPress={onEnterChatMode} activeOpacity={0.7} className="mt-3.5 py-1">
-          <Text className="text-xs font-semibold text-slate-400">or type a custom question</Text>
+          <Text className="text-xs font-semibold text-slate-400">
+            {t('or type a custom question')}
+          </Text>
         </TouchableOpacity>
       ) : null}
     </ScrollView>

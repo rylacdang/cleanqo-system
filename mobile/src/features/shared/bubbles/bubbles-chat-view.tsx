@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -32,6 +33,7 @@ interface BubblesChatViewProps {
 }
 
 export function BubblesChatView({ role }: BubblesChatViewProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList<BubblesMessage>>(null);
   const inputRef = useRef<TextInput>(null);
@@ -126,12 +128,12 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
   const handleReset = useCallback(() => {
     Alert.alert(
-      'New Conversation',
-      'Start a new conversation with Bubbles? This will return to the discovery screen.',
+      t('New Conversation'),
+      t('Start a new conversation with Bubbles? This will return to the discovery screen.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Start New',
+          text: t('Start New'),
           style: 'destructive',
           onPress: () => {
             resetConversation(role);
@@ -144,7 +146,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         },
       ],
     );
-  }, [resetConversation, role]);
+  }, [resetConversation, role, t]);
 
   // Always creates a brand new conversation session when initiated from the Hub/Index
   const handleStartNewChat = useCallback(
@@ -276,7 +278,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const bottomPadding = isKeyboardActive ? 26 : Math.max(insets.bottom, 16) + 12;
 
   // Derive title for chat header based on role or latest inquiry
-  const chatTitle = role === 'staff' ? 'Staff Operations AI' : 'Bubbles AI Assistant';
+  const chatTitle = role === 'staff' ? t('Staff Operations AI') : t('Bubbles AI Assistant');
 
   return (
     <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top']}>
@@ -294,7 +296,9 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
         >
           <View className="flex-1 flex-row items-center">
             <Feather name="alert-circle" size={15} color="#E11D48" />
-            <Text className="ml-2 flex-1 text-xs font-semibold text-rose-700">{error}</Text>
+            <Text className="ml-2 flex-1 text-xs font-semibold text-rose-700">
+              {localizeSystemError(error)}
+            </Text>
           </View>
           <Feather name="x" size={14} color="#E11D48" />
         </TouchableOpacity>
@@ -394,7 +398,9 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
                 onToggleSuggestions={() => setShowSuggestions((prev) => !prev)}
                 showSuggestions={showSuggestions}
                 isLoading={isLoading}
-                placeholder={showQuestionCard ? 'Or reply directly...' : 'Type your message...'}
+                placeholder={
+                  showQuestionCard ? t('Or reply directly...') : t('Type your message...')
+                }
                 inputRef={inputRef}
               />
             </View>

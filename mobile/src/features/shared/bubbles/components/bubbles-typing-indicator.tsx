@@ -1,8 +1,10 @@
+import { useTranslation } from '@/localization';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Text, View } from 'react-native';
 import { BubblesResponseHeader } from './bubbles-response-header';
 
 export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator() {
+  const { t } = useTranslation();
   const dot1 = useRef(new Animated.Value(0.3)).current;
   const dot2 = useRef(new Animated.Value(0.3)).current;
   const dot3 = useRef(new Animated.Value(0.3)).current;
@@ -46,7 +48,7 @@ export const BubblesTypingIndicator = React.memo(function BubblesTypingIndicator
       <BubblesResponseHeader />
 
       <View className="flex-row items-center px-4 pt-1 pb-0">
-        <Text className="mr-3 text-xs font-medium text-slate-600">Bubbles is thinking</Text>
+        <Text className="mr-3 text-xs font-medium text-slate-600">{t('Bubbles is thinking')}</Text>
         <View className="flex-row items-center" style={{ gap: 4 }}>
           <Animated.View
             style={{ opacity: dot1 }}

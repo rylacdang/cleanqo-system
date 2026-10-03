@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -14,6 +15,7 @@ export const BubblesSuggestionChips = React.memo(function BubblesSuggestionChips
   onSelectPrompt,
   disabled = false,
 }: BubblesSuggestionChipsProps) {
+  const { t } = useTranslation();
   const suggestions = role === 'staff' ? STAFF_WELCOME_CARDS : CUSTOMER_WELCOME_CARDS;
 
   return (
@@ -32,7 +34,7 @@ export const BubblesSuggestionChips = React.memo(function BubblesSuggestionChips
         >
           <Feather name="zap" size={12} color="#01B5E5" style={{ marginRight: 6 }} />
           <Text className="text-xs font-bold text-[#01B5E5]">
-            {role === 'staff' ? '🫧 Walk-in Intake' : '🫧 Book Laundry'}
+            {role === 'staff' ? t('🫧 Walk-in Intake') : t('🫧 Book Laundry')}
           </Text>
         </TouchableOpacity>
         {suggestions.map((item) => (

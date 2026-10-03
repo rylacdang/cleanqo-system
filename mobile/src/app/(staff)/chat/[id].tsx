@@ -1,3 +1,5 @@
+import { t, useTranslation } from '@/localization';
+import { getLocale } from '@/store/use-language-store';
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -30,18 +32,19 @@ function formatDayDivider(dateString?: string | null): string {
     d.getDate() === now.getDate() &&
     d.getMonth() === now.getMonth() &&
     d.getFullYear() === now.getFullYear();
-  if (isToday) return 'Today';
+  if (isToday) return t('Today');
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   const isYesterday =
     d.getDate() === yesterday.getDate() &&
     d.getMonth() === yesterday.getMonth() &&
     d.getFullYear() === yesterday.getFullYear();
-  if (isYesterday) return 'Yesterday';
-  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  if (isYesterday) return t('Yesterday');
+  return d.toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export default function StaffChatDetailScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // `id` is either a conversation id, or 'new' with a `peerId` when entering
@@ -86,7 +89,7 @@ export default function StaffChatDetailScreen() {
           if (pendingAdmin) {
             const admins = await chatService.getStoreAdmins();
             if (!isMounted) return;
-            if (!admins.length) throw new Error('No store administrator is available.');
+            if (!admins.length) throw new Error(t('No store administrator is available.'));
             resolvedPeer = admins[0].id;
           }
           const conversation = await ensureConversation('staff', resolvedPeer);
@@ -115,6 +118,8 @@ export default function StaffChatDetailScreen() {
     ensureConversation,
     clearActiveConversation,
     router,
+    ,
+    t,
   ]);
 
   const scrollToBottom = useCallback((animated = true) => {
@@ -179,12 +184,12 @@ export default function StaffChatDetailScreen() {
         <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50">
           <Feather name="alert-circle" size={32} color="#E11D48" />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">Could Not Open Chat</Text>
+        <Text className="mt-4 text-xl font-black text-slate-900">{t('Could Not Open Chat')}</Text>
         <Text className="mt-1 text-center text-sm font-medium text-slate-500">
-          The conversation could not be started. Please check your connection and try again.
+          {t('The conversation could not be started. Please check your connection and try again.')}
         </Text>
         <Button
-          label="Go back"
+          label={t('Go back')}
           variant="outline"
           size="md"
           className="mt-6"
@@ -256,10 +261,10 @@ export default function StaffChatDetailScreen() {
                     <Feather name="message-circle" size={30} color="#01B5E5" />
                   </View>
                   <Text className="mt-4 text-[16px] font-bold text-slate-900">
-                    You&apos;re connected
+                    {t("You're connected")}
                   </Text>
                   <Text className="mt-1 text-center text-[13px] leading-5 text-slate-500">
-                    Say hello to start chatting with this customer.
+                    {t('Say hello to start chatting with this customer.')}
                   </Text>
                 </View>
               ) : null

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -14,6 +15,7 @@ export const ChatHeader = React.memo(function ChatHeader({
   isConnected = false,
   onBack,
 }: ChatHeaderProps) {
+  const { t } = useTranslation();
   const initials = participant?.name
     ? participant.name
         .split(' ')
@@ -45,10 +47,10 @@ export const ChatHeader = React.memo(function ChatHeader({
 
       <View className="ml-2.5 flex-1 justify-center">
         <Text className="text-[17px] font-bold leading-5 text-slate-900" numberOfLines={1}>
-          {participant?.name || 'CleanQo Chat'}
+          {participant?.name || t('CleanQo Chat')}
         </Text>
         <Text className="mt-0.5 text-[12px] leading-4 text-slate-500" numberOfLines={1}>
-          {isConnected ? 'Active now' : 'Away'}
+          {isConnected ? t('Active now') : t('Away')}
         </Text>
       </View>
 

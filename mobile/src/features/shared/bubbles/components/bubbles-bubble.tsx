@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -17,6 +18,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
   onRetry,
   onCopy,
 }: BubblesBubbleProps) {
+  const { t } = useTranslation();
   const isUser = message.sender === 'user';
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
   const [copied, setCopied] = useState(false);
@@ -55,7 +57,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               <View className="mt-1.5 flex-row items-center gap-1.5">
                 <ActivityIndicator size="small" color="#94A3B8" />
                 <Text className="text-[11px] font-medium text-slate-400">
-                  Transcribing voice...
+                  {t('Transcribing voice...')}
                 </Text>
               </View>
             ) : null}
@@ -82,7 +84,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             activeOpacity={0.7}
             className="h-11 w-11 shrink-0 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel={copied ? 'Response copied' : 'Copy response'}
+            accessibilityLabel={copied ? t('Response copied') : t('Copy response')}
           >
             <Feather
               name={copied ? 'check' : 'copy'}
@@ -97,7 +99,9 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             activeOpacity={0.7}
             className="h-11 w-11 shrink-0 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel={isSpeakingThis ? 'Stop spoken response' : 'Listen to response'}
+            accessibilityLabel={
+              isSpeakingThis ? t('Stop spoken response') : t('Listen to response')
+            }
           >
             <Feather
               name={isSpeakingThis ? 'volume-2' : 'volume-1'}
@@ -112,7 +116,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             activeOpacity={0.7}
             className="h-11 w-11 shrink-0 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="Like response"
+            accessibilityLabel={t('Like response')}
             accessibilityState={{ selected: feedback === 'liked' }}
           >
             <Feather
@@ -128,7 +132,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
             activeOpacity={0.7}
             className="h-11 w-11 shrink-0 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="Dislike response"
+            accessibilityLabel={t('Dislike response')}
             accessibilityState={{ selected: feedback === 'disliked' }}
           >
             <Feather
@@ -145,7 +149,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               activeOpacity={0.7}
               className="h-11 w-11 shrink-0 items-center justify-center"
               accessibilityRole="button"
-              accessibilityLabel="Regenerate response"
+              accessibilityLabel={t('Regenerate response')}
             >
               <Feather name="rotate-cw" size={14} color="#94A3B8" />
             </TouchableOpacity>

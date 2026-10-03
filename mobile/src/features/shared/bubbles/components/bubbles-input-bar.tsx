@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -39,6 +40,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
   placeholder,
   inputRef: externalInputRef,
 }: BubblesInputBarProps) {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -170,8 +172,8 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
       stopPreciseTimer();
       setIsRecording(false);
       Alert.alert(
-        'Microphone Permission Required',
-        'CleanQo needs microphone access to record voice messages.',
+        t('Microphone Permission Required'),
+        t('CleanQo needs microphone access to record voice messages.'),
       );
       return;
     }
@@ -184,7 +186,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
       console.warn('Failed to start recording:', err);
       stopPreciseTimer();
       setIsRecording(false);
-      Alert.alert('Recording Error', 'Could not start audio recording. Please try again.');
+      Alert.alert(t('Recording Error'), t('Could not start audio recording. Please try again.'));
     }
   };
 
@@ -387,7 +389,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
               ref={inputRef}
               value={text}
               onChangeText={setText}
-              placeholder={placeholder || 'Type your message...'}
+              placeholder={placeholder || t('Type your message...')}
               placeholderTextColor="#94A3B8"
               maxLength={MAX_CHAR_COUNT}
               multiline

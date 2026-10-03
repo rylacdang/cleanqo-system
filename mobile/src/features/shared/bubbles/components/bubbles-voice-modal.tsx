@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Animated, Modal, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -25,6 +26,7 @@ interface BubblesVoiceModalProps {
 export const BubblesVoiceModal = withLazyModal(BubblesVoiceModalContent);
 
 function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: BubblesVoiceModalProps) {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -91,17 +93,17 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
       : isPlayingVoice
         ? 'Speaking...'
         : error
-          ? 'Try again'
-          : 'Talk to Bubbles';
+          ? t('Try again')
+          : t('Talk to Bubbles');
   const subtitle = isRecording
-    ? 'Tell me what you need. Tap the arrow when you are done speaking.'
+    ? t('Tell me what you need. Tap the arrow when you are done speaking.')
     : isProcessing
-      ? 'Turning your words into a helpful answer.'
+      ? t('Turning your words into a helpful answer.')
       : aiResponse
-        ? 'Ask a follow-up, or keep the conversation going in chat.'
+        ? t('Ask a follow-up, or keep the conversation going in chat.')
         : role === 'staff'
-          ? 'Ask about your machines, bookings, or the next laundry intake.'
-          : 'Ask about laundry services, or let me help with your next booking.';
+          ? t('Ask about your machines, bookings, or the next laundry intake.')
+          : t('Ask about laundry services, or let me help with your next booking.');
 
   return (
     <Modal
@@ -129,7 +131,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
         </View>
         <Animated.View className="items-center px-6 pb-2 pt-5" style={entrance.headerStyle}>
           <Text className="text-sm font-bold tracking-wide text-primary-800">Bubbles</Text>
-          <Text className="mt-1 text-xs text-slate-500">Your laundry companion</Text>
+          <Text className="mt-1 text-xs text-slate-500">{t('Your laundry companion')}</Text>
         </Animated.View>
 
         <Animated.View className="min-h-0 flex-1 px-6 pb-3" style={entrance.contentStyle}>
@@ -172,7 +174,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
                   source={VOICE_MASCOT}
                   style={{ flex: 1 }}
                   contentFit="contain"
-                  accessibilityLabel="Bubbles voice companion mascot"
+                  accessibilityLabel={t('Bubbles voice companion mascot')}
                 />
               </View>
             </View>
@@ -190,7 +192,9 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
               accessibilityRole="alert"
             >
               <Feather name="alert-circle" size={18} color="#F43F5E" />
-              <Text className="flex-1 text-sm leading-5 text-rose-700">{error}</Text>
+              <Text className="flex-1 text-sm leading-5 text-rose-700">
+                {localizeSystemError(error)}
+              </Text>
             </View>
           ) : null}
 
@@ -235,16 +239,16 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
             {isRecording
               ? timer
               : isProcessing
-                ? 'Preparing your answer'
+                ? t('Preparing your answer')
                 : isPlayingVoice
-                  ? 'Playing your answer'
-                  : 'Tap mic to speak'}
+                  ? t('Playing your answer')
+                  : t('Tap mic to speak')}
           </Text>
           <View className="self-center flex-row items-center justify-center gap-6">
             <TouchableOpacity
               onPress={handleNavigateToChat}
               accessibilityRole="button"
-              accessibilityLabel="Open Bubbles chat"
+              accessibilityLabel={t('Open Bubbles chat')}
               activeOpacity={0.7}
               className="h-14 w-14 items-center justify-center rounded-full border border-white bg-white/70"
             >
@@ -258,10 +262,10 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
                   accessibilityRole="button"
                   accessibilityLabel={
                     isRecording
-                      ? 'Send voice message'
+                      ? t('Send voice message')
                       : aiResponse
-                        ? 'Ask Bubbles again'
-                        : 'Start voice recording'
+                        ? t('Ask Bubbles again')
+                        : t('Start voice recording')
                   }
                   accessibilityState={{ disabled: isProcessing }}
                   activeOpacity={0.8}
@@ -279,7 +283,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
             <TouchableOpacity
               onPress={handleClose}
               accessibilityRole="button"
-              accessibilityLabel="Close voice assistant"
+              accessibilityLabel={t('Close voice assistant')}
               activeOpacity={0.7}
               className="h-14 w-14 items-center justify-center rounded-full border border-white bg-white/70"
             >

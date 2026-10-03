@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,6 +24,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   onSendMessage,
   isSending = false,
 }: ChatInputBarProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
   const [text, setText] = useState('');
@@ -34,7 +36,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
       Keyboard.dismiss();
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        alert('Permission to access photo gallery is required to send images.');
+        alert(t('Permission to access photo gallery is required to send images.'));
         return;
       }
 
@@ -110,7 +112,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             </TouchableOpacity>
           </View>
           <Text className="ml-2.5 flex-1 text-xs font-medium text-slate-500">
-            Photo ready to send
+            {t('Photo ready to send')}
           </Text>
         </View>
       )}

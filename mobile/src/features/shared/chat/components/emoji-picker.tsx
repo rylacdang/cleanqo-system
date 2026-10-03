@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +12,9 @@ interface EmojiPickerProps {
 
 const EMOJI_GROUPS: { title: string; emojis: string[] }[] = [
   {
-    title: 'Smileys',
+    get title() {
+      return t('Smileys');
+    },
     emojis: [
       '😀',
       '😁',
@@ -40,7 +43,9 @@ const EMOJI_GROUPS: { title: string; emojis: string[] }[] = [
     ],
   },
   {
-    title: 'Gestures',
+    get title() {
+      return t('Gestures');
+    },
     emojis: [
       '👋',
       '✌️',
@@ -61,7 +66,9 @@ const EMOJI_GROUPS: { title: string; emojis: string[] }[] = [
     ],
   },
   {
-    title: 'More',
+    get title() {
+      return t('More');
+    },
     emojis: [
       '😇',
       '🥺',
@@ -90,6 +97,7 @@ export const EmojiPicker = React.memo(function EmojiPicker({
   onSelect,
   onClose,
 }: EmojiPickerProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
@@ -116,7 +124,7 @@ export const EmojiPicker = React.memo(function EmojiPicker({
           </View>
 
           <View className="mb-3 flex-row items-center justify-between">
-            <Text className="text-base font-extrabold text-slate-900">Choose an emoji</Text>
+            <Text className="text-base font-extrabold text-slate-900">{t('Choose an emoji')}</Text>
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.7}
@@ -131,7 +139,7 @@ export const EmojiPicker = React.memo(function EmojiPicker({
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Search emojis"
+              placeholder={t('Search emojis')}
               placeholderTextColor="#65676B"
               className="ml-2 flex-1 text-sm text-slate-900"
               style={{ padding: 0 }}

@@ -1,27 +1,32 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function MessagesLoadingScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   // Static placeholders keep animation and inbox subscriptions out of the first commit.
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} accessibilityLabel="Messages loading">
+    <View
+      style={[styles.screen, { paddingTop: insets.top }]}
+      accessibilityLabel={t('Messages loading')}
+    >
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('Go back')}
           style={styles.back}
         >
           <Text style={styles.arrow}>‹</Text>
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
-          <Text style={styles.eyebrow}>INBOX</Text>
-          <Text style={styles.title}>Messages</Text>
+          <Text style={styles.eyebrow}>{t('INBOX')}</Text>
+          <Text style={styles.title}>{t('Messages')}</Text>
         </View>
         <View style={{ width: 44 }} />
       </View>

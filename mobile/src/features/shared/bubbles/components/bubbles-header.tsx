@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ActionSheetIOS, Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -10,16 +11,17 @@ interface BubblesHeaderProps {
 }
 
 export const BubblesHeader = React.memo(function BubblesHeader({
-  title = 'Bubbles AI Assistant',
+  title,
   onBack,
   onReset,
   onOpenHistory,
 }: BubblesHeaderProps) {
+  const { t } = useTranslation();
   const handleMoreOptions = () => {
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: ['Cancel', 'Start New Conversation', 'History'],
+          options: [t('Cancel'), t('Start New Conversation'), t('History')],
           destructiveButtonIndex: 1,
           cancelButtonIndex: 0,
         },
@@ -29,10 +31,10 @@ export const BubblesHeader = React.memo(function BubblesHeader({
         },
       );
     } else {
-      Alert.alert('Chat Options', 'Choose an action for this session:', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'History', onPress: onOpenHistory },
-        { text: 'New Chat', style: 'destructive', onPress: onReset },
+      Alert.alert(t('Chat Options'), t('Choose an action for this session:'), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('History'), onPress: onOpenHistory },
+        { text: t('New Chat'), style: 'destructive', onPress: onReset },
       ]);
     }
   };
@@ -51,7 +53,7 @@ export const BubblesHeader = React.memo(function BubblesHeader({
       {/* Center Title */}
       <View className="items-center px-4">
         <Text className="text-sm font-bold text-slate-900 tracking-tight" numberOfLines={1}>
-          {title}
+          {title ?? t('Bubbles AI Assistant')}
         </Text>
       </View>
 

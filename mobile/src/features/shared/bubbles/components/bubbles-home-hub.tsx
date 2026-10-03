@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React, { useMemo, useState } from 'react';
 import {
   Keyboard,
@@ -21,7 +22,9 @@ const MASCOT_SIDE_IMAGE = require('../../../../../assets/images/mascots/side-ang
 const CUSTOMER_CAROUSEL_CARDS = [
   {
     id: 'c-card-0',
-    title: '🫧 Book Laundry\nAssistant',
+    get title() {
+      return t('🫧 Book Laundry\nAssistant');
+    },
     prompt: 'Create a booking',
     iconName: 'zap' as const,
     badgeBg: 'bg-[#E0F7FC]',
@@ -31,7 +34,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-1',
-    title: 'Services &\nPricing',
+    get title() {
+      return t('Services &\nPricing');
+    },
     prompt: 'What laundry services do you offer and how much do they cost?',
     iconName: 'tag' as const,
     badgeBg: 'bg-[#E0F7FC]',
@@ -40,7 +45,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-2',
-    title: 'Machine Bay\nStatus',
+    get title() {
+      return t('Machine Bay\nStatus');
+    },
     prompt: 'Which washing machines and dryers are currently available?',
     iconName: 'disc' as const,
     badgeBg: 'bg-[#E6FAF6]',
@@ -49,7 +56,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-3',
-    title: 'Track Active\nOrders',
+    get title() {
+      return t('Track Active\nOrders');
+    },
     prompt: 'What is the status of my active laundry orders?',
     iconName: 'inbox' as const,
     badgeBg: 'bg-[#F1ECFF]',
@@ -58,7 +67,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-4',
-    title: 'Stain Removal\nGuide',
+    get title() {
+      return t('Stain Removal\nGuide');
+    },
     prompt: 'How do I remove tough coffee, grease, and ink stains?',
     iconName: 'feather' as const,
     badgeBg: 'bg-[#FFF4D6]',
@@ -67,7 +78,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-5',
-    title: 'Operating Hours\n& GCash',
+    get title() {
+      return t('Operating Hours\n& GCash');
+    },
     prompt: 'What are your operating hours and payment methods?',
     iconName: 'clock' as const,
     badgeBg: 'bg-[#EDF3FD]',
@@ -76,7 +89,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
   },
   {
     id: 'c-card-6',
-    title: 'Store Location\nDetails',
+    get title() {
+      return t('Store Location\nDetails');
+    },
     prompt: 'Where is your shop located and how do I get there?',
     iconName: 'map-pin' as const,
     badgeBg: 'bg-[#E0F7FC]',
@@ -88,7 +103,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
 const STAFF_CAROUSEL_CARDS = [
   {
     id: 's-card-0',
-    title: '🫧 Walk-in\nIntake Wizard',
+    get title() {
+      return t('🫧 Walk-in\nIntake Wizard');
+    },
     prompt: 'Create a booking',
     iconName: 'zap' as const,
     badgeBg: 'bg-[#E0F7FC]',
@@ -98,7 +115,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-1',
-    title: 'Available\nDryers',
+    get title() {
+      return t('Available\nDryers');
+    },
     prompt: 'Which dryers are available right now for transfer?',
     iconName: 'disc' as const,
     badgeBg: 'bg-[#E0F7FC]',
@@ -107,7 +126,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-2',
-    title: 'Supply &\nInventory',
+    get title() {
+      return t('Supply &\nInventory');
+    },
     prompt: 'Are we running low on any detergents, softeners, or bleach?',
     iconName: 'package' as const,
     badgeBg: 'bg-[#E6FAF6]',
@@ -116,7 +137,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-3',
-    title: 'Lookup Customer\nBooking',
+    get title() {
+      return t('Lookup Customer\nBooking');
+    },
     prompt: 'Can you help me look up a customer booking code?',
     iconName: 'search' as const,
     badgeBg: 'bg-[#F1ECFF]',
@@ -125,7 +148,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-4',
-    title: 'Machine Telemetry\n& Bays',
+    get title() {
+      return t('Machine Telemetry\n& Bays');
+    },
     prompt: 'Show all machine bays and current running status.',
     iconName: 'activity' as const,
     badgeBg: 'bg-[#FFF4D6]',
@@ -134,7 +159,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-5',
-    title: 'Low Stock\nAlerts',
+    get title() {
+      return t('Low Stock\nAlerts');
+    },
     prompt: 'Are we running low on any detergents or softeners?',
     iconName: 'alert-triangle' as const,
     badgeBg: 'bg-[#FEF2F2]',
@@ -143,7 +170,9 @@ const STAFF_CAROUSEL_CARDS = [
   },
   {
     id: 's-card-6',
-    title: 'Store Hours &\nProcedures',
+    get title() {
+      return t('Store Hours &\nProcedures');
+    },
     prompt: 'What are the shop operating hours and daily procedures?',
     iconName: 'clock' as const,
     badgeBg: 'bg-[#EDF3FD]',
@@ -196,6 +225,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
   onSelectCarouselCard,
   disabled = false,
 }: BubblesHomeHubProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const { recentChats } = useBubblesStore();
@@ -254,14 +284,14 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
         {/* Text on Left (nudged slightly to the right) */}
         <View className="z-10 max-w-[55%] ml-3.5">
           <Text className="text-4xl font-extrabold tracking-tight text-slate-900 leading-none">
-            Ask
+            {t('Ask')}
           </Text>
           <Text className="text-4xl font-extrabold tracking-tight text-slate-900 leading-none mt-1">
-            Anything
+            {t('Anything')}
           </Text>
           <Text className="mt-2.5 text-xs font-medium text-slate-500 leading-relaxed">
             {role === 'staff'
-              ? 'Your real-time operations assistant'
+              ? t('Your real-time operations assistant')
               : 'Your 24/7 CleanQo laundry assistant'}
           </Text>
         </View>
@@ -292,7 +322,7 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search recent conversations..."
+          placeholder={t('Search recent conversations...')}
           placeholderTextColor="#94A3B8"
           returnKeyType="search"
           onSubmitEditing={() => Keyboard.dismiss()}
@@ -357,11 +387,11 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
       <View className="mb-2">
         <View className="flex-row items-center justify-between mb-3">
           <Text className="text-sm font-bold text-slate-900 tracking-tight">
-            Recent Conversations
+            {t('Recent Conversations')}
           </Text>
           {roleRecentChats.length > 0 ? (
             <TouchableOpacity onPress={onOpenHistory} activeOpacity={0.7}>
-              <Text className="text-xs font-semibold text-slate-400">See All</Text>
+              <Text className="text-xs font-semibold text-slate-400">{t('See All')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -371,9 +401,11 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
             <View className="h-12 w-12 items-center justify-center rounded-full bg-[#E0F7FC] border border-[#01B5E5]/20 mb-3">
               <Feather name="message-square" size={20} color="#0284A8" />
             </View>
-            <Text className="text-sm font-bold text-slate-800">No recent conversations</Text>
+            <Text className="text-sm font-bold text-slate-800">{t('No recent conversations')}</Text>
             <Text className="mt-1 text-center text-xs text-slate-400 max-w-[240px]">
-              Ask a question below or pick any topic from the carousel above to start chatting.
+              {t(
+                'Ask a question below or pick any topic from the carousel above to start chatting.',
+              )}
             </Text>
           </View>
         ) : filteredRecentChats.length === 0 ? (
@@ -381,9 +413,10 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
             <View className="h-12 w-12 items-center justify-center rounded-full bg-slate-100 mb-3">
               <Feather name="search" size={20} color="#94A3B8" />
             </View>
-            <Text className="text-sm font-bold text-slate-800">No conversations found</Text>
+            <Text className="text-sm font-bold text-slate-800">{t('No conversations found')}</Text>
             <Text className="mt-1 text-center text-xs text-slate-400 max-w-[240px]">
-              No past conversations match &ldquo;{searchQuery.trim()}&rdquo;.
+              {t('No past conversations match “')}
+              {searchQuery.trim()}&rdquo;.
             </Text>
           </View>
         ) : (
@@ -418,7 +451,8 @@ export const BubblesHomeHub = React.memo(function BubblesHomeHub({
                       className="mt-0.5 text-[11px] font-normal text-slate-500 leading-tight"
                       numberOfLines={1}
                     >
-                      {stripMarkdown(chat.responseSnippet || '') || 'Tap to continue conversation'}
+                      {stripMarkdown(chat.responseSnippet || '') ||
+                        t('Tap to continue conversation')}
                     </Text>
                     <Text className="mt-1 text-[10px] font-medium text-slate-400">
                       {formatDate(chat.timestamp)}

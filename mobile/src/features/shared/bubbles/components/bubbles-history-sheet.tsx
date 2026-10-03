@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Modal, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -17,6 +18,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
   onSelectPrompt,
   role,
 }: BubblesHistorySheetProps) {
+  const { t } = useTranslation();
   const promptHistory = useBubblesStore((state) => state.sessions[role].promptHistory);
   const clearHistory = useBubblesStore((state) => state.clearHistory);
   const { formatDate } = useFormatDate();
@@ -43,7 +45,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
               <View className="mr-2 h-8 w-8 items-center justify-center rounded-xl bg-[#01B5E5]/10">
                 <Feather name="clock" size={16} color="#01B5E5" />
               </View>
-              <Text className="text-base font-black text-slate-900">History</Text>
+              <Text className="text-base font-black text-slate-900">{t('History')}</Text>
             </View>
 
             <TouchableOpacity
@@ -64,10 +66,10 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
               <View>
                 <View className="mb-2.5 flex-row items-center justify-between">
                   <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Recent Questions
+                    {t('Recent Questions')}
                   </Text>
                   <TouchableOpacity onPress={() => clearHistory(role)} activeOpacity={0.7}>
-                    <Text className="text-xs font-semibold text-rose-500">Clear</Text>
+                    <Text className="text-xs font-semibold text-rose-500">{t('Clear')}</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -96,9 +98,9 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
             ) : (
               <View className="items-center px-4 py-6">
                 <Feather name="clock" size={24} color="#94A3B8" />
-                <Text className="mt-3 text-sm font-bold text-slate-700">No history yet</Text>
+                <Text className="mt-3 text-sm font-bold text-slate-700">{t('No history yet')}</Text>
                 <Text className="mt-1 text-center text-xs text-slate-500">
-                  Ask Bubbles a question and it will appear here.
+                  {t('Ask Bubbles a question and it will appear here.')}
                 </Text>
               </View>
             )}

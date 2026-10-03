@@ -1,3 +1,5 @@
+import { useTranslation } from '@/localization';
+import { getLocale } from '@/store/use-language-store';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -30,6 +32,7 @@ export const ChatBubble = React.memo(function ChatBubble({
   isMine,
   showAvatar = true,
 }: ChatBubbleProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -42,7 +45,7 @@ export const ChatBubble = React.memo(function ChatBubble({
     if (!dateString) return '';
     try {
       const d = new Date(dateString);
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return d.toLocaleTimeString(getLocale(), { hour: 'numeric', minute: '2-digit' });
     } catch {
       return '';
     }
@@ -89,10 +92,10 @@ export const ChatBubble = React.memo(function ChatBubble({
 
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(downloaded.uri, {
-          dialogTitle: `Save or share ${filename}`,
+          dialogTitle: t('Save or share {value1}', { value1: filename }),
           mimeType: hasImage ? 'image/jpeg' : undefined,
         });
-        toast.success('Ready to save or share');
+        toast.success(t('Ready to save or share'));
       } else {
         await Linking.openURL(targetUrl);
       }
@@ -208,7 +211,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                   ellipsizeMode="middle"
                   style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}
                 >
-                  {message.attachment?.name || 'Document'}
+                  {message.attachment?.name || t('Document')}
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -218,7 +221,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                   {formatFileSize(message.attachment?.size)
                     ? `${formatFileSize(message.attachment?.size)} · `
                     : ''}
-                  Tap to download
+                  {t('Tap to download')}
                 </Text>
               </View>
               <View
@@ -286,7 +289,7 @@ export const ChatBubble = React.memo(function ChatBubble({
           }}
         >
           {formatTime(message.created_at)}
-          {isMine && message.is_read ? ' · Seen' : ''}
+          {isMine && message.is_read ? t(' · Seen') : ''}
         </Text>
       ) : null}
 
@@ -328,7 +331,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
-                accessibilityLabel="Close viewer"
+                accessibilityLabel={t('Close viewer')}
               >
                 <Feather name="x" size={20} color="#FFFFFF" />
               </TouchableOpacity>
@@ -338,7 +341,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                   numberOfLines={1}
                   style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}
                 >
-                  {message.attachment?.name || 'Photo'}
+                  {message.attachment?.name || t('Photo')}
                 </Text>
                 <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>
                   {message.sender.name}
@@ -358,7 +361,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
-                accessibilityLabel="Download image"
+                accessibilityLabel={t('Download image')}
               >
                 {isDownloading ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />

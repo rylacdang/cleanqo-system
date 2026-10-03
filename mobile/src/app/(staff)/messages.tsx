@@ -1,3 +1,5 @@
+import { t, useTranslation, localizeSystemError } from '@/localization';
+import { getLocale } from '@/store/use-language-store';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -39,7 +41,7 @@ function formatChatTime(dateString?: string | null): string {
   const diffMs = now.getTime() - date.getTime();
   const diffMin = Math.floor(diffMs / 60000);
 
-  if (diffMin < 1) return 'Now';
+  if (diffMin < 1) return t('Now');
   if (diffMin < 60) return `${diffMin}m`;
 
   const isToday =
@@ -47,7 +49,7 @@ function formatChatTime(dateString?: string | null): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
   if (isToday) {
-    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return date.toLocaleTimeString(getLocale(), { hour: 'numeric', minute: '2-digit' });
   }
 
   const diffHrs = Math.floor(diffMin / 60);
@@ -56,7 +58,7 @@ function formatChatTime(dateString?: string | null): string {
   const diffDays = Math.floor(diffHrs / 24);
   if (diffDays < 7) return `${diffDays}d`;
 
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 }
 
 function Avatar({
@@ -89,12 +91,13 @@ function Avatar({
 }
 
 export default function StaffMessagesScreen() {
+  const { t } = useTranslation();
   const hasLoadedInbox = useChatStore(
     (state) => state.loadedRole === 'staff' && state.lastFetchedAt.staff !== undefined,
   );
   return (
     <DeferredScreen
-      title="Messages"
+      title={t('Messages')}
       initiallyReady={hasLoadedInbox}
       fallback={<MessagesLoadingScreen />}
     >
@@ -104,6 +107,7 @@ export default function StaffMessagesScreen() {
 }
 
 function StaffMessagesContent() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -200,11 +204,11 @@ function StaffMessagesContent() {
       >
         <Avatar name={item.other_user?.name} size={56} online />
         <Text className="mt-1 text-[11px] text-slate-500" numberOfLines={1}>
-          {item.other_user?.name?.split(' ')[0] || 'User'}
+          {item.other_user?.name?.split(' ')[0] || t('User')}
         </Text>
       </TouchableOpacity>
     ),
-    [router],
+    [router, t],
   );
 
   const renderItem = useCallback(
@@ -214,8 +218,8 @@ function StaffMessagesContent() {
       const isUnread = item.unread_count > 0;
       const snippet =
         item.latest_message?.attachment && !item.latest_message?.body
-          ? 'Sent a photo'
-          : item.latest_message?.body || 'Say hello to start chatting';
+          ? t('Sent a photo')
+          : item.latest_message?.body || t('Say hello to start chatting');
 
       return (
         <TouchableOpacity
@@ -232,7 +236,7 @@ function StaffMessagesContent() {
                 style={{ fontWeight: isUnread ? '700' : '400' }}
                 numberOfLines={1}
               >
-                {otherUser?.name || 'User'}
+                {otherUser?.name || t('User')}
               </Text>
               <Text
                 className="ml-2 text-[12px]"
@@ -262,7 +266,7 @@ function StaffMessagesContent() {
         </TouchableOpacity>
       );
     },
-    [router],
+    [router, t],
   );
 
   return (
@@ -279,9 +283,11 @@ function StaffMessagesContent() {
         </TouchableOpacity>
         <View className="items-center">
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
-            Inbox
+            {t('Inbox')}
           </Text>
-          <Text className="text-base font-black tracking-tight text-slate-900">Messages</Text>
+          <Text className="text-base font-black tracking-tight text-slate-900">
+            {t('Messages')}
+          </Text>
         </View>
         <View className="h-11 w-11" />
       </View>
@@ -311,7 +317,7 @@ function StaffMessagesContent() {
               <View className="flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5">
                 <Feather name="search" size={16} color="#94A3B8" />
                 <TextInput
-                  placeholder="Search"
+                  placeholder={t('Search')}
                   placeholderTextColor="#94A3B8"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
@@ -335,9 +341,11 @@ function StaffMessagesContent() {
                 <Feather name="shield" size={19} color="#fff" />
               </View>
               <View className="ml-3 flex-1">
-                <Text className="text-[14px] font-bold text-slate-900">Store Administration</Text>
+                <Text className="text-[14px] font-bold text-slate-900">
+                  {t('Store Administration')}
+                </Text>
                 <Text className="text-[12px] text-slate-500" numberOfLines={1}>
-                  Chat directly with your manager
+                  {t('Chat directly with your manager')}
                 </Text>
               </View>
               <Feather name="chevron-right" size={18} color="#01B5E5" />
@@ -379,19 +387,19 @@ function StaffMessagesContent() {
               accessibilityRole="button"
               className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
             >
-              <Text className="text-sm font-bold text-rose-700">{error}</Text>
-              <Text className="mt-1 text-xs font-semibold text-rose-500">Tap to retry</Text>
+              <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
+              <Text className="mt-1 text-xs font-semibold text-rose-500">{t('Tap to retry')}</Text>
             </TouchableOpacity>
           ) : (
             <View className="flex-1 items-center justify-center px-8 py-16">
               <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
                 <Feather name="message-circle" size={32} color="#01B5E5" />
               </View>
-              <Text className="mt-4 text-[17px] font-bold text-slate-900">No chats yet</Text>
+              <Text className="mt-4 text-[17px] font-bold text-slate-900">{t('No chats yet')}</Text>
               <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500">
                 {searchQuery.trim()
-                  ? 'No conversations match your search.'
-                  : 'Customer chats and admin messages will show up here.'}
+                  ? t('No conversations match your search.')
+                  : t('Customer chats and admin messages will show up here.')}
               </Text>
             </View>
           )

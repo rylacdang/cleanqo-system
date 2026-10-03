@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -6,102 +7,154 @@ import { BubblesQuestionStep } from '@/types/bubbles';
 export const CUSTOMER_BOOKING_STEPS: BubblesQuestionStep[] = [
   {
     id: 'service_type',
-    question: 'What laundry service do you need?',
+    get question() {
+      return t('What laundry service do you need?');
+    },
     options: [
       {
         id: 'opt-1',
         number: 1,
-        label: 'Wash Only',
+        get label() {
+          return t('Wash Only');
+        },
         value: 'Wash Only (P80/load)',
-        sublabel: 'P80/load · 37 mins',
+        get sublabel() {
+          return t('P80/load · 37 mins');
+        },
       },
       {
         id: 'opt-2',
         number: 2,
-        label: 'Dry Only',
+        get label() {
+          return t('Dry Only');
+        },
         value: 'Dry Only (P80/load)',
-        sublabel: 'P80/load · 40 mins',
+        get sublabel() {
+          return t('P80/load · 40 mins');
+        },
       },
       {
         id: 'opt-3',
         number: 3,
-        label: 'Wash & Dry',
+        get label() {
+          return t('Wash & Dry');
+        },
         value: 'Wash & Dry (P160/load)',
-        sublabel: 'P160/load · 77 mins',
+        get sublabel() {
+          return t('P160/load · 77 mins');
+        },
       },
       {
         id: 'opt-4',
         number: 4,
-        label: 'Wash, Dry & Fold',
+        get label() {
+          return t('Wash, Dry & Fold');
+        },
         value: 'Wash, Dry & Fold (P275/load)',
-        sublabel: 'P275/load · Full Service',
+        get sublabel() {
+          return t('P275/load · Full Service');
+        },
       },
     ],
   },
   {
     id: 'service_mode',
-    question: 'How would you like your laundry handled?',
+    get question() {
+      return t('How would you like your laundry handled?');
+    },
     options: [
       {
         id: 'mode-1',
         number: 1,
-        label: 'Drop-off (Full Service)',
+        get label() {
+          return t('Drop-off (Full Service)');
+        },
         value: 'Drop-off',
-        sublabel: 'Staff handles everything · pick up when ready',
+        get sublabel() {
+          return t('Staff handles everything · pick up when ready');
+        },
       },
       {
         id: 'mode-2',
         number: 2,
-        label: 'Self-Service (DIY)',
+        get label() {
+          return t('Self-Service (DIY)');
+        },
         value: 'Self-Service',
-        sublabel: 'Operate the machines yourself at the shop',
+        get sublabel() {
+          return t('Operate the machines yourself at the shop');
+        },
       },
     ],
   },
   {
     id: 'weight_loads',
-    question: 'How heavy is your laundry load?',
+    get question() {
+      return t('How heavy is your laundry load?');
+    },
     options: [
       {
         id: 'load-1',
         number: 1,
-        label: '1 Standard Load',
+        get label() {
+          return t('1 Standard Load');
+        },
         value: '1 load (approx 8.0 kg)',
-        sublabel: 'Up to 8.0 kg max drum capacity',
+        get sublabel() {
+          return t('Up to 8.0 kg max drum capacity');
+        },
       },
       {
         id: 'load-2',
         number: 2,
-        label: '2 Loads',
+        get label() {
+          return t('2 Loads');
+        },
         value: '2 loads (approx 9 - 16 kg)',
-        sublabel: 'Between 9 and 16 kg',
+        get sublabel() {
+          return t('Between 9 and 16 kg');
+        },
       },
       {
         id: 'load-3',
         number: 3,
-        label: '3+ Heavy Loads',
+        get label() {
+          return t('3+ Heavy Loads');
+        },
         value: '3 loads (17 - 24 kg)',
-        sublabel: 'Heavy or multiple laundry bags',
+        get sublabel() {
+          return t('Heavy or multiple laundry bags');
+        },
       },
     ],
   },
   {
     id: 'payment_method',
-    question: 'How would you like to pay?',
+    get question() {
+      return t('How would you like to pay?');
+    },
     options: [
       {
         id: 'pay-1',
         number: 1,
-        label: 'Cash (Pay at counter)',
+        get label() {
+          return t('Cash (Pay at counter)');
+        },
         value: 'Cash',
-        sublabel: 'Pay at the counter when dropping off',
+        get sublabel() {
+          return t('Pay at the counter when dropping off');
+        },
       },
       {
         id: 'pay-2',
         number: 2,
-        label: 'GCash (E-wallet)',
+        get label() {
+          return t('GCash (E-wallet)');
+        },
         value: 'GCash',
-        sublabel: 'Instant cashless digital payment',
+        get sublabel() {
+          return t('Instant cashless digital payment');
+        },
       },
     ],
   },
@@ -110,109 +163,165 @@ export const CUSTOMER_BOOKING_STEPS: BubblesQuestionStep[] = [
 export const STAFF_BOOKING_STEPS: BubblesQuestionStep[] = [
   {
     id: 'service_type',
-    question: 'What service is the walk-in guest requesting?',
+    get question() {
+      return t('What service is the walk-in guest requesting?');
+    },
     options: [
       {
         id: 's-opt-1',
         number: 1,
-        label: 'Wash, Dry & Fold',
+        get label() {
+          return t('Wash, Dry & Fold');
+        },
         value: 'Wash, Dry & Fold (P275/load)',
-        sublabel: 'P275/load · Full drop-off service',
+        get sublabel() {
+          return t('P275/load · Full drop-off service');
+        },
       },
       {
         id: 's-opt-2',
         number: 2,
-        label: 'Wash & Dry',
+        get label() {
+          return t('Wash & Dry');
+        },
         value: 'Wash & Dry (P160/load)',
-        sublabel: 'P160/load · Complete cycle',
+        get sublabel() {
+          return t('P160/load · Complete cycle');
+        },
       },
       {
         id: 's-opt-3',
         number: 3,
-        label: 'Wash Only',
+        get label() {
+          return t('Wash Only');
+        },
         value: 'Wash Only (P80/load)',
-        sublabel: 'P80/load · Washer bay only',
+        get sublabel() {
+          return t('P80/load · Washer bay only');
+        },
       },
       {
         id: 's-opt-4',
         number: 4,
-        label: 'Dry Only',
+        get label() {
+          return t('Dry Only');
+        },
         value: 'Dry Only (P80/load)',
-        sublabel: 'P80/load · Dryer bay only',
+        get sublabel() {
+          return t('P80/load · Dryer bay only');
+        },
       },
     ],
   },
   {
     id: 'service_mode',
-    question: 'Intake service mode for this order?',
+    get question() {
+      return t('Intake service mode for this order?');
+    },
     options: [
       {
         id: 's-mode-1',
         number: 1,
-        label: 'Drop-off (Staff intake)',
+        get label() {
+          return t('Drop-off (Staff intake)');
+        },
         value: 'Drop-off',
-        sublabel: 'Staff will wash, dry, and fold',
+        get sublabel() {
+          return t('Staff will wash, dry, and fold');
+        },
       },
       {
         id: 's-mode-2',
         number: 2,
-        label: 'Self-Service (DIY at bay)',
+        get label() {
+          return t('Self-Service (DIY at bay)');
+        },
         value: 'Self-Service',
-        sublabel: 'Customer operating machines',
+        get sublabel() {
+          return t('Customer operating machines');
+        },
       },
     ],
   },
   {
     id: 'weight_loads',
-    question: 'Estimated laundry weight / drum loads?',
+    get question() {
+      return t('Estimated laundry weight / drum loads?');
+    },
     options: [
       {
         id: 's-load-1',
         number: 1,
-        label: '1 Standard Load (8.0 kg)',
+        get label() {
+          return t('1 Standard Load (8.0 kg)');
+        },
         value: '1 load (8.0 kg)',
-        sublabel: 'Single drum load',
+        get sublabel() {
+          return t('Single drum load');
+        },
       },
       {
         id: 's-load-2',
         number: 2,
-        label: '2 Loads (16.0 kg)',
+        get label() {
+          return t('2 Loads (16.0 kg)');
+        },
         value: '2 loads (16.0 kg)',
-        sublabel: 'Two machine bays',
+        get sublabel() {
+          return t('Two machine bays');
+        },
       },
       {
         id: 's-load-3',
         number: 3,
-        label: 'Bulk / Multiple Bags',
+        get label() {
+          return t('Bulk / Multiple Bags');
+        },
         value: '3 loads (24.0 kg)',
-        sublabel: 'Large order intake',
+        get sublabel() {
+          return t('Large order intake');
+        },
       },
     ],
   },
   {
     id: 'payment_status',
-    question: 'Payment status at counter?',
+    get question() {
+      return t('Payment status at counter?');
+    },
     options: [
       {
         id: 's-pay-1',
         number: 1,
-        label: 'Paid in Cash',
+        get label() {
+          return t('Paid in Cash');
+        },
         value: 'payment status: Paid in Cash',
-        sublabel: 'Cash collected at register',
+        get sublabel() {
+          return t('Cash collected at register');
+        },
       },
       {
         id: 's-pay-2',
         number: 2,
-        label: 'Paid via GCash',
+        get label() {
+          return t('Paid via GCash');
+        },
         value: 'payment status: Paid via GCash',
-        sublabel: 'Verified GCash reference',
+        get sublabel() {
+          return t('Verified GCash reference');
+        },
       },
       {
         id: 's-pay-3',
         number: 3,
-        label: 'Unpaid (Pay on Pickup)',
+        get label() {
+          return t('Unpaid (Pay on Pickup)');
+        },
         value: 'payment status: Unpaid (Collect on pickup)',
-        sublabel: 'Collect upon claiming',
+        get sublabel() {
+          return t('Collect upon claiming');
+        },
       },
     ],
   },
@@ -232,6 +341,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
   onClose,
   onSubmit,
 }: BubblesQuestionCardProps) {
+  const { t } = useTranslation();
   const defaultSteps = role === 'staff' ? STAFF_BOOKING_STEPS : CUSTOMER_BOOKING_STEPS;
   const steps = stepsProp && stepsProp.length > 0 ? stepsProp : defaultSteps;
 
@@ -272,8 +382,8 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       }
 
       // Full wizard compilation
-      const service = updatedAnswers.service_type || 'Wash & Dry';
-      const mode = updatedAnswers.service_mode || 'Drop-off';
+      const service = updatedAnswers.service_type || t('Wash & Dry');
+      const mode = updatedAnswers.service_mode || t('Drop-off');
       const loads = updatedAnswers.weight_loads || '1 load (8kg)';
       const payment = updatedAnswers.payment_method || updatedAnswers.payment_status || 'Cash';
 
@@ -329,7 +439,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
 
           {/* Stepper Count: e.g. < 1 of 4 > */}
           <Text className="text-[11px] font-semibold text-slate-500">
-            {currentStepIndex + 1} of {totalSteps}
+            {currentStepIndex + 1} {t('of')} {totalSteps}
           </Text>
 
           {/* Next Step Chevron */}
@@ -362,7 +472,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             <TextInput
               value={customInputText}
               onChangeText={setCustomInputText}
-              placeholder="Type your custom answer..."
+              placeholder={t('Type your custom answer...')}
               placeholderTextColor="#94A3B8"
               autoFocus
               returnKeyType={isLastStep ? 'done' : 'next'}
@@ -391,7 +501,9 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             className="mt-2.5 flex-row items-center self-start px-1"
           >
             <Feather name="arrow-left" size={12} color="#64748B" />
-            <Text className="ml-1 text-xs font-semibold text-slate-500">Back to options</Text>
+            <Text className="ml-1 text-xs font-semibold text-slate-500">
+              {t('Back to options')}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -441,7 +553,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             className="flex-row items-center py-1 px-1.5"
           >
             <Feather name="edit-2" size={12} color="#64748B" />
-            <Text className="ml-1.5 text-xs font-medium text-slate-500">Something else</Text>
+            <Text className="ml-1.5 text-xs font-medium text-slate-500">{t('Something else')}</Text>
           </TouchableOpacity>
         ) : (
           <View />
@@ -452,7 +564,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
           activeOpacity={0.7}
           className="rounded-md bg-slate-100 border border-slate-200/80 px-2.5 py-1"
         >
-          <Text className="text-xs font-bold text-slate-600">Skip</Text>
+          <Text className="text-xs font-bold text-slate-600">{t('Skip')}</Text>
         </TouchableOpacity>
       </View>
     </View>

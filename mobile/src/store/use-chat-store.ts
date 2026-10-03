@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import { create } from 'zustand';
 import { isFresh, RefreshOptions } from '@/constants/cache';
 import { chatService, SendMessagePayload } from '@/services/chat';
@@ -85,7 +86,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({
         isLoading: false,
         isRefreshing: false,
-        error: err instanceof Error ? err.message : 'Failed to load conversations.',
+        error: err instanceof Error ? err.message : t('Failed to load conversations.'),
       });
     }
   },
@@ -121,7 +122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({
         isLoading: false,
         isRefreshing: false,
-        error: err instanceof Error ? err.message : 'Failed to load messages.',
+        error: err instanceof Error ? err.message : t('Failed to load messages.'),
       });
     }
   },
@@ -158,7 +159,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch (err) {
       set({
         isLoading: false,
-        error: err instanceof Error ? err.message : 'Could not open chat.',
+        error: err instanceof Error ? err.message : t('Could not open chat.'),
       });
       throw err;
     }
@@ -214,7 +215,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     } catch (err) {
       set({
         isSending: false,
-        error: err instanceof Error ? err.message : 'Failed to send message.',
+        error: err instanceof Error ? err.message : t('Failed to send message.'),
       });
       throw err;
     }
@@ -233,7 +234,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }));
     } catch (err) {
       set({
-        error: err instanceof Error ? err.message : 'Failed to delete message.',
+        error: err instanceof Error ? err.message : t('Failed to delete message.'),
       });
       throw err;
     }

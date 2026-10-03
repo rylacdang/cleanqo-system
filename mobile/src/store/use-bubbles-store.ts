@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import { create } from 'zustand';
 import { BubblesHistoryEntry, BubblesMessage, BubblesVoiceResponse } from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
@@ -165,7 +166,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         };
       });
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to send message.';
+      const errorMessage = err instanceof Error ? err.message : t('Failed to send message.');
       set({
         isLoading: false,
         error: errorMessage,
@@ -301,7 +302,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 
       return response;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Voice command failed.';
+      const errorMessage = err instanceof Error ? err.message : t('Voice command failed.');
       set((state) => ({
         sessions: {
           ...state.sessions,
@@ -415,7 +416,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         };
       });
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to send message.';
+      const errorMessage = err instanceof Error ? err.message : t('Failed to send message.');
       set({
         isLoading: false,
         error: errorMessage,

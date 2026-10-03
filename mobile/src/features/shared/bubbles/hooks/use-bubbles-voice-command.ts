@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { RecordingPresets, useAudioRecorder } from 'expo-audio';
@@ -16,6 +17,7 @@ export function useBubblesVoiceCommand({
   autoSpeakResponse = true,
   onSuccess,
 }: UseBubblesVoiceCommandOptions) {
+  const { t } = useTranslation();
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -62,8 +64,10 @@ export function useBubblesVoiceCommand({
     const hasPermission = await audioRecorderService.ensurePermissions();
     if (!hasPermission) {
       Alert.alert(
-        'Microphone Permission Required',
-        'CleanQo needs microphone access to listen to your voice commands. Please enable it in device settings.',
+        t('Microphone Permission Required'),
+        t(
+          'CleanQo needs microphone access to listen to your voice commands. Please enable it in device settings.',
+        ),
       );
       return false;
     }
@@ -89,12 +93,12 @@ export function useBubblesVoiceCommand({
 
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not start recording.';
+      const msg = err instanceof Error ? err.message : t('Could not start recording.');
       setError(msg);
       setIsRecording(false);
       return false;
     }
-  }, [recorder]);
+  }, [recorder, t]);
 
   const stopAndSend = useCallback(async () => {
     if (timerRef.current) {
@@ -123,7 +127,7 @@ export function useBubblesVoiceCommand({
 
       const audioUri = recorder.uri;
       if (!audioUri) {
-        throw new Error('No audio file was generated from recording.');
+        throw new Error(t('No audio file was generated from recording.'));
       }
 
       const result = await sendVoiceMessage(role, audioUri);
@@ -138,7 +142,7 @@ export function useBubblesVoiceCommand({
       if (!result || !result.transcription) {
         setTranscription(null);
         setAiResponse(
-          result?.response || "I couldn't quite hear what you said. Please try speaking again!",
+          result?.response || t("I couldn't quite hear what you said. Please try speaking again!"),
         );
         setIsProcessing(false);
         return;
@@ -159,11 +163,11 @@ export function useBubblesVoiceCommand({
       }
     } catch (err) {
       if (isCancelledRef.current) return;
-      const msg = err instanceof Error ? err.message : 'Voice command processing failed.';
+      const msg = err instanceof Error ? err.message : t('Voice command processing failed.');
       setError(msg);
       setIsProcessing(false);
     }
-  }, [recorder, role, sendVoiceMessage, autoSpeakResponse, onSuccess]);
+  }, [recorder, role, sendVoiceMessage, autoSpeakResponse, onSuccess, t]);
 
   const cancelListening = useCallback(async () => {
     isCancelledRef.current = true;
