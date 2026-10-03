@@ -7,6 +7,7 @@ use App\Enums\MachineType;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Base\BaseRepository;
+use App\Repositories\Shop\ShopRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class MachineRepository extends BaseRepository implements MachineRepositoryInterface
 {
-    public function __construct(Machine $machine, private readonly MachineLog $machineLog)
+    public function __construct(Machine $machine, private readonly MachineLog $machineLog, private readonly ShopRepositoryInterface $shopRepo)
     {
         parent::__construct($machine);
     }
@@ -61,6 +62,7 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
                 'available' => (int) ($counts[MachineStatus::AVAILABLE->value] ?? 0),
                 'reserved' => (int) ($counts[MachineStatus::RESERVED->value] ?? 0),
                 'running' => (int) ($counts[MachineStatus::RUNNING->value] ?? 0),
+                'paused' => (int) ($counts[MachineStatus::PAUSED->value] ?? 0),
                 'completed' => (int) ($counts[MachineStatus::COMPLETED->value] ?? 0),
                 'maintenance' => (int) ($counts[MachineStatus::MAINTENANCE->value] ?? 0),
                 'out_of_order' => (int) ($counts[MachineStatus::OUT_OF_ORDER->value] ?? 0),
@@ -104,6 +106,9 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
     public function syncExpiredCycles(): void
     {
         DB::transaction(function (): void {
+            if (! $this->shopRepo->status(lock: true)->is_open) {
+                return;
+            }
             $completedAt = now();
             $expiredMachines = $this->query()
                 ->where('status', MachineStatus::RUNNING->value)

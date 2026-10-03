@@ -51,6 +51,7 @@ class DashboardRepository implements DashboardRepositoryInterface
         $running = Machine::where('status', MachineStatus::RUNNING->value)->count();
         $active = Machine::whereIn('status', [
             MachineStatus::RUNNING->value,
+            MachineStatus::PAUSED->value,
             MachineStatus::RESERVED->value,
             MachineStatus::COMPLETED->value,
         ])->count();
@@ -67,7 +68,7 @@ class DashboardRepository implements DashboardRepositoryInterface
         return Machine::query()
             ->orderByRaw("
                 CASE 
-                    WHEN status = 'running' THEN 1 
+                    WHEN status IN ('running', 'paused') THEN 1
                     WHEN status = 'completed' THEN 2 
                     WHEN status = 'reserved' THEN 3 
                     WHEN status = 'available' THEN 4 

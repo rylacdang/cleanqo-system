@@ -11,11 +11,11 @@ use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use Illuminate\Support\Facades\DB;
 
 class MachineService
 {
     public function __construct(
+        private readonly ShopService $shopServices,
         private readonly MachineRepositoryInterface $machineRepo,
         private readonly MachineLog $machineLog,
         private readonly BookingRepositoryInterface $bookingRepo
@@ -26,20 +26,23 @@ class MachineService
      */
     public function updateMachine(int $id, array $data): Machine
     {
-        /** @var Machine $machine */
-        $machine = $this->machineRepo->findOrFail($id);
+        return $this->shopServices->transaction(function () use ($id, $data) {
+            /** @var Machine $machine */
+            $machine = $this->machineRepo->findOrFail($id);
 
-        if (! isset($data['duration_minutes'])) {
-            if ($machine->isWasher() && isset($data['wash_duration_minutes'])) {
-                $data['duration_minutes'] = (int) $data['wash_duration_minutes'];
-            } elseif ($machine->isDryer() && isset($data['dry_duration_minutes'])) {
-                $data['duration_minutes'] = (int) $data['dry_duration_minutes'];
+            if (! isset($data['duration_minutes'])) {
+                if ($machine->isWasher() && isset($data['wash_duration_minutes'])) {
+                    $data['duration_minutes'] = (int) $data['wash_duration_minutes'];
+                } elseif ($machine->isDryer() && isset($data['dry_duration_minutes'])) {
+                    $data['duration_minutes'] = (int) $data['dry_duration_minutes'];
+                }
             }
-        }
 
-        $this->machineRepo->update($machine, $data);
+            $this->machineRepo->update($machine, $data);
 
-        return $machine;
+            return $machine;
+
+        });
     }
 
     /**
@@ -47,8 +50,9 @@ class MachineService
      */
     public function updateStatus(Machine $machine, MachineStatus $newStatus, ?string $notes = null, ?int $actorUserId = null): Machine
     {
-        return DB::transaction(function () use ($machine, $newStatus, $notes, $actorUserId) {
+        return $this->shopServices->transaction(function () use ($machine, $newStatus, $notes, $actorUserId) {
             $locked = $this->machineRepo->findForUpdate($machine->id) ?? $machine;
+            abort_if($newStatus === MachineStatus::PAUSED, 422, 'Use Temporarily Close Shop to pause machine cycles.');
             $previousStatus = $locked->status;
 
             $action = match ($newStatus) {

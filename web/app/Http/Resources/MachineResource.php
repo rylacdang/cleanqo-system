@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\MachineStatus;
 use App\Models\Machine;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -49,6 +50,8 @@ class MachineResource extends JsonResource
                 'ends_at' => $this->current_cycle_ends_at?->toIso8601String(),
                 'ends_at_formatted' => $this->current_cycle_ends_at?->format('h:i A'),
                 'duration_minutes' => $this->current_cycle_duration_minutes,
+                'is_paused' => $this->status === MachineStatus::PAUSED,
+                'paused_at' => $this->paused_at?->toISOString(),
                 'remaining_seconds' => $this->remaining_seconds,
                 'remaining_minutes' => $this->remaining_minutes,
                 'remaining_formatted' => $this->remaining_formatted,

@@ -22,6 +22,14 @@ class BookingPolicy extends BasePolicy
     }
 
     /**
+     * Determine whether the user can review a delayed pickup estimate.
+     */
+    public function reviewPickup(User $user, Booking $booking): bool
+    {
+        return $user->isAdmin() || ($user->isStaff() && $this->view($user, $booking));
+    }
+
+    /**
      * Determine whether the user can view the list of bookings.
      */
     public function viewAny(User $user): bool

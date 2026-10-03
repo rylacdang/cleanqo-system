@@ -19,7 +19,6 @@ use App\Services\Booking\BookingTransitionValidator;
 use App\Services\Booking\MachineAllocator;
 use App\Services\Booking\MachineCycleManager;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class BookingService
 {
@@ -30,6 +29,7 @@ class BookingService
         private readonly MachineCycleManager $cycles,
         private readonly BookingSupplyService $supplies,
         private readonly BookingTransitionValidator $transitions,
+        private readonly ShopService $shopServices,
         private readonly BookingCalculator $calculator
     ) {}
 
@@ -38,7 +38,7 @@ class BookingService
      */
     public function createBooking(array $data, ?int $actorUserId = null, bool $startSelfServiceImmediately = true): Booking
     {
-        return DB::transaction(function () use ($data, $actorUserId, $startSelfServiceImmediately) {
+        return $this->shopServices->transaction(function () use ($data, $actorUserId, $startSelfServiceImmediately) {
             $serviceType = $this->resolveServiceType($data);
             $serviceMode = $this->resolveServiceMode($data, $serviceType);
 
@@ -124,7 +124,7 @@ class BookingService
      */
     public function assignStaffAndMachine(Booking $booking, ?int $staffId, ?int $machineId, ?int $actorUserId = null, ?int $washerId = null, ?int $dryerId = null): Booking
     {
-        return DB::transaction(function () use ($booking, $staffId, $machineId, $actorUserId, $washerId, $dryerId) {
+        return $this->shopServices->transaction(function () use ($booking, $staffId, $machineId, $actorUserId, $washerId, $dryerId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -176,7 +176,7 @@ class BookingService
      */
     public function assignQueuedMachines(Booking $booking): ?Booking
     {
-        return DB::transaction(function () use ($booking) {
+        return $this->shopServices->transaction(function () use ($booking) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking || $lockedBooking->intake_status !== BookingIntakeStatus::CONFIRMED || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
                 return null;
@@ -222,7 +222,7 @@ class BookingService
      */
     public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false, bool $enforceSelfServiceStages = false, bool $onlyPending = false): Booking
     {
-        return DB::transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages, $onlyPending) {
+        return $this->shopServices->transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages, $onlyPending) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -337,7 +337,7 @@ class BookingService
      */
     public function claimBooking(Booking $booking, int $staffId): Booking
     {
-        return DB::transaction(function () use ($booking, $staffId) {
+        return $this->shopServices->transaction(function () use ($booking, $staffId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -601,12 +601,14 @@ class BookingService
     private function releaseDryerForFolding(Booking $booking): void
     {
         $dryerToRelease = $booking->assigned_dryer_id;
+
         if (! $dryerToRelease && $booking->assigned_machine_id) {
             $assignedMachine = $this->machineRepo->find($booking->assigned_machine_id);
             if ($assignedMachine && $assignedMachine->isDryer()) {
                 $dryerToRelease = $assignedMachine->id;
             }
         }
+
         if ($dryerToRelease) {
             $this->cycles->release($dryerToRelease, $booking->booking_code);
         }

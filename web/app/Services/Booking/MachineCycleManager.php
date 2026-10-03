@@ -9,11 +9,13 @@ use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Services\ShopService;
 use Illuminate\Support\Carbon;
 
 class MachineCycleManager
 {
     public function __construct(
+        private readonly ShopService $shopServices,
         private readonly MachineRepositoryInterface $machineRepo
     ) {}
 
@@ -22,31 +24,34 @@ class MachineCycleManager
      */
     public function reserve(int $machineId, Booking $booking): void
     {
-        if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
-            abort(422, 'Receive and weigh the laundry before processing.');
-        }
-        /** @var Machine|null $targetMachine */
-        $targetMachine = $this->machineRepo->findForUpdate($machineId);
-        $alreadyReservedForBooking = $targetMachine
-            && $targetMachine->status === MachineStatus::RESERVED
-            && $targetMachine->current_order_reference === $booking->booking_code;
+        $this->shopServices->transaction(function () use ($machineId, $booking) {
+            if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
+                abort(422, 'Receive and weigh the laundry before processing.');
+            }
+            /** @var Machine|null $targetMachine */
+            $targetMachine = $this->machineRepo->findForUpdate($machineId);
+            $alreadyReservedForBooking = $targetMachine
+                && $targetMachine->status === MachineStatus::RESERVED
+                && $targetMachine->current_order_reference === $booking->booking_code;
 
-        if (! $targetMachine || (! $alreadyReservedForBooking && $targetMachine->status !== MachineStatus::AVAILABLE)) {
-            abort(409, 'The selected machine is no longer available.');
-        }
+            if (! $targetMachine || (! $alreadyReservedForBooking && $targetMachine->status !== MachineStatus::AVAILABLE)) {
+                abort(409, 'The selected machine is no longer available.');
+            }
 
-        if ($targetMachine && ! $alreadyReservedForBooking) {
-            $this->machineRepo->update($targetMachine, [
-                'status' => MachineStatus::RESERVED,
-                'current_cycle_mode' => null,
-                'current_cycle_started_at' => null,
-                'current_cycle_ends_at' => null,
-                'current_cycle_duration_minutes' => null,
-                'current_customer_name' => $booking->customer_name,
-                'current_order_reference' => $booking->booking_code,
-                'current_cycle_notes' => 'Reserved for booking intake',
-            ]);
-        }
+            if ($targetMachine && ! $alreadyReservedForBooking) {
+                $this->machineRepo->update($targetMachine, [
+                    'status' => MachineStatus::RESERVED,
+                    'current_cycle_mode' => null,
+                    'current_cycle_started_at' => null,
+                    'current_cycle_ends_at' => null,
+                    'current_cycle_duration_minutes' => null,
+                    'current_customer_name' => $booking->customer_name,
+                    'current_order_reference' => $booking->booking_code,
+                    'current_cycle_notes' => 'Reserved for booking intake',
+                ]);
+            }
+
+        });
     }
 
     /**
@@ -54,43 +59,46 @@ class MachineCycleManager
      */
     public function start(int $machineId, Booking $booking): void
     {
-        if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
-            abort(422, 'Receive and weigh the laundry before processing.');
-        }
-        /** @var Machine|null $targetMachine */
-        $targetMachine = $this->machineRepo->findForUpdate($machineId);
-        $alreadyRunningForBooking = $targetMachine
-            && $targetMachine->status === MachineStatus::RUNNING
-            && $targetMachine->current_order_reference === $booking->booking_code;
+        $this->shopServices->transaction(function () use ($machineId, $booking) {
+            if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
+                abort(422, 'Receive and weigh the laundry before processing.');
+            }
+            /** @var Machine|null $targetMachine */
+            $targetMachine = $this->machineRepo->findForUpdate($machineId);
+            $alreadyRunningForBooking = $targetMachine
+                && $targetMachine->status === MachineStatus::RUNNING
+                && $targetMachine->current_order_reference === $booking->booking_code;
 
-        if (! $targetMachine || (! $alreadyRunningForBooking && ! in_array($targetMachine->status, [MachineStatus::AVAILABLE, MachineStatus::RESERVED], true))) {
-            abort(409, 'The selected machine is no longer available for this cycle.');
-        }
+            if (! $targetMachine || (! $alreadyRunningForBooking && ! in_array($targetMachine->status, [MachineStatus::AVAILABLE, MachineStatus::RESERVED], true))) {
+                abort(409, 'The selected machine is no longer available for this cycle.');
+            }
 
-        if ($targetMachine->status === MachineStatus::RESERVED && $targetMachine->current_order_reference !== $booking->booking_code) {
-            abort(409, 'The selected machine is reserved for another booking.');
-        }
+            if ($targetMachine->status === MachineStatus::RESERVED && $targetMachine->current_order_reference !== $booking->booking_code) {
+                abort(409, 'The selected machine is reserved for another booking.');
+            }
 
-        if ($alreadyRunningForBooking) {
-            return;
-        }
+            if ($alreadyRunningForBooking) {
+                return;
+            }
 
-        if ($targetMachine) {
-            $cycleMode = $targetMachine->isDryer() ? MachineCycleMode::DRY : MachineCycleMode::WASH;
-            $duration = $targetMachine->duration_minutes ?: $cycleMode->defaultDurationMinutes();
+            if ($targetMachine) {
+                $cycleMode = $targetMachine->isDryer() ? MachineCycleMode::DRY : MachineCycleMode::WASH;
+                $duration = $targetMachine->duration_minutes ?: $cycleMode->defaultDurationMinutes();
 
-            $this->machineRepo->update($targetMachine, [
-                'status' => MachineStatus::RUNNING,
-                'current_cycle_mode' => $cycleMode,
-                'current_cycle_started_at' => Carbon::now(),
-                'current_cycle_ends_at' => Carbon::now()->addMinutes($duration),
-                'current_cycle_duration_minutes' => $duration,
-                'current_customer_name' => $booking->customer_name,
-                'current_order_reference' => $booking->booking_code,
-                'current_cycle_notes' => null,
-                'total_cycles_count' => $targetMachine->total_cycles_count + 1,
-            ]);
-        }
+                $this->machineRepo->update($targetMachine, [
+                    'status' => MachineStatus::RUNNING,
+                    'current_cycle_mode' => $cycleMode,
+                    'current_cycle_started_at' => Carbon::now(),
+                    'current_cycle_ends_at' => Carbon::now()->addMinutes($duration),
+                    'current_cycle_duration_minutes' => $duration,
+                    'current_customer_name' => $booking->customer_name,
+                    'current_order_reference' => $booking->booking_code,
+                    'current_cycle_notes' => null,
+                    'total_cycles_count' => $targetMachine->total_cycles_count + 1,
+                ]);
+            }
+
+        });
     }
 
     /**
@@ -98,14 +106,16 @@ class MachineCycleManager
      */
     public function complete(int $machineId, string $bookingCode): void
     {
-        /** @var Machine|null $machine */
-        $machine = $this->machineRepo->findForUpdate($machineId);
-        if ($machine && $machine->current_order_reference === $bookingCode) {
-            $this->machineRepo->update($machine, [
-                'status' => MachineStatus::COMPLETED,
-                'current_cycle_ends_at' => Carbon::now(),
-            ]);
-        }
+        $this->shopServices->transaction(function () use ($machineId, $bookingCode) {
+            /** @var Machine|null $machine */
+            $machine = $this->machineRepo->findForUpdate($machineId);
+            if ($machine && $machine->current_order_reference === $bookingCode) {
+                $this->machineRepo->update($machine, [
+                    'status' => MachineStatus::COMPLETED,
+                    'current_cycle_ends_at' => Carbon::now(),
+                ]);
+            }
+        });
     }
 
     /**
@@ -113,24 +123,27 @@ class MachineCycleManager
      */
     public function release(int $machineId, string $bookingCode): void
     {
-        /** @var Machine|null $machine */
-        $machine = $this->machineRepo->findForUpdate($machineId);
-        if ($machine && ($machine->current_order_reference === $bookingCode || empty($machine->current_order_reference))) {
-            $wasAvailable = $machine->status === MachineStatus::AVAILABLE;
-            $this->machineRepo->update($machine, [
-                'status' => MachineStatus::AVAILABLE,
-                'current_cycle_mode' => null,
-                'current_cycle_started_at' => null,
-                'current_cycle_ends_at' => null,
-                'current_cycle_duration_minutes' => null,
-                'current_customer_name' => null,
-                'current_order_reference' => null,
-                'current_cycle_notes' => null,
-            ]);
+        $this->shopServices->transaction(function () use ($machineId, $bookingCode) {
+            /** @var Machine|null $machine */
+            $machine = $this->machineRepo->findForUpdate($machineId);
+            if ($machine && ($machine->current_order_reference === $bookingCode || empty($machine->current_order_reference))) {
+                $wasAvailable = $machine->status === MachineStatus::AVAILABLE;
+                $this->machineRepo->update($machine, [
+                    'status' => MachineStatus::AVAILABLE,
+                    'current_cycle_mode' => null,
+                    'current_cycle_started_at' => null,
+                    'current_cycle_ends_at' => null,
+                    'current_cycle_duration_minutes' => null,
+                    'current_customer_name' => null,
+                    'current_order_reference' => null,
+                    'current_cycle_notes' => null,
+                ]);
 
-            if (! $wasAvailable) {
-                AssignQueuedBookings::dispatch()->afterCommit();
+                if (! $wasAvailable) {
+                    AssignQueuedBookings::dispatch()->afterCommit();
+                }
             }
-        }
+
+        });
     }
 }

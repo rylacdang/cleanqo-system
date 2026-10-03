@@ -10,13 +10,14 @@ use App\Enums\BookingStatus;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\ShopService;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class BookingIntakeService
 {
     public function __construct(
+        private readonly ShopService $shopServices,
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingCalculator $calculator,
         private readonly BookingSupplyService $supplies,
@@ -29,7 +30,7 @@ class BookingIntakeService
      */
     public function createRequest(array $data, int $customerId): Booking
     {
-        return DB::transaction(function () use ($data, $customerId) {
+        return $this->shopServices->transaction(function () use ($data, $customerId) {
             $service = BookingServiceType::from($data['service_type']);
             $mode = BookingServiceMode::from($data['service_mode'] ?? ($service === BookingServiceType::WASH_AND_DRY_AND_FOLD ? 'drop_off' : 'self_service'));
             $items = $this->supplies->quoteItems($data['items'] ?? []);
@@ -63,7 +64,7 @@ class BookingIntakeService
      */
     public function confirm(Booking $booking, array $data, int $staffId): Booking
     {
-        return DB::transaction(function () use ($booking, $data, $staffId) {
+        return $this->shopServices->transaction(function () use ($booking, $data, $staffId) {
             $booking = $this->bookings->findForUpdate($booking->id) ?? abort(404);
             [$weight, $loads] = $this->calculator->resolveWeightAndLoads($data);
             $confirmed = $booking->intake_status === BookingIntakeStatus::CONFIRMED;

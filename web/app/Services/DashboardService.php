@@ -39,6 +39,7 @@ class DashboardService
 
             $statusText = match ($machine->status) {
                 MachineStatus::RUNNING => 'Running',
+                MachineStatus::PAUSED => 'Paused',
                 MachineStatus::COMPLETED => 'Completed',
                 default => 'Idle',
             };

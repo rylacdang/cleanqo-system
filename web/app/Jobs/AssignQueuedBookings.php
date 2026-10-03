@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\ShopClosedException;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Repositories\Shop\ShopRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,12 +36,20 @@ class AssignQueuedBookings implements ShouldQueue
     /**
      * Assign available machines to queued bookings in FIFO order.
      */
-    public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService): void
+    public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService, ShopRepositoryInterface $shopRepo): void
     {
+        if (! $shopRepo->status()->is_open) {
+            return;
+        }
+
         $bookings = $bookingRepo->getQueuedBookings(limit: self::BATCH_SIZE, afterId: $this->afterId);
 
-        foreach ($bookings as $booking) {
-            $bookingService->assignQueuedMachines($booking);
+        try {
+            foreach ($bookings as $booking) {
+                $bookingService->assignQueuedMachines($booking);
+            }
+        } catch (ShopClosedException) {
+            return;
         }
 
         if ($bookings->count() === self::BATCH_SIZE) {

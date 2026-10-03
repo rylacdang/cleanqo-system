@@ -17,6 +17,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
+/**
+ * @property BookingIntakeStatus $intake_status
+ * @property BookingStatus $status
+ * @property Carbon|null $estimated_pickup_at
+ */
 #[Fillable([
     'booking_code',
     'customer_id',
@@ -40,6 +45,9 @@ use Illuminate\Support\Carbon;
     'payment_method',
     'dropped_off_at',
     'estimated_pickup_at',
+    'pickup_delayed',
+    'pickup_reviewed_at',
+    'pickup_reviewed_by_user_id',
     'completed_at',
     'claimed_at',
     'accepted_at',
@@ -71,6 +79,8 @@ class Booking extends Model
             'total_amount' => 'decimal:2',
             'dropped_off_at' => 'datetime',
             'estimated_pickup_at' => 'datetime',
+            'pickup_delayed' => 'boolean',
+            'pickup_reviewed_at' => 'datetime',
             'completed_at' => 'datetime',
             'claimed_at' => 'datetime',
             'accepted_at' => 'datetime',

@@ -161,7 +161,7 @@ test('staff can send message and receive response from bubbles', function () {
 });
 
 test('get service info tool returns accurate pricing and services', function () {
-    $tool = new GetServiceInfoTool;
+    $tool = app(GetServiceInfoTool::class);
     $result = json_decode((string) $tool->handle(new ToolRequest([])), true);
 
     expect($result)->toHaveKeys(['services', 'service_modes', 'payment_methods'])
@@ -316,7 +316,7 @@ test('rate limiting triggers 429 when burst limit of 5 requests per 10 seconds i
 
 test('agent tools list includes create booking tool for customer and staff', function () {
     $customer = User::factory()->customer()->create();
-    $customerAgent = new BubblesAssistantAgent($customer, app(BookingRepositoryInterface::class));
+    $customerAgent = new BubblesAssistantAgent($customer, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class));
     $customerToolClasses = array_map(fn ($t) => get_class($t), (array) $customerAgent->tools());
 
     expect($customerToolClasses)->toContain(CreateBookingTool::class)
@@ -325,7 +325,7 @@ test('agent tools list includes create booking tool for customer and staff', fun
         ->and($customerToolClasses)->toContain(GetCustomerBookingsTool::class);
 
     $staff = User::factory()->staff()->create();
-    $staffAgent = new BubblesAssistantAgent($staff, app(BookingRepositoryInterface::class));
+    $staffAgent = new BubblesAssistantAgent($staff, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class));
     $staffToolClasses = array_map(fn ($t) => get_class($t), (array) $staffAgent->tools());
 
     expect($staffToolClasses)->toContain(CreateBookingTool::class)

@@ -2,10 +2,16 @@
 
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\ShopController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/shop/status', [ShopController::class, 'status'])->name('shop.status');
+    Route::post('/shop/close', [ShopController::class, 'close'])->name('shop.close');
+    Route::post('/shop/reopen', [ShopController::class, 'reopen'])->name('shop.reopen');
+    Route::patch('/bookings/{booking}/pickup-review', [ShopController::class, 'reviewPickup'])->name('shop.pickup-review');
+
     Route::redirect('settings', '/settings/profile');
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');

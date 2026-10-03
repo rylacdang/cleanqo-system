@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingControlle
 use App\Http\Controllers\Api\V1\Staff\ChatController as StaffChatController;
 use App\Http\Controllers\Api\V1\SupplyController;
 use App\Http\Controllers\MarkConversationReadController;
+use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,11 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/shop/status', [ShopController::class, 'status']);
+        Route::post('/shop/close', [ShopController::class, 'close']);
+        Route::post('/shop/reopen', [ShopController::class, 'reopen']);
+        Route::patch('/bookings/{booking}/pickup-review', [ShopController::class, 'reviewPickup']);
+
         Route::post('/auth/logout', LogoutController::class);
         Route::get('/auth/me', MeController::class);
 
@@ -85,6 +91,5 @@ Route::prefix('v1')->group(function () {
             Route::post('/chat/{conversation}/messages', [CustomerChatController::class, 'sendMessage']);
             Route::delete('/chat/messages/{message}', [CustomerChatController::class, 'destroyMessage']);
         });
-
     });
 });

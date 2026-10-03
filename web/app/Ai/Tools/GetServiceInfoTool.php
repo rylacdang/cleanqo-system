@@ -5,6 +5,7 @@ namespace App\Ai\Tools;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Models\Supply;
+use App\Repositories\Shop\ShopRepositoryInterface;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -12,6 +13,11 @@ use Stringable;
 
 class GetServiceInfoTool implements Tool
 {
+    /**
+     * Read shop availability alongside service information.
+     */
+    public function __construct(private readonly ShopRepositoryInterface $shopRepo) {}
+
     /**
      * Get the description of the tool's purpose.
      */
@@ -54,7 +60,11 @@ class GetServiceInfoTool implements Tool
                 'unit' => $s->unit,
             ]);
 
+        $isOpen = $this->shopRepo->status()->is_open;
+
         return (string) json_encode([
+            'shop_is_open' => $isOpen,
+            'closure_note' => $isOpen ? null : 'Shop temporarily closed. Do not offer new bookings. Existing booking lookup and chat remain available. Pickup estimates may be delayed.',
             'services' => $services->values()->all(),
             'service_modes' => $modes->values()->all(),
             'payment_methods' => ['Cash (counter)', 'GCash'],

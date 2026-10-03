@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Ai\Agents\BubblesAssistantAgent;
+use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\Language;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class BubblesService
 {
     public function __construct(
+        private readonly GetServiceInfoTool $serviceInfo,
         private readonly BookingRepositoryInterface $bookings
     ) {}
 
@@ -29,7 +31,7 @@ class BubblesService
         $language ??= $user->settings->preferred_language;
 
         try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $language);
 
             $response = $conversationId
                 ? $agent->continue($conversationId, as: $user)->prompt($message)
@@ -124,6 +126,7 @@ class BubblesService
 
         return response()->stream(function () use ($user, $audioFile, $conversationId, $language) {
             yield $this->streamEvent(['type' => 'start']);
+
             try {
                 $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::Groq)->text);
             } catch (\Throwable $e) {
@@ -175,10 +178,12 @@ class BubblesService
     private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
     {
         try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $language);
+
             $stream = $conversationId
                 ? $agent->continue($conversationId, as: $user)->stream($message)
                 : $agent->forUser($user)->stream($message);
+
             $messageId = null;
             foreach ($stream as $event) {
                 if ($event instanceof TextDelta) {
@@ -187,6 +192,7 @@ class BubblesService
                     yield $this->streamEvent(['type' => 'delta', 'delta' => $delta]);
                 }
             }
+
             yield $this->streamEvent(['type' => 'complete', 'response' => $stream->text ?? '', 'conversation_id' => $stream->conversationId]);
         } catch (\Throwable $e) {
             Log::error('Bubbles streaming chat failed.', ['user_id' => $user->id, 'error' => $e->getMessage()]);

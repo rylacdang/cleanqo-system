@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\BookingIntakeStatus;
+use App\Enums\MachineStatus;
 use App\Models\Booking;
 use App\Models\BookingItem;
 use App\Models\Machine;
@@ -46,9 +47,13 @@ class BookingAssistantResource extends JsonResource
                     'code' => $machine->code,
                     'bay' => $machine->stack_bay,
                     'status' => $machine->status->label(),
-                    'cycle_ends_at' => $machine->current_order_reference === $this->booking_code
+                    'remaining_seconds' => $machine->current_order_reference === $this->booking_code ? $machine->remaining_seconds : null,
+                    'cycle_ends_at' => $machine->status !== MachineStatus::PAUSED && $machine->current_order_reference === $this->booking_code
                         ? $machine->current_cycle_ends_at?->toIso8601String() : null,
                 ])->values()->all(),
+            'pickup_delayed' => $this->pickup_delayed,
+            'pickup_delay_note' => $this->pickup_delayed ? 'Pickup may be delayed. Staff will review the estimate after reopening.' : null,
+            'pickup_reviewed_at' => $this->pickup_reviewed_at?->toISOString(),
             'estimated_pickup_at' => $this->estimated_pickup_at?->toIso8601String(),
             'special_notes' => $this->special_notes,
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn (BookingItem $item) => [

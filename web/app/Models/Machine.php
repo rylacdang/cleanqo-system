@@ -15,7 +15,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property MachineStatus $status
+ * @property Carbon|null $current_cycle_started_at
+ * @property Carbon|null $current_cycle_ends_at
+ * @property Carbon|null $paused_at
+ * @property int|null $paused_remaining_seconds
+ */
 #[Fillable([
     'name',
     'code',
@@ -30,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'wash_duration_minutes',
     'dry_duration_minutes',
     'current_cycle_mode',
+    'paused_at',
+    'paused_remaining_seconds',
     'current_cycle_started_at',
     'current_cycle_ends_at',
     'current_cycle_duration_minutes',
@@ -57,6 +67,8 @@ class Machine extends Model
             'type' => MachineType::class,
             'status' => MachineStatus::class,
             'current_cycle_mode' => MachineCycleMode::class,
+            'paused_at' => 'datetime',
+            'paused_remaining_seconds' => 'integer',
             'capacity_kg' => 'decimal:2',
             'duration_minutes' => 'integer',
             'stack_bay' => 'integer',
@@ -142,11 +154,14 @@ class Machine extends Model
     protected function remainingSeconds(): Attribute
     {
         return Attribute::get(function () {
+            if ($this->status === MachineStatus::PAUSED) {
+                return $this->paused_remaining_seconds ?? 0;
+            }
             if ($this->status !== MachineStatus::RUNNING || ! $this->current_cycle_ends_at) {
                 return 0;
             }
 
-            $diff = (int) now()->diffInSeconds($this->current_cycle_ends_at, false);
+            $diff = (int) ceil(now()->diffInSeconds($this->current_cycle_ends_at, false));
 
             return max(0, $diff);
         });
@@ -158,10 +173,6 @@ class Machine extends Model
     protected function remainingMinutes(): Attribute
     {
         return Attribute::get(function () {
-            if ($this->status !== MachineStatus::RUNNING || ! $this->current_cycle_ends_at) {
-                return 0;
-            }
-
             return (int) ceil($this->remaining_seconds / 60);
         });
     }
@@ -176,7 +187,7 @@ class Machine extends Model
                 return 'Finished';
             }
 
-            if ($this->status !== MachineStatus::RUNNING || ! $this->current_cycle_ends_at) {
+            if (! in_array($this->status, [MachineStatus::RUNNING, MachineStatus::PAUSED], true) || ($this->status === MachineStatus::RUNNING && ! $this->current_cycle_ends_at)) {
                 return 'Idle';
             }
 
@@ -206,7 +217,7 @@ class Machine extends Model
                 return 100;
             }
 
-            if ($this->status !== MachineStatus::RUNNING || ! $this->current_cycle_started_at || ! $this->current_cycle_ends_at) {
+            if (! in_array($this->status, [MachineStatus::RUNNING, MachineStatus::PAUSED], true) || ! $this->current_cycle_started_at || ! $this->current_cycle_ends_at) {
                 return 0;
             }
 
@@ -215,7 +226,7 @@ class Machine extends Model
                 return 100;
             }
 
-            $elapsedSeconds = $this->current_cycle_started_at->diffInSeconds(now());
+            $elapsedSeconds = $this->current_cycle_started_at->diffInSeconds($this->status === MachineStatus::PAUSED ? $this->paused_at : now());
             $percentage = ($elapsedSeconds / $totalSeconds) * 100;
 
             return (int) min(100, max(0, round($percentage)));

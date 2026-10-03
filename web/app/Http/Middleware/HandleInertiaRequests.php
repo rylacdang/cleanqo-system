@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\ShopStatusResource;
+use App\Repositories\Shop\ShopRepositoryInterface;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -15,6 +17,13 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /**
+     * Read shop availability for authenticated pages.
+     */
+    public function __construct(
+        private readonly ShopRepositoryInterface $shopRepo
+    ) {}
 
     /**
      * Determines the current asset version.
@@ -38,6 +47,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'shop' => function () use ($request) {
+                if (! $request->user()) {
+                    return null;
+                }
+
+                return (new ShopStatusResource($this->shopRepo->status()))->resolve($request);
+            },
             'auth' => [
                 'user' => $request->user(),
             ],
