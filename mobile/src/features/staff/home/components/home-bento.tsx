@@ -1,3 +1,5 @@
+import { getServiceTypeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -42,6 +44,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
   onStartPress,
   onReleasePress,
 }: StaffHomeBentoProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-1.5">
       <View className="flex-row gap-3">
@@ -55,7 +58,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             {nextUp ? (
               <>
                 <Text className="text-lg font-black text-teal-950 leading-tight" numberOfLines={2}>
-                  {nextUp.service_type_label}
+                  {getServiceTypeLabel(nextUp.service_type, nextUp.service_type_label)}
                 </Text>
                 <Text className="text-xs font-semibold text-teal-800/80 mt-2" numberOfLines={1}>
                   {nextUpWhen}
@@ -70,12 +73,16 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             ) : (
               <>
                 <Text className="text-lg font-black text-teal-950 leading-tight">
-                  Queue is{'\n'}clear
+                  {t('Queue is')}
+                  {'\n'}
+                  {t('clear')}{' '}
                 </Text>
                 <Text className="text-xs font-semibold text-teal-800/80 mt-2">
-                  No active tickets right now.
+                  {t('No active tickets right now.')}{' '}
                 </Text>
-                <Text className="text-xs font-bold text-teal-950 mt-1">Tap to open bookings</Text>
+                <Text className="text-xs font-bold text-teal-950 mt-1">
+                  {t('Tap to open bookings')}
+                </Text>
               </>
             )}
           </View>
@@ -89,10 +96,10 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </View>
             <View className="flex-1">
               <Text className="text-[10px] font-semibold text-teal-700">
-                {nextUp ? nextUp.booking_code : 'Customer'}
+                {nextUp ? nextUp.booking_code : t('Customer')}
               </Text>
               <Text className="text-xs font-black text-teal-950" numberOfLines={1}>
-                {nextUp ? nextUp.customer_name : 'No one waiting'}
+                {nextUp ? nextUp.customer_name : t('No one waiting')}
               </Text>
             </View>
           </View>
@@ -107,7 +114,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
           >
             <View className="flex-row items-center justify-between mb-2">
               <View style={styles.badgePillCool}>
-                <Text style={styles.badgePillCoolText}>5 Stacked Bays</Text>
+                <Text style={styles.badgePillCoolText}>{t('5 Stacked Bays')}</Text>
               </View>
 
               <View
@@ -119,26 +126,33 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </View>
 
             <Text className="text-base font-black text-slate-900 leading-tight">
-              {availableBays} Available{'\n'}Units
+              {availableBays}
+              {t('Available')}
+              {'\n'}
+              {t('Units')}{' '}
             </Text>
             <Text className="text-[11px] font-semibold text-slate-800/80 mt-1.5">
-              {runningBays} In Cycle
+              {runningBays}
+              {t('In Cycle')}{' '}
               {washersRunning !== undefined && dryersRunning !== undefined
                 ? ` (${washersRunning}W • ${dryersRunning}D)`
                 : ''}
             </Text>
             <Text className="text-[11px] font-semibold text-slate-800/80">
-              {totalBays || 10} Units Total
+              {totalBays || 10}
+              {t('Units Total')}{' '}
             </Text>
             <Text className="text-[11px] font-bold text-slate-900 mt-0.5">
-              {completedBays > 0 ? `${completedBays} finished • ready to unload` : 'Ready for load'}
+              {completedBays > 0
+                ? t('{value1} finished • ready to unload', { value1: completedBays })
+                : t('Ready for load')}
             </Text>
           </TouchableOpacity>
 
           {/* Quick actions: intake / start cycle / release */}
           <View style={styles.bottomRightBentoCard}>
             <TouchableOpacity
-              accessibilityLabel="New walk-in booking"
+              accessibilityLabel={t('New walk-in booking')}
               onPress={onIntakePress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}
@@ -147,7 +161,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </TouchableOpacity>
 
             <TouchableOpacity
-              accessibilityLabel="Start machine cycle"
+              accessibilityLabel={t('Start machine cycle')}
               onPress={onStartPress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}
@@ -156,7 +170,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
             </TouchableOpacity>
 
             <TouchableOpacity
-              accessibilityLabel="Packaging and customer handover"
+              accessibilityLabel={t('Packaging and customer handover')}
               onPress={onReleasePress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}

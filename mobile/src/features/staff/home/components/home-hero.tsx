@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -15,6 +16,7 @@ export const StaffHomeHero = React.memo(function StaffHomeHero({
   subtitle,
   onViewBookings,
 }: StaffHomeHeroProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-8">
       <View style={styles.heroCard}>
@@ -22,7 +24,7 @@ export const StaffHomeHero = React.memo(function StaffHomeHero({
           <View style={styles.heroMascotBodyClip} pointerEvents="none">
             <Image
               source={MASCOT_FRONTAL}
-              accessibilityLabel="CleanQo staff mascot"
+              accessibilityLabel={t('CleanQo staff mascot')}
               style={[styles.heroMascotImage, styles.heroMascotBodyImage]}
               contentFit="contain"
             />
@@ -31,12 +33,12 @@ export const StaffHomeHero = React.memo(function StaffHomeHero({
 
         <View style={styles.heroContentRight}>
           <Text className="text-[17px] font-black text-white leading-tight">
-            {"Today's Booking Queue"}
+            {t("Today's Booking Queue")}
           </Text>
           <Text className="text-xs font-semibold text-white/90 mt-1">{subtitle}</Text>
 
           <TouchableOpacity onPress={onViewBookings} activeOpacity={0.85} style={styles.heroButton}>
-            <Text style={styles.heroButtonText}>View Bookings</Text>
+            <Text style={styles.heroButtonText}>{t('View Bookings')}</Text>
             <View style={styles.heroButtonArrowCircle}>
               <Feather name="arrow-right" size={11} color="#020617" />
             </View>

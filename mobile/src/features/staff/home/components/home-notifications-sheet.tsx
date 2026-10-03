@@ -1,3 +1,5 @@
+import { getServiceTypeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -26,6 +28,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
   onOpenBooking,
   onOpenMachines,
 }: StaffHomeNotificationsSheetProps) {
+  const { t } = useTranslation();
   const total = unassigned.length + ready.length + finishedMachines.length;
 
   return (
@@ -33,9 +36,14 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Notifications"
+      title={t('Notifications')}
       subtitle={
-        total ? `${total} live station update${total === 1 ? '' : 's'}` : 'You are all caught up'
+        total
+          ? t('{value1} live station update{value2}', {
+              value1: total,
+              value2: total === 1 ? '' : 's',
+            })
+          : t('You are all caught up')
       }
     >
       <ScrollView
@@ -48,9 +56,9 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
             <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
               <Feather name="bell" size={22} color="#01B5E5" />
             </View>
-            <Text className="mt-3 text-sm font-black text-slate-900">All caught up</Text>
+            <Text className="mt-3 text-sm font-black text-slate-900">{t('All caught up')}</Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              New intake requests, pickups, and finished loads will appear here.
+              {t('New intake requests, pickups, and finished loads will appear here.')}
             </Text>
           </View>
         ) : (
@@ -58,7 +66,8 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
             {unassigned.length ? (
               <View className="gap-2">
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Needs intake • {unassigned.length}
+                  {t('Needs intake •')}
+                  {unassigned.length}
                 </Text>
                 {unassigned.map((booking) => (
                   <TouchableOpacity
@@ -78,8 +87,8 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                         className="text-[11px] font-semibold text-slate-400 mt-0.5"
                         numberOfLines={1}
                       >
-                        {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)}{' '}
-                        KG • waiting for claim
+                        {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
+                        {Number(booking.weight_kg || 0).toFixed(1)} {t('KG • waiting for claim')}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={16} color="#94A3B8" />
@@ -91,7 +100,8 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
             {ready.length ? (
               <View className="gap-2">
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Ready for pickup • {ready.length}
+                  {t('Ready for pickup •')}
+                  {ready.length}
                 </Text>
                 {ready.map((booking) => (
                   <TouchableOpacity
@@ -111,8 +121,9 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                         className="text-[11px] font-semibold text-slate-400 mt-0.5"
                         numberOfLines={1}
                       >
-                        {booking.service_type_label} •{' '}
-                        {booking.assigned_machine?.code ?? 'Pickup shelf'} • hand over to complete
+                        {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
+                        {booking.assigned_machine?.code ?? t('Pickup shelf')}{' '}
+                        {t('• hand over to complete')}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={16} color="#94A3B8" />
@@ -124,7 +135,8 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
             {finishedMachines.length ? (
               <View className="gap-2">
                 <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Machines finished • {finishedMachines.length}
+                  {t('Machines finished •')}
+                  {finishedMachines.length}
                 </Text>
                 {finishedMachines.map((machine) => (
                   <TouchableOpacity
@@ -144,7 +156,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                         className="text-[11px] font-semibold text-slate-400 mt-0.5"
                         numberOfLines={1}
                       >
-                        Cycle done • ready to unload
+                        {t('Cycle done • ready to unload')}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={16} color="#94A3B8" />

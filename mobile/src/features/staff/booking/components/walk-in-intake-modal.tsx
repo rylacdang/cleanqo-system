@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +32,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   visible,
   onClose,
 }: WalkInIntakeModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     customerName,
@@ -99,9 +101,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       visible={visible}
       onClose={onClose}
       variant="page-sheet"
-      eyebrow="Counter Intake"
+      eyebrow={t('Counter Intake')}
       eyebrowColor="#01B5E5"
-      title="New Walk-in Ticket"
+      title={t('New Walk-in Ticket')}
       scrollable
       footer={
         <View
@@ -120,7 +122,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           <View className="flex-row items-center justify-between mb-2.5">
             <View>
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Total Amount
+                {t('Total Amount')}
               </Text>
               <View className="flex-row items-baseline">
                 <Text className="text-2xl font-black text-[#01B5E5]">
@@ -129,7 +131,8 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               </View>
               {suppliesTotal > 0 && (
                 <Text className="text-[10px] font-semibold text-slate-400">
-                  Includes ₱{suppliesTotal.toFixed(2)} add-ons
+                  {t('Includes ₱')}
+                  {suppliesTotal.toFixed(2)} {t('add-ons')}
                 </Text>
               )}
             </View>
@@ -137,13 +140,16 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               <View className="flex-row items-center rounded-full bg-primary/10 px-2.5 py-0.5 border border-primary/20">
                 <Feather name="check" size={11} color="#01B5E5" />
                 <Text className="ml-1 text-xs font-black text-primary">
-                  {parsedWeight || 8} kg • 1 Load
+                  {parsedWeight || 8} {t('kg • 1 Load')}
                 </Text>
               </View>
               <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
                 {assignedMachineId
-                  ? `Preferred machine: ${machines.find((m) => m.id === assignedMachineId)?.code || 'Selected'}`
-                  : 'Automatic machine assignment'}
+                  ? t('Preferred machine: {value1}', {
+                      value1:
+                        machines.find((m) => m.id === assignedMachineId)?.code || t('Selected'),
+                    })
+                  : t('Automatic machine assignment')}
               </Text>
             </View>
           </View>
@@ -168,7 +174,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               <View className="flex-row items-center gap-2">
                 <Feather name="plus-circle" size={17} color="#FFFFFF" />
                 <Text className="text-base font-black text-white tracking-wide">
-                  Create Walk-in Booking
+                  {t('Create Walk-in Booking')}
                 </Text>
               </View>
             )}
@@ -181,22 +187,22 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">Customer Information</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Customer Information')}</Text>
         <Input
-          label="Customer full name"
+          label={t('Customer full name')}
           iconName="user"
           value={customerName}
           onChangeText={setCustomerName}
-          placeholder="e.g. Maria Santos"
+          placeholder={t('e.g. Maria Santos')}
           autoCapitalize="words"
         />
         <View className="mt-2.5">
           <Input
-            label="Contact phone (Optional)"
+            label={t('Contact phone (Optional)')}
             iconName="phone"
             value={customerPhone}
             onChangeText={setCustomerPhone}
-            placeholder="e.g. 09171234567"
+            placeholder={t('e.g. 09171234567')}
             keyboardType="phone-pad"
           />
         </View>
@@ -207,7 +213,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2">Service Mode</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2">{t('Service Mode')}</Text>
         <View className="flex-row gap-2">
           <TouchableOpacity
             activeOpacity={0.8}
@@ -235,10 +241,10 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                 serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800'
               }`}
             >
-              Drop-off Service
+              {t('Drop-off Service')}
             </Text>
             <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              Staff washes & folds
+              {t('Staff washes & folds')}
             </Text>
           </TouchableOpacity>
 
@@ -268,10 +274,10 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                 serviceMode === 'self_service' ? 'text-primary' : 'text-slate-800'
               }`}
             >
-              Self-Service (DIY)
+              {t('Self-Service (DIY)')}
             </Text>
             <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
-              Customer operates bay
+              {t('Customer operates bay')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -282,7 +288,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">Select Service</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
         <View className="flex-row flex-wrap justify-between gap-y-2">
           {SERVICE_OPTIONS.map((opt) => {
             const isSelected = serviceType === opt.value;
@@ -343,9 +349,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         style={shadows.card}
       >
         <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-xs font-bold text-slate-700">Laundry Weight (kg)</Text>
+          <Text className="text-xs font-bold text-slate-700">{t('Laundry Weight (kg)')}</Text>
           <View className="flex-row items-center rounded-full bg-slate-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-slate-500">Max 8.0 kg / load</Text>
+            <Text className="text-[10px] font-bold text-slate-500">{t('Max 8.0 kg / load')}</Text>
           </View>
         </View>
 
@@ -408,7 +414,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2.5">Payment Details</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Payment Details')}</Text>
 
         {/* Payment Status Segmented Pills */}
         <View className="flex-row gap-2 mb-3">
@@ -431,7 +437,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                 paymentStatus === 'paid' ? 'text-emerald-800' : 'text-slate-600'
               }`}
             >
-              Paid Now
+              {t('Paid Now')}
             </Text>
           </TouchableOpacity>
 
@@ -454,14 +460,14 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                 paymentStatus === 'unpaid' ? 'text-amber-800' : 'text-slate-600'
               }`}
             >
-              Pay on Pickup
+              {t('Pay on Pickup')}
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Payment Method Selection: Cash vs GCash only */}
         <Text className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-          Payment Channel
+          {t('Payment Channel')}
         </Text>
         <View className="flex-row gap-2">
           <TouchableOpacity
@@ -515,11 +521,11 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
         style={shadows.card}
       >
-        <Text className="text-xs font-bold text-slate-700 mb-2">Notes / Garment Care</Text>
+        <Text className="text-xs font-bold text-slate-700 mb-2">{t('Notes / Garment Care')}</Text>
         <TextInput
           value={specialNotes}
           onChangeText={setSpecialNotes}
-          placeholder="e.g. Delicates, extra detergent requested, separate colors"
+          placeholder={t('e.g. Delicates, extra detergent requested, separate colors')}
           multiline
           numberOfLines={2}
           className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900"

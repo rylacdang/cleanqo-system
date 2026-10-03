@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import {
 } from '@/features/staff/home';
 
 export default function StaffHomeScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const home = useStaffHomeData();
 
@@ -62,8 +64,8 @@ export default function StaffHomeScreen() {
               <Text className="text-xs font-bold text-rose-700">{home.bookingError}</Text>
               <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
                 {home.hasCache
-                  ? 'Tap to dismiss, pull to retry'
-                  : 'Tap to retry, or pull to refresh'}
+                  ? t('Tap to dismiss, pull to retry')
+                  : t('Tap to retry, or pull to refresh')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -79,8 +81,8 @@ export default function StaffHomeScreen() {
               <Text className="text-xs font-bold text-rose-700">{home.machineError}</Text>
               <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
                 {home.hasCache
-                  ? 'Tap to dismiss, pull to retry'
-                  : 'Tap to retry, or pull to refresh'}
+                  ? t('Tap to dismiss, pull to retry')
+                  : t('Tap to retry, or pull to refresh')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -99,10 +101,10 @@ export default function StaffHomeScreen() {
 
             <View className="px-5 pt-5 pb-2">
               <Text className="text-xl font-black text-slate-900 tracking-tight">
-                Operations Hub
+                {t('Operations Hub')}
               </Text>
               <Text className="text-xs font-semibold text-slate-400 mt-0.5">
-                Next ticket, bay availability and quick station actions
+                {t('Next ticket, bay availability and quick station actions')}
               </Text>
             </View>
 

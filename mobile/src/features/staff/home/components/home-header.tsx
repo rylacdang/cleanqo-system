@@ -1,3 +1,4 @@
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -24,11 +25,12 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
   onBellPress,
   onMessagePress,
 }: StaffHomeHeaderProps) {
+  const { t } = useTranslation();
   return (
     <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
       <View className="flex-row items-center gap-3">
         <TouchableOpacity
-          accessibilityLabel="Open staff profile"
+          accessibilityLabel={t('Open staff profile')}
           onPress={onProfilePress}
           activeOpacity={0.8}
           style={styles.headerAvatar}
@@ -45,7 +47,7 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
       <View className="flex-row items-center gap-2">
         {onMessagePress ? (
           <TouchableOpacity
-            accessibilityLabel="Messages inbox"
+            accessibilityLabel={t('Messages inbox')}
             onPress={onMessagePress}
             activeOpacity={0.8}
             style={styles.headerActionButton}
@@ -62,7 +64,7 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
         ) : null}
 
         <TouchableOpacity
-          accessibilityLabel="Station notifications"
+          accessibilityLabel={t('Station notifications')}
           onPress={onBellPress}
           activeOpacity={0.8}
           style={styles.headerActionButton}

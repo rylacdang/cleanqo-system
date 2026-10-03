@@ -1,3 +1,5 @@
+import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -18,21 +20,25 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
   onOpenBooking,
   onViewAll,
 }: StaffHomeTurnoverProps) {
+  const { t } = useTranslation();
   return (
     <View className="px-5 pt-5">
       <View className="flex-row items-center justify-between mb-3">
         <View className="flex-1 pr-2">
           <Text numberOfLines={1} className="text-base font-extrabold text-slate-900">
-            Active Turnover
+            {t('Active Turnover')}
           </Text>
           <Text className="text-[11px] font-semibold text-slate-400 mt-0.5">
             {items.length
-              ? `${items.length} ticket${items.length === 1 ? '' : 's'} needing action`
-              : 'Nothing in progress'}
+              ? t('{value1} ticket{value2} needing action', {
+                  value1: items.length,
+                  value2: items.length === 1 ? '' : 's',
+                })
+              : t('Nothing in progress')}
           </Text>
         </View>
         <TouchableOpacity onPress={onViewAll} activeOpacity={0.7}>
-          <Text className="text-xs font-bold text-primary">View all</Text>
+          <Text className="text-xs font-bold text-primary">{t('View all')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -40,7 +46,9 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
         {isLoading && !items.length ? (
           <View style={styles.taskCard} className="justify-center">
             <ActivityIndicator size="small" color="#01B5E5" />
-            <Text className="ml-2.5 text-xs font-semibold text-slate-400">Loading live queue…</Text>
+            <Text className="ml-2.5 text-xs font-semibold text-slate-400">
+              {t('Loading live queue…')}
+            </Text>
           </View>
         ) : items.length ? (
           items.map((booking) => {
@@ -49,7 +57,8 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
               <View key={booking.id} style={styles.taskCard}>
                 <View className="flex-1 pr-2">
                   <Text className="text-sm font-extrabold text-slate-900" numberOfLines={1}>
-                    {booking.booking_code} · {booking.service_type_label}
+                    {booking.booking_code} ·{' '}
+                    {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
                   </Text>
                   <View className="flex-row items-center gap-1.5 mt-1">
                     <Text className="text-xs font-semibold text-slate-600" numberOfLines={1}>
@@ -61,7 +70,7 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                     </Text>
                     <Text className="text-xs text-slate-400">•</Text>
                     <Text className="text-xs text-slate-400" numberOfLines={1}>
-                      {booking.assigned_machine?.code ?? 'Unassigned'}
+                      {booking.assigned_machine?.code ?? t('Unassigned')}
                     </Text>
                   </View>
                 </View>
@@ -76,7 +85,7 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                       style={{ color: config?.color ?? '#475569' }}
                       numberOfLines={1}
                     >
-                      {config?.label ?? booking.status_label}
+                      {config?.label ?? getBookingStatusLabel(booking.status, booking.status_label)}
                     </Text>
                   </View>
 
@@ -96,9 +105,9 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
             <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
               <Feather name="inbox" size={22} color="#01B5E5" />
             </View>
-            <Text className="mt-3 text-sm font-black text-slate-900">Queue is clear</Text>
+            <Text className="mt-3 text-sm font-black text-slate-900">{t('Queue is clear')}</Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              New drop-offs will appear here. Tap + to create a walk-in ticket.
+              {t('New drop-offs will appear here. Tap + to create a walk-in ticket.')}
             </Text>
           </View>
         )}

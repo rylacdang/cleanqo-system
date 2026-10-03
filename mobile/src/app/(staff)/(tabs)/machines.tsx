@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -25,14 +26,16 @@ import {
 } from '@/features/staff/machines';
 
 export default function StaffMachinesScreen() {
+  const { t } = useTranslation();
   return (
-    <DeferredScreen title="Machines" columns={2}>
+    <DeferredScreen title={t('Machines')} columns={2}>
       <StaffMachinesContent />
     </DeferredScreen>
   );
 }
 
 function StaffMachinesContent() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     machines,
@@ -145,41 +148,48 @@ function StaffMachinesContent() {
     async (id: number, payload: UpdateMachineStatusPayload) => {
       try {
         await updateStatus(id, payload);
-        toast.success('Machine Updated', {
-          description: `Status successfully adjusted to ${payload.status.replace(/_/g, ' ')}.`,
+        toast.success(t('Machine Updated'), {
+          description: t('Status successfully adjusted to {value1}.', {
+            value1: payload.status.replace(/_/g, ' '),
+          }),
         });
       } catch {
-        toast.error('Update Failed', {
-          description: useStaffMachineStore.getState().error || 'Failed to adjust machine status.',
+        toast.error(t('Update Failed'), {
+          description:
+            useStaffMachineStore.getState().error || t('Failed to adjust machine status.'),
         });
       }
     },
-    [updateStatus],
+    [updateStatus, t],
   );
 
   const handleQuickUnload = useCallback(
     (machine: MachineItem) => {
       handleStatusSubmit(machine.id, {
         status: 'available',
-        notes: 'Unloaded and marked available for next customer.',
+        notes: t('Unloaded and marked available for next customer.'),
       });
     },
-    [handleStatusSubmit],
+    [handleStatusSubmit, t],
   );
 
   const handleCycleFinished = useCallback(
     (machineId: number) => {
       const target = useStaffMachineStore.getState().machines.find((m) => m.id === machineId);
       if (!target || target.status !== 'running') return;
-      const name = target ? `${target.code} (${target.name})` : `Machine #${machineId}`;
+      const name = target
+        ? `${target.code} (${target.name})`
+        : t('Machine #{value1}', { value1: machineId });
 
-      toast.success('Cycle Completed', {
-        description: `${name} has finished its cycle and is ready for unload.`,
+      toast.success(t('Cycle Completed'), {
+        description: t('{value1} has finished its cycle and is ready for unload.', {
+          value1: name,
+        }),
       });
 
       markCycleFinished(machineId);
     },
-    [markCycleFinished],
+    [markCycleFinished, t],
   );
 
   const handleRefresh = async () => {
@@ -235,7 +245,9 @@ function StaffMachinesContent() {
           <>
             {/* Top Header */}
             <View className="px-5 pb-2 pt-3">
-              <Text className="text-[28px] font-black tracking-tight text-slate-900">Machines</Text>
+              <Text className="text-[28px] font-black tracking-tight text-slate-900">
+                {t('Machines')}
+              </Text>
 
               {/* Search Bar */}
               <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
@@ -246,7 +258,7 @@ function StaffMachinesContent() {
                     setLocalSearch(text);
                     setSearchQuery(text);
                   }}
-                  placeholder="Search bays, customers, orders..."
+                  placeholder={t('Search bays, customers, orders...')}
                   placeholderTextColor="#94A3B8"
                   className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
                 />
@@ -271,25 +283,30 @@ function StaffMachinesContent() {
             ) : (
               <View className="mx-5 mt-3 flex-row gap-2">
                 <MachineMetricCard
-                  label="In Cycle"
+                  label={t('In Cycle')}
                   value={metrics.running}
                   icon="play"
                   color="#01B5E5"
                 />
                 <MachineMetricCard
-                  label="Ready"
+                  label={t('Ready')}
                   value={metrics.available}
                   icon="check-circle"
                   color="#10B981"
                 />
                 <MachineMetricCard
-                  label="Attention"
+                  label={t('Attention')}
                   value={attentionCount}
                   icon="alert-triangle"
                   color="#F59E0B"
-                  subLabel={`${metrics.completed} done`}
+                  subLabel={t('{value1} done', { value1: metrics.completed })}
                 />
-                <MachineMetricCard label="Total" value={metrics.total} icon="cpu" color="#64748B" />
+                <MachineMetricCard
+                  label={t('Total')}
+                  value={metrics.total}
+                  icon="cpu"
+                  color="#64748B"
+                />
               </View>
             )}
 
@@ -316,13 +333,13 @@ function StaffMachinesContent() {
             <View className="px-5 pt-5">
               <View className="mb-3 flex-row items-end justify-between">
                 <View>
-                  <Text className="text-lg font-black text-slate-900">Commercial Bays</Text>
+                  <Text className="text-lg font-black text-slate-900">{t('Commercial Bays')}</Text>
                   <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                    5 Stacked Bays • 10 Units
+                    {t('5 Stacked Bays • 10 Units')}
                   </Text>
                 </View>
                 <Text className="text-xs font-black text-primary">
-                  {filteredMachines.length} of {machines.length} shown
+                  {filteredMachines.length} {t('of')} {machines.length} {t('shown')}
                 </Text>
               </View>
 
@@ -332,9 +349,11 @@ function StaffMachinesContent() {
                   onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
                   className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
                 >
-                  <Text className="text-sm font-bold text-rose-700">{error}</Text>
+                  <Text className="text-sm font-bold text-rose-700">
+                    {localizeSystemError(error)}
+                  </Text>
                   <Text className="mt-1 text-xs font-semibold text-rose-500">
-                    {hasCache ? 'Tap to dismiss' : 'Tap to retry'}
+                    {hasCache ? t('Tap to dismiss') : t('Tap to retry')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -353,10 +372,10 @@ function StaffMachinesContent() {
                   <Feather name="disc" size={25} color="#01B5E5" />
                 </View>
                 <Text className="mt-4 text-base font-black text-slate-900">
-                  No machines match filter
+                  {t('No machines match filter')}
                 </Text>
                 <Text className="mt-1 text-center text-sm font-medium text-slate-400">
-                  Try selecting a different filter tab or clearing your search.
+                  {t('Try selecting a different filter tab or clearing your search.')}
                 </Text>
               </View>
             )}

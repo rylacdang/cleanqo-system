@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemText } from '@/localization';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
@@ -14,6 +15,7 @@ import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking
 import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
 
 export function useWalkInIntake() {
+  const { t } = useTranslation();
   const { isMutating, createWalkIn } = useStaffBookingStore(
     useShallow((state) => ({
       isMutating: state.isMutating,
@@ -118,14 +120,14 @@ export function useWalkInIntake() {
 
   const categories = useMemo(() => {
     const catMap = new Map<string, string>();
-    catMap.set('all', 'All');
+    catMap.set('all', t('All'));
     supplies.forEach((s) => {
       if (s.category && s.category_label) {
-        catMap.set(s.category, s.category_label);
+        catMap.set(s.category, localizeSystemText(s.category_label));
       }
     });
     return Array.from(catMap.entries()).map(([key, label]) => ({ key, label }));
-  }, [supplies]);
+  }, [supplies, t]);
 
   const filteredSupplies = useMemo(() => {
     if (selectedCategory === 'all') return supplies;
@@ -178,12 +180,16 @@ export function useWalkInIntake() {
   const submitWalkIn = async (onSuccess: () => void) => {
     const trimmedName = customerName.trim();
     if (!trimmedName) {
-      toast.error('Missing customer name', { description: 'Please enter the customer name.' });
+      toast.error(t('Missing customer name'), {
+        description: t('Please enter the customer name.'),
+      });
       return;
     }
 
     if (parsedWeight <= 0) {
-      toast.error('Invalid weight', { description: 'Please provide a valid weight in kilograms.' });
+      toast.error(t('Invalid weight'), {
+        description: t('Please provide a valid weight in kilograms.'),
+      });
       return;
     }
 
@@ -208,18 +214,20 @@ export function useWalkInIntake() {
         items: formattedItems.length > 0 ? formattedItems : undefined,
       });
 
-      toast.success('Walk-in booking created', {
+      toast.success(t('Walk-in booking created'), {
         description:
           booking.slot_status === 'queued_waiting'
-            ? `${trimmedName}'s booking will receive the remaining machines automatically.`
-            : `${trimmedName}'s machines have been assigned.`,
+            ? t("{value1}'s booking will receive the remaining machines automatically.", {
+                value1: trimmedName,
+              })
+            : t("{value1}'s machines have been assigned.", { value1: trimmedName }),
       });
       resetForm();
       onSuccess();
     } catch (err: unknown) {
-      toast.error('Creation failed', {
+      toast.error(t('Creation failed'), {
         description:
-          err instanceof Error ? err.message : 'Failed to create booking. Please try again.',
+          err instanceof Error ? err.message : t('Failed to create booking. Please try again.'),
       });
     }
   };

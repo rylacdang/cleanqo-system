@@ -1,3 +1,4 @@
+import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Linking,
@@ -32,6 +33,7 @@ import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { Booking } from '@/types/booking';
 
 export default function StaffBookingDetailScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -124,8 +126,8 @@ export default function StaffBookingDetailScreen() {
   const handleConfirmAdvance = async () => {
     if (machineBlockReason) return;
     if (nextTransition?.nextStatus === 'drying' && !selectedDryerId) {
-      toast.error('No Dryer Selected', {
-        description: 'Please select an available dryer bay to start drying.',
+      toast.error(t('No Dryer Selected'), {
+        description: t('Please select an available dryer bay to start drying.'),
       });
       return;
     }
@@ -149,18 +151,21 @@ export default function StaffBookingDetailScreen() {
   const handleCallCustomer = useCallback(() => {
     if (booking?.customer_phone) {
       Linking.openURL(`tel:${booking.customer_phone}`).catch(() => {
-        toast.info('Unable to open phone app', {
-          description: `Please call ${booking.customer_phone} manually.`,
+        toast.info(t('Unable to open phone app'), {
+          description: t('Please call {value1} manually.', {
+            value1: booking.customer_phone ?? '',
+          }),
         });
       });
     }
-  }, [booking]);
+  }, [booking, t]);
 
   const handleMessageCustomer = useCallback(() => {
     if (!booking?.customer_id) {
-      toast.info('Walk-in Booking', {
-        description:
+      toast.info(t('Walk-in Booking'), {
+        description: t(
           'This booking is for a walk-in guest without a mobile account. Please call them directly.',
+        ),
       });
       return;
     }
@@ -171,19 +176,19 @@ export default function StaffBookingDetailScreen() {
       pathname: '/(staff)/chat/[id]',
       params: { id: 'new', peerId: String(booking.customer_id) },
     });
-  }, [booking, router]);
+  }, [booking, router, t]);
 
   const handleClaim = async () => {
     if (!booking) return;
     try {
       await claimBooking(booking.id);
-      toast.success('Booking claimed', {
-        description: `${booking.booking_code} is now assigned to you.`,
+      toast.success(t('Booking claimed'), {
+        description: t('{value1} is now assigned to you.', { value1: booking.booking_code }),
       });
     } catch {
-      toast.error('Claim failed', {
+      toast.error(t('Claim failed'), {
         description:
-          useStaffBookingStore.getState().error || 'Could not claim this booking at this time.',
+          useStaffBookingStore.getState().error || t('Could not claim this booking at this time.'),
       });
     }
   };
@@ -197,12 +202,14 @@ export default function StaffBookingDetailScreen() {
         notes: notes.trim() || undefined,
         machine_id: machineId,
       });
-      toast.success('Status updated', {
-        description: `Booking advanced to ${STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus}.`,
+      toast.success(t('Status updated'), {
+        description: t('Booking advanced to {value1}.', {
+          value1: STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus,
+        }),
       });
     } catch {
-      toast.error('Update failed', {
-        description: useStaffBookingStore.getState().error || 'Failed to update booking status.',
+      toast.error(t('Update failed'), {
+        description: useStaffBookingStore.getState().error || t('Failed to update booking status.'),
       });
     }
   };
@@ -229,12 +236,12 @@ export default function StaffBookingDetailScreen() {
         <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200">
           <Feather name="alert-circle" size={32} color="#E11D48" />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">Booking Not Found</Text>
+        <Text className="mt-4 text-xl font-black text-slate-900">{t('Booking Not Found')}</Text>
         <Text className="mt-1 text-center text-sm font-medium text-slate-500">
-          This booking ticket could not be loaded or is not accessible.
+          {t('This booking ticket could not be loaded or is not accessible.')}
         </Text>
         <Button
-          label="Go back to queue"
+          label={t('Go back to queue')}
           variant="outline"
           size="md"
           className="mt-6"
@@ -260,7 +267,7 @@ export default function StaffBookingDetailScreen() {
 
         <View className="items-center">
           <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
-            Booking Ticket
+            {t('Booking Ticket')}
           </Text>
           <Text className="text-base font-black text-slate-900 tracking-tight">
             {booking.booking_code}
@@ -299,8 +306,10 @@ export default function StaffBookingDetailScreen() {
           >
             <View className="flex-row items-center">
               <Feather name="alert-circle" size={16} color="#BE123C" />
-              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">{error}</Text>
-              <Text className="text-[10px] font-bold text-rose-500">Dismiss</Text>
+              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">
+                {localizeSystemError(error)}
+              </Text>
+              <Text className="text-[10px] font-bold text-rose-500">{t('Dismiss')}</Text>
             </View>
           </TouchableOpacity>
         ) : null}
@@ -337,7 +346,9 @@ export default function StaffBookingDetailScreen() {
         >
           <Button
             label={
-              isUnassigned ? 'Claim Booking' : (machineBlockReason ?? nextTransition!.buttonLabel)
+              isUnassigned
+                ? t('Claim Booking')
+                : (machineBlockReason ?? nextTransition!.buttonLabel)
             }
             size="lg"
             loading={isMutating}
@@ -372,7 +383,7 @@ export default function StaffBookingDetailScreen() {
           footer={
             <View className="mt-5 flex-row gap-2.5">
               <Button
-                label="Cancel"
+                label={t('Cancel')}
                 variant="outline"
                 size="md"
                 className="flex-1"
@@ -402,9 +413,11 @@ export default function StaffBookingDetailScreen() {
           {nextTransition.nextStatus === 'drying' && (
             <View className="mt-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-xs font-bold text-slate-700">Select Available Dryer Bay</Text>
+                <Text className="text-xs font-bold text-slate-700">
+                  {t('Select Available Dryer Bay')}
+                </Text>
                 <Text className="text-[10px] font-bold text-slate-400">
-                  {availableDryers.length} available
+                  {availableDryers.length} {t('available')}
                 </Text>
               </View>
 
@@ -413,12 +426,13 @@ export default function StaffBookingDetailScreen() {
                   <View className="flex-row items-center">
                     <Feather name="alert-circle" size={14} color="#D97706" />
                     <Text className="ml-1.5 text-xs font-bold text-amber-800">
-                      All dryers currently in cycle
+                      {t('All dryers currently in cycle')}
                     </Text>
                   </View>
                   <Text className="mt-1 text-[11px] text-amber-700 leading-4">
-                    All commercial dryers are currently running. Please wait for an active cycle to
-                    complete before transferring laundry.
+                    {t(
+                      'All commercial dryers are currently running. Please wait for an active cycle to complete before transferring laundry.',
+                    )}
                   </Text>
                 </View>
               ) : (
@@ -440,7 +454,8 @@ export default function StaffBookingDetailScreen() {
                             isSelected ? 'text-white' : 'text-slate-700'
                           }`}
                         >
-                          {dryer.code} {dryer.stack_bay ? `(Bay ${dryer.stack_bay})` : ''}
+                          {dryer.code}{' '}
+                          {dryer.stack_bay ? t('(Bay {value1})', { value1: dryer.stack_bay }) : ''}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -452,12 +467,12 @@ export default function StaffBookingDetailScreen() {
 
           <View className="mt-4">
             <Text className="mb-1.5 text-xs font-bold text-slate-700">
-              Operational Notes (Optional)
+              {t('Operational Notes (Optional)')}
             </Text>
             <TextInput
               value={statusNotes}
               onChangeText={setStatusNotes}
-              placeholder="e.g., Wash cycle complete, transferred to Bay D1"
+              placeholder={t('e.g., Wash cycle complete, transferred to Bay D1')}
               placeholderTextColor="#94A3B8"
               multiline
               numberOfLines={3}

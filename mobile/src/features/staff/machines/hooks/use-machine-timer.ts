@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 
@@ -31,13 +32,13 @@ function formatSeconds(totalSecs: number): {
 
   let displayLabel: string;
   if (clampedSecs <= 0) {
-    displayLabel = 'Finished';
+    displayLabel = t('Finished');
   } else if (hours > 0) {
-    displayLabel = `${hours}h ${mins}m left`;
+    displayLabel = t('{value1}h {value2}m left', { value1: hours, value2: mins });
   } else if (mins > 0) {
-    displayLabel = `${mins}m ${secs}s left`;
+    displayLabel = t('{value1}m {value2}s left', { value1: mins, value2: secs });
   } else {
-    displayLabel = `${secs}s left`;
+    displayLabel = t('{value1}s left', { value1: secs });
   }
 
   return { formattedTime, displayLabel, hours, mins, secs };
@@ -52,6 +53,7 @@ export function useMachineTimer(
   initialProgressPercentage?: number,
   onFinished?: () => void,
 ): LiveTimerState {
+  const { t } = useTranslation();
   const [now, setNow] = useState<number>(() => Date.now());
 
   const onFinishedRef = useRef(onFinished);
@@ -110,7 +112,7 @@ export function useMachineTimer(
       remainingMinutes: Math.ceil((initialRemainingSeconds ?? 0) / 60),
       formattedTime: fallbackFormatted.formattedTime,
       displayLabel:
-        (initialRemainingSeconds ?? 0) <= 0 ? 'Finished' : fallbackFormatted.displayLabel,
+        (initialRemainingSeconds ?? 0) <= 0 ? t('Finished') : fallbackFormatted.displayLabel,
       progressPercentage: initialProgressPercentage ?? 0,
       isFinished: false,
     };
@@ -127,7 +129,7 @@ export function useMachineTimer(
     remainingSeconds: remainingSecs,
     remainingMinutes: Math.ceil(remainingSecs / 60),
     formattedTime: formatted.formattedTime,
-    displayLabel: isFinished ? 'Finished' : formatted.displayLabel,
+    displayLabel: isFinished ? t('Finished') : formatted.displayLabel,
     progressPercentage,
     isFinished,
   };

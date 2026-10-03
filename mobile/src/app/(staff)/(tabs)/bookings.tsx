@@ -1,3 +1,5 @@
+import { useTranslation, localizeSystemError } from '@/localization';
+import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -35,14 +37,16 @@ import {
 } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
+  const { t } = useTranslation();
   return (
-    <DeferredScreen title="Bookings">
+    <DeferredScreen title={t('Bookings')}>
       <StaffBookingsContent />
     </DeferredScreen>
   );
 }
 
 function StaffBookingsContent() {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -152,12 +156,20 @@ function StaffBookingsContent() {
       if (q) {
         const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
         const matchCustomer = (booking.customer_name || '').toLowerCase().includes(q);
-        const matchService = (booking.service_type_label || '').toLowerCase().includes(q);
+        const matchService = (
+          getServiceTypeLabel(booking.service_type, booking.service_type_label, language) || ''
+        )
+          .toLowerCase()
+          .includes(q);
         const matchMachine =
           (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
           (booking.assigned_machine?.name || '').toLowerCase().includes(q);
         const matchPhone = (booking.customer_phone || '').toLowerCase().includes(q);
-        const matchStatus = (booking.status_label || '').toLowerCase().includes(q);
+        const matchStatus = (
+          getBookingStatusLabel(booking.status, booking.status_label, language) || ''
+        )
+          .toLowerCase()
+          .includes(q);
 
         return (
           matchCode || matchCustomer || matchService || matchMachine || matchPhone || matchStatus
@@ -166,24 +178,24 @@ function StaffBookingsContent() {
 
       return true;
     });
-  }, [filter, safeQueue, search]);
+  }, [filter, safeQueue, search, language]);
 
   const handleError = useCallback(
     async (operation: () => Promise<unknown>, successMessage?: string) => {
       try {
         await operation();
         if (successMessage) {
-          toast.success('Booking updated', { description: successMessage });
+          toast.success(t('Booking updated'), { description: successMessage });
         }
       } catch {
-        toast.error('Booking update failed', {
+        toast.error(t('Booking update failed'), {
           description:
             useStaffBookingStore.getState().error ||
-            'The booking operation could not be completed.',
+            t('The booking operation could not be completed.'),
         });
       }
     },
-    [],
+    [t],
   );
 
   const openBooking = useCallback(
@@ -195,9 +207,9 @@ function StaffBookingsContent() {
 
   const handleClaim = useCallback(
     (booking: Booking) => {
-      handleError(() => claimBooking(booking.id), 'Booking claimed and assigned to you.');
+      handleError(() => claimBooking(booking.id), t('Booking claimed and assigned to you.'));
     },
-    [claimBooking, handleError],
+    [claimBooking, handleError, t],
   );
 
   const advanceBooking = useCallback(
@@ -213,11 +225,11 @@ function StaffBookingsContent() {
       if (status) {
         handleError(
           () => updateStatus(booking.id, { status }),
-          `Moved to ${status.replace(/_/g, ' ')}.`,
+          t('Moved to {value1}.', { value1: status.replace(/_/g, ' ') }),
         );
       }
     },
-    [router, updateStatus, handleError],
+    [router, updateStatus, handleError, t],
   );
 
   const handleRefresh = async () => {
@@ -275,11 +287,11 @@ function StaffBookingsContent() {
             <View className="px-5 pb-2 pt-3">
               <View className="flex-row items-center justify-between">
                 <Text className="text-[28px] font-black tracking-tight text-slate-900">
-                  Bookings
+                  {t('Bookings')}
                 </Text>
 
                 <TouchableOpacity
-                  accessibilityLabel="New walk-in intake"
+                  accessibilityLabel={t('New walk-in intake')}
                   onPress={() => setShowIntake(true)}
                   activeOpacity={0.8}
                   className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
@@ -294,7 +306,7 @@ function StaffBookingsContent() {
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
-                  placeholder="Search code, customer, service..."
+                  placeholder={t('Search code, customer, service...')}
                   placeholderTextColor="#94A3B8"
                   className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
                   clearButtonMode="while-editing"
@@ -312,19 +324,19 @@ function StaffBookingsContent() {
             ) : (
               <View className="mx-5 mt-3 flex-row gap-2.5">
                 <BookingMetricCard
-                  label="Active"
+                  label={t('Active')}
                   value={activeCount}
                   icon="layers"
                   color="#01B5E5"
                 />
                 <BookingMetricCard
-                  label="Unassigned"
+                  label={t('Unassigned')}
                   value={unassignedCount}
                   icon="inbox"
                   color="#F59E0B"
                 />
                 <BookingMetricCard
-                  label="Assigned"
+                  label={t('Assigned')}
                   value={mineCount}
                   icon="user-check"
                   color="#10B981"
@@ -337,13 +349,13 @@ function StaffBookingsContent() {
             <View className="px-5 pt-5">
               <View className="mb-3 flex-row items-end justify-between">
                 <View>
-                  <Text className="text-lg font-black text-slate-900">Today’s work</Text>
+                  <Text className="text-lg font-black text-slate-900">{t('Today’s work')}</Text>
                   <Text className="mt-0.5 text-xs font-semibold text-slate-400">
-                    Laundry bookings to process today
+                    {t('Laundry bookings to process today')}
                   </Text>
                 </View>
                 <Text className="text-xs font-black text-primary">
-                  {filteredQueue.length} shown
+                  {filteredQueue.length} {t('shown')}
                 </Text>
               </View>
 
@@ -352,9 +364,11 @@ function StaffBookingsContent() {
                   onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
                   className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
                 >
-                  <Text className="text-sm font-bold text-rose-700">{error}</Text>
+                  <Text className="text-sm font-bold text-rose-700">
+                    {localizeSystemError(error)}
+                  </Text>
                   <Text className="mt-1 text-xs font-semibold text-rose-500">
-                    {hasCache ? 'Tap to dismiss' : 'Tap to retry'}
+                    {hasCache ? t('Tap to dismiss') : t('Tap to retry')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -375,12 +389,12 @@ function StaffBookingsContent() {
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  {search ? 'No matching bookings' : 'This is clear'}
+                  {search ? t('No matching bookings') : t('This is clear')}
                 </Text>
                 <Text className="mt-1 text-center text-sm font-medium text-slate-400">
                   {search
-                    ? `No bookings match "${search}". Try another keyword.`
-                    : 'New drop-offs will appear here when they are ready.'}
+                    ? t('No bookings match "{value1}". Try another keyword.', { value1: search })
+                    : t('New drop-offs will appear here when they are ready.')}
                 </Text>
               </View>
             )}
@@ -391,7 +405,7 @@ function StaffBookingsContent() {
             <View className="items-center py-5">
               <ActivityIndicator size="small" color="#01B5E5" />
               <Text className="mt-2 text-xs font-semibold text-slate-400">
-                Loading more bookings…
+                {t('Loading more bookings…')}
               </Text>
             </View>
           ) : hasMore && filteredQueue.length ? (

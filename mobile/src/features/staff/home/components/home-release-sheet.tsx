@@ -1,3 +1,5 @@
+import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -24,16 +26,17 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
   onClose,
   onRelease,
 }: StaffHomeReleaseSheetProps) {
+  const { t } = useTranslation();
   return (
     <BaseModal
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Packaging & Release"
+      title={t('Packaging & Release')}
       subtitle={
         queue.length
-          ? 'Pack finished loads or complete customer pickup handover'
-          : 'No loads waiting for packaging or pickup'
+          ? t('Pack finished loads or complete customer pickup handover')
+          : t('No loads waiting for packaging or pickup')
       }
     >
       <ScrollView
@@ -51,10 +54,10 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
               booking.assigned_washer?.code ||
               booking.assigned_machine?.code;
             const locationInfo = isReadyStage
-              ? 'Pickup shelf'
+              ? t('Pickup shelf')
               : bayCode
-                ? `From ${bayCode}`
-                : 'Folding station';
+                ? t('From {value1}', { value1: bayCode })
+                : t('Folding station');
 
             return (
               <View key={booking.id} style={styles.pickerRow}>
@@ -66,8 +69,8 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
                     className="text-[11px] font-semibold text-slate-400 mt-0.5"
                     numberOfLines={1}
                   >
-                    {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)} KG •{' '}
-                    {locationInfo}
+                    {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
+                    {Number(booking.weight_kg || 0).toFixed(1)} KG • {locationInfo}
                   </Text>
                   <View
                     className="self-start rounded-full px-2 py-0.5 mt-1.5"
@@ -79,7 +82,8 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
                       className="text-[10px] font-extrabold"
                       style={{ color: STATUS_CONFIG[booking.status]?.color ?? '#475569' }}
                     >
-                      {STATUS_CONFIG[booking.status]?.label ?? booking.status_label}
+                      {STATUS_CONFIG[booking.status]?.label ??
+                        getBookingStatusLabel(booking.status, booking.status_label)}
                     </Text>
                   </View>
                 </View>
@@ -102,7 +106,7 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
                         color="#FFFFFF"
                       />
                       <Text style={styles.releaseActionText}>
-                        {isReadyStage ? 'Handover' : 'Mark Ready'}
+                        {isReadyStage ? t('Handover') : t('Mark Ready')}
                       </Text>
                     </>
                   )}
@@ -114,10 +118,12 @@ const StaffHomeReleaseSheetContent = React.memo(function StaffHomeReleaseSheet({
           <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
             <Feather name="package" size={22} color="#94A3B8" />
             <Text className="mt-2 text-sm font-black text-slate-700">
-              Nothing to package or release
+              {t('Nothing to package or release')}
             </Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              Loads finished with machine cycles will show up here for folding or pickup handover.
+              {t(
+                'Loads finished with machine cycles will show up here for folding or pickup handover.',
+              )}
             </Text>
           </View>
         )}

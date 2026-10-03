@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/localization';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { FILTER_TABS, QueueFilter } from '@/features/shared/booking';
@@ -14,6 +15,7 @@ export const BookingFilterTabs = React.memo(function BookingFilterTabs({
   onSelectFilter,
   counts,
 }: BookingFilterTabsProps) {
+  useTranslation();
   return (
     <View className="mt-4">
       <ScrollView

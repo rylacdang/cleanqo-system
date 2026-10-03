@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import { Booking, BookingStatusHistory } from '@/types/booking';
 import {
   formatFullDateTime as formatFullDateTimeUtil,
@@ -10,7 +11,7 @@ export { NEXT_TRANSITIONS } from '@/features/shared/booking';
  * Deprecated wrapper kept for backward compat, prefer useFormatDate instead.
  */
 export function formatFullDate(value: string | null | undefined): string {
-  return formatFullDateTimeUtil(value, 'Not recorded');
+  return formatFullDateTimeUtil(value, t('Not recorded'));
 }
 
 /**
@@ -28,17 +29,17 @@ export function getActionLabel(
   switch (action) {
     case 'created':
       if (entry?.actor || !booking?.customer_id) {
-        return 'Walk-in Created by Staff';
+        return t('Walk-in Created by Staff');
       }
-      return 'Booking Received';
+      return t('Booking Received');
     case 'staff_created':
-      return 'Walk-in Created by Staff';
+      return t('Walk-in Created by Staff');
     case 'staff_claimed':
-      return 'Claimed by Staff';
+      return t('Claimed by Staff');
     case 'admin_assignment':
-      return 'Assigned by Manager';
+      return t('Assigned by Manager');
     case 'status_updated':
-      return 'Status Advanced';
+      return t('Status Advanced');
     default:
       return action.replace(/_/g, ' ');
   }

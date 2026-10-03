@@ -1,3 +1,4 @@
+import { t } from '@/localization';
 import { create } from 'zustand';
 import { isFresh, RefreshOptions } from '@/constants/cache';
 import { machineService } from '@/services/machine';
@@ -53,7 +54,7 @@ const getErrorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'message' in error) {
     return String(error.message);
   }
-  return 'Unable to complete the machine operation.';
+  return t('Unable to complete the machine operation.');
 };
 
 export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
@@ -171,7 +172,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
             ...target.current_cycle,
             remaining_seconds: 0,
             remaining_minutes: 0,
-            remaining_formatted: 'Finished',
+            remaining_formatted: t('Finished'),
             progress_percentage: 100,
           }
         : null,

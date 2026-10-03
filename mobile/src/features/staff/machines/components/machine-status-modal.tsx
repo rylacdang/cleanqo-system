@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -30,8 +31,12 @@ const STATUS_OPTIONS: {
 }[] = [
   {
     value: 'available',
-    label: 'Available',
-    description: 'Ready for loading; unload is complete and drum is empty.',
+    get label() {
+      return t('Available');
+    },
+    get description() {
+      return t('Ready for loading; unload is complete and drum is empty.');
+    },
     icon: 'check-circle',
     color: '#10B981',
     activeBg: 'bg-emerald-50',
@@ -39,8 +44,12 @@ const STATUS_OPTIONS: {
   },
   {
     value: 'running',
-    label: 'In Cycle',
-    description: 'Machine is actively spinning, washing, or drying.',
+    get label() {
+      return t('In Cycle');
+    },
+    get description() {
+      return t('Machine is actively spinning, washing, or drying.');
+    },
     icon: 'play',
     color: '#01B5E5',
     activeBg: 'bg-sky-50',
@@ -48,8 +57,12 @@ const STATUS_OPTIONS: {
   },
   {
     value: 'completed',
-    label: 'Completed',
-    description: 'Cycle has concluded; laundry is ready for unload.',
+    get label() {
+      return t('Completed');
+    },
+    get description() {
+      return t('Cycle has concluded; laundry is ready for unload.');
+    },
     icon: 'check',
     color: '#F59E0B',
     activeBg: 'bg-amber-50',
@@ -57,8 +70,12 @@ const STATUS_OPTIONS: {
   },
   {
     value: 'maintenance',
-    label: 'Under Maintenance',
-    description: 'Routine servicing, lint cleaning, or periodic inspection.',
+    get label() {
+      return t('Under Maintenance');
+    },
+    get description() {
+      return t('Routine servicing, lint cleaning, or periodic inspection.');
+    },
     icon: 'tool',
     color: '#A855F7',
     activeBg: 'bg-purple-50',
@@ -66,8 +83,12 @@ const STATUS_OPTIONS: {
   },
   {
     value: 'out_of_order',
-    label: 'Out of Order',
-    description: 'Hardware failure or error requiring technician repair.',
+    get label() {
+      return t('Out of Order');
+    },
+    get description() {
+      return t('Hardware failure or error requiring technician repair.');
+    },
     icon: 'alert-triangle',
     color: '#EF4444',
     activeBg: 'bg-rose-50',
@@ -75,8 +96,12 @@ const STATUS_OPTIONS: {
   },
   {
     value: 'reserved',
-    label: 'Reserved',
-    description: 'Bay held for an intake or assigned booking.',
+    get label() {
+      return t('Reserved');
+    },
+    get description() {
+      return t('Bay held for an intake or assigned booking.');
+    },
     icon: 'bookmark',
     color: '#3B82F6',
     activeBg: 'bg-blue-50',
@@ -91,6 +116,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
   onSubmit,
   isMutating = false,
 }: MachineStatusModalProps) {
+  const { t } = useTranslation();
   const [selectedStatus, setSelectedStatus] = useState<MachineStatus>('available');
   const [notes, setNotes] = useState<string>('');
 
@@ -115,7 +141,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Adjust Bay Status"
+      title={t('Adjust Bay Status')}
       subtitle={`${machine.name} • ${machine.capacity_formatted}`}
       badge={
         <View className="h-9 items-center justify-center rounded-xl bg-primary px-3">
@@ -130,7 +156,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
             activeOpacity={0.8}
             className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5"
           >
-            <Text className="text-xs font-bold text-slate-600">Cancel</Text>
+            <Text className="text-xs font-bold text-slate-600">{t('Cancel')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -158,7 +184,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
                     } as any
                   }
                 >
-                  Apply Status
+                  {t('Apply Status')}
                 </Text>
               </View>
             )}
@@ -168,7 +194,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
     >
       <ScrollView showsVerticalScrollIndicator={false} className="mt-4">
         <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400">
-          Select Operational State
+          {t('Select Operational State')}
         </Text>
 
         <View className="gap-2.5">
@@ -182,7 +208,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
                 activeOpacity={0.85}
                 className={`rounded-2xl border p-3.5 transition-all ${
                   isSelected
-                    ? `${opt.activeBg} ${opt.activeBorder}`
+                    ? t('{value1} {value2}', { value1: opt.activeBg, value2: opt.activeBorder })
                     : 'border-slate-100 bg-slate-50/60'
                 }`}
               >
@@ -224,12 +250,12 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
         {/* Notes Input */}
         <View className="mt-5">
           <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400">
-            Staff Notes / Reason (Optional)
+            {t('Staff Notes / Reason (Optional)')}
           </Text>
           <TextInput
             value={notes}
             onChangeText={setNotes}
-            placeholder="e.g. Unloaded towels, lint trap cleaned, motor noise..."
+            placeholder={t('e.g. Unloaded towels, lint trap cleaned, motor noise...')}
             placeholderTextColor="#94A3B8"
             multiline
             numberOfLines={3}

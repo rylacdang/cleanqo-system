@@ -1,3 +1,5 @@
+import { getServiceTypeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React, { useCallback } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -29,6 +31,7 @@ export const MachineCard = React.memo(function MachineCard({
   onCycleFinished,
   isMutating = false,
 }: MachineCardProps) {
+  const { t } = useTranslation();
   const isActivelyRunning = machine.status === 'running';
 
   const timer = useMachineTimer(
@@ -104,7 +107,7 @@ export const MachineCard = React.memo(function MachineCard({
         text: 'text-sky-600',
         border: 'border-sky-500/25',
         dot: 'bg-sky-500',
-        label: 'In Cycle',
+        label: t('In Cycle'),
       };
     }
     if (isCompleted) {
@@ -113,7 +116,7 @@ export const MachineCard = React.memo(function MachineCard({
         text: 'text-amber-600',
         border: 'border-amber-500/25',
         dot: 'bg-amber-500',
-        label: 'Completed',
+        label: t('Completed'),
       };
     }
     if (isAvailable) {
@@ -122,7 +125,7 @@ export const MachineCard = React.memo(function MachineCard({
         text: 'text-emerald-600',
         border: 'border-emerald-500/25',
         dot: 'bg-emerald-500',
-        label: 'Available',
+        label: t('Available'),
       };
     }
     if (isReserved) {
@@ -131,7 +134,7 @@ export const MachineCard = React.memo(function MachineCard({
         text: 'text-blue-600',
         border: 'border-blue-500/25',
         dot: 'bg-blue-500',
-        label: 'Reserved',
+        label: t('Reserved'),
       };
     }
     if (isMaintenance) {
@@ -140,7 +143,7 @@ export const MachineCard = React.memo(function MachineCard({
         text: 'text-purple-600',
         border: 'border-purple-500/25',
         dot: 'bg-purple-500',
-        label: 'Maintenance',
+        label: t('Maintenance'),
       };
     }
     return {
@@ -148,7 +151,7 @@ export const MachineCard = React.memo(function MachineCard({
       text: 'text-rose-600',
       border: 'border-rose-500/25',
       dot: 'bg-rose-500',
-      label: 'Out of Order',
+      label: t('Out of Order'),
     };
   };
 
@@ -183,12 +186,12 @@ export const MachineCard = React.memo(function MachineCard({
           {isDryer ? (
             <View className="flex-row items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5">
               <Feather name="wind" size={9} color="#D97706" />
-              <Text className="ml-1 text-[8.5px] font-black text-amber-700">Dryer</Text>
+              <Text className="ml-1 text-[8.5px] font-black text-amber-700">{t('Dryer')}</Text>
             </View>
           ) : (
             <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
               <Feather name="droplet" size={9} color="#0284C7" />
-              <Text className="ml-1 text-[8.5px] font-black text-sky-700">Washer</Text>
+              <Text className="ml-1 text-[8.5px] font-black text-sky-700">{t('Washer')}</Text>
             </View>
           )}
         </View>
@@ -197,7 +200,10 @@ export const MachineCard = React.memo(function MachineCard({
         <View className="mt-2 flex-row items-center justify-between border-t border-slate-100 pt-1.5">
           <View className="flex-row items-center gap-1.5">
             <View className="rounded-md bg-slate-100 px-1.5 py-0.5">
-              <Text className="text-[9px] font-extrabold text-slate-600">Bay {bayNumber}</Text>
+              <Text className="text-[9px] font-extrabold text-slate-600">
+                {t('Bay')}
+                {bayNumber}
+              </Text>
             </View>
             <Text className="text-[8.5px] font-bold text-slate-400">
               {machine.capacity_formatted}
@@ -224,12 +230,12 @@ export const MachineCard = React.memo(function MachineCard({
             {isDryer ? (
               <View className="h-5 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-0.5">
                 <View className="h-0.5 w-full rounded-full bg-amber-400" />
-                <Text className="mt-0.5 text-[5px] font-black text-amber-700">LINT</Text>
+                <Text className="mt-0.5 text-[5px] font-black text-amber-700">{t('LINT')}</Text>
               </View>
             ) : (
               <View className="h-5 w-7 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-0.5">
                 <View className="h-0.5 w-full rounded-full bg-slate-300" />
-                <Text className="mt-0.5 text-[5px] font-black text-slate-400">TRAY</Text>
+                <Text className="mt-0.5 text-[5px] font-black text-slate-400">{t('TRAY')}</Text>
               </View>
             )}
 
@@ -263,8 +269,8 @@ export const MachineCard = React.memo(function MachineCard({
                       : isOutOfOrder
                         ? 'ERR'
                         : isReserved
-                          ? 'HOLD'
-                          : 'READY'}
+                          ? t('HOLD')
+                          : t('READY')}
               </Text>
             </View>
           </View>
@@ -328,7 +334,7 @@ export const MachineCard = React.memo(function MachineCard({
                   <View className="items-center justify-center opacity-70">
                     <View className="h-6 w-6 rounded-full border border-dashed border-slate-400" />
                     <Text className="mt-0.5 text-[6px] font-black tracking-wider text-slate-400">
-                      READY
+                      {t('READY')}
                     </Text>
                   </View>
                 ) : isReserved ? (
@@ -336,7 +342,7 @@ export const MachineCard = React.memo(function MachineCard({
                   <View className="items-center justify-center">
                     <Feather name="clock" size={15} color="#3B82F6" />
                     <Text className="mt-0.5 text-[6.5px] font-black text-blue-400 uppercase">
-                      HOLD
+                      {t('HOLD')}
                     </Text>
                   </View>
                 ) : (
@@ -369,7 +375,7 @@ export const MachineCard = React.memo(function MachineCard({
           {/* Bottom Base / Service Filter Hatch */}
           <View className="flex-row items-center justify-between px-1">
             <Text className="text-[6.5px] font-extrabold text-slate-400">
-              {isDryer ? 'Dryer 8KG' : 'Washer 8KG'}
+              {isDryer ? t('Dryer 8KG') : t('Washer 8KG')}
             </Text>
             <View className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200" />
           </View>
@@ -400,7 +406,10 @@ export const MachineCard = React.memo(function MachineCard({
                   color="#01B5E5"
                 />
                 <Text className="text-[9px] font-black text-slate-700 truncate" numberOfLines={1}>
-                  {machine.current_cycle.mode_label}
+                  {getServiceTypeLabel(
+                    machine.current_cycle.mode,
+                    machine.current_cycle.mode_label,
+                  )}
                 </Text>
               </View>
               <Text
@@ -408,7 +417,7 @@ export const MachineCard = React.memo(function MachineCard({
                   isCompleted ? 'text-amber-600' : 'text-primary'
                 }`}
               >
-                {isCompleted ? 'Finished' : timer.displayLabel}
+                {isCompleted ? t('Finished') : timer.displayLabel}
               </Text>
             </View>
 
@@ -430,14 +439,18 @@ export const MachineCard = React.memo(function MachineCard({
           </>
         ) : isAvailable ? (
           <View className="items-center justify-center flex-1 py-1">
-            <Text className="text-[9px] font-black text-emerald-600">Sanitized & Standby</Text>
-            <Text className="text-[7.5px] font-semibold text-slate-400">Ready for next load</Text>
+            <Text className="text-[9px] font-black text-emerald-600">
+              {t('Sanitized & Standby')}
+            </Text>
+            <Text className="text-[7.5px] font-semibold text-slate-400">
+              {t('Ready for next load')}
+            </Text>
           </View>
         ) : isReserved ? (
           <View className="items-center justify-center flex-1 py-1">
-            <Text className="text-[9px] font-black text-blue-600">Reserved Bay</Text>
+            <Text className="text-[9px] font-black text-blue-600">{t('Reserved Bay')}</Text>
             <Text className="text-[7.5px] font-semibold text-slate-400">
-              {machine.current_customer_name || 'Booking Secured'}
+              {machine.current_customer_name || t('Booking Secured')}
             </Text>
           </View>
         ) : (
@@ -447,13 +460,13 @@ export const MachineCard = React.memo(function MachineCard({
                 isMaintenance ? 'text-purple-600' : 'text-rose-600'
               }`}
             >
-              {isMaintenance ? 'Under Maintenance' : 'Out of Order'}
+              {isMaintenance ? t('Under Maintenance') : t('Out of Order')}
             </Text>
             <Text
               className="text-[7.5px] font-semibold text-slate-400 truncate max-w-full"
               numberOfLines={1}
             >
-              {machine.notes || 'Service logged'}
+              {machine.notes || t('Service logged')}
             </Text>
           </View>
         )}
@@ -469,7 +482,7 @@ export const MachineCard = React.memo(function MachineCard({
             className="flex-row items-center justify-center rounded-xl bg-emerald-600 py-2"
           >
             <Feather name="check" size={11} color="#FFFFFF" />
-            <Text className="ml-1 text-[10px] font-black text-white">Unload</Text>
+            <Text className="ml-1 text-[10px] font-black text-white">{t('Unload')}</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -487,7 +500,7 @@ export const MachineCard = React.memo(function MachineCard({
               isCompleted ? 'text-slate-800' : 'text-white'
             }`}
           >
-            Adjust Status
+            {t('Adjust Status')}
           </Text>
         </TouchableOpacity>
       </View>

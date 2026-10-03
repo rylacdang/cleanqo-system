@@ -1,3 +1,5 @@
+import { formatPickupDate } from '@/utils/date';
+import { t, useTranslation } from '@/localization';
 import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useRouter } from 'expo-router';
@@ -42,12 +44,12 @@ export function getInitials(name?: string | null): string {
 function getGreeting(): string {
   const currentHour = new Date().getHours();
   if (currentHour < 12) {
-    return 'Good morning';
+    return t('Good morning');
   }
   if (currentHour < 18) {
-    return 'Good afternoon';
+    return t('Good afternoon');
   }
-  return 'Good evening';
+  return t('Good evening');
 }
 
 /**
@@ -55,6 +57,7 @@ function getGreeting(): string {
  * Lightweight by design: first page of the queue + machine monitor, refreshed on focus.
  */
 export function useStaffHomeData() {
+  const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
 
@@ -243,33 +246,33 @@ export function useStaffHomeData() {
     () => [
       {
         id: 'available' as const,
-        label: 'Available',
+        label: t('Available'),
         count: String(metrics.available),
-        sub: 'Ready units',
+        sub: t('Ready units'),
         icon: 'check-circle' as const,
         color: '#10B981',
         bgColor: '#D1FAE5',
       },
       {
         id: 'running' as const,
-        label: 'In Cycle',
+        label: t('In Cycle'),
         count: String(metrics.running),
-        sub: 'Running',
+        sub: t('Running'),
         icon: 'play' as const,
         color: '#0284C7',
         bgColor: '#E0F2FE',
       },
       {
         id: 'completed' as const,
-        label: 'Ready',
+        label: t('Ready'),
         count: String(metrics.completed),
-        sub: 'To unload',
+        sub: t('To unload'),
         icon: 'package' as const,
         color: '#D97706',
         bgColor: '#FEF3C7',
       },
     ],
-    [metrics],
+    [metrics, t],
   );
 
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
@@ -344,16 +347,18 @@ export function useStaffHomeData() {
     async (id: number, payload: UpdateMachineStatusPayload) => {
       try {
         await updateMachineStatus(id, payload);
-        toast.success('Machine updated', {
-          description: `Bay status set to ${payload.status.replace(/_/g, ' ')}.`,
+        toast.success(t('Machine updated'), {
+          description: t('Bay status set to {value1}.', {
+            value1: payload.status.replace(/_/g, ' '),
+          }),
         });
       } catch {
-        toast.error('Machine update failed', {
-          description: useStaffMachineStore.getState().error || 'Could not update bay status.',
+        toast.error(t('Machine update failed'), {
+          description: useStaffMachineStore.getState().error || t('Could not update bay status.'),
         });
       }
     },
-    [updateMachineStatus],
+    [updateMachineStatus, t],
   );
 
   const handleReleaseBooking = useCallback(
@@ -372,23 +377,27 @@ export function useStaffHomeData() {
         await updateBookingStatus(booking.id, { status: target });
         const successTitle =
           target === 'ready_for_pickup'
-            ? 'Marked ready for pickup'
+            ? t('Marked ready for pickup')
             : target === 'completed'
-              ? 'Handover completed'
-              : 'Status advanced';
+              ? t('Handover completed')
+              : t('Status advanced');
         toast.success(successTitle, {
-          description: `${booking.booking_code} • ${booking.customer_name} moved to ${target.replace(/_/g, ' ')}.`,
+          description: t('{value1} • {value2} moved to {value3}.', {
+            value1: booking.booking_code,
+            value2: booking.customer_name,
+            value3: target.replace(/_/g, ' '),
+          }),
         });
       } catch {
-        toast.error('Release failed', {
+        toast.error(t('Release failed'), {
           description:
-            useStaffBookingStore.getState().error || 'Could not update this booking right now.',
+            useStaffBookingStore.getState().error || t('Could not update this booking right now.'),
         });
       } finally {
         setReleaseActingId(null);
       }
     },
-    [updateBookingStatus, goToBookingDetail],
+    [updateBookingStatus, goToBookingDetail, t],
   );
 
   const handleStartBooking = useCallback(
@@ -416,21 +425,27 @@ export function useStaffHomeData() {
           machine_id: targetMachineId,
         });
         toast.success(
-          transition.nextStatus === 'washing' ? 'Washer cycle started' : 'Dryer cycle started',
+          transition.nextStatus === 'washing'
+            ? t('Washer cycle started')
+            : t('Dryer cycle started'),
           {
-            description: `${booking.booking_code} • ${booking.customer_name} is now ${transition.nextStatus === 'washing' ? 'washing' : 'drying'}.`,
+            description: t('{value1} • {value2} is now {value3}.', {
+              value1: booking.booking_code,
+              value2: booking.customer_name,
+              value3: transition.nextStatus === 'washing' ? t('Washing') : t('Drying'),
+            }),
           },
         );
       } catch {
-        toast.error('Cycle start failed', {
+        toast.error(t('Cycle start failed'), {
           description:
-            useStaffBookingStore.getState().error || 'Could not start machine cycle right now.',
+            useStaffBookingStore.getState().error || t('Could not start machine cycle right now.'),
         });
       } finally {
         setStartActingId(null);
       }
     },
-    [updateBookingStatus, goToBookingDetail],
+    [updateBookingStatus, goToBookingDetail, t],
   );
 
   const handlePickStartMachine = useCallback(
@@ -449,8 +464,12 @@ export function useStaffHomeData() {
 
   const heroSubtitle =
     isRefreshing && !safeQueue.length
-      ? 'Loading today’s queue…'
-      : `${displayTotal} booking${displayTotal === 1 ? '' : 's'} • ${totalKg.toFixed(1)} KG in queue`;
+      ? t('Loading today’s queue…')
+      : t('{value1} booking{value2} • {value3} KG in queue', {
+          value1: displayTotal,
+          value2: displayTotal === 1 ? '' : 's',
+          value3: totalKg.toFixed(1),
+        });
 
   const washersRunning = useMemo(
     () =>
@@ -472,7 +491,7 @@ export function useStaffHomeData() {
 
   const nextUpConfig = nextUp ? STATUS_CONFIG[nextUp.status] : null;
   const nextUpBay = useMemo(() => {
-    if (!nextUp) return 'Unassigned bay';
+    if (!nextUp) return t('Unassigned bay');
     if (nextUp.assigned_washer && nextUp.assigned_dryer) {
       return `${nextUp.assigned_washer.code} & ${nextUp.assigned_dryer.code}`;
     }
@@ -482,9 +501,12 @@ export function useStaffHomeData() {
     if (nextUp.assigned_dryer) {
       return nextUp.assigned_dryer.code;
     }
-    return nextUp.assigned_machine?.code ?? 'Unassigned bay';
-  }, [nextUp]);
-  const nextUpWhen = nextUp?.estimated_pickup_formatted ?? nextUp?.created_at_formatted ?? 'Today';
+    return nextUp.assigned_machine?.code ?? t('Unassigned bay');
+  }, [nextUp, t]);
+  const nextUpWhen = formatPickupDate(
+    nextUp?.estimated_pickup_at ?? nextUp?.created_at,
+    t('Today'),
+  );
 
   return {
     // identity
@@ -495,7 +517,7 @@ export function useStaffHomeData() {
     heroSubtitle,
     turnoverList,
     nextUp,
-    nextUpLabel: nextUpConfig?.label ?? 'Next ticket',
+    nextUpLabel: nextUpConfig?.label ?? t('Next ticket'),
     nextUpBay,
     nextUpWhen,
     startQueue,

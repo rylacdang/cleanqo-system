@@ -1,3 +1,5 @@
+import { getServiceTypeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -26,16 +28,17 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
   onStartBooking,
   onOpenBookings,
 }: StaffHomeStartSheetProps) {
+  const { t } = useTranslation();
   return (
     <BaseModal
       visible={visible}
       onClose={onClose}
       variant="bottom-sheet"
-      title="Start machine cycle"
+      title={t('Start machine cycle')}
       subtitle={
         queue.length
-          ? `${queue.length} ticket(s) waiting for washer or dryer`
-          : 'No tickets waiting to start'
+          ? t('{value1} ticket(s) waiting for washer or dryer', { value1: queue.length })
+          : t('No tickets waiting to start')
       }
     >
       <ScrollView
@@ -53,16 +56,16 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
             const busy = isMutating && acting;
 
             const targetBay = isWashing
-              ? (booking.assigned_washer?.code ?? 'Washer bay')
-              : (booking.assigned_dryer?.code ?? 'Dryer unassigned');
+              ? (booking.assigned_washer?.code ?? t('Washer bay'))
+              : (booking.assigned_dryer?.code ?? t('Dryer unassigned'));
 
             const buttonLabel =
               machineBlockReason ??
               (isWashing
-                ? 'Start Wash'
+                ? t('Start Wash')
                 : booking.assigned_dryer_id
-                  ? 'Start Dryer'
-                  : 'Select Dryer');
+                  ? t('Start Dryer')
+                  : t('Select Dryer'));
 
             const buttonBg = isWashing ? '#0284C7' : '#D97706';
 
@@ -77,8 +80,8 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                     className="text-[11px] font-semibold text-slate-400 mt-0.5"
                     numberOfLines={1}
                   >
-                    {booking.service_type_label} • {Number(booking.weight_kg || 0).toFixed(1)} KG •{' '}
-                    {targetBay}
+                    {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
+                    {Number(booking.weight_kg || 0).toFixed(1)} KG • {targetBay}
                   </Text>
 
                   <View className="mt-1.5 flex-row items-center gap-1.5">
@@ -97,7 +100,7 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                         className="ml-1 text-[10px] font-extrabold"
                         style={{ color: isWashing ? '#0369A1' : '#B45309' }}
                       >
-                        {isWashing ? 'Washer Cycle' : 'Dryer Cycle'}
+                        {isWashing ? t('Washer Cycle') : t('Dryer Cycle')}
                       </Text>
                     </View>
                   </View>
@@ -134,17 +137,17 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
           <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
             <Feather name="play-circle" size={26} color="#94A3B8" />
             <Text className="mt-2 text-sm font-black text-slate-700">
-              No tickets waiting to start
+              {t('No tickets waiting to start')}
             </Text>
             <Text className="mt-1 text-center text-xs font-medium text-slate-400">
-              All active tickets are either already running in bays or ready for pickup.
+              {t('All active tickets are either already running in bays or ready for pickup.')}
             </Text>
             <TouchableOpacity
               onPress={onOpenBookings}
               activeOpacity={0.8}
               className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5"
             >
-              <Text className="text-xs font-bold text-white">View Bookings</Text>
+              <Text className="text-xs font-bold text-white">{t('View Bookings')}</Text>
             </TouchableOpacity>
           </View>
         )}

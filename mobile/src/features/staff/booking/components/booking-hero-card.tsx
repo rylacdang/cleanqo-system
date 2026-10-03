@@ -1,3 +1,5 @@
+import { getBookingStatusLabel, getServiceModeLabel } from '@/localization/labels';
+import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -29,6 +31,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   const hasPhone = Boolean(booking.customer_phone);
   const pendingMachineTypes = getPendingMachineTypes(booking);
 
+  const { t } = useTranslation();
   return (
     <View
       className={
@@ -55,13 +58,14 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               includeFontPadding: false,
             }}
           >
-            {booking.status_label || currentStatusConfig.label}
+            {getBookingStatusLabel(booking.status, booking.status_label) ||
+              currentStatusConfig.label}
           </Text>
         </View>
 
         <View className="rounded-full bg-slate-100 px-2.5 py-1">
           <Text className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-            {booking.customer_id ? 'Registered Client' : 'Walk-in Guest'}
+            {booking.customer_id ? t('Registered Client') : t('Walk-in Guest')}
           </Text>
         </View>
       </View>
@@ -101,7 +105,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3"
             >
               <Feather name="phone" size={14} color="#059669" />
-              <Text className="ml-2 text-xs font-black text-emerald-800">Call</Text>
+              <Text className="ml-2 text-xs font-black text-emerald-800">{t('Call')}</Text>
             </TouchableOpacity>
 
             {onMessageCustomer && (
@@ -111,7 +115,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                 className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
               >
                 <Feather name="message-square" size={14} color="#FFFFFF" />
-                <Text className="ml-2 text-xs font-black text-white">Message</Text>
+                <Text className="ml-2 text-xs font-black text-white">{t('Message')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -124,7 +128,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <View className="flex-row items-center rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-1.5">
             <Feather name="droplet" size={13} color="#0284C7" />
             <Text className="ml-1.5 text-xs font-black text-sky-800">
-              Washer: {booking.assigned_washer.code}
+              {t('Washer:')} {booking.assigned_washer.code}
             </Text>
           </View>
         ) : null}
@@ -133,7 +137,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <View className="flex-row items-center rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5">
             <Feather name="wind" size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-black text-amber-800">
-              Dryer: {booking.assigned_dryer.code}
+              {t('Dryer:')} {booking.assigned_dryer.code}
             </Text>
           </View>
         ) : null}
@@ -144,7 +148,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           >
             <Feather name={type === 'washer' ? 'droplet' : 'wind'} size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-bold text-amber-800">
-              {type === 'washer' ? 'Washer pending' : 'Dryer pending'}
+              {type === 'washer' ? t('Washer pending') : t('Dryer pending')}
             </Text>
           </View>
         ))}
@@ -154,8 +158,8 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             <Feather name="disc" size={13} color="#01B5E5" />
             <Text className="ml-1.5 text-xs font-bold text-slate-700">
               {booking.assigned_machine
-                ? `Unit: ${booking.assigned_machine.code}`
-                : 'Machine: Unassigned'}
+                ? t('Unit: {value1}', { value1: booking.assigned_machine.code })
+                : t('Machine: Unassigned')}
             </Text>
           </View>
         )}
@@ -164,15 +168,16 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <Feather name="user" size={13} color="#64748B" />
           <Text className="ml-1.5 text-xs font-bold text-slate-700">
             {booking.assigned_staff?.name
-              ? `Staff: ${booking.assigned_staff.name}`
-              : 'Staff: Unassigned'}
+              ? t('Staff: {value1}', { value1: booking.assigned_staff.name })
+              : t('Staff: Unassigned')}
           </Text>
         </View>
 
         <View className="flex-row items-center rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-100">
           <Feather name="tag" size={13} color="#64748B" />
           <Text className="ml-1.5 text-xs font-bold text-slate-700">
-            {booking.service_mode_label || (isSelfService ? 'Self-Service' : 'Drop-off')}
+            {getServiceModeLabel(booking.service_mode, booking.service_mode_label) ||
+              (isSelfService ? t('Self-Service') : t('Drop-off'))}
           </Text>
         </View>
 
@@ -180,7 +185,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           <View className="flex-row items-center rounded-xl bg-amber-50 px-3 py-1.5 border border-amber-200/70">
             <Feather name="clock" size={13} color="#D97706" />
             <Text className="ml-1.5 text-xs font-bold text-amber-800">
-              Est: {formatDateTime(booking.estimated_pickup_at)}
+              {t('Est:')} {formatDateTime(booking.estimated_pickup_at)}
             </Text>
           </View>
         )}

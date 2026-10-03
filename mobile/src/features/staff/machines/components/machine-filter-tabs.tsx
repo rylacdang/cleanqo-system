@@ -1,3 +1,4 @@
+import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -24,13 +25,62 @@ const TABS: {
   icon: keyof typeof Feather.glyphMap;
   activeColor: string;
 }[] = [
-  { value: 'all', label: 'All Units', icon: 'grid', activeColor: '#01B5E5' },
-  { value: 'washers', label: 'Washers', icon: 'droplet', activeColor: '#0284C7' },
-  { value: 'dryers', label: 'Dryers', icon: 'wind', activeColor: '#D97706' },
-  { value: 'running', label: 'In Cycle', icon: 'play', activeColor: '#01B5E5' },
-  { value: 'available', label: 'Available', icon: 'check-circle', activeColor: '#10B981' },
-  { value: 'completed', label: 'Completed', icon: 'check', activeColor: '#F59E0B' },
-  { value: 'issues', label: 'Issues', icon: 'alert-triangle', activeColor: '#EF4444' },
+  {
+    value: 'all',
+    get label() {
+      return t('All Units');
+    },
+    icon: 'grid',
+    activeColor: '#01B5E5',
+  },
+  {
+    value: 'washers',
+    get label() {
+      return t('Washers');
+    },
+    icon: 'droplet',
+    activeColor: '#0284C7',
+  },
+  {
+    value: 'dryers',
+    get label() {
+      return t('Dryers');
+    },
+    icon: 'wind',
+    activeColor: '#D97706',
+  },
+  {
+    value: 'running',
+    get label() {
+      return t('In Cycle');
+    },
+    icon: 'play',
+    activeColor: '#01B5E5',
+  },
+  {
+    value: 'available',
+    get label() {
+      return t('Available');
+    },
+    icon: 'check-circle',
+    activeColor: '#10B981',
+  },
+  {
+    value: 'completed',
+    get label() {
+      return t('Completed');
+    },
+    icon: 'check',
+    activeColor: '#F59E0B',
+  },
+  {
+    value: 'issues',
+    get label() {
+      return t('Issues');
+    },
+    icon: 'alert-triangle',
+    activeColor: '#EF4444',
+  },
 ];
 
 export const MachineFilterTabs = React.memo(function MachineFilterTabs({
@@ -38,6 +88,7 @@ export const MachineFilterTabs = React.memo(function MachineFilterTabs({
   onSelectFilter,
   counts,
 }: MachineFilterTabsProps) {
+  useTranslation();
   return (
     <View className="mt-4">
       <ScrollView
