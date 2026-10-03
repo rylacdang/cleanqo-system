@@ -85,7 +85,7 @@ export const bookingTagalog = {
   'Booking Specifications': 'Detalye ng booking',
   'Order Specifications': 'Detalye ng order',
   'Laundry Stage Tracking': 'Mga yugto ng paglalaba',
-  'Live Tracking': 'Live na pagsubaybay',
+  'Live Tracking': 'Live',
   'Self-Service Tracking': 'Pagsubaybay sa self-service',
   'Back to Laundry': 'Bumalik sa labada',
   'Back to History': 'Bumalik sa history',

@@ -224,7 +224,10 @@ export default function OrderHistoryScreen() {
               <Text className="mt-1.5 text-base font-black text-slate-900">
                 ₱{summary.spent.toFixed(2)}
               </Text>
-              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <Text
+                className="text-[10px] font-bold uppercase tracking-wide text-slate-400"
+                numberOfLines={1}
+              >
                 {t('Total spent')}
               </Text>
             </View>

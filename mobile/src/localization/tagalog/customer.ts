@@ -34,7 +34,7 @@ export const customerTagalog = {
   'Once your laundry is washed and completed, your orders and receipts will show here.':
     'Dito lalabas ang mga order at resibo kapag tapos na ang labada mo.',
   'Past order': 'Nakaraang order',
-  'Total spent': 'Kabuuang nagastos',
+  'Total spent': 'Nagastos',
   'Older records': 'Mas lumang record',
   Receipt: 'Resibo',
   'collect your laundry and finish your session': 'kunin ang labada at tapusin ang session',
