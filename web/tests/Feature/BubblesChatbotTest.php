@@ -17,7 +17,73 @@ use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Models\UserSetting;
 use Laravel\Ai\Tools\Request as ToolRequest;
+
+test('bubbles uses the selected language without changing the user message or saved preference', function (string $role, ?string $saved, ?string $selected, string $expected) {
+    $user = User::factory()->create(['role' => $role]);
+    if ($saved !== null) {
+        UserSetting::factory()->for($user)->create(['preferred_language' => $saved]);
+    }
+    BubblesAssistantAgent::fake(['Test reply'])->preventStrayPrompts();
+    $message = 'Magkano ang laba at patuyo?';
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles', [
+        'message' => $message, 'language' => $selected,
+    ])->assertOk()->assertJsonPath('data.response', 'Test reply');
+
+    BubblesAssistantAgent::assertPrompted(fn ($prompt) => $prompt->prompt === $message
+        && str_contains((string) $prompt->agent->instructions(), "selected response language for this turn is {$expected}"));
+    if ($saved !== null) {
+        $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'preferred_language' => $saved]);
+    }
+})->with([
+    'default English' => ['customer', null, null, 'English (en)'],
+    'saved Tagalog customer' => ['customer', 'tl', null, 'Tagalog (tl)'],
+    'saved Tagalog staff' => ['staff', 'tl', null, 'Tagalog (tl)'],
+    'local Tagalog overrides saved English' => ['customer', 'en', 'tl', 'Tagalog (tl)'],
+    'local English overrides saved Tagalog' => ['customer', 'tl', 'en', 'English (en)'],
+    'staff selects Tagalog' => ['staff', 'en', 'tl', 'Tagalog (tl)'],
+]);
+
+test('bubbles rejects unsupported response languages with 422', function () {
+    $user = User::factory()->customer()->create();
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Hello', 'language' => 'fr'])
+        ->assertUnprocessable()->assertJsonValidationErrors('language');
+
+    BubblesAssistantAgent::assertNeverPrompted();
+});
+
+test('bubbles switches language in an existing conversation', function () {
+    $user = User::factory()->customer()->create();
+    BubblesAssistantAgent::fake(fn (string $prompt) => $prompt === 'Magkano?' ? 'Tagalog reply' : 'English reply')->preventStrayPrompts();
+    $first = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Hello', 'language' => 'en']);
+    $first->assertOk();
+    expect($first->json('data.conversation_id'))->not->toBeNull();
+
+    $this->postJson('/api/v1/bubbles', [
+        'message' => 'Magkano?', 'language' => 'tl', 'conversation_id' => $first->json('data.conversation_id'),
+    ])->assertOk()->assertJsonPath('data.response', 'Tagalog reply')
+        ->assertJsonPath('data.conversation_id', $first->json('data.conversation_id'));
+
+    BubblesAssistantAgent::assertPrompted(fn ($prompt) => $prompt->prompt === 'Magkano?'
+        && str_contains((string) $prompt->agent->instructions(), 'Tagalog (tl)'));
+});
+
+test('bubbles returns a translated retry response when the AI provider fails', function (string $language, string $expected) {
+    $user = User::factory()->customer()->create();
+    BubblesAssistantAgent::fake(function () {
+        throw new RuntimeException('Test provider failure');
+    });
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Hello', 'language' => $language])
+        ->assertOk()->assertJsonPath('data.response', $expected);
+})->with([
+    'Tagalog' => ['tl', 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'],
+    'English' => ['en', "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature."],
+]);
 
 test('unauthenticated users cannot access bubbles chat endpoint', function () {
     $response = $this->postJson('/api/v1/bubbles', [

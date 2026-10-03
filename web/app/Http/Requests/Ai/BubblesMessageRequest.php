@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Ai;
 
+use App\Enums\Language;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class BubblesMessageRequest extends FormRequest
 {
@@ -17,13 +19,14 @@ class BubblesMessageRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
             'message' => ['required', 'string', 'max:1000'],
             'conversation_id' => ['nullable', 'string', 'max:255'],
+            'language' => ['nullable', Rule::enum(Language::class)],
         ];
     }
 }

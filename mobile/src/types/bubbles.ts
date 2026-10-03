@@ -14,6 +14,7 @@ export interface BubblesMessage {
 export interface BubblesChatPayload {
   message: string;
   conversation_id?: string | null;
+  language?: 'en' | 'tl';
 }
 
 export interface BubblesChatResponse {

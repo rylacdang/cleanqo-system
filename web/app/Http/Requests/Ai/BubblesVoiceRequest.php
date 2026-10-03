@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Ai;
 
+use App\Enums\Language;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class BubblesVoiceRequest extends FormRequest
 {
@@ -17,7 +19,7 @@ class BubblesVoiceRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -29,6 +31,7 @@ class BubblesVoiceRequest extends FormRequest
                 'max:25600', // 25 MB max
             ],
             'conversation_id' => ['nullable', 'string', 'max:255'],
+            'language' => ['nullable', Rule::enum(Language::class)],
         ];
     }
 

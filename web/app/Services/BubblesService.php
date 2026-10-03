@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Ai\Agents\BubblesAssistantAgent;
+use App\Enums\Language;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -16,10 +17,12 @@ class BubblesService
      *
      * @return array{response: string, conversation_id: string|null}
      */
-    public function chat(User $user, string $message, ?string $conversationId = null): array
+    public function chat(User $user, string $message, ?string $conversationId = null, ?Language $language = null): array
     {
+        $language ??= $user->settings->preferred_language;
+
         try {
-            $agent = new BubblesAssistantAgent($user);
+            $agent = new BubblesAssistantAgent($user, $language);
 
             $response = $conversationId
                 ? $agent->continue($conversationId, as: $user)->prompt($message)
@@ -36,7 +39,9 @@ class BubblesService
             ]);
 
             return [
-                'response' => "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature.",
+                'response' => $language === Language::TAGALOG
+                    ? 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'
+                    : "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature.",
                 'conversation_id' => $conversationId,
             ];
         }
@@ -47,8 +52,9 @@ class BubblesService
      *
      * @return array{transcription: string, response: string, conversation_id: string|null}
      */
-    public function voiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null): array
+    public function voiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null, ?Language $language = null): array
     {
+        $language ??= $user->settings->preferred_language;
         try {
             $transcriptionResponse = Transcription::of($audioFile)
                 ->generate(provider: Lab::Groq);
@@ -58,12 +64,14 @@ class BubblesService
             if (empty($transcription)) {
                 return [
                     'transcription' => '',
-                    'response' => "I couldn't quite catch what you said. Please try speaking again!",
+                    'response' => $language === Language::TAGALOG
+                        ? 'Hindi ko gaanong narinig. Pakisubukang magsalita ulit!'
+                        : "I couldn't quite catch what you said. Please try speaking again!",
                     'conversation_id' => $conversationId,
                 ];
             }
 
-            $chatResult = $this->chat($user, $transcription, $conversationId);
+            $chatResult = $this->chat($user, $transcription, $conversationId, $language);
 
             return [
                 'transcription' => $transcription,
@@ -78,7 +86,9 @@ class BubblesService
 
             return [
                 'transcription' => '',
-                'response' => 'I had trouble processing that voice command. Please try speaking again or send a text message.',
+                'response' => $language === Language::TAGALOG
+                    ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
+                    : 'I had trouble processing that voice command. Please try speaking again or send a text message.',
                 'conversation_id' => $conversationId,
             ];
         }

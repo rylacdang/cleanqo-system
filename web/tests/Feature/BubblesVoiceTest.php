@@ -2,8 +2,65 @@
 
 use App\Ai\Agents\BubblesAssistantAgent;
 use App\Models\User;
+use App\Models\UserSetting;
 use Illuminate\Http\UploadedFile;
 use Laravel\Ai\Transcription;
+
+test('bubbles voice uses the selected language and preserves Tagalog transcription', function () {
+    $user = User::factory()->customer()->create();
+    UserSetting::factory()->for($user)->create(['preferred_language' => 'en']);
+    Transcription::fake(['Magkano ang laba?'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake(['P80 bawat load ang laba.'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => 'tl'])
+        ->assertOk()->assertJsonPath('data.transcription', 'Magkano ang laba?')
+        ->assertJsonPath('data.response', 'P80 bawat load ang laba.');
+
+    BubblesAssistantAgent::assertPrompted(fn ($prompt) => $prompt->prompt === 'Magkano ang laba?'
+        && str_contains((string) $prompt->agent->instructions(), 'Tagalog (tl)'));
+    Transcription::assertGenerated(fn () => true);
+});
+
+test('bubbles voice returns Tagalog guidance for an empty recording using the saved language', function () {
+    $user = User::factory()->customer()->create();
+    UserSetting::factory()->for($user)->create(['preferred_language' => 'tl']);
+    Transcription::fake(['   ']);
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('silence.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio])
+        ->assertOk()->assertJsonPath('data.transcription', '')
+        ->assertJsonPath('data.response', 'Hindi ko gaanong narinig. Pakisubukang magsalita ulit!');
+
+    BubblesAssistantAgent::assertNeverPrompted();
+});
+
+test('bubbles voice returns Tagalog guidance when transcription fails', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake(function () {
+        throw new RuntimeException('Test transcription failure');
+    });
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => 'tl'])
+        ->assertOk()->assertJsonPath('data.transcription', '')
+        ->assertJsonPath('data.response', 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.');
+
+    BubblesAssistantAgent::assertNeverPrompted();
+});
+
+test('bubbles voice rejects unsupported response languages with 422', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => 'fr'])
+        ->assertUnprocessable()->assertJsonValidationErrors('language');
+
+    Transcription::assertNothingGenerated();
+});
 
 test('unauthenticated users cannot access bubbles voice endpoint', function () {
     $file = UploadedFile::fake()->create('voice.m4a', 50, 'audio/m4a');
