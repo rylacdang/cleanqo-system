@@ -14,6 +14,17 @@ export interface SendMessagePayload {
 }
 
 export const chatApi = {
+  async markConversationRead(
+    role: 'staff' | 'customer',
+    conversationId: number,
+    lastMessageId: number,
+  ): Promise<{ read_at: string }> {
+    const response = await apiClient.post<{ data: { read_at: string } }>(
+      `${role}/chat/${conversationId}/read`,
+      { last_message_id: lastMessageId },
+    );
+    return response.data.data;
+  },
   // Staff Endpoints
   async listStaffConversations(perPage = 15, page = 1): Promise<PaginatedConversations> {
     const res = await apiClient.get<{ data: PaginatedConversations }>(

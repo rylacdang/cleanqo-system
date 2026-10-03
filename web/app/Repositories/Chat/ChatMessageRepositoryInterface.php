@@ -3,6 +3,7 @@
 namespace App\Repositories\Chat;
 
 use App\Repositories\Base\BaseRepositoryInterface;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface ChatMessageRepositoryInterface extends BaseRepositoryInterface
@@ -15,5 +16,5 @@ interface ChatMessageRepositoryInterface extends BaseRepositoryInterface
     /**
      * Mark all unread messages in a conversation as read (messages not sent by reader).
      */
-    public function markAsRead(int $conversationId, int $readerId): int;
+    public function markAsRead(int $conversationId, int $readerId, ?int $lastMessageId = null, ?CarbonImmutable $readAt = null): int;
 }

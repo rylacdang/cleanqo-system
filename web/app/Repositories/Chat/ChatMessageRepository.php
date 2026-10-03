@@ -26,12 +26,13 @@ class ChatMessageRepository extends BaseRepository implements ChatMessageReposit
             ->paginate($perPage);
     }
 
-    public function markAsRead(int $conversationId, int $readerId): int
+    public function markAsRead(int $conversationId, int $readerId, ?int $lastMessageId = null, ?CarbonImmutable $readAt = null): int
     {
         return $this->query()
             ->where('conversation_id', $conversationId)
             ->where('sender_id', '!=', $readerId)
             ->whereNull('read_at')
-            ->update(['read_at' => CarbonImmutable::now()]);
+            ->when($lastMessageId !== null, fn ($query) => $query->where('id', '<=', $lastMessageId))
+            ->update(['read_at' => $readAt ?? CarbonImmutable::now()]);
     }
 }

@@ -1,5 +1,5 @@
 import type { ChatMessage, Conversation } from '@/types/chat';
-import { destroyMessage, sendMessage, store } from '@/routes/chat';
+import { destroyMessage, sendMessage, store, read } from '@/routes/chat';
 
 interface ChatApiEnvelope<T> {
     success: boolean;
@@ -87,4 +87,13 @@ export function sendChatMessage(
  */
 export function deleteChatMessage(messageId: number): Promise<null> {
     return request<null>(destroyMessage.url(messageId), { method: 'DELETE' });
+}
+
+export function markChatRead(
+    conversationId: number,
+    lastMessageId: number,
+): Promise<{ read_at: string }> {
+    const body = new FormData();
+    body.append('last_message_id', String(lastMessageId));
+    return request(read.url(conversationId), { method: 'POST', body });
 }

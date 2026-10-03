@@ -9,6 +9,7 @@ import {
 export type { SendMessagePayload };
 
 export const chatService = {
+  markConversationRead: chatApi.markConversationRead,
   /**
    * Load paginated conversations for staff.
    */

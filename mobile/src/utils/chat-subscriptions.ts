@@ -20,11 +20,24 @@ function bindConversationChannel(channel: any) {
         store().receiveMessage(payload.message);
       }
     })
-    .listen('.messages.read', (payload: { reader_id: number; read_at: string }) => {
-      if (payload?.read_at) {
-        store().markMessagesRead(payload.reader_id, payload.read_at);
-      }
-    })
+    .listen(
+      '.messages.read',
+      (payload: {
+        conversation_id: number;
+        reader_id: number;
+        read_at: string;
+        last_message_id: number | null;
+      }) => {
+        if (payload?.read_at) {
+          store().markMessagesRead(
+            payload.conversation_id,
+            payload.reader_id,
+            payload.read_at,
+            payload.last_message_id,
+          );
+        }
+      },
+    )
     .listen('.message.deleted', (payload: { message_id: number }) => {
       if (payload?.message_id) {
         store().removeDeletedMessage(payload.message_id);
@@ -40,6 +53,7 @@ export async function retainConversation(conversationId: number): Promise<void> 
   }
 
   const echo = await getEcho();
+  if (!retainCounts.has(conversationId) || activeChannels.has(conversationId)) return;
   const channel = echo.private(`chat.${conversationId}`);
   activeChannels.set(conversationId, channel);
   bindConversationChannel(channel);
@@ -58,6 +72,7 @@ export async function releaseConversation(conversationId: number): Promise<void>
 
   try {
     const echo = await getEcho();
+    if (retainCounts.has(conversationId)) return;
     echo.leave(`chat.${conversationId}`);
   } catch {
     // Connection may already be torn down; nothing to clean up.

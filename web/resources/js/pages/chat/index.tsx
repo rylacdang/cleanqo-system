@@ -1,4 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { User } from '@/types/auth';
+import { useChatInbox } from '@/hooks/use-chat-inbox';
 import { MessageSquareDashed } from 'lucide-react';
 import { ConversationList } from './partials/conversation-list';
 import { NewChatDialog } from './partials/new-chat-dialog';
@@ -10,7 +12,11 @@ interface ChatIndexProps {
 }
 
 export default function ChatIndex({ conversations, users }: ChatIndexProps) {
-    const conversationList = conversations?.data || [];
+    const { auth } = usePage<{ auth: { user: User } }>().props;
+    const { conversations: conversationList } = useChatInbox(
+        conversations.data,
+        auth.user.id,
+    );
 
     return (
         <>

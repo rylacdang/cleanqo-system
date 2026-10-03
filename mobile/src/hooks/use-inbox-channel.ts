@@ -1,11 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { getEcho } from '@/utils/echo';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useChatStore } from '@/store/use-chat-store';
 import { ChatMessage } from '@/types/chat';
 import { releaseConversation, retainConversation } from '@/utils/chat-subscriptions';
-
-const RELOAD_THROTTLE_MS = 2000;
 
 /**
  * Keep the conversation list inbox live. Retains every known
@@ -14,10 +12,13 @@ const RELOAD_THROTTLE_MS = 2000;
  */
 export function useInboxChannel(role: 'staff' | 'customer') {
   const userId = useAuthStore((s) => s.user?.id);
-  const loadConversations = useChatStore((s) => s.loadConversations);
-  const lastReloadRef = useRef(0);
 
-  const idsKey = useChatStore((s) => s.conversations.map((c) => c.id).join(','));
+  const idsKey = useChatStore((s) =>
+    s.conversations
+      .map((c) => c.id)
+      .sort((a, b) => a - b)
+      .join(','),
+  );
 
   useEffect(() => {
     const ids = idsKey
@@ -60,22 +61,27 @@ export function useInboxChannel(role: 'staff' | 'customer') {
             return;
           }
 
-          const known = useChatStore
-            .getState()
-            .conversations.some((c) => c.id === message.conversation_id);
-
-          if (known) {
-            useChatStore.getState().receiveMessage(message);
-            return;
-          }
-
-          const now = Date.now();
-          if (now - lastReloadRef.current < RELOAD_THROTTLE_MS) {
-            return;
-          }
-          lastReloadRef.current = now;
-          void loadConversations(role).catch(() => undefined);
+          useChatStore.getState().receiveMessage(message);
         });
+        channelRef.listen(
+          '.messages.read',
+          (payload: {
+            conversation_id: number;
+            reader_id: number;
+            read_at: string;
+            last_message_id: number | null;
+          }) => {
+            if (payload?.read_at)
+              useChatStore
+                .getState()
+                .markMessagesRead(
+                  payload.conversation_id,
+                  payload.reader_id,
+                  payload.read_at,
+                  payload.last_message_id,
+                );
+          },
+        );
       })
       .catch((err: unknown) => {
         console.warn('Failed to subscribe to inbox channel:', err);
@@ -91,5 +97,5 @@ export function useInboxChannel(role: 'staff' | 'customer') {
           .catch(() => undefined);
       }
     };
-  }, [userId, role, loadConversations]);
+  }, [userId, role]);
 }

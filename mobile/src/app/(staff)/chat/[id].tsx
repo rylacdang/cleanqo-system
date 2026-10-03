@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { ChatSkeleton } from '@/components/ui/skeleton';
 import { useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
+import { useChatReadReceipts } from '@/hooks/use-chat-read-receipts';
 import { useChatTyping } from '@/hooks/use-chat-typing';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ChatMessage } from '@/types/chat';
@@ -77,6 +78,8 @@ export default function StaffChatDetailScreen() {
     sendMessage,
     clearActiveConversation,
   } = useChatStore();
+
+  useChatReadReceipts('staff', Number.isFinite(conversationId) ? conversationId : null);
 
   const { isConnected } = useChatChannel(Number.isFinite(conversationId) ? conversationId : null);
   const { isTyping, updateTyping, stopTyping } = useChatTyping(

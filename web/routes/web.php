@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\MarkConversationReadController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('chat', [ChatController::class, 'store'])->name('chat.store');
     Route::get('chat/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+    Route::post('chat/{conversation}/read', MarkConversationReadController::class)->name('chat.read');
     Route::post('chat/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('chat.send-message');
     Route::delete('chat/messages/{message}', [ChatController::class, 'destroyMessage'])->name('chat.destroy-message');
 });

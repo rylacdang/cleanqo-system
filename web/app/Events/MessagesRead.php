@@ -20,6 +20,8 @@ class MessagesRead implements ShouldBroadcastNow
     public function __construct(
         public readonly Conversation $conversation,
         public readonly int $readerId,
+        public readonly string $readAt,
+        public readonly ?int $lastMessageId = null,
     ) {}
 
     /**
@@ -31,6 +33,8 @@ class MessagesRead implements ShouldBroadcastNow
     {
         return [
             new PrivateChannel('chat.'.$this->conversation->id),
+            new PrivateChannel('App.Models.User.'.$this->conversation->user_one_id),
+            new PrivateChannel('App.Models.User.'.$this->conversation->user_two_id),
         ];
     }
 
@@ -44,6 +48,8 @@ class MessagesRead implements ShouldBroadcastNow
         return [
             'conversation_id' => $this->conversation->id,
             'reader_id' => $this->readerId,
+            'read_at' => $this->readAt,
+            'last_message_id' => $this->lastMessageId,
         ];
     }
 

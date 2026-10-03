@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => Role::ADMIN, 'name' => 'Admin User']);
@@ -287,4 +288,76 @@ test('staff can retrieve store admins to start a direct chat', function () {
             'name' => $this->admin->name,
             'role' => 'admin',
         ]);
+});
+
+test('read acknowledgements persist only displayed incoming messages', function (string $role, string $prefix, string $guard) {
+    $reader = $this->{$role};
+    $peer = $role === 'staff' ? $this->customer : $this->staff;
+    $conversation = Conversation::create([
+        'user_one_id' => min($reader->id, $peer->id),
+        'user_two_id' => max($reader->id, $peer->id),
+    ]);
+    $displayed = ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $peer->id, 'body' => 'Displayed']);
+    $own = ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $reader->id, 'body' => 'My message']);
+    $newer = ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $peer->id, 'body' => 'Not displayed']);
+
+    $response = $this->actingAs($reader, $guard)->postJson("{$prefix}/{$conversation->id}/read", ['last_message_id' => $displayed->id]);
+
+    $response->assertOk()->assertJsonPath('success', true);
+    expect($displayed->fresh()->read_at)->not->toBeNull();
+    $this->assertDatabaseHas('chat_messages', ['id' => $own->id, 'read_at' => null]);
+    $this->assertDatabaseHas('chat_messages', ['id' => $newer->id, 'read_at' => null]);
+    Event::assertDispatched(MessagesRead::class, function (MessagesRead $event) use ($reader, $conversation, $displayed, $response) {
+        return $event->broadcastWith() === [
+            'conversation_id' => $conversation->id,
+            'reader_id' => $reader->id,
+            'read_at' => $response->json('data.read_at'),
+            'last_message_id' => $displayed->id,
+        ] && collect($event->broadcastOn())->pluck('name')->all() === [
+            'private-chat.'.$conversation->id,
+            'private-App.Models.User.'.$conversation->user_one_id,
+            'private-App.Models.User.'.$conversation->user_two_id,
+        ];
+    });
+})->with([
+    'web' => ['admin', '/chat', 'web'],
+    'staff mobile' => ['staff', '/api/v1/staff/chat', 'sanctum'],
+    'customer mobile' => ['customer', '/api/v1/customer/chat', 'sanctum'],
+]);
+
+test('read acknowledgement returns 403 for a non participant without modifying messages', function () {
+    $conversation = Conversation::create(['user_one_id' => min($this->customer->id, $this->staff->id), 'user_two_id' => max($this->customer->id, $this->staff->id)]);
+    $message = ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $this->staff->id, 'body' => 'Private']);
+
+    $this->actingAs($this->otherCustomer, 'sanctum')->postJson("/api/v1/customer/chat/{$conversation->id}/read", ['last_message_id' => $message->id])->assertForbidden();
+
+    $this->assertDatabaseHas('chat_messages', ['id' => $message->id, 'read_at' => null]);
+    Event::assertNotDispatched(MessagesRead::class);
+});
+
+test('read acknowledgement returns 401 without authentication', function () {
+    $conversation = Conversation::create(['user_one_id' => min($this->customer->id, $this->staff->id), 'user_two_id' => max($this->customer->id, $this->staff->id)]);
+
+    $this->postJson("/api/v1/customer/chat/{$conversation->id}/read", ['last_message_id' => 1])->assertUnauthorized();
+
+    Event::assertNotDispatched(MessagesRead::class);
+});
+
+test('read acknowledgement returns 422 for an invalid message boundary', function (mixed $boundary) {
+    $conversation = Conversation::create(['user_one_id' => min($this->customer->id, $this->staff->id), 'user_two_id' => max($this->customer->id, $this->staff->id)]);
+
+    $this->actingAs($this->customer, 'sanctum')->postJson("/api/v1/customer/chat/{$conversation->id}/read", ['last_message_id' => $boundary])->assertUnprocessable()->assertJsonValidationErrors('last_message_id');
+
+    Event::assertNotDispatched(MessagesRead::class);
+})->with(['missing' => null, 'zero' => 0, 'negative' => -1, 'text' => 'invalid']);
+
+test('web inbox excludes own messages and keeps seen messages read after reload', function () {
+    $conversation = Conversation::create(['user_one_id' => min($this->admin->id, $this->staff->id), 'user_two_id' => max($this->admin->id, $this->staff->id)]);
+    $incoming = ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $this->staff->id, 'body' => 'Hello']);
+    ChatMessage::create(['conversation_id' => $conversation->id, 'sender_id' => $this->admin->id, 'body' => 'My reply']);
+
+    $this->actingAs($this->admin)->get("/chat/{$conversation->id}")->assertOk();
+    $this->get('/chat')->assertInertia(fn (Assert $page) => $page->component('chat/index')->where('conversations.data.0.unread_count', 0));
+
+    expect($incoming->fresh()->read_at)->not->toBeNull();
 });

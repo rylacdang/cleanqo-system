@@ -8,6 +8,7 @@ use App\Events\MessagesRead;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Repositories\Chat\ChatMessageRepositoryInterface;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -67,13 +68,16 @@ class ChatService
     /**
      * Mark unread messages in conversation as read and broadcast event.
      */
-    public function markConversationAsRead(Conversation $conversation, int $readerId): void
+    public function markConversationAsRead(Conversation $conversation, int $readerId, ?int $lastMessageId = null): string
     {
-        $updatedCount = $this->chatMessageRepo->markAsRead($conversation->id, $readerId);
+        $readAt = CarbonImmutable::now();
+        $updatedCount = $this->chatMessageRepo->markAsRead($conversation->id, $readerId, $lastMessageId, $readAt);
 
         if ($updatedCount > 0) {
-            broadcast(new MessagesRead($conversation, $readerId))->toOthers();
+            broadcast(new MessagesRead($conversation, $readerId, $readAt->toIso8601String(), $lastMessageId))->toOthers();
         }
+
+        return $readAt->toIso8601String();
     }
 
     /**

@@ -10,6 +10,14 @@ import {
     PaginatedData,
 } from '@/types/chat';
 import { User } from '@/types/auth';
+import { useChatInbox } from '@/hooks/use-chat-inbox';
+import { markChatRead } from '@/lib/chat-api';
+import {
+    applyInboxReceipt,
+    receiptIncludes,
+    ReadReceipt,
+    receiveInboxMessage,
+} from '@/lib/chat-inbox';
 
 interface ChatShowProps {
     conversations: PaginatedData<Conversation>;
@@ -42,9 +50,10 @@ export default function ChatShow({
 
     const [messagesList, setMessagesList] =
         useState<ChatMessage[]>(initialMessages);
-    const [conversationList, setConversationList] = useState<Conversation[]>(
-        conversations?.data || [],
-    );
+    const {
+        conversations: conversationList,
+        setConversations: setConversationList,
+    } = useChatInbox(conversations.data, currentUserId);
 
     // Sync when props change on navigation
     useEffect(() => {
@@ -58,8 +67,67 @@ export default function ChatShow({
     }, [rawMessages]);
 
     useEffect(() => {
-        setConversationList(conversations?.data || []);
-    }, [conversations]);
+        let cancelled = false;
+        let pending = false;
+        const acknowledge = async () => {
+            if (document.hidden || pending) return;
+            const unread = messagesList.filter(
+                (message) =>
+                    message.sender.id !== currentUserId && !message.is_read,
+            );
+            if (!unread.length) return;
+            pending = true;
+            const lastMessageId = Math.max(
+                ...unread.map((message) => message.id),
+            );
+            try {
+                const result = await markChatRead(
+                    activeConversation.id,
+                    lastMessageId,
+                );
+                if (cancelled) return;
+                const receipt: ReadReceipt = {
+                    conversation_id: activeConversation.id,
+                    reader_id: currentUserId,
+                    read_at: result.read_at,
+                    last_message_id: lastMessageId,
+                };
+                setMessagesList((previous) =>
+                    previous.map((message) =>
+                        receiptIncludes(message, receipt)
+                            ? {
+                                  ...message,
+                                  is_read: true,
+                                  read_at: result.read_at,
+                              }
+                            : message,
+                    ),
+                );
+                setConversationList((previous) =>
+                    applyInboxReceipt(previous, receipt, currentUserId),
+                );
+            } catch {
+                // Keep unread state intact; retry when the chat regains focus.
+            } finally {
+                pending = false;
+            }
+        };
+        const timer = window.setTimeout(() => void acknowledge(), 150);
+        const onFocus = () => void acknowledge();
+        document.addEventListener('visibilitychange', onFocus);
+        window.addEventListener('focus', onFocus);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+            document.removeEventListener('visibilitychange', onFocus);
+            window.removeEventListener('focus', onFocus);
+        };
+    }, [
+        activeConversation.id,
+        currentUserId,
+        messagesList,
+        setConversationList,
+    ]);
 
     // WebSocket: Real-time message events via @laravel/echo-react
     useEcho(
@@ -77,30 +145,22 @@ export default function ChatShow({
 
             // Update latest message in the conversations list
             setConversationList((prev) =>
-                prev.map((c) => {
-                    if (c.id === activeConversation.id) {
-                        return {
-                            ...c,
-                            latest_message: payload.message,
-                            last_message_at: payload.message.created_at,
-                        };
-                    }
-                    return c;
-                }),
+                receiveInboxMessage(prev, payload.message, currentUserId),
             );
         },
+        [activeConversation.id, currentUserId],
     );
 
     // WebSocket: Read receipts
     useEcho(
         `chat.${activeConversation.id}`,
         '.messages.read',
-        (payload: { reader_id: number; read_at: string }) => {
+        (payload: ReadReceipt) => {
             if (!payload?.read_at) return;
 
             setMessagesList((prev) =>
                 prev.map((msg) => {
-                    if (msg.sender.id === currentUserId) {
+                    if (receiptIncludes(msg, payload)) {
                         return {
                             ...msg,
                             is_read: true,
@@ -111,6 +171,7 @@ export default function ChatShow({
                 }),
             );
         },
+        [activeConversation.id, currentUserId],
     );
 
     // WebSocket: Message deletion

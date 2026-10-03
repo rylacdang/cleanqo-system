@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { isFresh, RefreshOptions } from '@/constants/cache';
 import { chatService, SendMessagePayload } from '@/services/chat';
 import { ChatMessage, Conversation } from '@/types/chat';
+import { useAuthStore } from '@/store/use-auth-store';
 
 export type ChatRole = 'staff' | 'customer';
 
@@ -38,7 +39,17 @@ interface ChatState {
   ) => Promise<ChatMessage>;
   deleteMessage: (role: 'staff' | 'customer', messageId: number) => Promise<void>;
   receiveMessage: (message: ChatMessage) => void;
-  markMessagesRead: (readerId: number, readAt: string) => void;
+  markMessagesRead: (
+    conversationId: number,
+    readerId: number,
+    readAt: string,
+    lastMessageId?: number | null,
+  ) => void;
+  markConversationRead: (
+    role: ChatRole,
+    conversationId: number,
+    lastMessageId: number,
+  ) => Promise<void>;
   removeDeletedMessage: (messageId: number) => void;
   clearActiveConversation: () => void;
   clearError: () => void;
@@ -117,6 +128,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
         isLoading: false,
         isRefreshing: false,
         conversationFetchedAt: { ...prev.conversationFetchedAt, [conversationId]: Date.now() },
+        conversations: prev.conversations.map((conversation) =>
+          conversation.id === conversationId ? { ...conversation, unread_count: 0 } : conversation,
+        ),
+        unreadCount: Math.max(
+          0,
+          prev.unreadCount -
+            (prev.conversations.find((conversation) => conversation.id === conversationId)
+              ?.unread_count ?? 0),
+        ),
       }));
     } catch (err) {
       set({
@@ -192,7 +212,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
               ...existing,
               latest_message: newMsg,
               last_message_at: newMsg.created_at,
-              unread_count: 0,
             },
             ...state.conversations.filter((c) => c.id !== conversationId),
           ];
@@ -242,6 +261,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   receiveMessage: (message: ChatMessage) => {
     set((state) => {
+      const userId = useAuthStore.getState().user?.id;
+      const existing = state.conversations.find(
+        (conversation) => conversation.id === message.conversation_id,
+      );
+      const duplicate =
+        (existing?.latest_message?.id ?? 0) >= message.id ||
+        state.messages.some((item) => item.id === message.id);
+      const incoming = message.sender.id !== userId && !message.is_read;
       // Append if in active conversation
       const isActive = state.activeConversation?.id === message.conversation_id;
       let newMessages = state.messages;
@@ -252,33 +279,73 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
 
       // Update conversations list latest_message
-      const updatedConversations = state.conversations.map((c) => {
-        if (c.id === message.conversation_id) {
-          return {
-            ...c,
-            latest_message: message,
-            last_message_at: message.created_at,
-            unread_count: isActive ? 0 : c.unread_count + 1,
-          };
-        }
-        return c;
-      });
+      const updatedConversations = duplicate
+        ? state.conversations
+        : [
+            {
+              ...(existing ?? {
+                id: message.conversation_id,
+                other_user: message.sender,
+                created_at: message.created_at,
+              }),
+              latest_message: message,
+              last_message_at: message.created_at,
+              unread_count: (existing?.unread_count ?? 0) + (incoming ? 1 : 0),
+            },
+            ...state.conversations.filter(
+              (conversation) => conversation.id !== message.conversation_id,
+            ),
+          ];
 
       return {
         messages: newMessages,
         conversations: updatedConversations,
+        unreadCount: state.unreadCount + (!duplicate && incoming ? 1 : 0),
       };
     });
   },
 
-  markMessagesRead: (_readerId: number, readAt: string) => {
-    set((state) => ({
-      messages: state.messages.map((m) => ({
-        ...m,
-        is_read: true,
-        read_at: m.read_at || readAt,
-      })),
-    }));
+  markMessagesRead: (conversationId, readerId, readAt, lastMessageId = null) => {
+    const isIncluded = (message: ChatMessage) =>
+      message.conversation_id === conversationId &&
+      message.sender.id !== readerId &&
+      (lastMessageId !== null
+        ? message.id <= lastMessageId
+        : Boolean(message.created_at && message.created_at <= readAt));
+    set((state) => {
+      let cleared = 0;
+      const conversations = state.conversations.map((conversation) => {
+        if (conversation.id !== conversationId) return conversation;
+        const latest = conversation.latest_message;
+        const clearUnread =
+          readerId === useAuthStore.getState().user?.id &&
+          (!latest || isIncluded(latest) || latest.sender.id === readerId);
+        if (clearUnread) cleared = conversation.unread_count;
+        return {
+          ...conversation,
+          unread_count: clearUnread ? 0 : conversation.unread_count,
+          latest_message:
+            latest && isIncluded(latest)
+              ? { ...latest, is_read: true, read_at: latest.read_at || readAt }
+              : latest,
+        };
+      });
+      return {
+        messages: state.messages.map((message) =>
+          isIncluded(message)
+            ? { ...message, is_read: true, read_at: message.read_at || readAt }
+            : message,
+        ),
+        conversations,
+        unreadCount: Math.max(0, state.unreadCount - cleared),
+      };
+    });
+  },
+
+  markConversationRead: async (role, conversationId, lastMessageId) => {
+    const result = await chatService.markConversationRead(role, conversationId, lastMessageId);
+    const readerId = useAuthStore.getState().user?.id;
+    if (readerId) get().markMessagesRead(conversationId, readerId, result.read_at, lastMessageId);
   },
 
   removeDeletedMessage: (messageId: number) => {

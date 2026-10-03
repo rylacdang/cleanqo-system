@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { User } from '@/types/auth';
 import { Search, Pin, Check, CheckCheck, MessageSquareOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Conversation, ChatParticipant } from '@/types/chat';
@@ -18,6 +19,7 @@ export function ConversationList({
     users = [],
     className = '',
 }: ConversationListProps) {
+    const { auth } = usePage<{ auth: { user: User } }>().props;
     const [search, setSearch] = useState('');
 
     const formatTimestamp = (dateString?: string | null) => {
@@ -167,7 +169,7 @@ export function ConversationList({
                                     : 'text-slate-400 dark:text-slate-400'
                             }`}
                         >
-                            {lastMsg && (
+                            {lastMsg?.sender.id === auth.user.id && (
                                 <span className="inline-flex shrink-0">
                                     {lastMsg.is_read ? (
                                         <CheckCheck className="size-3 text-[#01B5E5] sm:size-3.5" />
@@ -176,7 +178,12 @@ export function ConversationList({
                                     )}
                                 </span>
                             )}
-                            <span className="truncate">{snippet}</span>
+                            <span className="truncate">
+                                {lastMsg?.sender.id === auth.user.id
+                                    ? 'You: '
+                                    : ''}
+                                {snippet}
+                            </span>
                         </p>
 
                         {conv.unread_count > 0 && (

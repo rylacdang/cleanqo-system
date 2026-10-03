@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Settings\ProfileController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
 use App\Http\Controllers\Api\V1\Staff\ChatController as StaffChatController;
 use App\Http\Controllers\Api\V1\SupplyController;
+use App\Http\Controllers\MarkConversationReadController;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/chat', [StaffChatController::class, 'store']);
             Route::get('/chat/unread-count', [StaffChatController::class, 'unreadCount']);
             Route::get('/chat/{conversation}', [StaffChatController::class, 'show']);
+            Route::post('/chat/{conversation}/read', MarkConversationReadController::class);
             Route::post('/chat/{conversation}/messages', [StaffChatController::class, 'sendMessage']);
             Route::delete('/chat/messages/{message}', [StaffChatController::class, 'destroyMessage']);
         });
@@ -79,6 +81,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/chat', [CustomerChatController::class, 'store']);
             Route::get('/chat/unread-count', [CustomerChatController::class, 'unreadCount']);
             Route::get('/chat/{conversation}', [CustomerChatController::class, 'show']);
+            Route::post('/chat/{conversation}/read', MarkConversationReadController::class);
             Route::post('/chat/{conversation}/messages', [CustomerChatController::class, 'sendMessage']);
             Route::delete('/chat/messages/{message}', [CustomerChatController::class, 'destroyMessage']);
         });
