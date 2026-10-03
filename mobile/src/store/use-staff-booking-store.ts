@@ -7,6 +7,7 @@ import {
   Booking,
   PaginatedBookings,
   StaffBookingCreatePayload,
+  StaffBookingIntakePayload,
   StaffBookingStatusPayload,
 } from '@/types/booking';
 
@@ -30,6 +31,7 @@ interface StaffBookingState {
   loadMoreQueue: () => Promise<void>;
   loadBooking: (id: number, opts?: RefreshOptions) => Promise<Booking>;
   createWalkIn: (payload: StaffBookingCreatePayload) => Promise<Booking>;
+  confirmIntake: (id: number, payload: StaffBookingIntakePayload) => Promise<Booking>;
   claimBooking: (id: number) => Promise<Booking>;
   updateStatus: (id: number, payload: StaffBookingStatusPayload) => Promise<Booking>;
   clearError: () => void;
@@ -48,6 +50,18 @@ const replaceBooking = (bookings: Booking[] = [], updated: Booking): Booking[] =
 };
 
 const getErrorMessage = (error: unknown): string => {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'errors' in error &&
+    error.errors &&
+    typeof error.errors === 'object'
+  ) {
+    const messages = Object.values(error.errors as Record<string, string[]>)
+      .flat()
+      .join(' ');
+    if (messages) return messages;
+  }
   if (error && typeof error === 'object' && 'message' in error) {
     return String(error.message);
   }
@@ -230,6 +244,26 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
   /**
    * Claim a booking and update local state with the server response.
    */
+  confirmIntake: async (id, payload) => {
+    if (get().isMutating) throw new Error(t('Unable to complete the booking operation.'));
+    set({ isMutating: true, error: null });
+    try {
+      const booking = await bookingService.confirmStaffIntake(id, payload);
+      const now = Date.now();
+      set((state) => ({
+        queue: replaceBooking(state.queue, booking),
+        selectedBooking: booking,
+        isMutating: false,
+        lastQueueFetchedAt: now,
+        detailFetchedAt: { ...state.detailFetchedAt, [id]: now },
+      }));
+      return booking;
+    } catch (error) {
+      set({ isMutating: false, error: getErrorMessage(error) });
+      throw error;
+    }
+  },
+
   claimBooking: async (id) => {
     set({ isMutating: true, error: null });
     try {

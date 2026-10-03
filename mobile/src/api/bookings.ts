@@ -5,6 +5,7 @@ import {
   CustomerBookingCreatePayload,
   PaginatedBookings,
   StaffBookingCreatePayload,
+  StaffBookingIntakePayload,
   StaffBookingStatusPayload,
 } from '@/types/booking';
 
@@ -38,6 +39,14 @@ export const bookingsApi = {
   /**
    * Claim an unassigned drop-off booking for staff.
    */
+  async confirmIntake(id: number, payload: StaffBookingIntakePayload): Promise<Booking> {
+    const response = await apiClient.patch<ApiResponse<Booking>>(
+      `staff/bookings/${id}/intake`,
+      payload,
+    );
+    return response.data.data;
+  },
+
   async claimStaff(id: number): Promise<Booking> {
     const response = await apiClient.post<ApiResponse<Booking>>(`staff/bookings/${id}/claim`);
     return response.data.data;

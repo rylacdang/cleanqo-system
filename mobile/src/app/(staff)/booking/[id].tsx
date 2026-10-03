@@ -31,6 +31,8 @@ import {
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { Booking } from '@/types/booking';
+import { ReceiveLaundryModal } from '@/features/staff/booking/components/receive-laundry-modal';
+import { useAuthStore } from '@/store/use-auth-store';
 
 export default function StaffBookingDetailScreen() {
   const { t } = useTranslation();
@@ -39,6 +41,8 @@ export default function StaffBookingDetailScreen() {
   const bookingId = Number(id);
   const insets = useSafeAreaInsets();
 
+  const [showReceive, setShowReceive] = useState(false);
+  const staffId = useAuthStore((state) => state.user?.id);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [statusNotes, setStatusNotes] = useState('');
   const [selectedDryerId, setSelectedDryerId] = useState<number | null>(null);
@@ -82,9 +86,16 @@ export default function StaffBookingDetailScreen() {
     () => loadBooking(bookingId, { force: true }),
   );
 
+  const awaitingIntake =
+    booking?.intake_status === 'awaiting_intake' && booking?.status === 'pending';
+  const canCorrectIntake =
+    booking?.intake_status === 'confirmed' &&
+    booking?.assigned_staff_id === staffId &&
+    booking?.payment_status === 'unpaid' &&
+    ['assigned', 'pending'].includes(booking?.status ?? '');
   const isSelfService = booking?.service_mode === 'self_service';
   const nextTransition = useMemo(() => {
-    if (!booking || isSelfService) return null;
+    if (!booking || isSelfService || booking.intake_status === 'awaiting_intake') return null;
     return getNextBookingTransition(booking);
   }, [booking, isSelfService]);
   const machineBlockReason = booking
@@ -101,6 +112,7 @@ export default function StaffBookingDetailScreen() {
   }, [machines, booking?.assigned_dryer_id]);
 
   const isUnassigned =
+    !awaitingIntake &&
     booking?.status === 'pending' &&
     !booking?.assigned_staff_id &&
     booking?.service_mode === 'drop_off';
@@ -180,6 +192,10 @@ export default function StaffBookingDetailScreen() {
 
   const handleClaim = async () => {
     if (!booking) return;
+    if (awaitingIntake) {
+      setShowReceive(true);
+      return;
+    }
     try {
       await claimBooking(booking.id);
       toast.success(t('Booking claimed'), {
@@ -326,7 +342,26 @@ export default function StaffBookingDetailScreen() {
 
         {/* Itemized specifications & financials */}
         <BookingSpecsCard booking={booking} />
+        {awaitingIntake && (
+          <Button
+            label={t('Receive laundry')}
+            onPress={() => setShowReceive(true)}
+            loading={isMutating}
+            className="mb-4"
+          />
+        )}
+        {canCorrectIntake && (
+          <Button
+            label={t('Correct intake')}
+            onPress={() => setShowReceive(true)}
+            disabled={isMutating}
+            className="mb-4"
+          />
+        )}
       </ScrollView>
+      {showReceive && (
+        <ReceiveLaundryModal booking={booking} onClose={() => setShowReceive(false)} />
+      )}
 
       {/* Sticky bottom: Operational action bar for drop-offs ONLY */}
       {!isSelfService && (nextTransition || isUnassigned) ? (

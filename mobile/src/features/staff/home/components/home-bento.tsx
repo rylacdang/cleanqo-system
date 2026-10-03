@@ -1,3 +1,4 @@
+import { formatMeasuredLoads } from '@/features/shared/booking/utils/intake-display';
 import { useTranslation } from '@/localization';
 import { getServiceTypeLabel } from '@/localization/labels';
 import React from 'react';
@@ -62,7 +63,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
                   {nextUpWhen}
                 </Text>
                 <Text className="text-xs font-semibold text-teal-800/80 mt-0.5" numberOfLines={1}>
-                  {Number(nextUp.weight_kg || 0).toFixed(1)} KG • {nextUp.loads_count || 1} load
+                  {formatMeasuredLoads(nextUp)}
                 </Text>
                 <Text className="text-xs font-bold text-teal-950 mt-1" numberOfLines={1}>
                   {nextUpBay}

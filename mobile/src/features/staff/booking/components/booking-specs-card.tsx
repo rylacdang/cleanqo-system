@@ -1,4 +1,8 @@
 import {
+  formatBookingTotal,
+  formatMeasuredLoads,
+} from '@/features/shared/booking/utils/intake-display';
+import {
   getServiceModeLabel,
   getServiceTypeLabel,
   getPaymentStatusLabel,
@@ -45,23 +49,24 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
 
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">{t('Weight & Loads')}</Text>
-          <Text className="text-xs font-bold text-slate-900">
-            {booking.weight_kg} kg ({booking.loads_count} load{booking.loads_count === 1 ? '' : 's'}
-            )
-          </Text>
+          <Text className="text-xs font-bold text-slate-900">{formatMeasuredLoads(booking)}</Text>
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">{t('Dropped Off At')}</Text>
           <Text className="text-xs font-bold text-slate-900">
-            {formatDateTime(booking.dropped_off_at || booking.created_at)}
+            {booking.intake_status === 'awaiting_intake'
+              ? t('Pending after weighing')
+              : formatDateTime(booking.dropped_off_at || booking.created_at)}
           </Text>
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
           <Text className="text-xs font-semibold text-slate-500">{t('Estimated Pickup')}</Text>
           <Text className="text-xs font-bold text-primary">
-            {formatDateTime(booking.estimated_pickup_at)}
+            {booking.estimated_pickup_at
+              ? formatDateTime(booking.estimated_pickup_at)
+              : t('Pending after weighing')}
           </Text>
         </View>
 
@@ -84,9 +89,7 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
 
         <View className="flex-row items-center justify-between pt-1">
           <Text className="text-sm font-black text-slate-900">{t('Total Amount')}</Text>
-          <Text className="text-lg font-black text-slate-900">
-            ₱{Number(booking.total_amount || 0).toFixed(2)}
-          </Text>
+          <Text className="text-lg font-black text-slate-900">{formatBookingTotal(booking)}</Text>
         </View>
       </View>
 

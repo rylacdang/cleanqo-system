@@ -88,7 +88,9 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
-                        {Number(booking.weight_kg || 0).toFixed(1)} {t('KG • waiting for claim')}
+                        {booking.intake_status === 'awaiting_intake'
+                          ? t('Awaiting weighing')
+                          : `${Number(booking.weight_kg).toFixed(1)} ${t('KG • waiting for claim')}`}
                       </Text>
                     </View>
                     <Feather name="chevron-right" size={16} color="#94A3B8" />

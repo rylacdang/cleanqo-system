@@ -1,10 +1,15 @@
 import {
+  formatBookingTotal,
+  formatMeasuredLoads,
+} from '@/features/shared/booking/utils/intake-display';
+import {
   getServiceModeLabel,
   getBookingStatusLabel,
   getServiceTypeLabel,
 } from '@/localization/labels';
 import { useTranslation } from '@/localization';
-import React from 'react';
+import React, { useState } from 'react';
+import { ReceiveLaundryModal } from './receive-laundry-modal';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { shadows } from '@/constants/shadows';
@@ -34,6 +39,9 @@ export const BookingCard = React.memo(function BookingCard({
   busy,
 }: BookingCardProps) {
   const { t } = useTranslation();
+  const [showReceive, setShowReceive] = useState(false);
+  const awaitingIntake =
+    booking.intake_status === 'awaiting_intake' && booking.status === 'pending';
   const { formatPickup } = useFormatDate();
   const status = statusCopy[booking.status] ?? {
     color: '#64748B',
@@ -93,7 +101,9 @@ export const BookingCard = React.memo(function BookingCard({
         </View>
         <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.background }}>
           <Text className="text-[10px] font-extrabold" style={{ color: status.color }}>
-            {getBookingStatusLabel(booking.status, booking.status_label)}
+            {booking.intake_status === 'awaiting_intake' && booking.status === 'pending'
+              ? t('Awaiting weighing')
+              : getBookingStatusLabel(booking.status, booking.status_label)}
           </Text>
         </View>
       </View>
@@ -169,8 +179,7 @@ export const BookingCard = React.memo(function BookingCard({
             {t('Load')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-700">
-            {booking.weight_kg} kg · {booking.loads_count} load
-            {booking.loads_count === 1 ? '' : 's'}
+            {formatMeasuredLoads(booking)}
           </Text>
         </View>
         <View className="w-px bg-slate-200" />
@@ -179,7 +188,7 @@ export const BookingCard = React.memo(function BookingCard({
             {t('Total')}
           </Text>
           <Text className="mt-1 text-xs font-extrabold text-slate-900">
-            ₱{Number(booking.total_amount || 0).toFixed(2)}
+            {formatBookingTotal(booking)}
           </Text>
         </View>
       </View>
@@ -194,13 +203,26 @@ export const BookingCard = React.memo(function BookingCard({
           {isCompleted
             ? t('Completed {value1}', { value1: formatPickup(booking.completed_at, '') })
             : t('Pickup {value1}', {
-                value1: formatPickup(booking.estimated_pickup_at, t('No pickup time set')),
+                value1: formatPickup(
+                  booking.estimated_pickup_at,
+                  booking.intake_status === 'awaiting_intake'
+                    ? t('Pending after weighing')
+                    : t('No pickup time set'),
+                ),
               })}
         </Text>
       </View>
 
       <View className="mt-3 flex-row items-center gap-2">
-        {booking.service_mode === 'self_service' ? (
+        {awaitingIntake ? (
+          <Button
+            label={t('Receive laundry')}
+            size="md"
+            loading={busy}
+            onPress={() => setShowReceive(true)}
+            className="min-w-0 flex-1 rounded-xl"
+          />
+        ) : booking.service_mode === 'self_service' ? (
           <View className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-purple-200/60 bg-purple-50 px-3">
             <Feather name="activity" size={13} color="#7C3AED" />
             <Text className="ml-1.5 text-xs font-bold text-purple-900">
@@ -262,6 +284,9 @@ export const BookingCard = React.memo(function BookingCard({
           <Text className="text-xs font-black text-slate-700">{t('Details')}</Text>
         </TouchableOpacity>
       </View>
+      {showReceive && (
+        <ReceiveLaundryModal booking={booking} onClose={() => setShowReceive(false)} />
+      )}
     </View>
   );
 });

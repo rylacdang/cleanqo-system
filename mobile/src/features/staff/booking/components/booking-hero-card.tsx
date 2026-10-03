@@ -26,7 +26,14 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   className,
 }: BookingHeroCardProps) {
   const { t } = useTranslation();
-  const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
+  const currentStatusConfig =
+    booking.intake_status === 'awaiting_intake' && booking.status === 'pending'
+      ? {
+          ...STATUS_CONFIG.pending,
+          label: t('Awaiting weighing'),
+          description: t('Staff will confirm the total after weighing.'),
+        }
+      : (STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending);
   const { formatDateTime } = useFormatDate();
   const hasPhone = Boolean(booking.customer_phone);
   const pendingMachineTypes = getPendingMachineTypes(booking);
@@ -57,7 +64,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               includeFontPadding: false,
             }}
           >
-            {getBookingStatusLabel(booking.status, booking.status_label) ||
+            {(booking.intake_status === 'awaiting_intake' && booking.status === 'pending'
+              ? t('Awaiting weighing')
+              : getBookingStatusLabel(booking.status, booking.status_label)) ||
               currentStatusConfig.label}
           </Text>
         </View>

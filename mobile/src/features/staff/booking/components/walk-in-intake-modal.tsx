@@ -12,8 +12,8 @@ import {
   IntakeMachineBaySelector,
   IntakeSuppliesSelector,
   SERVICE_OPTIONS,
-  WEIGHT_PRESETS,
 } from '@/features/shared/booking';
+import { MeasuredLoadsFields } from '@/features/shared/booking/components/measured-loads-fields';
 import { useWalkInIntake } from '../hooks/use-walk-in-intake';
 
 const SERVICE_ICONS: Record<BookingServiceType, keyof typeof Feather.glyphMap> = {
@@ -41,8 +41,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
     setCustomerPhone,
     serviceMode,
     setServiceMode,
-    weight,
-    setWeight,
+    measurement,
+    loadsCount,
+    validWeight,
     serviceType,
     setServiceType,
     paymentStatus,
@@ -126,7 +127,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               </Text>
               <View className="flex-row items-baseline">
                 <Text className="text-2xl font-black text-[#01B5E5]">
-                  ₱{estimatedTotal.toFixed(2)}
+                  {validWeight ? `₱${estimatedTotal.toFixed(2)}` : '—'}
                 </Text>
               </View>
               {suppliesTotal > 0 && (
@@ -140,7 +141,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               <View className="flex-row items-center rounded-full bg-primary/10 px-2.5 py-0.5 border border-primary/20">
                 <Feather name="check" size={11} color="#01B5E5" />
                 <Text className="ml-1 text-xs font-black text-primary">
-                  {parsedWeight || 8} {t('kg • 1 Load')}
+                  {validWeight
+                    ? `${parsedWeight} kg · ${loadsCount} ${t('Load')}`
+                    : t('Pending after weighing')}
                 </Text>
               </View>
               <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
@@ -155,7 +158,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           </View>
 
           <TouchableOpacity
-            disabled={isMutating}
+            disabled={isMutating || !validWeight}
             onPress={() => submitWalkIn(onClose)}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary"
@@ -343,58 +346,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
         isLoadingMachines={isLoadingMachines}
       />
 
-      {/* Weight and machine capacity card */}
-      <View
-        className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-        style={shadows.card}
-      >
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-xs font-bold text-slate-700">{t('Laundry Weight (kg)')}</Text>
-          <View className="flex-row items-center rounded-full bg-slate-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-slate-500">{t('Max 8.0 kg / load')}</Text>
-          </View>
-        </View>
-
-        <View className="flex-row items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-          <Feather name="anchor" size={15} color="#94A3B8" />
-          <TextInput
-            value={weight}
-            onChangeText={(val) => {
-              const num = parseFloat(val);
-              if (!isNaN(num) && num > 8) {
-                setWeight('8');
-              } else {
-                setWeight(val);
-              }
-            }}
-            placeholder="8.0"
-            keyboardType="decimal-pad"
-            className="ml-2 flex-1 text-sm font-black text-slate-900"
-          />
-          <Text className="text-xs font-bold text-slate-400">kg</Text>
-        </View>
-
-        {/* Weight Quick Select Presets (Up to 8kg) */}
-        <View className="flex-row gap-2 mt-2.5">
-          {WEIGHT_PRESETS.map((preset) => {
-            const isActive = weight === preset.toString();
-            return (
-              <TouchableOpacity
-                key={preset}
-                activeOpacity={0.75}
-                onPress={() => setWeight(preset.toString())}
-                className={`flex-1 items-center justify-center rounded-xl py-2 border ${
-                  isActive ? 'border-primary bg-primary' : 'border-slate-200 bg-white'
-                }`}
-              >
-                <Text className={`text-xs font-bold ${isActive ? 'text-white' : 'text-slate-700'}`}>
-                  {preset} kg
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+      <MeasuredLoadsFields measurement={measurement} disabled={isMutating} />
 
       {/* Detergents & Add-on Supplies memoized selector */}
       <IntakeSuppliesSelector

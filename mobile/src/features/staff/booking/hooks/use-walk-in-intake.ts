@@ -11,8 +11,10 @@ import {
   BookingServiceType,
   BookingSupplyOption,
 } from '@/types/booking';
-import { MAX_DRUM_CAPACITY_KG, SERVICE_OPTIONS } from '@/features/shared/booking';
+import { SERVICE_OPTIONS } from '@/features/shared/booking';
 import { isCompatibleMachine } from '@/features/shared/booking/utils/machines';
+
+import { useMeasuredLoads } from '@/features/shared/booking/hooks/use-measured-loads';
 
 export function useWalkInIntake() {
   const { t } = useTranslation();
@@ -26,7 +28,9 @@ export function useWalkInIntake() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
-  const [weight, setWeight] = useState('8');
+  const measurement = useMeasuredLoads();
+  const { weight, setWeight, parsedWeight, validWeight, loadsCount, resetMeasurement } =
+    measurement;
   const [serviceType, setServiceType] = useState<BookingServiceType>('wash_and_dry_and_fold');
   const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash'>('cash');
@@ -107,12 +111,6 @@ export function useWalkInIntake() {
     };
   }, []);
 
-  const parsedWeight = useMemo(() => {
-    const val = parseFloat(weight);
-    if (isNaN(val) || val <= 0) return 0;
-    return Math.min(val, MAX_DRUM_CAPACITY_KG);
-  }, [weight]);
-
   const selectedService = useMemo(
     () => SERVICE_OPTIONS.find((s) => s.value === serviceType) ?? SERVICE_OPTIONS[0],
     [serviceType],
@@ -160,14 +158,14 @@ export function useWalkInIntake() {
   }, [selectedSupplies]);
 
   const estimatedTotal = useMemo(() => {
-    return selectedService.price + suppliesTotal;
-  }, [selectedService, suppliesTotal]);
+    return loadsCount * selectedService.price + suppliesTotal;
+  }, [loadsCount, selectedService, suppliesTotal]);
 
   const resetForm = useCallback(() => {
     setCustomerName('');
     setCustomerPhone('');
     setServiceMode('drop_off');
-    setWeight('8');
+    resetMeasurement();
     setServiceType('wash_and_dry_and_fold');
     setPaymentStatus('paid');
     setPaymentMethod('cash');
@@ -175,9 +173,11 @@ export function useWalkInIntake() {
     setAssignedMachineId(null);
     setSelectedSupplies({});
     setSelectedCategory('all');
-  }, []);
+  }, [resetMeasurement]);
 
+  const submitting = useRef(false);
   const submitWalkIn = async (onSuccess: () => void) => {
+    if (submitting.current || isMutating) return;
     const trimmedName = customerName.trim();
     if (!trimmedName) {
       toast.error(t('Missing customer name'), {
@@ -186,9 +186,9 @@ export function useWalkInIntake() {
       return;
     }
 
-    if (parsedWeight <= 0) {
+    if (!validWeight) {
       toast.error(t('Invalid weight'), {
-        description: t('Please provide a valid weight in kilograms.'),
+        description: t('Weight must be between 0.5 and 100 kg.'),
       });
       return;
     }
@@ -200,6 +200,7 @@ export function useWalkInIntake() {
         quantity: qty,
       }));
 
+    submitting.current = true;
     try {
       const booking = await createWalkIn({
         customer_name: trimmedName,
@@ -207,6 +208,7 @@ export function useWalkInIntake() {
         service_type: serviceType,
         service_mode: serviceMode,
         weight_kg: parsedWeight,
+        loads_count: loadsCount,
         assigned_machine_id: assignedMachineId || undefined,
         payment_status: paymentStatus,
         payment_method: paymentMethod,
@@ -227,12 +229,18 @@ export function useWalkInIntake() {
     } catch (err: unknown) {
       toast.error(t('Creation failed'), {
         description:
-          err instanceof Error ? err.message : t('Failed to create booking. Please try again.'),
+          useStaffBookingStore.getState().error ??
+          (err instanceof Error ? err.message : t('Failed to create booking. Please try again.')),
       });
+    } finally {
+      submitting.current = false;
     }
   };
 
   return {
+    measurement,
+    loadsCount,
+    validWeight,
     customerName,
     setCustomerName,
     customerPhone,

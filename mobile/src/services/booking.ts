@@ -4,6 +4,7 @@ import {
   CustomerBookingCreatePayload,
   PaginatedBookings,
   StaffBookingCreatePayload,
+  StaffBookingIntakePayload,
   StaffBookingStatusPayload,
 } from '@/types/booking';
 
@@ -32,6 +33,10 @@ export const bookingService = {
   /**
    * Claim an available drop-off booking for staff.
    */
+  async confirmStaffIntake(id: number, payload: StaffBookingIntakePayload): Promise<Booking> {
+    return bookingsApi.confirmIntake(id, payload);
+  },
+
   async claimStaffBooking(id: number): Promise<Booking> {
     return bookingsApi.claimStaff(id);
   },

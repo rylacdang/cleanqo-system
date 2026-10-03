@@ -66,7 +66,9 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                     </Text>
                     <Text className="text-xs text-slate-400">•</Text>
                     <Text className="text-xs text-slate-400">
-                      {Number(booking.weight_kg || 0).toFixed(1)} KG
+                      {booking.weight_kg == null
+                        ? t('Pending after weighing')
+                        : `${Number(booking.weight_kg).toFixed(1)} KG`}
                     </Text>
                     <Text className="text-xs text-slate-400">•</Text>
                     <Text className="text-xs text-slate-400" numberOfLines={1}>
@@ -85,7 +87,10 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                       style={{ color: config?.color ?? '#475569' }}
                       numberOfLines={1}
                     >
-                      {config?.label ?? getBookingStatusLabel(booking.status, booking.status_label)}
+                      {booking.intake_status === 'awaiting_intake'
+                        ? t('Awaiting weighing')
+                        : (config?.label ??
+                          getBookingStatusLabel(booking.status, booking.status_label))}
                     </Text>
                   </View>
 

@@ -28,12 +28,16 @@ export function getActionLabel(
 ): string {
   switch (action) {
     case 'created':
-      if (entry?.actor || !booking?.customer_id) {
+      if (entry?.actor?.id === booking?.assigned_staff_id || !booking?.customer_id) {
         return t('Walk-in Created by Staff');
       }
       return t('Booking Received');
     case 'staff_created':
       return t('Walk-in Created by Staff');
+    case 'intake_confirmed':
+      return t('Laundry received');
+    case 'intake_corrected':
+      return t('Intake corrected');
     case 'staff_claimed':
       return t('Claimed by Staff');
     case 'admin_assignment':

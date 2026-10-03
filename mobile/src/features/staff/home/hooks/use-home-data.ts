@@ -517,7 +517,10 @@ export function useStaffHomeData() {
     heroSubtitle,
     turnoverList,
     nextUp,
-    nextUpLabel: nextUpConfig?.label ?? t('Next ticket'),
+    nextUpLabel:
+      nextUp?.intake_status === 'awaiting_intake'
+        ? t('Receive laundry')
+        : (nextUpConfig?.label ?? t('Next ticket')),
     nextUpBay,
     nextUpWhen,
     startQueue,
