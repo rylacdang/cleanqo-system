@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Models\Booking;
@@ -124,8 +125,8 @@ class DashboardService
                 'date' => $dateLabel,
                 'serviceTag' => strtoupper($booking->service_type?->label() ?? 'WASH & DRY'),
                 'serviceColor' => $booking->service_type?->badgeClass() ?? 'bg-[#01B5E5]/10 text-[#01B5E5]',
-                'weightOrPieces' => "{$booking->weight_kg} KG ({$booking->loads_count} Load".($booking->loads_count !== 1 ? 's' : '').')',
-                'status' => $statusText,
+                'weightOrPieces' => $booking->weight_kg === null ? 'Pending after weighing' : "{$booking->weight_kg} KG ({$booking->loads_count} Load".($booking->loads_count !== 1 ? 's' : '').')',
+                'status' => $booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE && $booking->status === BookingStatus::PENDING ? 'Awaiting weighing' : $statusText,
             ];
         })->values()->all();
 

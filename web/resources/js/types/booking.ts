@@ -178,10 +178,12 @@ export interface BookingItem {
     status_label: string;
     status_badge: string;
     can_cancel?: boolean;
-    weight_kg: number;
-    loads_count: number;
+    intake_status: 'awaiting_intake' | 'confirmed';
+    intake_confirmed_at: string | null;
+    weight_kg: number | null;
+    loads_count: number | null;
     price_per_load: number;
-    total_amount: number;
+    total_amount: number | null;
     payment_status: string;
     payment_method: string;
     dropped_off_at?: string;

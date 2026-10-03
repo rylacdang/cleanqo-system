@@ -104,14 +104,15 @@ export default function BookingTableRow({
                     )}
                 </div>
                 <div className="mt-0.5 text-[11px] font-medium whitespace-nowrap text-slate-500 dark:text-slate-400">
-                    {booking.weight_kg} kg ({booking.loads_count} Load
-                    {booking.loads_count !== 1 ? 's' : ''})
+                    {booking.weight_kg == null || booking.loads_count == null ? 'Pending after weighing' : `${booking.weight_kg} kg (${booking.loads_count} Load${booking.loads_count === 1 ? '' : 's'})`}
                 </div>
             </DataTableCell>
 
             {/* Turnaround Schedule */}
             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
-                {booking.service_type !== 'wash_and_dry_and_fold' ? (
+                {booking.intake_status === 'awaiting_intake' ? (
+                    <span className="text-xs text-slate-500">Pending after weighing</span>
+                ) : booking.service_type !== 'wash_and_dry_and_fold' ? (
                     <div className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#01B5E5] sm:gap-1.5 dark:bg-sky-950/60 dark:text-sky-300">
                         <Zap className="size-3 shrink-0" />
                         <span>
@@ -195,7 +196,9 @@ export default function BookingTableRow({
 
             {/* Staff Handler */}
             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
-                {booking.is_self_service ||
+                {booking.intake_status === 'awaiting_intake' ? (
+                    <span className="text-xs text-slate-500">Awaiting intake</span>
+                ) : booking.is_self_service ||
                 booking.service_mode === 'self_service' ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-purple-700 dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">
                         <span className="size-1.5 shrink-0 rounded-full bg-purple-500" />
@@ -227,14 +230,14 @@ export default function BookingTableRow({
                 <span
                     className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${booking.status_badge}`}
                 >
-                    {booking.status_label}
+                    {booking.intake_status === 'awaiting_intake' && booking.status === 'pending' ? 'Awaiting weighing' : booking.status_label}
                 </span>
             </DataTableCell>
 
             {/* Total */}
             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
                 <div className="text-xs font-bold whitespace-nowrap text-slate-900 dark:text-white">
-                    ₱{booking.total_amount.toFixed(2)}
+                    {booking.total_amount == null ? 'Pending after weighing' : `₱${booking.total_amount.toFixed(2)}`}
                 </div>
                 <div
                     className={`text-[9.5px] font-semibold tracking-wider whitespace-nowrap uppercase ${
@@ -284,7 +287,7 @@ export default function BookingTableRow({
                                 <History className="mr-2 size-3.5 text-[#01B5E5]" />
                                 View Audit Trail
                             </DropdownMenuItem>
-                            {!booking.is_self_service &&
+                            {booking.intake_status === 'confirmed' && !booking.is_self_service &&
                                 booking.service_mode !== 'self_service' &&
                                 booking.status !== 'completed' &&
                                 booking.status !== 'cancelled' && (

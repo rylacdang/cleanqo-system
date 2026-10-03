@@ -19,6 +19,7 @@ export function isCompatibleMachine(
 
 export function isWaitingForMachine(booking: BookingItem): boolean {
     return (
+        booking.intake_status !== 'awaiting_intake' &&
         booking.slot_status === 'queued_waiting' &&
         ['pending', 'assigned', 'washing', 'in_progress'].includes(
             booking.status,
