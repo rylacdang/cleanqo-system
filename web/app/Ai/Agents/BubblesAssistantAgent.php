@@ -6,10 +6,12 @@ use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
 use App\Ai\Tools\GetMachineStatusTool;
 use App\Ai\Tools\GetServiceInfoTool;
+use App\Ai\Tools\GetStaffBookingsTool;
 use App\Ai\Tools\GetSupplyLevelsTool;
 use App\Ai\Tools\LookupBookingTool;
 use App\Enums\Language;
 use App\Models\User;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
@@ -39,6 +41,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
 
     public function __construct(
         private readonly User $user,
+        private readonly BookingRepositoryInterface $bookings,
         private readonly ?Language $language = null,
     ) {}
 
@@ -90,6 +93,9 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Equipment: 5 commercial washers (W1-W5) and 5 commercial dryers (D1-D5), stacked in 5 bays
             - Payment methods: Cash (counter) and GCash
             - Booking flow: pending > assigned > in_progress > washing > drying > folding > ready_for_pickup > completed
+            - Drop-off pickup policy: laundry physically dropped off before 12:00 noon is scheduled for 4:30 PM the same day. At 12:00 noon or later, pickup is 8:00 AM the next day. Noon is the intake cutoff, not a pickup time.
+            - This policy is based on staff receiving the laundry at the shop, not when an online booking request is submitted. For awaiting_intake, explain the general policy but keep that order's pickup time pending until staff confirms intake. For confirmed orders, use the actual estimated_pickup_at returned by a tool.
+            - Self-service does not follow the drop-off pickup schedule; use the selected machine cycle duration.
             - Customers can cancel bookings only while status is "pending"
             - Supplies available as add-ons: detergents, softeners, bleach, stain removers, scent boosters
 
@@ -104,7 +110,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
 
             What you CANNOT do:
             - Modify or cancel existing bookings directly (direct customers to use the app to cancel while pending)
-            - Access other customers' private data (privacy)
+            - Customers cannot access other customers' private data. Staff and admins may use the staff tools for customer orders needed for shop operations.
             - Answer non-CleanQo questions (politely redirect)
 
             BOOKING CREATION INSTRUCTIONS:
@@ -140,6 +146,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
               * Price per load; final total is pending until weighing
               * Payment Method
               * Pickup estimate is pending until intake
+              * Explain the morning/afternoon drop-off pickup policy when relevant, without promising a confirmed pickup date before intake
               * What happens next (e.g. bring clothes to staff for weighing before processing)
 
             Staff Booking Flow:
@@ -151,6 +158,16 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Bookings created by staff are automatically assigned and claimed by that staff member immediately (no need to claim it separately).
             - Call CreateBookingTool with the staff-provided parameters.
             - Confirm the created booking code, customer name & phone, loads, total amount, and assigned machine bay / staff.
+            - Include the actual estimated pickup time returned by CreateBookingTool for drop-off intake.
+
+            Staff Order Status and Ongoing Work:
+            - When staff asks "What's the status of booking for John Doe?", call LookupBookingTool with customer_name. Accept full or partial names; never insist on a booking code when a name is given.
+            - If several bookings match, show their customer names, services, current stages and booking dates. Ask which order they mean using those details; never silently pick one or make them type a long code.
+            - Booking codes remain valid optional lookup identifiers. Use an exact code when the user supplies one.
+            - When staff asks about all ongoing processes or current shop work, call GetStaffBookingsTool without requiring a specific customer or code. This includes work assigned to other staff.
+            - Summarize stage totals and list each returned customer's service, current stage, assigned staff, machines/bay and pickup estimate. Keep awaiting weighing, waiting for machines, running cycles and ready for pickup distinct.
+            - Fetch fresh data for each status question. For a request to show all orders, follow next_page until null; if the list exceeds the response budget, clearly state the total and how many are displayed and offer the remaining page. Never claim a partial list is complete.
+            - Machine status describes the machine, not necessarily this booking's process. Only quote cycle_ends_at when it is present; a reserved machine does not mean washing has started.
             PROMPT;
     }
 
@@ -172,7 +189,8 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
         }
 
         if ($this->user->isStaff() || $this->user->isAdmin()) {
-            $tools[] = new LookupBookingTool;
+            $tools[] = new LookupBookingTool($this->user, $this->bookings);
+            $tools[] = new GetStaffBookingsTool($this->user, $this->bookings);
             $tools[] = new GetSupplyLevelsTool;
         }
 

@@ -5,8 +5,10 @@ use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
 use App\Ai\Tools\GetMachineStatusTool;
 use App\Ai\Tools\GetServiceInfoTool;
+use App\Ai\Tools\GetStaffBookingsTool;
 use App\Ai\Tools\GetSupplyLevelsTool;
 use App\Ai\Tools\LookupBookingTool;
+use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
@@ -18,6 +20,7 @@ use App\Models\Supply;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
@@ -261,7 +264,7 @@ test('lookup booking tool finds booking by reference code', function () {
         'total_amount' => 160.0,
     ]);
 
-    $tool = new LookupBookingTool;
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
     $result = json_decode((string) $tool->handle(new ToolRequest(['booking_code' => 'BKG-20260925-TEST'])), true);
 
     expect($result)->toHaveKey('booking_code')
@@ -277,7 +280,7 @@ test('lookup booking tool uses profile phone and retains the historical contact 
     }
 
     $booking = Booking::factory()->for($customer, 'customer')->create(['customer_phone' => '09987654321']);
-    $tool = new LookupBookingTool;
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
 
     $result = json_decode((string) $tool->handle(new ToolRequest(['booking_code' => $booking->booking_code])), true);
 
@@ -288,7 +291,7 @@ test('lookup booking tool uses profile phone and retains the historical contact 
 ]);
 
 test('lookup booking tool returns error when booking is not found', function () {
-    $tool = new LookupBookingTool;
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
     $result = json_decode((string) $tool->handle(new ToolRequest(['booking_code' => 'NON-EXISTENT'])), true);
 
     expect($result)->toHaveKey('error');
@@ -313,7 +316,7 @@ test('rate limiting triggers 429 when burst limit of 5 requests per 10 seconds i
 
 test('agent tools list includes create booking tool for customer and staff', function () {
     $customer = User::factory()->customer()->create();
-    $customerAgent = new BubblesAssistantAgent($customer);
+    $customerAgent = new BubblesAssistantAgent($customer, app(BookingRepositoryInterface::class));
     $customerToolClasses = array_map(fn ($t) => get_class($t), (array) $customerAgent->tools());
 
     expect($customerToolClasses)->toContain(CreateBookingTool::class)
@@ -322,12 +325,145 @@ test('agent tools list includes create booking tool for customer and staff', fun
         ->and($customerToolClasses)->toContain(GetCustomerBookingsTool::class);
 
     $staff = User::factory()->staff()->create();
-    $staffAgent = new BubblesAssistantAgent($staff);
+    $staffAgent = new BubblesAssistantAgent($staff, app(BookingRepositoryInterface::class));
     $staffToolClasses = array_map(fn ($t) => get_class($t), (array) $staffAgent->tools());
 
     expect($staffToolClasses)->toContain(CreateBookingTool::class)
         ->and($staffToolClasses)->toContain(LookupBookingTool::class)
+        ->and($staffToolClasses)->toContain(GetStaffBookingsTool::class)
         ->and($staffToolClasses)->toContain(GetSupplyLevelsTool::class);
+    expect($customerToolClasses)->not->toContain(LookupBookingTool::class, GetStaffBookingsTool::class);
+});
+
+test('staff can find multiple customer bookings by full or partial name without a code', function (string $name) {
+    $customer = User::factory()->customer()->create(['name' => 'John Doe']);
+    $active = Booking::factory()->for($customer, 'customer')->create([
+        'customer_name' => 'John Doe', 'status' => BookingStatus::WASHING,
+    ]);
+    $historical = Booking::factory()->for($customer, 'customer')->create([
+        'customer_name' => 'John Doe', 'status' => BookingStatus::COMPLETED,
+    ]);
+    Booking::factory()->create(['customer_name' => 'Other Customer']);
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => $name])), true);
+
+    expect($result['total'])->toBe(2);
+    expect(array_column($result['bookings'], 'booking_code'))->toBe([$active->booking_code, $historical->booking_code]);
+})->with(['full name' => 'John Doe', 'partial case insensitive' => 'doe']);
+
+test('staff lookup matches registered names as well as guest names', function () {
+    $customer = User::factory()->customer()->create(['name' => 'John Doe']);
+    $booking = Booking::factory()->for($customer, 'customer')->create(['customer_name' => 'Recipient']);
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => 'John Doe'])), true);
+
+    expect(array_column($result['bookings'], 'booking_code'))->toBe([$booking->booking_code]);
+});
+
+test('staff name lookup treats SQL wildcards as literal customer name characters', function () {
+    $booking = Booking::factory()->create(['customer_name' => 'John_100%']);
+    Booking::factory()->create(['customer_name' => 'John Doe']);
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => 'John_100%'])), true);
+
+    expect(array_column($result['bookings'], 'booking_code'))->toBe([$booking->booking_code]);
+});
+
+test('staff lookup returns an empty result for an unknown customer name', function () {
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => 'No Such Customer'])), true);
+
+    expect($result['total'])->toBe(0);
+    expect($result['bookings'])->toBe([]);
+});
+
+test('staff lookup rejects missing or invalid customer identifiers', function (array $arguments) {
+    $tool = app(LookupBookingTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest($arguments)), true);
+
+    expect($result)->toHaveKey('error')->not->toHaveKey('bookings');
+})->with([
+    'no identifier' => [[]], 'short name' => [['customer_name' => 'R']],
+    'long name' => [['customer_name' => str_repeat('R', 256)]],
+    'long code' => [['booking_code' => str_repeat('B', 129)]],
+]);
+
+test('staff booking tools reject invalid pages', function (string $toolClass, mixed $page) {
+    $tool = app($toolClass, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => 'John', 'page' => $page])), true);
+
+    expect($result)->toHaveKey('error')->not->toHaveKey('bookings');
+})->with([LookupBookingTool::class, GetStaffBookingsTool::class])->with([0, 1.5, 10001]);
+
+test('staff overview returns an empty list when only finished orders exist', function () {
+    Booking::factory()->create(['status' => BookingStatus::COMPLETED]);
+    Booking::factory()->create(['status' => BookingStatus::CANCELLED]);
+    $tool = app(GetStaffBookingsTool::class, ['user' => User::factory()->staff()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest([])), true);
+
+    expect($result)->toMatchArray(['total' => 0, 'bookings' => [], 'next_page' => null, 'stages' => []]);
+});
+
+test('ongoing bookings include all active stages and other staff assignments across pages', function () {
+    $staff = User::factory()->staff()->create();
+    $otherStaff = User::factory()->staff()->create();
+    $bookings = Booking::factory()->count(12)->sequence(
+        ['status' => BookingStatus::PENDING], ['status' => BookingStatus::ASSIGNED],
+        ['status' => BookingStatus::IN_PROGRESS], ['status' => BookingStatus::WASHING],
+        ['status' => BookingStatus::DRYING], ['status' => BookingStatus::FOLDING],
+        ['status' => BookingStatus::READY_FOR_PICKUP],
+    )->create(['assigned_staff_id' => $otherStaff->id]);
+    Booking::factory()->create(['status' => BookingStatus::COMPLETED]);
+    Booking::factory()->create(['status' => BookingStatus::CANCELLED]);
+    $tool = app(GetStaffBookingsTool::class, ['user' => $staff]);
+
+    $first = json_decode((string) $tool->handle(new ToolRequest([])), true);
+    $second = json_decode((string) $tool->handle(new ToolRequest(['page' => $first['next_page']])), true);
+
+    expect($first['total'])->toBe(12);
+    expect($first['stages'])->toBe([
+        'assigned' => 2, 'drying' => 2, 'folding' => 1, 'in_progress' => 2,
+        'pending' => 2, 'ready_for_pickup' => 1, 'washing' => 2,
+    ]);
+    expect(array_column(array_merge($first['bookings'], $second['bookings']), 'booking_code'))
+        ->toBe($bookings->reverse()->pluck('booking_code')->values()->all());
+    expect($second['next_page'])->toBeNull();
+});
+
+test('ongoing booking tools refuse customers even when invoked directly', function (string $toolClass) {
+    Booking::factory()->create(['customer_name' => 'Private Customer']);
+    $tool = app($toolClass, ['user' => User::factory()->customer()->create()]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['customer_name' => 'Private Customer'])), true);
+
+    expect($result)->toHaveKey('error')->not->toHaveKey('bookings');
+})->with([LookupBookingTool::class, GetStaffBookingsTool::class]);
+
+test('ongoing booking output distinguishes weighing from running machine work', function () {
+    $staff = User::factory()->staff()->create();
+    $washer = Machine::factory()->washer()->running()->create([
+        'code' => 'W1', 'stack_bay' => 1, 'current_order_reference' => 'OTHER-ORDER',
+    ]);
+    $booking = Booking::factory()->create([
+        'intake_status' => BookingIntakeStatus::AWAITING_INTAKE,
+        'status' => BookingStatus::PENDING, 'estimated_pickup_at' => null,
+        'weight_kg' => null, 'loads_count' => null, 'total_amount' => null,
+        'assigned_washer_id' => $washer->id,
+    ]);
+    $tool = app(LookupBookingTool::class, ['user' => $staff]);
+
+    $result = json_decode((string) $tool->handle(new ToolRequest(['booking_code' => $booking->booking_code])), true);
+
+    expect($result['status'])->toBe('Awaiting weighing');
+    expect($result['estimated_pickup_at'])->toBeNull();
+    expect($result['machines'][0])->toMatchArray(['code' => 'W1', 'bay' => 1, 'cycle_ends_at' => null]);
 });
 
 test('create booking tool creates booking for authenticated customer', function () {

@@ -162,6 +162,46 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->first();
     }
 
+    public function findForAssistantByCode(string $bookingCode): ?Booking
+    {
+        return $this->assistantQuery()
+            ->with('items.supply:id,name,unit_price')
+            ->where('booking_code', $bookingCode)
+            ->first();
+    }
+
+    public function paginateForAssistant(?string $customerName = null, bool $activeOnly = true, int $page = 1): LengthAwarePaginator
+    {
+        $query = $this->assistantQuery();
+
+        if ($activeOnly) {
+            $query->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED]);
+        }
+
+        if ($customerName !== null) {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($customerName)).'%';
+            $query->where(function (Builder $query) use ($pattern) {
+                $query->whereRaw("LOWER(customer_name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('customer', fn (Builder $customer) => $customer->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern]));
+            });
+        }
+
+        return $query->orderByRaw("CASE WHEN status IN ('completed', 'cancelled') THEN 1 ELSE 0 END")
+            ->latest('id')
+            ->paginate(10, ['*'], 'page', $page);
+    }
+
+    public function getAssistantStatusCounts(): array
+    {
+        return $this->query()
+            ->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED])
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+    }
+
     public function getStaffOptions(): Collection
     {
         return User::where('role', Role::STAFF)
@@ -301,5 +341,21 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->orderBy('id')
             ->lockForUpdate()
             ->first(['id']) !== null;
+    }
+
+    /**
+     * Keep assistant relation queries bounded and avoid lazy loading.
+     *
+     * @return Builder<Booking>
+     */
+    private function assistantQuery(): Builder
+    {
+        $machineColumns = 'id,code,stack_bay,status,current_order_reference,current_cycle_ends_at';
+
+        return Booking::query()->with([
+            'customer:id,name', 'customer.profile:id,user_id,phone', 'assignedStaff:id,name',
+            'assignedWasher:'.$machineColumns, 'assignedDryer:'.$machineColumns,
+            'assignedMachine:'.$machineColumns,
+        ]);
     }
 }

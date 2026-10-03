@@ -27,6 +27,21 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     public function findByCode(string $bookingCode): ?Booking;
 
     /**
+     * Find a booking with the related data needed by the staff assistant.
+     */
+    public function findForAssistantByCode(string $bookingCode): ?Booking;
+
+    /**
+     * Search bookings by customer name and paginate the assistant's results.
+     */
+    public function paginateForAssistant(?string $customerName = null, bool $activeOnly = true, int $page = 1): LengthAwarePaginator;
+
+    /**
+     * Count all unfinished bookings by their current stage.
+     */
+    public function getAssistantStatusCounts(): array;
+
+    /**
      * Find the latest active booking assigned to a machine.
      */
     public function findActiveByMachineId(int $machineId): ?Booking;
@@ -56,7 +71,9 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      */
     public function findForUpdate(int $id): ?Booking;
 
-    /** Replace requested add-ons during initial intake. */
+    /**
+     * Replace requested add-ons during initial intake.
+     */
     public function replaceItems(Booking $booking, array $items): void;
 
     /**

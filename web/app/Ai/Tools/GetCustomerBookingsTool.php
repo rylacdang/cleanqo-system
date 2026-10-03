@@ -51,6 +51,7 @@ class GetCustomerBookingsTool implements Tool
                 'service_type' => $b->service_type->label(),
                 'service_mode' => $b->service_mode->label(),
                 'intake_status' => $b->intake_status->value,
+                'estimated_pickup_at' => $b->estimated_pickup_at?->toIso8601String(),
                 'weight_kg' => $b->weight_kg === null ? null : (float) $b->weight_kg,
                 'total_amount' => $b->total_amount === null ? null : 'P'.number_format((float) $b->total_amount, 2),
                 'staff' => $b->assignedStaff?->name ?? 'Not yet assigned',

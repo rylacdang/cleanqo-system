@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Ai\Agents\BubblesAssistantAgent;
 use App\Enums\Language;
 use App\Models\User;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Enums\Lab;
@@ -14,6 +15,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BubblesService
 {
+    public function __construct(
+        private readonly BookingRepositoryInterface $bookings
+    ) {}
+
     /**
      * Send a message to Bubbles and get a response.
      *
@@ -24,7 +29,7 @@ class BubblesService
         $language ??= $user->settings->preferred_language;
 
         try {
-            $agent = new BubblesAssistantAgent($user, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $language);
 
             $response = $conversationId
                 ? $agent->continue($conversationId, as: $user)->prompt($message)
@@ -170,7 +175,7 @@ class BubblesService
     private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
     {
         try {
-            $agent = new BubblesAssistantAgent($user, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $language);
             $stream = $conversationId
                 ? $agent->continue($conversationId, as: $user)->stream($message)
                 : $agent->forUser($user)->stream($message);

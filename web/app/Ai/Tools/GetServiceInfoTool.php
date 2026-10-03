@@ -58,6 +58,11 @@ class GetServiceInfoTool implements Tool
             'services' => $services->values()->all(),
             'service_modes' => $modes->values()->all(),
             'payment_methods' => ['Cash (counter)', 'GCash'],
+            'drop_off_pickup_policy' => [
+                'before_noon' => 'Drop off before 12:00 noon: pickup at 4:30 PM the same day.',
+                'from_noon' => 'Drop off at 12:00 noon or later: pickup at 8:00 AM the next day.',
+                'basis' => 'Physical drop-off and staff-confirmed intake, not online booking request time. Awaiting-intake orders have no confirmed pickup time.',
+            ],
             'available_supplies' => $supplies->values()->all(),
         ]);
     }
