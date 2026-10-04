@@ -1,6 +1,6 @@
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
-import { useTranslation, localizeSystemError } from '@/localization';
+import { useTranslation } from '@/localization';
 import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -50,7 +50,6 @@ export default function MyLaundryScreen() {
     loadBookings,
     cancelBooking,
     advanceBookingStatus,
-    clearError,
     lastFetchedAt,
   } = useCustomerBookingStore(
     useShallow((state) => ({
@@ -60,7 +59,6 @@ export default function MyLaundryScreen() {
       loadBookings: state.loadBookings,
       cancelBooking: state.cancelBooking,
       advanceBookingStatus: state.advanceBookingStatus,
-      clearError: state.clearError,
       lastFetchedAt: state.lastFetchedAt,
     })),
   );
@@ -299,19 +297,6 @@ export default function MyLaundryScreen() {
           counts={filterCounts}
           tabs={activeTabs}
         />
-
-        {/* Error notice if any */}
-        {error ? (
-          <TouchableOpacity
-            onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
-            className="mx-5 mb-3 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
-          >
-            <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
-            <Text className="mt-1 text-xs font-semibold text-rose-500">
-              {hasCache ? t('Tap to dismiss') : t('Tap to retry')}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
 
         {/* Bookings list */}
         <View className="px-5 pt-4">

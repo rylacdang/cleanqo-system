@@ -1,7 +1,7 @@
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useTranslation } from '@/localization';
 import React from 'react';
-import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, ScrollView, StatusBar, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WalkInIntakeModal } from '@/features/staff/booking';
 import { MachineStatusModal } from '@/features/staff/machines';
@@ -54,41 +54,6 @@ export default function StaffHomeScreen() {
           onBellPress={home.handleBellPress}
           onMessagePress={home.goToMessages}
         />
-
-        {home.bookingError ? (
-          <View className="px-5 pt-3">
-            <TouchableOpacity
-              onPress={home.hasCache ? home.clearBookingError : home.onRefresh}
-              accessibilityRole="button"
-              className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
-              activeOpacity={0.8}
-            >
-              <Text className="text-xs font-bold text-rose-700">{home.bookingError}</Text>
-              <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
-                {home.hasCache
-                  ? t('Tap to dismiss, pull to retry')
-                  : t('Tap to retry, or pull to refresh')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-        {home.machineError ? (
-          <View className="px-5 pt-2">
-            <TouchableOpacity
-              onPress={home.hasCache ? home.clearMachineError : home.onRefresh}
-              accessibilityRole="button"
-              className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
-              activeOpacity={0.8}
-            >
-              <Text className="text-xs font-bold text-rose-700">{home.machineError}</Text>
-              <Text className="mt-0.5 text-[11px] font-semibold text-rose-500">
-                {home.hasCache
-                  ? t('Tap to dismiss, pull to retry')
-                  : t('Tap to retry, or pull to refresh')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
 
         {home.isInitialLoading ? (
           <HomeSkeleton role="staff" />

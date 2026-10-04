@@ -18,6 +18,7 @@ import {
 } from '@/features/shared/booking';
 import { useFormatDate } from '@/hooks/use-format-date';
 import { getCustomerBookingStatusLabel } from '../utils/booking-labels';
+import { useOperationStore } from '@/store/use-operation-store';
 
 export interface BookingCardProps {
   booking: Booking;
@@ -38,6 +39,8 @@ export const BookingCard = React.memo(function BookingCard({
 }: BookingCardProps) {
   const { t } = useTranslation();
   const { formatPickup } = useFormatDate();
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const actionsDisabled = operationClosed || !!busy;
 
   const status = statusCopy[booking.status] ?? {
     color: '#64748B',
@@ -231,6 +234,8 @@ export const BookingCard = React.memo(function BookingCard({
                 label={actionLabel}
                 size="md"
                 loading={busy}
+                disabled={actionsDisabled}
+                accessibilityState={{ disabled: actionsDisabled }}
                 onPress={() => (onAdvance ? onAdvance(booking) : onPress(booking))}
                 className="min-w-0 flex-1 rounded-xl"
               />
@@ -250,12 +255,15 @@ export const BookingCard = React.memo(function BookingCard({
               </View>
             ) : isPending && onCancel ? (
               <TouchableOpacity
+                disabled={actionsDisabled}
+                accessibilityState={{ disabled: actionsDisabled }}
                 onPress={(e) => {
                   e.stopPropagation();
                   onCancel(booking);
                 }}
                 activeOpacity={0.8}
                 className="h-11 flex-1 flex-row items-center justify-center rounded-xl border border-rose-200/80 bg-rose-50 px-3"
+                style={actionsDisabled ? { opacity: 0.5 } : undefined}
               >
                 <Feather name="x-circle" size={13} color="#BE123C" />
                 <Text className="ml-1.5 text-xs font-black text-rose-700">{t('Cancel')}</Text>
