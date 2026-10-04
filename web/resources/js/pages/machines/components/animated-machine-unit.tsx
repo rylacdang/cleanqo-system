@@ -3,6 +3,7 @@ import { memo } from 'react';
 import {
     AlertCircle,
     Clock,
+    Pause,
     Pencil,
     Sparkles,
     Waves,
@@ -76,12 +77,6 @@ function AnimatedMachineUnit({
                             : 'border-slate-100 hover:border-slate-200 dark:border-slate-800'
             }`}
         >
-            {isPaused && (
-                <p className="my-2 text-sm font-semibold text-orange-600">
-                    Paused · {timer.formattedTime} remaining ·{' '}
-                    {timer.progressPercentage}%
-                </p>
-            )}
             {/* Top Bar: Code, Stack Bay & Position, Capacity & Action Menu */}
             <div>
                 <div className="flex items-center justify-between gap-1.5 sm:gap-2">
@@ -138,7 +133,7 @@ function AnimatedMachineUnit({
                                 ? 'border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400'
                                 : isReserved
                                   ? 'border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                                  : isCompleted
+                                  : isPaused || isCompleted
                                     ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
                                     : isAvailable
                                       ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -237,11 +232,13 @@ function AnimatedMachineUnit({
                                 {isRunning
                                     ? machine.current_cycle?.mode_label ||
                                       (isDryer ? 'DRYING' : 'WASHING')
-                                    : isAvailable
-                                      ? 'STANDBY'
-                                      : isCompleted
-                                        ? 'UNLOAD'
-                                        : 'OFFLINE'}
+                                    : isPaused
+                                      ? 'PAUSED'
+                                      : isAvailable
+                                        ? 'STANDBY'
+                                        : isCompleted
+                                          ? 'UNLOAD'
+                                          : 'OFFLINE'}
                             </span>
                         </div>
                     </div>
@@ -315,6 +312,15 @@ function AnimatedMachineUnit({
                                     <div className="size-7 rounded-full border-2 border-dashed border-slate-500/50" />
                                     <span className="mt-1 text-[6.5px] font-bold text-slate-400">
                                         READY
+                                    </span>
+                                </div>
+                            )}
+
+                            {isPaused && (
+                                <div className="flex flex-col items-center justify-center">
+                                    <Pause className="size-6 text-amber-400" />
+                                    <span className="mt-1 text-[7px] font-black tracking-wider text-amber-400 uppercase">
+                                        PAUSED
                                     </span>
                                 </div>
                             )}
@@ -409,7 +415,7 @@ function AnimatedMachineUnit({
                                 }`}
                             >
                                 {isPaused
-                                    ? 'Paused'
+                                    ? `${timer.formattedTime} left`
                                     : isCompleted
                                       ? 'Finished'
                                       : timer.displayLabel}

@@ -116,13 +116,6 @@ function CompactMachineCard({
                         <Pencil className="size-3 sm:size-4" />
                     </Button>
                 </div>
-
-                {isPaused && (
-                    <p className="my-2 text-sm font-semibold text-orange-600">
-                        Paused · {timer.formattedTime} remaining ·{' '}
-                        {timer.progressPercentage}%
-                    </p>
-                )}
                 {/* Status Badge */}
                 <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 sm:mt-3.5 sm:pt-2.5 dark:border-slate-800/60">
                     <span
@@ -131,7 +124,7 @@ function CompactMachineCard({
                                 ? 'border border-sky-500/20 bg-sky-500/10 text-sky-600'
                                 : isReserved
                                   ? 'border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                                  : isCompleted
+                                  : isPaused || isCompleted
                                     ? 'border border-amber-500/20 bg-amber-500/10 text-amber-600'
                                     : isAvailable
                                       ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
@@ -194,7 +187,7 @@ function CompactMachineCard({
                                 }`}
                             >
                                 {isPaused
-                                    ? 'Paused'
+                                    ? `${timer.formattedTime} left`
                                     : isCompleted
                                       ? 'Finished'
                                       : timer.displayLabel}

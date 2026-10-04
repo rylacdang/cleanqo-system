@@ -167,7 +167,10 @@ export function useMachineTimer(
         }
 
         // During SSR and initial hydration frame, render initial server snapshot to prevent hydration mismatch
-        if (!hasMounted && initialRemainingSeconds !== undefined) {
+        if (
+            (!hasMounted || !isActiveRunning) &&
+            initialRemainingSeconds !== undefined
+        ) {
             const formatted = formatSeconds(initialRemainingSeconds);
             const isFinished = initialRemainingSeconds <= 0;
             return {
@@ -214,6 +217,7 @@ export function useMachineTimer(
         startedAt,
         now,
         hasMounted,
+        isActiveRunning,
         initialRemainingSeconds,
         initialProgressPercentage,
     ]);
