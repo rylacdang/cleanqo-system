@@ -5,6 +5,8 @@ export const bookingTagalog = {
   'Close operation': 'Isara ang operasyon',
   'Closed since': 'Sarado mula',
   'Operation temporarily closed': 'Pansamantalang sarado ang operasyon',
+  'Operation paused': 'Naka-pause ang operasyon',
+  'Show operation details': 'Tingnan ang detalye ng operasyon',
   'Operation reopened': 'Bukas na ulit ang operasyon',
   'Checking operation availability': 'Sinusuri kung bukas ang operasyon',
   'Booking actions and machine countdowns are paused. Existing bookings and chat remain available.':

@@ -1,4 +1,4 @@
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
@@ -247,7 +247,6 @@ function StaffBookingsContent() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <OperationNotice />
       <FlatList
         data={isInitialLoading ? [] : filteredQueue}
         keyExtractor={(booking) => String(booking.id)}
@@ -290,9 +289,12 @@ function StaffBookingsContent() {
             {/* Top Header */}
             <View className="px-5 pb-2 pt-3">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[28px] font-black tracking-tight text-slate-900">
-                  {t('Bookings')}
-                </Text>
+                <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2 gap-y-1 pr-3">
+                  <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900">
+                    {t('Bookings')}
+                  </Text>
+                  <OperationStatusBadge />
+                </View>
 
                 <TouchableOpacity
                   accessibilityLabel={t('New walk-in intake')}

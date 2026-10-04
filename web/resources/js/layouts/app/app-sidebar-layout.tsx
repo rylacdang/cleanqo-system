@@ -1,5 +1,6 @@
 import { AppContent } from '@/components/app-content';
 import AppLogo from '@/components/app-logo';
+import OperationStatusBadge from '@/components/operation-status-badge';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -19,6 +20,7 @@ export default function AppSidebarLayout({ children }: AppLayoutProps) {
                         <SidebarTrigger className="flex size-8 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-slate-700 shadow-none hover:bg-transparent hover:text-slate-900 focus-visible:ring-0 active:bg-transparent dark:text-slate-200 dark:hover:text-white" />
                         <AppLogo />
                     </div>
+                    <OperationStatusBadge />
                 </header>
                 {children}
             </AppContent>

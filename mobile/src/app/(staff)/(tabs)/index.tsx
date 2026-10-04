@@ -1,4 +1,3 @@
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, View } from 'react-native';
@@ -27,7 +26,6 @@ export default function StaffHomeScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <OperationNotice />
 
       <ScrollView
         className="flex-1"

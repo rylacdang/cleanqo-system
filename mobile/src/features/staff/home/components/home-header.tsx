@@ -3,6 +3,7 @@ import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { staffHomeStyles as styles } from './home-styles';
+import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 
 interface StaffHomeHeaderProps {
   initials: string;
@@ -28,23 +29,29 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
   const { t } = useTranslation();
   return (
     <View className="flex-row items-center justify-between px-5 pt-3 pb-3">
-      <View className="flex-row items-center gap-3">
+      <View className="min-w-0 flex-1 flex-row items-center gap-3 pr-2">
         <TouchableOpacity
           accessibilityLabel={t('Open staff profile')}
           onPress={onProfilePress}
           activeOpacity={0.8}
           style={styles.headerAvatar}
+          className="shrink-0"
         >
           <Text style={styles.headerAvatarText}>{initials}</Text>
         </TouchableOpacity>
 
-        <View className="justify-center">
+        <View className="min-w-0 flex-1 justify-center">
           <Text style={styles.headerGreetingText}>{greeting}</Text>
-          <Text style={styles.headerNameText}>{firstName}</Text>
+          <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <Text numberOfLines={1} className="max-w-full shrink" style={styles.headerNameText}>
+              {firstName}
+            </Text>
+            <OperationStatusBadge />
+          </View>
         </View>
       </View>
 
-      <View className="flex-row items-center gap-2">
+      <View className="shrink-0 flex-row items-center gap-2">
         {onMessagePress ? (
           <TouchableOpacity
             accessibilityLabel={t('Messages inbox')}

@@ -22,6 +22,7 @@ import { index as suppliesIndex } from '@/routes/supplies';
 import { index as machinesIndex } from '@/routes/machines';
 import { index as reportsIndex } from '@/routes/reports';
 import AppLogo from '@/components/app-logo';
+import OperationStatusBadge from '@/components/operation-status-badge';
 import {
     Sidebar,
     SidebarContent,
@@ -55,12 +56,12 @@ export function AppSidebar() {
             collapsible="offcanvas"
             className="border-r border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-            <SidebarHeader className="p-0">
+            <SidebarHeader className="flex-row items-center gap-1.5 p-0">
                 <Link
                     href={dashboard()}
                     prefetch
                     onClick={handleNavigate}
-                    className="flex items-center gap-2.5 py-1 outline-hidden transition-opacity hover:opacity-90"
+                    className="flex shrink-0 items-center py-1 outline-hidden transition-opacity hover:opacity-90"
                 >
                     <AppLogo
                         className="flex items-center gap-2.5"
@@ -69,6 +70,7 @@ export function AppSidebar() {
                         showBg={false}
                     />
                 </Link>
+                <OperationStatusBadge />
             </SidebarHeader>
 
             <SidebarContent className="mt-5 flex flex-1 scrollbar-none flex-col justify-between overflow-y-auto px-0.5 sm:mt-6">

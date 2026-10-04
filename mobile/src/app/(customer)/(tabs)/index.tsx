@@ -1,4 +1,3 @@
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +21,6 @@ export default function CustomerHomeScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <OperationNotice />
 
       <ScrollView
         className="flex-1"
