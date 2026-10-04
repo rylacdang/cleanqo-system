@@ -1,8 +1,10 @@
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { PickupReview } from '@/features/shared/booking/components/pickup-delay-notice';
+import { BookingReviewCard } from '@/features/shared/review/components/booking-review-card';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import {
   Linking,
   Platform,
@@ -65,11 +67,13 @@ export default function StaffBookingDetailScreen() {
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   // Sync / refresh booking data
-  useEffect(() => {
-    if (bookingId && Number.isFinite(bookingId)) {
-      loadBooking(bookingId).catch(() => undefined);
-    }
-  }, [bookingId, loadBooking]);
+  useScreenFocusEffect(
+    useCallback(() => {
+      if (bookingId && Number.isFinite(bookingId)) {
+        loadBooking(bookingId, { force: true }).catch(() => undefined);
+      }
+    }, [bookingId, loadBooking]),
+  );
 
   // Read authoritative booking from store
   const booking: Booking | null = useMemo(() => {
@@ -289,6 +293,13 @@ export default function StaffBookingDetailScreen() {
           </TouchableOpacity>
         ) : null}
 
+        {booking.status === 'completed' && (
+          <BookingReviewCard
+            key={`${booking.id}-${booking.review?.updated_at ?? 'new'}`}
+            booking={booking}
+          />
+        )}
+
         {/* Unified Status & Customer Hero Card (Status, Customer Contact Hub, Bay & Staff chips) */}
         <PickupReview booking={booking} />
         <BookingHeroCard
@@ -306,6 +317,12 @@ export default function StaffBookingDetailScreen() {
           onCorrectIntake={canCorrectIntake ? handleOpenReceive : undefined}
           isMutating={isMutating}
         />
+        {booking.status !== 'completed' && (
+          <BookingReviewCard
+            key={`${booking.id}-${booking.review?.updated_at ?? 'new'}`}
+            booking={booking}
+          />
+        )}
       </ScrollView>
       {showReceive && (
         <ReceiveLaundryModal booking={booking} onClose={() => setShowReceive(false)} />

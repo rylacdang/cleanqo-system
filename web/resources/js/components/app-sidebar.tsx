@@ -21,6 +21,7 @@ import { edit as editProfile } from '@/routes/profile';
 import { index as suppliesIndex } from '@/routes/supplies';
 import { index as machinesIndex } from '@/routes/machines';
 import { index as reportsIndex } from '@/routes/reports';
+import { index as reviewsIndex } from '@/routes/reviews';
 import AppLogo from '@/components/app-logo';
 import OperationStatusBadge from '@/components/operation-status-badge';
 import {
@@ -43,6 +44,7 @@ export function AppSidebar() {
     const isMachinesActive = url.startsWith('/machines');
     const isSuppliesActive = url.startsWith('/supplies');
     const isReportsActive = url.startsWith('/reports');
+    const isReviewsActive = url.startsWith('/reviews');
     const isSettingsActive = url.startsWith('/settings');
 
     const handleNavigate = () => {
@@ -216,14 +218,21 @@ export function AppSidebar() {
                                 <span>Reports & Analytics</span>
                             </Link>
 
-                            <a
-                                href="#feedback"
+                            <Link
+                                href={reviewsIndex()}
+                                prefetch
                                 onClick={handleNavigate}
-                                className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-600 outline-hidden transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs outline-hidden transition-all focus-visible:ring-2 focus-visible:ring-[#01B5E5]/60 focus-visible:ring-inset ${
+                                    isReviewsActive
+                                        ? 'bg-[#01B5E5]/10 font-bold text-[#01B5E5]'
+                                        : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                                }`}
                             >
-                                <MessageSquareQuote className="size-4 text-slate-400" />
+                                <MessageSquareQuote
+                                    className={`size-4 ${isReviewsActive ? 'text-[#01B5E5]' : 'text-slate-400'}`}
+                                />
                                 <span>Feedback & Reviews</span>
-                            </a>
+                            </Link>
                         </div>
                     </div>
                 </div>

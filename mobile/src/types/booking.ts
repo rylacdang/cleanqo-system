@@ -1,3 +1,5 @@
+import type { BookingReview } from './review';
+
 export type BookingServiceMode = 'drop_off' | 'self_service';
 
 export type BookingServiceType = 'wash' | 'dry' | 'wash_and_dry' | 'wash_and_dry_and_fold';
@@ -62,6 +64,8 @@ export type { BookingSupplyOption } from './supply';
 export interface Booking {
   id: number;
   booking_code: string;
+  review?: BookingReview | null;
+  can_review?: boolean;
   queue_priority?: 0 | 1 | 2;
   queue_priority_label?: string;
   customer_id: number | null;

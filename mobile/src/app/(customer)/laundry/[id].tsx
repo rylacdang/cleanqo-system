@@ -254,6 +254,7 @@ export default function CustomerLaundryDetailScreen() {
 
       <ScrollView
         className="flex-1"
+        keyboardShouldPersistTaps="handled"
         style={{ flex: 1, flexShrink: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}

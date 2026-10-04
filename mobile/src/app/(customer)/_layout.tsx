@@ -19,6 +19,7 @@ export default function CustomerLayout() {
         options={{ animation: 'slide_from_bottom', presentation: 'card' }}
       />
       <Stack.Screen name="loyalty" />
+      <Stack.Screen name="reviews" />
       <Stack.Screen name="laundry/[id]" />
       <Stack.Screen name="laundry/receipt/[id]" />
       <Stack.Screen name="chat/[id]" />

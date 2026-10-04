@@ -13,6 +13,23 @@ function queueUserWrite(write: () => Promise<void>): Promise<void> {
 }
 
 export const storage = {
+  async hasSeenReviewPrompt(userId: number, bookingId: number): Promise<boolean> {
+    const key = `cleanqo_review_prompt_${userId}_${bookingId}`;
+    if (Platform.OS === 'web') {
+      return typeof localStorage !== 'undefined' && localStorage.getItem(key) === 'seen';
+    }
+    return (await SecureStore.getItemAsync(key)) === 'seen';
+  },
+
+  async markReviewPromptSeen(userId: number, bookingId: number): Promise<void> {
+    const key = `cleanqo_review_prompt_${userId}_${bookingId}`;
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, 'seen');
+      return;
+    }
+    await SecureStore.setItemAsync(key, 'seen');
+  },
+
   async getLanguagePreferences(): Promise<string | null> {
     if (Platform.OS === 'web') {
       return typeof localStorage !== 'undefined' ? localStorage.getItem(LANGUAGE_KEY) : null;

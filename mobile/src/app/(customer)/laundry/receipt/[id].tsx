@@ -174,7 +174,11 @@ export default function CustomerOrderReceiptScreen() {
       <ScrollView
         className="flex-1"
         style={{ flex: 1, flexShrink: 1 }}
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 96 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          paddingBottom: 96,
+        }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

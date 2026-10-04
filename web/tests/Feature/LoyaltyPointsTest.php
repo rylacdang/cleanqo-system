@@ -771,7 +771,7 @@ test('admin review index returns inertia with paginated reviews and filters', fu
     $this->actingAs($admin)->get(route('reviews.index', ['rating' => 2]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('reviews/index', false)
+            ->component('reviews/index')
             ->has('reviews.data', 1)
             ->where('reviews.data.0.rating', 2)
             ->where('reviews.data.0.points_awarded', 3)

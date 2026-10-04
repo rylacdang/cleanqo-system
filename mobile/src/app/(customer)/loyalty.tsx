@@ -284,6 +284,20 @@ export default function LoyaltyCardScreen() {
             </Text>
           </View>
 
+          <View className="border-b border-slate-200/70 py-4">
+            <View className="flex-row items-baseline justify-between gap-4">
+              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500">
+                {t('Booking review')}
+              </Text>
+              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400">
+                {t('{value1} pts', { value1: '+3' })}
+              </Text>
+            </View>
+            <Text className="mt-2 text-xs leading-5 text-slate-400">
+              {t('One reward per booking, regardless of rating.')}
+            </Text>
+          </View>
+
           <Text className="mt-5 text-xs leading-5 text-slate-400">
             {t('Points do not expire or get spent.')}
           </Text>

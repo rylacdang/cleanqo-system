@@ -30,6 +30,8 @@ import { CustomerBookingModal } from '@/features/customer/laundry';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { Booking, BookingServiceType } from '@/types/booking';
 import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
+import { BookingReviewSheet } from '@/features/shared/review/components/booking-review-sheet';
+import { useReviewPrompt } from '@/features/shared/review/hooks/use-review-prompt';
 
 interface MonthGroup {
   key: string;
@@ -48,6 +50,7 @@ export default function OrderHistoryScreen() {
   const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const reviewPrompt = useReviewPrompt();
   const {
     bookings,
     isLoading,
@@ -400,6 +403,25 @@ export default function OrderHistoryScreen() {
                             <Feather name="chevron-right" size={14} color="#94A3B8" />
                           </View>
                         </View>
+
+                        {(booking.can_review || booking.review) && (
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            onPress={() => reviewPrompt.open(booking)}
+                            activeOpacity={0.8}
+                            className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3"
+                          >
+                            <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
+                              <View className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary bg-primary">
+                                <View className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-white/80" />
+                              </View>
+                              <Text className="flex-1 text-xs font-bold text-slate-600">
+                                {t(booking.review ? 'Your review' : 'Write a review')}
+                              </Text>
+                            </View>
+                            <Feather name="arrow-up-right" size={15} color="#94A3B8" />
+                          </TouchableOpacity>
+                        )}
                       </TouchableOpacity>
                     );
                   })}
@@ -435,6 +457,17 @@ export default function OrderHistoryScreen() {
         </View>
       </ScrollView>
 
+      {reviewPrompt.booking && rebookService === null && (
+        <BookingReviewSheet
+          key={reviewPrompt.booking.id}
+          booking={reviewPrompt.booking}
+          onClose={reviewPrompt.close}
+          onSaved={() => {
+            reviewPrompt.close();
+            void loadBookings('history', undefined, { force: true }).catch(() => undefined);
+          }}
+        />
+      )}
       {/* Reusable Booking Modal (prefilled with the same service) */}
       <CustomerBookingModal
         visible={rebookService !== null}

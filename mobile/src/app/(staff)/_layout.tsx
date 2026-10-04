@@ -20,6 +20,7 @@ export default function StaffLayout() {
       />
       <Stack.Screen name="booking/[id]" />
       <Stack.Screen name="messages" />
+      <Stack.Screen name="reviews" />
       <Stack.Screen name="chat/[id]" />
     </Stack>
   );

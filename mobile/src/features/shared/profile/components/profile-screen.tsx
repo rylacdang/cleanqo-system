@@ -274,6 +274,20 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 </View>
               ) : null}
 
+              {role === 'staff' && (
+                <View
+                  className="mb-3.5 overflow-hidden rounded-[22px] border border-slate-100 bg-white"
+                  style={shadows.card}
+                >
+                  <ProfileRow
+                    icon="message-square"
+                    label={t('Feedback & Reviews')}
+                    onPress={() => router.push('/(staff)/reviews')}
+                    disabled={busy}
+                  />
+                </View>
+              )}
+
               {role === 'staff' ? (
                 <View className="mb-3.5">
                   <View
