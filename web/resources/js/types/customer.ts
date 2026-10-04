@@ -5,6 +5,9 @@ export interface CustomerItem {
     role: string;
     role_label: string;
     initials: string;
+    loyalty_points: number;
+    loyalty_priority_eligible: boolean;
+    loyalty_priority_threshold: number;
     created_at: string;
     created_at_formatted: string;
 }

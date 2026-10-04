@@ -12,6 +12,7 @@ use App\Events\LoyaltyPointsUpdated;
 use App\Exceptions\OperationsPausedException;
 use App\Http\Resources\BookingAssistantResource;
 use App\Http\Resources\BookingResource;
+use App\Http\Resources\CustomerResource;
 use App\Http\Resources\UserResource;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
@@ -317,6 +318,10 @@ test('loyalty resources and events expose account fields only on authorized chan
     expect($user['loyalty_points'])->toBe(12);
     expect($user['loyalty_priority_eligible'])->toBeTrue();
     expect($user['loyalty_priority_threshold'])->toBe(10);
+    $customerResource = (new CustomerResource($customer))->resolve();
+    expect($customerResource['loyalty_points'])->toBe(12);
+    expect($customerResource['loyalty_priority_eligible'])->toBeTrue();
+    expect($customerResource['loyalty_priority_threshold'])->toBe(10);
     expect((new BookingResource($booking))->resolve()['queue_priority'])->toBe(1);
     expect((new BookingAssistantResource($booking))->resolve()['queue_priority_label'])->toBe('Loyalty priority');
     $callbacks = Broadcast::getChannels();

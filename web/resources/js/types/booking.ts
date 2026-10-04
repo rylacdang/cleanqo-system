@@ -131,6 +131,8 @@ export interface BookingItem {
     pickup_reviewed_at?: string | null;
     id: number;
     booking_code: string;
+    queue_priority?: 0 | 1 | 2;
+    queue_priority_label?: string;
     customer_name: string;
     customer_phone?: string;
     assigned_staff_id?: number | null;

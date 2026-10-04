@@ -26,3 +26,10 @@ export function isWaitingForMachine(booking: BookingItem): boolean {
         )
     );
 }
+
+export function getQueuePriorityLabel(booking: BookingItem): string | null {
+    if (!isWaitingForMachine(booking)) return null;
+    if (booking.queue_priority === 0) return 'Admin priority';
+    if (booking.queue_priority === 1) return 'Loyalty priority';
+    return null;
+}

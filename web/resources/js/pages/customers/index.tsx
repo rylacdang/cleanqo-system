@@ -65,37 +65,6 @@ const STATIC_PHONES = [
     '+63 908 901 2341',
 ];
 
-const STATIC_TIERS = [
-    {
-        label: 'Gold VIP',
-        points: 640,
-        badgeClass:
-            'bg-amber-50 text-amber-700 border border-amber-200/70 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40',
-        iconClass: 'text-amber-500',
-    },
-    {
-        label: 'Silver',
-        points: 280,
-        badgeClass:
-            'bg-sky-50 text-sky-700 border border-sky-200/70 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40',
-        iconClass: 'text-sky-500',
-    },
-    {
-        label: 'Platinum VIP',
-        points: 1250,
-        badgeClass:
-            'bg-purple-50 text-purple-700 border border-purple-200/70 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/40',
-        iconClass: 'text-purple-500',
-    },
-    {
-        label: 'Bronze',
-        points: 95,
-        badgeClass:
-            'bg-orange-50 text-orange-700 border border-orange-200/70 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/40',
-        iconClass: 'text-orange-500',
-    },
-];
-
 const STATIC_ORDERS = [14, 6, 28, 3, 9, 19, 2, 33];
 
 export default function CustomersIndex({ customers, filters }: Props) {
@@ -227,10 +196,6 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                         STATIC_PHONES[
                                             customer.id % STATIC_PHONES.length
                                         ];
-                                    const tier =
-                                        STATIC_TIERS[
-                                            customer.id % STATIC_TIERS.length
-                                        ];
                                     const totalOrders =
                                         STATIC_ORDERS[
                                             customer.id % STATIC_ORDERS.length
@@ -266,21 +231,24 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                             </DataTableCell>
 
                                             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
-                                                <div className="flex items-center gap-2">
+                                                <div
+                                                    title={`Priority starts at ${customer.loyalty_priority_threshold} points. Earn 5 points per completed paid load, plus 2 points per booking with paid add-ons.`}
+                                                    className="flex flex-wrap items-center gap-2"
+                                                >
                                                     <span
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${tier.badgeClass}`}
+                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${customer.loyalty_priority_eligible ? 'border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300' : 'border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'}`}
                                                     >
-                                                        <Award
-                                                            className={`size-3 ${tier.iconClass}`}
-                                                        />
+                                                        <Award className="size-3" />
                                                         <span>
-                                                            {tier.label}
+                                                            {customer.loyalty_priority_eligible
+                                                                ? 'Priority eligible'
+                                                                : 'Regular'}
                                                         </span>
                                                     </span>
                                                     <span className="flex items-center gap-1 text-xs font-extrabold whitespace-nowrap text-slate-700 dark:text-slate-200">
                                                         <Sparkles className="size-3 text-[#01B5E5]" />
                                                         <span>
-                                                            {tier.points.toLocaleString()}{' '}
+                                                            {customer.loyalty_points.toLocaleString()}{' '}
                                                             pts
                                                         </span>
                                                     </span>

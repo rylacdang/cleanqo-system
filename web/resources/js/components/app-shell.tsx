@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import type { AppVariant } from '@/types';
+import { useLoyaltySync } from '@/hooks/use-loyalty-sync';
 
 type Props = {
     children: ReactNode;
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function AppShell({ children, variant = 'sidebar' }: Props) {
+    useLoyaltySync();
     const isOpen = usePage().props.sidebarOpen;
 
     if (variant === 'header') {

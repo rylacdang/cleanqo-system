@@ -16,7 +16,10 @@ import {
 import { useEffect, useState } from 'react';
 import BaseModal from '@/components/base-modal';
 import { Button } from '@/components/ui/button';
-import { isWaitingForMachine } from '@/lib/booking-machines';
+import {
+    getQueuePriorityLabel,
+    isWaitingForMachine,
+} from '@/lib/booking-machines';
 import type { BookingItem } from '@/types/booking';
 
 interface BookingDetailModalProps {
@@ -47,6 +50,7 @@ export default function BookingDetailModal({
     if (!booking) return null;
 
     const histories = booking.status_history ?? [];
+    const priorityLabel = getQueuePriorityLabel(booking);
 
     return (
         <BaseModal
@@ -75,6 +79,14 @@ export default function BookingDetailModal({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        {priorityLabel && (
+                            <span
+                                title="Priority applies to available machines; existing cycles and reservations are preserved."
+                                className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300"
+                            >
+                                {priorityLabel}
+                            </span>
+                        )}
                         {booking.is_self_service ||
                         booking.service_mode === 'self_service' ? (
                             <span className="rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-extrabold text-purple-700 sm:px-2.5 sm:py-1 sm:text-xs dark:border-purple-900/50 dark:bg-purple-950/40 dark:text-purple-300">

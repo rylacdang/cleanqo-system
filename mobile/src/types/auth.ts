@@ -17,6 +17,9 @@ export interface User {
   timezone?: string;
   has_password?: boolean;
   role?: UserRole;
+  loyalty_points?: number;
+  loyalty_priority_eligible?: boolean;
+  loyalty_priority_threshold?: number;
   provider_name?: string | null;
   email_verified_at?: string | null;
   created_at?: string | null;

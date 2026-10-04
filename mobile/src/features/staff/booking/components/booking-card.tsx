@@ -2,6 +2,7 @@ import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useOperationStore } from '@/store/use-operation-store';
 import {
   formatBookingTotal,
+  formatQueuePriority,
   formatMeasuredLoads,
 } from '@/features/shared/booking/utils/intake-display';
 import {
@@ -41,6 +42,7 @@ export const BookingCard = React.memo(function BookingCard({
   busy,
 }: BookingCardProps) {
   const { t } = useTranslation();
+  const priorityLabel = formatQueuePriority(booking);
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const ensureOperationOpen = useOperationGuard();
   const [showReceive, setShowReceive] = useState(false);
@@ -91,6 +93,13 @@ export const BookingCard = React.memo(function BookingCard({
           <Feather name="arrow-up-right" size={16} color="#334155" />
         </TouchableOpacity>
       </View>
+
+      {priorityLabel ? (
+        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1">
+          <Feather name="award" size={12} color="#0284C7" />
+          <Text className="text-[10px] font-bold text-sky-700">{priorityLabel}</Text>
+        </View>
+      ) : null}
 
       <View className="mt-4 flex-row items-center justify-between">
         <View className="flex-row items-center">

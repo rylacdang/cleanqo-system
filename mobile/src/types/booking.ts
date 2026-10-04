@@ -62,6 +62,8 @@ export type { BookingSupplyOption } from './supply';
 export interface Booking {
   id: number;
   booking_code: string;
+  queue_priority?: 0 | 1 | 2;
+  queue_priority_label?: string;
   customer_id: number | null;
   customer_name: string;
   customer_phone: string | null;

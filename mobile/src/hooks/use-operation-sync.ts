@@ -7,6 +7,7 @@ import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
 import { OperationStatus } from '@/types/operation';
+import { profileService } from '@/services/profile';
 
 export function useOperationSync() {
   const userId = useAuthStore((state) => state.user?.id);
@@ -20,6 +21,7 @@ export function useOperationSync() {
     let release: (() => void) | undefined;
     const refresh = (reloadData = true) => {
       if (!active) return;
+      if (reloadData) void profileService.getProfile().catch(() => undefined);
       void useOperationStore
         .getState()
         .refresh()
@@ -44,10 +46,21 @@ export function useOperationSync() {
           refresh(false);
         });
         channel.subscribed(reconnect);
+        const loyaltyChannelName =
+          role === 'staff' || role === 'admin' ? 'bookings.staff' : `App.Models.User.${userId}`;
+        const loyaltyChannel = echo.private(loyaltyChannelName);
+        const receiveLoyalty = () => {
+          if (!active) return;
+          void profileService.getProfile().catch(() => undefined);
+          setDataRefresh((value) => value + 1);
+        };
+        loyaltyChannel.listen('.loyalty.points.updated', receiveLoyalty);
         const connection = echo.connector.pusher.connection;
         connection.bind('connected', reconnect);
         release = () => {
           connection.unbind('connected', reconnect);
+          loyaltyChannel.stopListening('.loyalty.points.updated', receiveLoyalty);
+          if (loyaltyChannelName === 'bookings.staff') echo.leave(loyaltyChannelName);
           echo.leave('operation');
         };
       })
@@ -58,7 +71,7 @@ export function useOperationSync() {
       clearInterval(interval);
       release?.();
     };
-  }, [userId]);
+  }, [userId, role]);
 
   useEffect(() => {
     if (!userId || version === undefined) return;

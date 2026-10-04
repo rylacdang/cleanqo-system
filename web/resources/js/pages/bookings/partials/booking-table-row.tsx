@@ -23,7 +23,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { BookingItem } from '@/types/booking';
-import { isWaitingForMachine } from '@/lib/booking-machines';
+import {
+    getQueuePriorityLabel,
+    isWaitingForMachine,
+} from '@/lib/booking-machines';
 
 interface BookingTableRowProps {
     booking: BookingItem;
@@ -51,6 +54,7 @@ export default function BookingTableRow({
     onCancelBooking,
 }: BookingTableRowProps) {
     const operation = useOperation();
+    const priorityLabel = getQueuePriorityLabel(booking);
     return (
         <DataTableRow key={booking.id}>
             {/* Booking Ref */}
@@ -65,6 +69,11 @@ export default function BookingTableRow({
                 <div className="text-[11px] font-normal whitespace-nowrap text-slate-400">
                     {booking.created_at_formatted}
                 </div>
+                {priorityLabel && (
+                    <span className="mt-1 inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300">
+                        {priorityLabel}
+                    </span>
+                )}
             </DataTableCell>
 
             {/* Customer */}

@@ -90,11 +90,8 @@ export function useInboxChannel(role: 'staff' | 'customer') {
     return () => {
       isMounted = false;
       if (channelRef) {
-        getEcho()
-          .then((echo) => {
-            echo.leave(channelName);
-          })
-          .catch(() => undefined);
+        channelRef.stopListening('.message.sent');
+        channelRef.stopListening('.messages.read');
       }
     };
   }, [userId, role]);

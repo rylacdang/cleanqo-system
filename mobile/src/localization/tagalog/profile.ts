@@ -58,6 +58,19 @@ export const profileTagalog = {
   Light: 'Maliwanag',
   Timezone: 'Timezone',
   'Loyalty card': 'Loyalty card',
+  'Loyalty points': 'Loyalty points',
+  '{value1} pts': '{value1} puntos',
+  'Loyalty priority': 'Loyalty priority',
+  'Admin priority': 'Admin priority',
+  'Priority unlocked': 'May priority ka na',
+  '{value1} more points to unlock priority': '{value1} puntos pa para magkaroon ng priority',
+  'Priority starts at {value1} points.': 'May priority kapag may {value1} puntos na.',
+  'Earn 5 points per load and 2 bonus points per booking with paid add-ons.':
+    'Makakuha ng 5 puntos bawat load at 2 bonus puntos bawat booking na may binayarang add-ons.',
+  'Points are awarded after your booking is completed and paid.':
+    'Makukuha ang puntos kapag tapos na at bayad na ang booking mo.',
+  'Priority applies to available machines. Running cycles and reservations stay in place.':
+    'Para sa bakanteng machine ang priority. Tuloy pa rin ang kasalukuyang cycle at reservation.',
   'Your virtual rewards card · Coming soon': 'Virtual rewards card mo · Malapit na',
   'Coming soon. Your virtual card will be based on your loyalty points.':
     'Malapit na. Ibabatay ang virtual card sa iyong loyalty points.',

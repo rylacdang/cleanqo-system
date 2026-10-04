@@ -1,3 +1,4 @@
+import { formatQueuePriority } from '@/features/shared/booking/utils/intake-display';
 import { useTranslation } from '@/localization';
 import { getBookingStatusLabel } from '@/localization/labels';
 import React from 'react';
@@ -26,6 +27,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   className,
 }: BookingHeroCardProps) {
   const { t } = useTranslation();
+  const priorityLabel = formatQueuePriority(booking);
   const currentStatusConfig =
     booking.intake_status === 'awaiting_intake' && booking.status === 'pending'
       ? {
@@ -71,6 +73,13 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           </Text>
         </View>
       </View>
+
+      {priorityLabel ? (
+        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1">
+          <Feather name="award" size={12} color="#0284C7" />
+          <Text className="text-[10px] font-bold text-sky-700">{priorityLabel}</Text>
+        </View>
+      ) : null}
 
       {/* Main Status heading & description */}
       <View className="mt-3">
