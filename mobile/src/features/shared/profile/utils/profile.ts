@@ -3,6 +3,16 @@ import { t } from '@/localization';
 import { ApiError, User } from '@/types/auth';
 import { AddressForm, ProfileForm, ProfileUpdatePayload } from '@/types/profile';
 
+export const LOYALTY_MEDALS = [
+  { name: 'Bronze', points: 10, color: '#C2783C', start: '#E9C8AC', end: '#C9A07F' },
+  { name: 'Silver', points: 30, color: '#64748B', start: '#DFE5EA', end: '#AAB8C5' },
+  { name: 'Gold', points: 60, color: '#D97706', start: '#F4E3AF', end: '#D6BD78' },
+] as const;
+
+export function getLoyaltyMedal(points?: number) {
+  return [...LOYALTY_MEDALS].reverse().find((tier) => points != null && points >= tier.points);
+}
+
 export function createProfileForm(user: User | null): ProfileForm {
   return {
     name: user?.name ?? '',

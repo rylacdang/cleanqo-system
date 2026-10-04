@@ -18,6 +18,7 @@ export default function CustomerLayout() {
         name="bubbles"
         options={{ animation: 'slide_from_bottom', presentation: 'card' }}
       />
+      <Stack.Screen name="loyalty" />
       <Stack.Screen name="laundry/[id]" />
       <Stack.Screen name="laundry/receipt/[id]" />
       <Stack.Screen name="chat/[id]" />

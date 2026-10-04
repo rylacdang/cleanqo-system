@@ -1,5 +1,6 @@
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
   Image,
   RefreshControl,
@@ -16,7 +17,12 @@ import { shadows } from '@/constants/shadows';
 import { getServerBaseUrl } from '@/config/env';
 import { useOperationControl } from '@/hooks/use-operation-control';
 import { useProfile } from '../hooks/use-profile';
-import { getMemberSince, getProfileAddress, getProfileInitials } from '../utils/profile';
+import {
+  getLoyaltyMedal,
+  getMemberSince,
+  getProfileAddress,
+  getProfileInitials,
+} from '../utils/profile';
 import { EditAddressModal } from './edit-address-modal';
 import { EditProfileModal } from './edit-profile-modal';
 import { ProfileSecurityModal } from './profile-security-modal';
@@ -58,12 +64,13 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
   const { t, language } = useTranslation();
   const [languageOpen, setLanguageOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const profile = useProfile();
   const operation = useOperationControl();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const { user } = profile;
   const loyaltyPoints = user?.loyalty_points;
-  const loyaltyThreshold = user?.loyalty_priority_threshold;
+  const loyaltyMedal = getLoyaltyMedal(loyaltyPoints);
   const memberSince = getMemberSince(user?.created_at);
   const busy = profile.isSaving || profile.isSubmitting || profile.isLoggingOut;
   const canEdit = !busy && !profile.isRefreshing;
@@ -98,12 +105,23 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
           </Text>
           <View className="flex-row items-center gap-2">
             {role === 'customer' ? (
-              <View className="flex-row items-center bg-white border border-slate-200 px-3.5 py-2 rounded-full">
-                <Feather name="award" size={14} color="#01B5E5" />
-                <Text className="text-xs font-black text-primary ml-1.5">
+              <TouchableOpacity
+                onPress={() => router.push('/(customer)/loyalty')}
+                disabled={busy}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={t('Loyalty card')}
+                className="min-h-10 flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2"
+                style={{ opacity: busy ? 0.5 : 1 }}
+              >
+                <Feather name="award" size={14} color={loyaltyMedal?.color ?? '#007D9D'} />
+                <Text
+                  className="ml-1.5 text-xs font-black"
+                  style={{ color: loyaltyMedal?.color ?? '#007D9D' }}
+                >
                   {loyaltyPoints == null ? '—' : t('{value1} pts', { value1: loyaltyPoints })}
                 </Text>
-              </View>
+              </TouchableOpacity>
             ) : (
               <View className="bg-white border border-slate-200 px-3.5 py-2 rounded-full flex-row items-center">
                 <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
@@ -238,69 +256,21 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               </View>
 
               {role === 'customer' ? (
-                <View className="mb-3.5">
-                  <View
-                    className="bg-white rounded-[22px] border border-slate-100 overflow-hidden"
-                    style={shadows.card}
-                  >
-                    <View className="p-4">
-                      <View className="flex-row items-center gap-3">
-                        <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary/10">
-                          <Feather name="award" size={22} color="#01B5E5" />
-                        </View>
-                        <View className="flex-1">
-                          <Text className="text-sm font-black text-slate-900">
-                            {t('Loyalty points')}
-                          </Text>
-                          <Text className="mt-1 text-xs font-semibold text-primary">
-                            {loyaltyPoints == null || loyaltyThreshold == null
-                              ? t('Loading profile')
-                              : user?.loyalty_priority_eligible
-                                ? t('Priority unlocked')
-                                : t('{value1} more points to unlock priority', {
-                                    value1: Math.max(0, loyaltyThreshold - loyaltyPoints),
-                                  })}
-                          </Text>
-                        </View>
-                      </View>
-                      {loyaltyPoints != null && loyaltyThreshold != null ? (
-                        <View
-                          accessibilityRole="progressbar"
-                          accessibilityValue={{
-                            min: 0,
-                            max: loyaltyThreshold,
-                            now: Math.min(loyaltyPoints, loyaltyThreshold),
-                          }}
-                          className="my-3 h-1.5 overflow-hidden rounded-full bg-slate-100"
-                        >
-                          <View
-                            className="h-full rounded-full bg-primary"
-                            style={{
-                              width: `${Math.min(100, (loyaltyPoints / Math.max(1, loyaltyThreshold)) * 100)}%`,
-                            }}
-                          />
-                        </View>
-                      ) : null}
-                      <Text className="mt-2 text-xs leading-5 text-slate-500">
-                        {t(
-                          'Earn 5 points per load and 2 bonus points per booking with paid add-ons.',
-                        )}
-                      </Text>
-                      <Text className="mt-1 text-xs leading-5 text-slate-500">
-                        {t('Points are awarded after your booking is completed and paid.')}
-                      </Text>
-                      {loyaltyThreshold != null ? (
-                        <Text className="mt-1 text-xs leading-5 text-slate-500">
-                          {t('Priority starts at {value1} points.', { value1: loyaltyThreshold })}
-                        </Text>
-                      ) : null}
-                      <Text className="mt-1 text-xs leading-5 text-slate-500">
-                        {t(
-                          'Priority applies to available machines. Running cycles and reservations stay in place.',
-                        )}
-                      </Text>
-                    </View>
-                  </View>
+                <View
+                  className="mb-3.5 rounded-[22px] border border-slate-100 bg-white overflow-hidden"
+                  style={shadows.card}
+                >
+                  <ProfileRow
+                    icon="credit-card"
+                    label={t('Loyalty card')}
+                    value={
+                      loyaltyPoints == null
+                        ? t('Loading profile')
+                        : t('{value1} pts', { value1: loyaltyPoints })
+                    }
+                    onPress={() => router.push('/(customer)/loyalty')}
+                    disabled={busy}
+                  />
                 </View>
               ) : null}
 
