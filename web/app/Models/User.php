@@ -55,6 +55,16 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Get bookings registered to this customer.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'customer_id');
+    }
+
+    /**
      * Get the user's application preferences.
      *
      * @return HasOne<UserSetting, $this>

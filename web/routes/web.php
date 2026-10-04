@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\BookingController;
-use App\Http\Controllers\MarkConversationReadController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MachineController;
+use App\Http\Controllers\MarkConversationReadController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SupplyController;
@@ -32,7 +32,7 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::put('staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
     Route::delete('staff/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
 
-    Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('customers', CustomerController::class)->name('customers.index');
 
     Route::get('supplies', [SupplyController::class, 'index'])->name('supplies.index');
     Route::get('supplies/forecast', SupplyForecastController::class)->middleware('throttle:5,60')->name('supplies.forecast');

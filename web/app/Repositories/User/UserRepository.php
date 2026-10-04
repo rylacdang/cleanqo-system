@@ -43,7 +43,11 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
     public function paginateCustomers(int $perPage = 10, ?string $search = null): LengthAwarePaginator
     {
-        return $this->paginateByRole(Role::CUSTOMER, $perPage, $search);
+        $customers = $this->paginateByRole(Role::CUSTOMER, $perPage, $search);
+
+        $customers->getCollection()->load('profile')->loadCount('bookings');
+
+        return $customers;
     }
 
     public function findByEmail(string $email): ?User

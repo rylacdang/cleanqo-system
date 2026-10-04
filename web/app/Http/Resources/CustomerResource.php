@@ -26,6 +26,19 @@ class CustomerResource extends JsonResource
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'initials' => $this->getInitials(),
+            'phone' => $this->whenLoaded('profile', fn () => $this->profile->phone, null),
+            'address' => $this->whenLoaded('profile', function () {
+                $address = collect([
+                    $this->profile->address_line_1,
+                    $this->profile->address_line_2,
+                    $this->profile->city,
+                    $this->profile->province,
+                    $this->profile->postal_code,
+                ])->map(fn (?string $part) => trim($part ?? ''))->filter()->implode(', ');
+
+                return $address ?: null;
+            }, null),
+            'bookings_count' => $this->whenCounted('bookings'),
             'loyalty_points' => $this->loyalty_points,
             'loyalty_priority_eligible' => $this->isCustomer() && $this->loyalty_points >= LoyaltyService::PRIORITY_THRESHOLD,
             'loyalty_priority_threshold' => LoyaltyService::PRIORITY_THRESHOLD,

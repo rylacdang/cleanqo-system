@@ -1,6 +1,9 @@
 import { Head, router } from '@inertiajs/react';
-import { Award, MessageSquare, Sparkles, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { gooeyToast } from 'goey-toast';
+import { LoaderCircle, Medal, MessageSquare, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { startConversation } from '@/lib/chat-api';
+import { show as showChat } from '@/routes/chat';
 import { index } from '@/routes/customers';
 import {
     DataTable,
@@ -43,32 +46,35 @@ interface Props {
     };
 }
 
-const STATIC_ADDRESSES = [
-    '124 Faustino St., Holy Spirit, Quezon City',
-    'Block 7 Lot 14 Commonwealth Ave., Quezon City',
-    '88 Don Antonio Dr., Batasan Hills, Quezon City',
-    '45 Artillery Rd., Holy Spirit, Quezon City',
-    '23 Katuparan St., Commonwealth, Quezon City',
-    '67 Republic Ave., Holy Spirit, Quezon City',
-    '15 San Simon St., Holy Spirit, Quezon City',
-    '92 Capitol Homes, Matandang Balara, Quezon City',
+const LOYALTY_TIERS = [
+    {
+        label: 'Gold',
+        points: 60,
+        style: 'text-amber-600 dark:text-amber-300',
+    },
+    {
+        label: 'Silver',
+        points: 30,
+        style: 'text-slate-500 dark:text-slate-300',
+    },
+    {
+        label: 'Bronze',
+        points: 10,
+        style: 'text-orange-700 dark:text-orange-300',
+    },
+    {
+        label: 'Member',
+        points: 0,
+        style: 'text-slate-400 dark:text-slate-500',
+    },
 ];
-
-const STATIC_PHONES = [
-    '+63 917 842 1093',
-    '+63 928 554 9912',
-    '+63 905 321 4478',
-    '+63 998 712 3340',
-    '+63 919 650 8821',
-    '+63 915 229 0045',
-    '+63 927 410 7765',
-    '+63 908 901 2341',
-];
-
-const STATIC_ORDERS = [14, 6, 28, 3, 9, 19, 2, 33];
 
 export default function CustomersIndex({ customers, filters }: Props) {
     const [searchTerm, setSearchTerm] = useState(filters?.search || '');
+    const [loadingCustomerId, setLoadingCustomerId] = useState<number | null>(
+        null,
+    );
+    const openingChat = useRef(false);
 
     useEffect(() => {
         setSearchTerm(filters?.search || '');
@@ -109,13 +115,30 @@ export default function CustomersIndex({ customers, filters }: Props) {
         }
     };
 
-    const handleOpenChat = (customer: CustomerItem) => {
-        // Reserved for future messaging system integration
-        console.log(
-            'Initiating chat with customer:',
-            customer.id,
-            customer.name,
-        );
+    const handleOpenChat = async (customer: CustomerItem) => {
+        if (openingChat.current) return;
+
+        openingChat.current = true;
+        setLoadingCustomerId(customer.id);
+
+        try {
+            const conversation = await startConversation(customer.id);
+            router.visit(showChat.get(conversation.id), {
+                onFinish: () => {
+                    openingChat.current = false;
+                    setLoadingCustomerId(null);
+                },
+            });
+        } catch (error) {
+            openingChat.current = false;
+            setLoadingCustomerId(null);
+            gooeyToast.error('Could not open conversation', {
+                description:
+                    error instanceof Error
+                        ? error.message
+                        : 'Please try again.',
+            });
+        }
     };
 
     return (
@@ -165,7 +188,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                     Address & Contact
                                 </DataTableHead>
                                 <DataTableHead className="whitespace-nowrap">
-                                    Loyalty & Rewards
+                                    Loyalty Medal
                                 </DataTableHead>
                                 <DataTableHead className="whitespace-nowrap">
                                     Total Batches
@@ -187,19 +210,13 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                 />
                             ) : (
                                 customers.data.map((customer) => {
-                                    const address =
-                                        STATIC_ADDRESSES[
-                                            customer.id %
-                                                STATIC_ADDRESSES.length
-                                        ];
-                                    const phone =
-                                        STATIC_PHONES[
-                                            customer.id % STATIC_PHONES.length
-                                        ];
-                                    const totalOrders =
-                                        STATIC_ORDERS[
-                                            customer.id % STATIC_ORDERS.length
-                                        ];
+                                    const tier =
+                                        LOYALTY_TIERS.find(
+                                            (tier) =>
+                                                customer.loyalty_points >=
+                                                tier.points,
+                                        ) ??
+                                        LOYALTY_TIERS[LOYALTY_TIERS.length - 1];
 
                                     return (
                                         <DataTableRow key={customer.id}>
@@ -221,43 +238,55 @@ export default function CustomersIndex({ customers, filters }: Props) {
 
                                             <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
                                                 <div>
-                                                    <div className="max-w-xs truncate text-xs font-medium text-slate-800 dark:text-slate-200">
-                                                        {address}
+                                                    <div
+                                                        className="max-w-xs truncate text-xs font-medium text-slate-800 dark:text-slate-200"
+                                                        title={
+                                                            customer.address ||
+                                                            undefined
+                                                        }
+                                                    >
+                                                        {customer.address ||
+                                                            'No address provided'}
                                                     </div>
                                                     <div className="mt-0.5 font-mono text-[10.5px] text-slate-400">
-                                                        {phone}
+                                                        {customer.phone ||
+                                                            'No phone number'}
                                                     </div>
                                                 </div>
                                             </DataTableCell>
 
-                                            <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
+                                            <DataTableCell className="py-3 whitespace-nowrap sm:py-4">
                                                 <div
-                                                    title={`Priority starts at ${customer.loyalty_priority_threshold} points. Earn 5 points per completed paid load, plus 2 points per booking with paid add-ons.`}
-                                                    className="flex flex-wrap items-center gap-2"
+                                                    className="flex items-center gap-3"
+                                                    title={`Queue priority starts at ${customer.loyalty_priority_threshold} points. Medal tiers are visual milestones.`}
                                                 >
                                                     <span
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${customer.loyalty_priority_eligible ? 'border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300' : 'border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'}`}
+                                                        className={`shrink-0 ${tier.style}`}
                                                     >
-                                                        <Award className="size-3" />
-                                                        <span>
-                                                            {customer.loyalty_priority_eligible
-                                                                ? 'Priority eligible'
-                                                                : 'Regular'}
-                                                        </span>
+                                                        <Medal
+                                                            aria-hidden="true"
+                                                            className="size-6"
+                                                            strokeWidth={1.7}
+                                                        />
                                                     </span>
-                                                    <span className="flex items-center gap-1 text-xs font-extrabold whitespace-nowrap text-slate-700 dark:text-slate-200">
-                                                        <Sparkles className="size-3 text-[#01B5E5]" />
-                                                        <span>
-                                                            {customer.loyalty_points.toLocaleString()}{' '}
-                                                            pts
-                                                        </span>
-                                                    </span>
+                                                    <div>
+                                                        <div className="flex items-baseline gap-2">
+                                                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                {tier.label}
+                                                            </span>
+                                                            <span className="text-xs font-semibold text-slate-500 tabular-nums dark:text-slate-400">
+                                                                {customer.loyalty_points.toLocaleString()}{' '}
+                                                                pts
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </DataTableCell>
 
-                                            <DataTableCell className="py-2.5 whitespace-nowrap sm:py-3">
-                                                <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-bold whitespace-nowrap text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
-                                                    {totalOrders} batches
+                                            <DataTableCell className="py-3 whitespace-nowrap sm:py-4">
+                                                <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-bold whitespace-nowrap text-slate-700 tabular-nums dark:bg-slate-800/80 dark:text-slate-300">
+                                                    {customer.bookings_count.toLocaleString()}{' '}
+                                                    batches
                                                 </span>
                                             </DataTableCell>
 
@@ -275,10 +304,30 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                                                 customer,
                                                             )
                                                         }
-                                                        className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] sm:size-8 sm:rounded-xl dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                                                        disabled={
+                                                            loadingCustomerId !==
+                                                            null
+                                                        }
+                                                        aria-label={`Message ${customer.name}`}
+                                                        aria-busy={
+                                                            loadingCustomerId ===
+                                                            customer.id
+                                                        }
+                                                        className="flex size-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-sky-50 hover:text-[#01B5E5] focus-visible:outline-2 focus-visible:outline-sky-500 disabled:cursor-wait disabled:opacity-50 sm:size-8 sm:rounded-xl dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
                                                         title={`Message ${customer.name}`}
                                                     >
-                                                        <MessageSquare className="size-3.5 sm:size-4" />
+                                                        {loadingCustomerId ===
+                                                        customer.id ? (
+                                                            <LoaderCircle
+                                                                aria-hidden="true"
+                                                                className="size-3.5 animate-spin motion-reduce:animate-none sm:size-4"
+                                                            />
+                                                        ) : (
+                                                            <MessageSquare
+                                                                aria-hidden="true"
+                                                                className="size-3.5 sm:size-4"
+                                                            />
+                                                        )}
                                                     </button>
                                                 </div>
                                             </DataTableCell>

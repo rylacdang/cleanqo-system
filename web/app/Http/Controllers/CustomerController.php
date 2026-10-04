@@ -14,7 +14,10 @@ class CustomerController extends Controller
         private readonly UserRepositoryInterface $userRepo
     ) {}
 
-    public function index(Request $request): Response
+    /**
+     * Display the registered customer directory.
+     */
+    public function __invoke(Request $request): Response
     {
         $search = $request->string('search')->toString() ?: null;
         $perPage = (int) $request->input('per_page', 10);

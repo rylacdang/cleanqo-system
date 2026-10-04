@@ -21,7 +21,7 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
     public function paginateStaff(int $perPage = 10, ?string $search = null): LengthAwarePaginator;
 
     /**
-     * Get paginated customer records with optional search.
+     * Get paginated customers with profiles, booking counts, and optional search.
      */
     public function paginateCustomers(int $perPage = 10, ?string $search = null): LengthAwarePaginator;
 
@@ -48,14 +48,14 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
     /**
      * Save personal details separately from the account.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function updateProfileDetails(User $user, array $data): void;
 
     /**
      * Save application preferences separately from the account.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function updatePreferences(User $user, array $data): void;
 

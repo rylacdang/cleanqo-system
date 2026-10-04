@@ -5,6 +5,9 @@ export interface CustomerItem {
     role: string;
     role_label: string;
     initials: string;
+    phone: string | null;
+    address: string | null;
+    bookings_count: number;
     loyalty_points: number;
     loyalty_priority_eligible: boolean;
     loyalty_priority_threshold: number;
