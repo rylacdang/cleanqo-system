@@ -67,6 +67,7 @@ export interface Booking {
   customer_id: number | null;
   customer_name: string;
   customer_phone: string | null;
+  customer_loyalty_points?: number | null;
   assigned_staff_id: number | null;
   assigned_staff: BookingStaff | null;
   assigned_machine_id: number | null;

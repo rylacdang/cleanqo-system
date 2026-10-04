@@ -28,6 +28,7 @@ class BookingResource extends JsonResource
             'customer_id' => $this->customer_id,
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,
+            'customer_loyalty_points' => $this->whenLoaded('customer', fn () => $this->customer?->loyalty_points),
             'assigned_staff_id' => $this->assigned_staff_id,
             'assigned_staff' => $this->whenLoaded('assignedStaff', fn () => $this->assignedStaff ? [
                 'id' => $this->assignedStaff->id,

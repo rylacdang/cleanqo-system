@@ -224,12 +224,13 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     {
         $perPage = $this->normalizePerPage($perPage);
 
-        return $this->query()->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items'])
+        return $this->query()->with(['customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items'])
             ->where(function (Builder $query) use ($staffId) {
                 $query->whereNull('assigned_staff_id')
                     ->orWhere('assigned_staff_id', $staffId);
             })
             ->orderByRaw("CASE WHEN status IN ('".BookingStatus::COMPLETED->value."', '".BookingStatus::CANCELLED->value."') THEN 1 ELSE 0 END ASC")
+            ->orderByRaw('CASE WHEN service_mode = ? THEN 0 ELSE 1 END ASC', [BookingServiceMode::DROP_OFF->value])
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -238,7 +239,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForStaff(int $id): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
+            ->with(['customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->find($id);
     }
 

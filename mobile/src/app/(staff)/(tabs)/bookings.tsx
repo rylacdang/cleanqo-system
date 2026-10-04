@@ -140,47 +140,58 @@ function StaffBookingsContent() {
   const filteredQueue = useMemo(() => {
     const q = search.trim().toLowerCase();
 
-    return safeQueue.filter((booking) => {
-      // Tab filter
-      if (
-        filter === 'unassigned' &&
-        !(booking.status === 'pending' && !booking.assigned_staff_id)
-      ) {
-        return false;
-      }
-      if (filter === 'mine' && booking.assigned_staff_id === null) {
-        return false;
-      }
-      if (filter === 'completed' && booking.status !== 'completed') {
-        return false;
-      }
+    return safeQueue
+      .filter((booking) => {
+        // Tab filter
+        if (
+          filter === 'unassigned' &&
+          !(booking.status === 'pending' && !booking.assigned_staff_id)
+        ) {
+          return false;
+        }
+        if (filter === 'mine' && booking.assigned_staff_id === null) {
+          return false;
+        }
+        if (filter === 'completed' && booking.status !== 'completed') {
+          return false;
+        }
 
-      // Search filter
-      if (q) {
-        const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
-        const matchCustomer = (booking.customer_name || '').toLowerCase().includes(q);
-        const matchService = (
-          getServiceTypeLabel(booking.service_type, booking.service_type_label, language) || ''
-        )
-          .toLowerCase()
-          .includes(q);
-        const matchMachine =
-          (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
-          (booking.assigned_machine?.name || '').toLowerCase().includes(q);
-        const matchPhone = (booking.customer_phone || '').toLowerCase().includes(q);
-        const matchStatus = (
-          getBookingStatusLabel(booking.status, booking.status_label, language) || ''
-        )
-          .toLowerCase()
-          .includes(q);
+        // Search filter
+        if (q) {
+          const matchCode = (booking.booking_code || '').toLowerCase().includes(q);
+          const matchCustomer = (booking.customer_name || '').toLowerCase().includes(q);
+          const matchService = (
+            getServiceTypeLabel(booking.service_type, booking.service_type_label, language) || ''
+          )
+            .toLowerCase()
+            .includes(q);
+          const matchMachine =
+            (booking.assigned_machine?.code || '').toLowerCase().includes(q) ||
+            (booking.assigned_machine?.name || '').toLowerCase().includes(q);
+          const matchPhone = (booking.customer_phone || '').toLowerCase().includes(q);
+          const matchStatus = (
+            getBookingStatusLabel(booking.status, booking.status_label, language) || ''
+          )
+            .toLowerCase()
+            .includes(q);
+
+          return (
+            matchCode || matchCustomer || matchService || matchMachine || matchPhone || matchStatus
+          );
+        }
+
+        return true;
+      })
+      .sort((first, second) => {
+        const firstClosed = first.status === 'completed' || first.status === 'cancelled';
+        const secondClosed = second.status === 'completed' || second.status === 'cancelled';
 
         return (
-          matchCode || matchCustomer || matchService || matchMachine || matchPhone || matchStatus
+          Number(firstClosed) - Number(secondClosed) ||
+          Number(first.service_mode === 'self_service') -
+            Number(second.service_mode === 'self_service')
         );
-      }
-
-      return true;
-    });
+      });
   }, [filter, safeQueue, search, language]);
 
   const handleError = useCallback(

@@ -10,6 +10,44 @@ use App\Models\Machine;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
+test('staff list groups active drop offs before self service across pages and includes loyalty points', function () {
+    $staff = User::factory()->staff()->create();
+    $customer = User::factory()->customer()->create(['loyalty_points' => 30]);
+    $dropOff = Booking::factory()->create([
+        'customer_id' => $customer->id,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::ASSIGNED,
+    ]);
+    $selfService = Booking::factory()->create([
+        'service_mode' => BookingServiceMode::SELF_SERVICE,
+        'status' => BookingStatus::ASSIGNED,
+    ]);
+    $completed = Booking::factory()->create([
+        'customer_id' => $customer->id,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::COMPLETED,
+    ]);
+
+    $this->actingAs($staff)->getJson('/api/v1/staff/bookings?per_page=1')
+        ->assertOk()
+        ->assertJsonPath('data.data.0.id', $dropOff->id)
+        ->assertJsonPath('data.data.0.customer_loyalty_points', 30);
+
+    $this->getJson('/api/v1/staff/bookings?per_page=1&page=2')
+        ->assertOk()
+        ->assertJsonPath('data.data.0.id', $selfService->id)
+        ->assertJsonPath('data.data.0.customer_loyalty_points', null);
+
+    $this->getJson('/api/v1/staff/bookings?per_page=1&page=3')
+        ->assertOk()
+        ->assertJsonPath('data.data.0.id', $completed->id)
+        ->assertJsonPath('data.data.0.customer_loyalty_points', 30);
+
+    $this->getJson("/api/v1/staff/bookings/{$dropOff->id}")
+        ->assertOk()
+        ->assertJsonPath('data.customer_loyalty_points', 30);
+});
+
 test('staff receives 422 when the cycle machine has not been assigned', function (BookingServiceType $service, BookingStatus $current, BookingStatus $next, bool $selectMachine) {
     Queue::fake();
     $staff = User::factory()->staff()->create();

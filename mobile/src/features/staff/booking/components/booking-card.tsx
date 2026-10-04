@@ -2,7 +2,6 @@ import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useOperationStore } from '@/store/use-operation-store';
 import {
   formatBookingTotal,
-  formatQueuePriority,
   formatMeasuredLoads,
 } from '@/features/shared/booking/utils/intake-display';
 import {
@@ -42,7 +41,15 @@ export const BookingCard = React.memo(function BookingCard({
   busy,
 }: BookingCardProps) {
   const { t } = useTranslation();
-  const priorityLabel = formatQueuePriority(booking);
+  const loyaltyPoints = booking.customer_loyalty_points ?? 0;
+  const medalColor =
+    loyaltyPoints >= 60
+      ? '#D97706'
+      : loyaltyPoints >= 30
+        ? '#64748B'
+        : loyaltyPoints >= 10
+          ? '#C2783C'
+          : '#94A3B8';
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const ensureOperationOpen = useOperationGuard();
   const [showReceive, setShowReceive] = useState(false);
@@ -68,7 +75,7 @@ export const BookingCard = React.memo(function BookingCard({
   return (
     <View className="mb-3 rounded-[24px] border border-slate-100 bg-white p-4" style={shadows.card}>
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center">
+        <View className="min-w-0 flex-1 flex-row items-center pr-3">
           <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
             <Feather
               name={isCompleted ? 'check-circle' : 'clipboard'}
@@ -76,7 +83,7 @@ export const BookingCard = React.memo(function BookingCard({
               color={isCompleted ? '#10B981' : '#01B5E5'}
             />
           </View>
-          <View className="ml-3">
+          <View className="ml-3 min-w-0 flex-1">
             <Text className="text-[10px] font-black uppercase tracking-[1.4px] text-slate-400">
               {booking.booking_code}
             </Text>
@@ -85,21 +92,21 @@ export const BookingCard = React.memo(function BookingCard({
             </Text>
           </View>
         </View>
-        <TouchableOpacity
-          onPress={() => onPress(booking)}
-          activeOpacity={0.7}
-          className="h-9 w-9 items-center justify-center rounded-full bg-slate-50"
-        >
-          <Feather name="arrow-up-right" size={16} color="#334155" />
-        </TouchableOpacity>
-      </View>
-
-      {priorityLabel ? (
-        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1">
-          <Feather name="award" size={12} color="#0284C7" />
-          <Text className="text-[10px] font-bold text-sky-700">{priorityLabel}</Text>
+        <View className="flex-row items-center gap-3">
+          <View accessible accessibilityLabel={`${t('Loyalty points')}: ${loyaltyPoints}`}>
+            <Feather name="award" size={24} color={medalColor} />
+          </View>
+          <TouchableOpacity
+            onPress={() => onPress(booking)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('Details')}
+            className="h-9 w-9 items-center justify-center rounded-full bg-slate-50"
+          >
+            <Feather name="arrow-up-right" size={16} color="#334155" />
+          </TouchableOpacity>
         </View>
-      ) : null}
+      </View>
 
       <View className="mt-4 flex-row items-center justify-between">
         <View className="flex-row items-center">
