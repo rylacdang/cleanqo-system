@@ -46,16 +46,40 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           </Text>
         </View>
 
-        <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">{t('Service Type')}</Text>
-          <Text className="text-xs font-bold text-slate-900">
+        <View className="flex-row items-baseline justify-between gap-3 border-b border-slate-100 pb-2.5">
+          <Text
+            className="shrink-0 text-xs font-semibold leading-[18px] text-slate-500"
+            style={{ includeFontPadding: false }}
+          >
+            {t('Service Type')}
+          </Text>
+          <Text
+            className="min-w-0 flex-1 text-right text-xs font-bold leading-[18px] text-slate-900"
+            style={{ includeFontPadding: false }}
+          >
             {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
           </Text>
         </View>
 
-        <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
-          <Text className="text-xs font-semibold text-slate-500">{t('Weight & Loads')}</Text>
-          <Text className="text-xs font-bold text-slate-900">{formatMeasuredLoads(booking)}</Text>
+        <View className="flex-row items-baseline justify-between gap-3 border-b border-slate-100 pb-2.5">
+          <Text
+            className="shrink-0 text-xs font-semibold leading-[18px] text-slate-500"
+            style={{ includeFontPadding: false }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {t('Weight & Loads')}
+          </Text>
+          <Text
+            className="min-w-0 flex-1 text-right text-xs font-bold leading-[18px] text-slate-900"
+            style={{ includeFontPadding: false }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {formatMeasuredLoads(booking)}
+          </Text>
         </View>
 
         <View className="flex-row items-center justify-between border-b border-slate-100 pb-2.5">
@@ -93,9 +117,18 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           </View>
         </View>
 
-        <View className="flex-row items-center justify-between pt-1">
-          <Text className="text-sm font-black text-slate-900">{t('Total Amount')}</Text>
-          <Text className="text-lg font-black text-slate-900">{formatBookingTotal(booking)}</Text>
+        <View className="flex-row items-center justify-between gap-3 pt-1">
+          <Text className="shrink-0 text-sm font-black text-slate-900" numberOfLines={1}>
+            {t('Total Amount')}
+          </Text>
+          <Text
+            className="min-w-0 flex-1 text-right text-lg font-black text-slate-900"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {formatBookingTotal(booking)}
+          </Text>
         </View>
       </View>
 
