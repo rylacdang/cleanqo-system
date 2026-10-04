@@ -31,7 +31,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
             ->when($status && $status !== 'all', function (Builder $query) use ($status) {
                 if ($status === 'issues') {
                     $query->whereIn('status', [BookingStatus::CANCELLED->value]);
@@ -145,7 +145,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findByCode(string $bookingCode): ?Booking
     {
         return $this->query()
-            ->with(['customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'customer', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items', 'statusHistory.actor'])
             ->where('booking_code', $bookingCode)
             ->first();
     }
@@ -224,7 +224,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     {
         $perPage = $this->normalizePerPage($perPage);
 
-        return $this->query()->with(['customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items'])
+        return $this->query()->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'items'])
             ->where(function (Builder $query) use ($staffId) {
                 $query->whereNull('assigned_staff_id')
                     ->orWhere('assigned_staff_id', $staffId);
@@ -239,14 +239,14 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForStaff(int $id): ?Booking
     {
         return $this->query()
-            ->with(['customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'customer:id,loyalty_points', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->find($id);
     }
 
     public function findForCustomer(int $id, int $customerId): ?Booking
     {
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->find($id);
     }
@@ -256,7 +256,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $perPage = $this->normalizePerPage($perPage);
 
         return $this->query()
-            ->with(['assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->when($statusFilter && $statusFilter !== 'all', function (Builder $query) use ($statusFilter) {
                 if ($statusFilter === 'active') {
@@ -281,7 +281,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function findForUpdate(int $id): ?Booking
     {
-        return $this->query()->with('items')->lockForUpdate()->find($id);
+        return $this->query()->with(['items', 'review'])->lockForUpdate()->find($id);
     }
 
     public function replaceItems(Booking $booking, array $items): void
@@ -410,6 +410,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $machineColumns = 'id,code,stack_bay,status,current_order_reference,current_cycle_ends_at';
 
         return Booking::query()->with([
+            'review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction',
             'customer:id,name', 'customer.profile:id,user_id,phone', 'assignedStaff:id,name',
             'assignedWasher:'.$machineColumns, 'assignedDryer:'.$machineColumns,
             'assignedMachine:'.$machineColumns,

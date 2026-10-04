@@ -28,7 +28,7 @@ class OperationService
     ) {}
 
     /**
-     * Lock shop status before any booking or machine write.
+     * Lock operation status before writes; allow paused customer reviews explicitly.
      *
      * @template T
      *
@@ -36,10 +36,10 @@ class OperationService
      * @param  int<1, max>  $attempts
      * @return T
      */
-    public function transaction(callable $callback, int $attempts = 3): mixed
+    public function transaction(callable $callback, int $attempts = 3, bool $allowPaused = false): mixed
     {
-        return DB::transaction(function () use ($callback) {
-            if (! $this->operationRepo->status(lock: true)->is_open) {
+        return DB::transaction(function () use ($callback, $allowPaused) {
+            if (! $this->operationRepo->status(lock: true)->is_open && ! $allowPaused) {
                 throw new OperationsPausedException;
             }
 

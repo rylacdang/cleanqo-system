@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Repositories\Booking\BookingRepository;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Repositories\BookingReview\BookingReviewRepository;
+use App\Repositories\BookingReview\BookingReviewRepositoryInterface;
 use App\Repositories\Chat\ChatMessageRepository;
 use App\Repositories\Chat\ChatMessageRepositoryInterface;
 use App\Repositories\Conversation\ConversationRepository;
@@ -38,6 +40,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
         BookingRepositoryInterface::class => BookingRepository::class,
+        BookingReviewRepositoryInterface::class => BookingReviewRepository::class,
         ReportRepositoryInterface::class => ReportRepository::class,
         DashboardRepositoryInterface::class => DashboardRepository::class,
         ConversationRepositoryInterface::class => ConversationRepository::class,

@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Loyalty;
 
+use App\Enums\LoyaltyPointTransactionType;
 use App\Models\LoyaltyPointTransaction;
 use App\Repositories\Base\BaseRepository;
 
@@ -12,8 +13,8 @@ class LoyaltyRepository extends BaseRepository implements LoyaltyRepositoryInter
         parent::__construct($transaction);
     }
 
-    public function hasAwardForBooking(int $bookingId): bool
+    public function hasAwardForBooking(int $bookingId, LoyaltyPointTransactionType $type = LoyaltyPointTransactionType::BOOKING_COMPLETION): bool
     {
-        return $this->query()->where('booking_id', $bookingId)->exists();
+        return $this->query()->where('booking_id', $bookingId)->where('type', $type)->exists();
     }
 }

@@ -18,16 +18,21 @@ use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\User;
+use App\Policies\BookingReviewPolicy;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Repositories\Loyalty\LoyaltyRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
 use App\Services\Booking\MachineCycleManager;
+use App\Services\BookingReviewService;
 use App\Services\BookingService;
 use App\Services\LoyaltyService;
 use App\Services\OperationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -419,4 +424,373 @@ test('failed realtime delivery cannot undo completion or points', function () {
     expect($completed->status)->toBe(BookingStatus::COMPLETED);
     expect($customer->refresh()->loyalty_points)->toBe(5);
     $this->assertDatabaseCount('loyalty_point_transactions', 1);
+});
+
+test('booking reviews earn three points for every rating in both service modes', function (int $rating, BookingServiceMode $mode) {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    Queue::fake([AssignQueuedBookings::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter([
+        'customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED,
+        'payment_status' => 'paid', 'service_mode' => $mode, 'created_at' => now()->subYear(),
+    ]);
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => $rating])
+        ->assertCreated()
+        ->assertJsonPath('data.review.rating', $rating)
+        ->assertJsonPath('data.review.comment', null)
+        ->assertJsonPath('data.review.points_awarded', 3)
+        ->assertJsonPath('data.review.booking_code', $booking->booking_code)
+        ->assertJsonPath('data.review.customer_name', $customer->name)
+        ->assertJsonPath('data.loyalty_points', 3);
+
+    $this->assertDatabaseHas('loyalty_point_transactions', [
+        'booking_id' => $booking->id, 'type' => 'booking_review', 'points' => 3, 'actor_user_id' => $customer->id,
+    ]);
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+    Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
+})->with([1, 2, 3, 4, 5])->with([BookingServiceMode::DROP_OFF, BookingServiceMode::SELF_SERVICE]);
+
+test('duplicate review submission preserves the original and does not reward again', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 1, 'comment' => 'First review']);
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5, 'comment' => 'Retry'])
+        ->assertOk()->assertJsonPath('data.review.rating', 1)->assertJsonPath('data.review.comment', 'First review');
+
+    $this->assertDatabaseCount('booking_reviews', 1);
+    $this->assertDatabaseCount('loyalty_point_transactions', 1);
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+    Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
+});
+
+test('customers can edit reviews and clear comments without additional points', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 1, 'comment' => 'Original']);
+
+    $this->actingAs($customer)->patchJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 4, 'comment' => '   '])
+        ->assertOk()->assertJsonPath('data.rating', 4)->assertJsonPath('data.comment', null);
+
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+    $this->assertDatabaseCount('loyalty_point_transactions', 1);
+    Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
+});
+
+test('review validation rejects invalid ratings comments and reward spoofing', function (array $payload, string $field) {
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    $this->assertDatabaseCount('booking_reviews', 0);
+    expect($customer->refresh()->loyalty_points)->toBe(0);
+})->with([
+    'missing rating' => [[], 'rating'],
+    'zero' => [['rating' => 0], 'rating'],
+    'six' => [['rating' => 6], 'rating'],
+    'fraction' => [['rating' => 2.5], 'rating'],
+    'text' => [['rating' => 'bad'], 'rating'],
+    'long comment' => [['rating' => 3, 'comment' => str_repeat('a', 1001)], 'comment'],
+    'array comment' => [['rating' => 3, 'comment' => []], 'comment'],
+    'markup' => [['rating' => 3, 'comment' => '<b>Great</b>'], 'comment'],
+    'customer spoof' => [['rating' => 3, 'customer_id' => 1], 'customer_id'],
+    'booking spoof' => [['rating' => 3, 'booking_id' => 1], 'booking_id'],
+    'points spoof' => [['rating' => 3, 'points' => 300], 'points'],
+    'balance spoof' => [['rating' => 3, 'loyalty_points' => 300], 'loyalty_points'],
+    'type spoof' => [['rating' => 3, 'type' => 'booking_completion'], 'type'],
+    'reward spoof' => [['rating' => 3, 'reward_type' => 'booking_completion'], 'reward_type'],
+]);
+
+test('only completed paid bookings can receive reviews', function (BookingStatus $status, string $payment) {
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => $status, 'payment_status' => $payment]);
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertUnprocessable();
+
+    $this->assertDatabaseCount('booking_reviews', 0);
+    $this->assertDatabaseCount('loyalty_point_transactions', 0);
+})->with([
+    [BookingStatus::PENDING, 'paid'],
+    [BookingStatus::READY_FOR_PICKUP, 'paid'],
+    [BookingStatus::CANCELLED, 'paid'],
+    [BookingStatus::COMPLETED, 'unpaid'],
+]);
+
+test('review endpoints require authentication', function (string $method) {
+    $booking = loyaltyWaiter();
+    $this->json($method, '/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertUnauthorized();
+})->with(['GET', 'POST', 'PATCH']);
+
+test('other customers staff admins and guests cannot submit or read a customer review', function (string $role) {
+    $owner = User::factory()->customer()->create();
+    $actor = User::factory()->{$role}()->create();
+    $booking = loyaltyWaiter(['customer_id' => $owner->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    $this->actingAs($actor)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertForbidden();
+    $this->getJson('/api/v1/customer/bookings/'.$booking->id.'/review')->assertForbidden();
+    $this->patchJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertForbidden();
+
+    expect((new BookingReviewPolicy)->create($actor, $booking))->toBeFalse();
+    $booking->update(['customer_id' => null]);
+    $this->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertForbidden();
+})->with(['customer', 'staff', 'admin']);
+
+test('reviews are private and paginated with booking and rating filters', function (string $role) {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $owner = User::factory()->customer()->create();
+    $other = User::factory()->customer()->create();
+    $actor = $role === 'customer' ? $owner : User::factory()->{$role}()->create();
+    $bookings = collect([$owner, $other])->map(function (User $customer) {
+        $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+        app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 4]);
+
+        return $booking;
+    });
+
+    $reviewUrl = $role === 'customer' ? '/api/v1/customer/reviews' : '/api/v1/staff/reviews';
+
+    $this->actingAs($actor)->getJson($reviewUrl.'?per_page=1')
+        ->assertOk()->assertJsonPath('data.total', $role === 'customer' ? 1 : 2)
+        ->assertJsonCount(1, 'data.data');
+    $this->getJson($reviewUrl.'?booking_id='.$bookings->last()->id.'&rating=4')
+        ->assertOk()->assertJsonPath('data.total', $role === 'customer' ? 0 : 1);
+    $this->getJson($reviewUrl.'?rating=5')->assertOk()->assertJsonPath('data.total', 0);
+    $this->getJson($reviewUrl.'?per_page=101')->assertUnprocessable();
+})->with(['customer', 'staff', 'admin']);
+
+test('review details return null before submission and booking resources expose eligibility', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    $this->actingAs($customer)->getJson('/api/v1/customer/bookings/'.$booking->id.'/review')->assertOk()->assertJsonPath('data', null);
+    $this->getJson('/api/v1/customer/bookings/'.$booking->id)->assertOk()->assertJsonPath('data.can_review', true)->assertJsonPath('data.review', null);
+    $this->patchJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 5])->assertNotFound();
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 2]);
+    $this->getJson('/api/v1/customer/bookings/'.$booking->id)->assertOk()->assertJsonPath('data.can_review', false)->assertJsonPath('data.review.rating', 2);
+});
+
+test('review points and completion points do not suppress each other', function (bool $reviewFirst) {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid', 'loads_count' => 2]);
+    $review = fn () => app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 1]);
+    $completion = fn () => app(LoyaltyService::class)->awardCompletedBooking($booking);
+
+    $reviewFirst ? $review() : $completion();
+    $reviewFirst ? $completion() : $review();
+    $review();
+    $completion();
+
+    expect($customer->refresh()->loyalty_points)->toBe(13);
+    $this->assertDatabaseCount('loyalty_point_transactions', 2);
+    $this->assertDatabaseHas('loyalty_point_transactions', ['booking_id' => $booking->id, 'type' => 'booking_completion', 'points' => 10]);
+    $this->assertDatabaseHas('loyalty_point_transactions', ['booking_id' => $booking->id, 'type' => 'booking_review', 'points' => 3]);
+})->with([true, false]);
+
+test('review threshold upgrades waiting work during pauses without assigning machines', function (bool $open) {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    Queue::fake([AssignQueuedBookings::class]);
+    $customer = User::factory()->customer()->create(['loyalty_points' => 7]);
+    $staff = User::factory()->staff()->create();
+    $waiting = loyaltyWaiter(['customer_id' => $customer->id]);
+    $admin = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::ADMIN]);
+    $washer = Machine::factory()->washer(1)->create(['total_cycles_count' => 0]);
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    if (! $open) {
+        app(OperationService::class)->close($staff->id);
+        Queue::fake([AssignQueuedBookings::class]);
+    }
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 1])->assertCreated();
+
+    expect($customer->refresh()->loyalty_points)->toBe(10)
+        ->and($waiting->refresh()->queue_priority)->toBe(BookingQueuePriority::LOYALTY)
+        ->and($admin->refresh()->queue_priority)->toBe(BookingQueuePriority::ADMIN)
+        ->and($washer->refresh()->status)->toBe(MachineStatus::AVAILABLE)
+        ->and($washer->total_cycles_count)->toBe(0);
+
+    Event::assertDispatched(LoyaltyPointsUpdated::class, fn ($event) => $event->payload['affected_booking_ids'] === [$waiting->id]);
+
+    if ($open) {
+        Queue::assertPushed(AssignQueuedBookings::class);
+    } else {
+        Queue::assertNotPushed(AssignQueuedBookings::class);
+        app(OperationService::class)->reopen($staff->id);
+        Queue::assertPushed(AssignQueuedBookings::class);
+        app()->call([new AssignQueuedBookings, 'handle']);
+        expect($washer->refresh()->current_order_reference)->toBe($admin->booking_code);
+    }
+})->with([true, false]);
+
+test('review submission rolls back review balance ledger and priority together', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    Queue::fake([AssignQueuedBookings::class]);
+    $customer = User::factory()->customer()->create(['loyalty_points' => 7]);
+    $waiting = loyaltyWaiter(['customer_id' => $customer->id]);
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    expect(function () use ($booking, $customer) {
+        DB::transaction(function () use ($booking, $customer) {
+            app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 5]);
+            throw new RuntimeException('Rollback');
+        });
+    })->toThrow(RuntimeException::class, 'Rollback');
+
+    expect($customer->refresh()->loyalty_points)->toBe(7)
+        ->and($waiting->refresh()->queue_priority)->toBe(BookingQueuePriority::REGULAR);
+    $this->assertDatabaseCount('booking_reviews', 0);
+    $this->assertDatabaseCount('loyalty_point_transactions', 0);
+    Event::assertNotDispatched(LoyaltyPointsUpdated::class);
+    Queue::assertNotPushed(AssignQueuedBookings::class);
+});
+
+test('review awards cannot be requested without an actual saved review', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    expect(fn () => app(LoyaltyService::class)->awardBookingReview($booking, $customer))->toThrow(HttpException::class);
+    $this->assertDatabaseCount('loyalty_point_transactions', 0);
+});
+
+test('failed loyalty insertion cannot leave an unrewarded review', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    $this->mock(LoyaltyRepositoryInterface::class, function ($mock) {
+        $mock->shouldReceive('hasAwardForBooking')->once()->andReturn(false);
+        $mock->shouldReceive('create')->once()->andThrow(new RuntimeException('Ledger failure'));
+    });
+
+    expect(fn () => app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 3]))->toThrow(RuntimeException::class, 'Ledger failure');
+    $this->assertDatabaseCount('booking_reviews', 0);
+    expect($customer->refresh()->loyalty_points)->toBe(0);
+});
+
+test('review broadcast failures do not undo the reward', function () {
+    Event::listen(LoyaltyPointsUpdated::class, function () {
+        throw new RuntimeException('Realtime unavailable');
+    });
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 1])->assertCreated();
+
+    $this->assertDatabaseCount('booking_reviews', 1);
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+});
+
+test('database constraints reject duplicate review and reward rows', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 3]);
+
+    expect(fn () => DB::transaction(fn () => DB::table('booking_reviews')->insert([
+        'booking_id' => $booking->id, 'customer_id' => $customer->id, 'rating' => 4,
+    ])))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('loyalty_point_transactions')->insert([
+        'booking_id' => $booking->id, 'customer_id' => $customer->id, 'type' => 'booking_review', 'points' => 3,
+    ])))->toThrow(QueryException::class);
+
+    $this->assertDatabaseCount('booking_reviews', 1);
+    $this->assertDatabaseCount('loyalty_point_transactions', 1);
+});
+
+test('review locks block a second MySQL connection before reward writes', function () {
+    if (DB::getDriverName() !== 'mysql') {
+        $this->markTestSkipped('MySQL row locks require the isolated MySQL test database.');
+    }
+
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    $settings = config('database.connections.mysql');
+    $second = new PDO('mysql:host='.$settings['host'].';port='.$settings['port'].';dbname='.$settings['database'], $settings['username'], $settings['password']);
+    $second->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $second->exec('SET SESSION innodb_lock_wait_timeout = 1');
+    $blocked = [];
+
+    DB::listen(function ($query) use ($second, $booking, $customer, &$blocked) {
+        foreach (['operation_statuses' => 1, 'bookings' => $booking->id, 'users' => $customer->id] as $table => $id) {
+            if (! in_array($table, $blocked, true) && str_contains($query->sql, '`'.$table.'`') && str_contains($query->sql, 'for update')) {
+                $second->beginTransaction();
+
+                try {
+                    $second->query('SELECT id FROM `'.$table.'` WHERE id = '.(int) $id.' FOR UPDATE');
+                    throw new RuntimeException('The second connection bypassed the '.$table.' lock.');
+                } catch (PDOException $exception) {
+                    expect($exception->errorInfo[1])->toBe(1205);
+                    $blocked[] = $table;
+                } finally {
+                    $second->rollBack();
+                }
+            }
+        }
+    });
+
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 3]);
+
+    expect($blocked)->toBe(['operation_statuses', 'bookings', 'users']);
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+});
+
+test('review loyalty events and queue passes wait for transaction commit', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    Queue::fake([AssignQueuedBookings::class]);
+    $customer = User::factory()->customer()->create(['loyalty_points' => 7]);
+    loyaltyWaiter(['customer_id' => $customer->id]);
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+
+    DB::transaction(function () use ($customer, $booking) {
+        app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 5]);
+        Event::assertNotDispatched(LoyaltyPointsUpdated::class);
+        Queue::assertNotPushed(AssignQueuedBookings::class);
+    });
+
+    Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
+    Queue::assertPushed(AssignQueuedBookings::class);
+});
+
+test('review listings require authentication', function () {
+    $this->getJson('/api/v1/customer/reviews')->assertUnauthorized();
+});
+
+test('admin review index returns inertia with paginated reviews and filters', function () {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 2]);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get(route('reviews.index', ['rating' => 2]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reviews/index', false)
+            ->has('reviews.data', 1)
+            ->where('reviews.data.0.rating', 2)
+            ->where('reviews.data.0.points_awarded', 3)
+            ->where('filters.rating', '2')
+        );
+});
+
+test('non-admins cannot access the admin review page', function (string $role) {
+    $actor = User::factory()->{$role}()->create();
+    $this->actingAs($actor)->get(route('reviews.index'))->assertForbidden();
+})->with(['customer', 'staff']);
+
+test('review list routes enforce their audience', function () {
+    $customer = User::factory()->customer()->create();
+    $this->actingAs($customer)->getJson('/api/v1/staff/reviews')->assertForbidden();
+    $staff = User::factory()->staff()->create();
+    $this->actingAs($staff)->getJson('/api/v1/customer/reviews')->assertForbidden();
+});
+
+test('staff review listings require authentication', function () {
+    $this->getJson('/api/v1/staff/reviews')->assertUnauthorized();
 });

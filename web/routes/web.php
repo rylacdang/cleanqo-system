@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\BookingReviewController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
+    Route::get('reviews', BookingReviewController::class)->name('reviews.index');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');

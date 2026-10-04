@@ -2,12 +2,13 @@
 
 namespace App\Repositories\Loyalty;
 
+use App\Enums\LoyaltyPointTransactionType;
 use App\Repositories\Base\BaseRepositoryInterface;
 
 interface LoyaltyRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Check whether a completed booking has already earned points.
+     * Check whether a booking has already earned this reward.
      */
-    public function hasAwardForBooking(int $bookingId): bool;
+    public function hasAwardForBooking(int $bookingId, LoyaltyPointTransactionType $type = LoyaltyPointTransactionType::BOOKING_COMPLETION): bool;
 }

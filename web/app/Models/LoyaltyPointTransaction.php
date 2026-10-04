@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\LoyaltyPointTransactionType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['customer_id', 'booking_id', 'points', 'actor_user_id'])]
+#[Fillable(['customer_id', 'booking_id', 'points', 'actor_user_id', 'type'])]
 class LoyaltyPointTransaction extends Model
 {
     /**
@@ -16,6 +17,7 @@ class LoyaltyPointTransaction extends Model
     {
         return [
             'points' => 'integer',
+            'type' => LoyaltyPointTransactionType::class,
         ];
     }
 

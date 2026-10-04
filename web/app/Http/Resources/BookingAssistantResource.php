@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\BookingIntakeStatus;
+use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Models\Booking;
 use App\Models\BookingItem;
@@ -24,6 +25,13 @@ class BookingAssistantResource extends JsonResource
     {
         return [
             'booking_code' => $this->booking_code,
+            'review' => $this->whenLoaded('review', fn () => $this->review ? new BookingReviewResource($this->review) : null),
+            'can_review' => $request->user()?->isCustomer() === true
+                && $request->user()->id === $this->customer_id
+                && $this->status === BookingStatus::COMPLETED
+                && $this->payment_status === 'paid'
+                && $this->relationLoaded('review')
+                && $this->review === null,
             'queue_priority' => $this->queue_priority->value,
             'queue_priority_label' => $this->queue_priority->label(),
             'status' => $this->intake_status === BookingIntakeStatus::AWAITING_INTAKE ? 'Awaiting weighing' : $this->status->label(),

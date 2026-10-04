@@ -8,12 +8,14 @@ use App\Http\Controllers\Api\V1\Auth\SocialAuthController;
 use App\Http\Controllers\Api\V1\BubblesMessageController;
 use App\Http\Controllers\Api\V1\BubblesVoiceController;
 use App\Http\Controllers\Api\V1\Customer\BookingController as CustomerBookingController;
+use App\Http\Controllers\Api\V1\Customer\BookingReviewController as CustomerBookingReviewController;
 use App\Http\Controllers\Api\V1\Customer\ChatController as CustomerChatController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\Settings\PasswordController;
 use App\Http\Controllers\Api\V1\Settings\PreferencesController;
 use App\Http\Controllers\Api\V1\Settings\ProfileController;
 use App\Http\Controllers\Api\V1\Staff\BookingController as StaffBookingController;
+use App\Http\Controllers\Api\V1\Staff\BookingReviewController as StaffBookingReviewController;
 use App\Http\Controllers\Api\V1\Staff\ChatController as StaffChatController;
 use App\Http\Controllers\Api\V1\SupplyController;
 use App\Http\Controllers\MarkConversationReadController;
@@ -56,6 +58,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/bubbles/voice', BubblesVoiceController::class)->middleware('throttle:bubbles');
 
         Route::prefix('staff')->middleware('staff')->group(function () {
+            Route::get('/reviews', StaffBookingReviewController::class);
             Route::get('/bookings', [StaffBookingController::class, 'index']);
             Route::post('/bookings', [StaffBookingController::class, 'store']);
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show']);
@@ -77,6 +80,10 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::prefix('customer')->group(function () {
+            Route::get('/reviews', [CustomerBookingReviewController::class, 'index']);
+            Route::get('/bookings/{booking}/review', [CustomerBookingReviewController::class, 'show']);
+            Route::post('/bookings/{booking}/review', [CustomerBookingReviewController::class, 'store'])->middleware('throttle:10,1');
+            Route::patch('/bookings/{booking}/review', [CustomerBookingReviewController::class, 'update'])->middleware('throttle:10,1');
             Route::get('/bookings', [CustomerBookingController::class, 'index']);
             Route::post('/bookings', [CustomerBookingController::class, 'store']);
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show']);
