@@ -1,4 +1,4 @@
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { PickupReview } from '@/features/shared/booking/components/pickup-delay-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
@@ -40,6 +40,7 @@ import { useAuthStore } from '@/store/use-auth-store';
 export default function StaffBookingDetailScreen() {
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const ensureOperationOpen = useOperationGuard();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -47,6 +48,7 @@ export default function StaffBookingDetailScreen() {
 
   const [showReceive, setShowReceive] = useState(false);
   const handleOpenReceive = () => {
+    if (!ensureOperationOpen()) return;
     setShowReceive(true);
   };
   const staffId = useAuthStore((state) => state.user?.id);
@@ -278,7 +280,6 @@ export default function StaffBookingDetailScreen() {
   return (
     <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <OperationNotice />
 
       {/* Top app bar - completely transparent, floating controls */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
@@ -358,7 +359,6 @@ export default function StaffBookingDetailScreen() {
         />
         {awaitingIntake && (
           <Button
-            disabled={operationClosed}
             label={t('Receive laundry')}
             onPress={handleOpenReceive}
             loading={isMutating}
@@ -394,12 +394,20 @@ export default function StaffBookingDetailScreen() {
             }
             size="lg"
             loading={isMutating}
-            disabled={operationClosed || (!isUnassigned && !!machineBlockReason)}
-            accessibilityState={{ disabled: isMutating || (!isUnassigned && !!machineBlockReason) }}
+            disabled={
+              (isUnassigned && operationClosed) ||
+              (!isUnassigned && !operationClosed && !!machineBlockReason)
+            }
+            accessibilityState={{
+              disabled:
+                isMutating ||
+                (isUnassigned && operationClosed) ||
+                (!isUnassigned && !operationClosed && !!machineBlockReason),
+            }}
             onPress={() => {
               if (isUnassigned) {
                 handleClaim();
-              } else {
+              } else if (ensureOperationOpen()) {
                 handleOpenAdvanceModal();
               }
             }}

@@ -1,3 +1,4 @@
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useOperationStore } from '@/store/use-operation-store';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
@@ -34,6 +35,7 @@ export const MachineCard = React.memo(function MachineCard({
 }: MachineCardProps) {
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const ensureOperationOpen = useOperationGuard();
   const isActivelyRunning = machine.status === 'running' && !operationClosed;
 
   const timer = useMachineTimer(
@@ -503,8 +505,10 @@ export const MachineCard = React.memo(function MachineCard({
         ) : null}
 
         <TouchableOpacity
-          onPress={() => onAdjustStatus(machine)}
-          disabled={operationClosed || isMutating}
+          onPress={() => {
+            if (ensureOperationOpen()) onAdjustStatus(machine);
+          }}
+          disabled={isMutating}
           activeOpacity={0.8}
           className={`flex-row items-center justify-center rounded-xl py-2 ${
             isCompleted ? 'border border-slate-200 bg-white' : 'bg-slate-900'

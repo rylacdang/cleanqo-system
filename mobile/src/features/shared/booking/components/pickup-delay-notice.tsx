@@ -5,16 +5,33 @@ import { useTranslation } from '@/localization';
 import { usePickupReview } from '@/hooks/use-pickup-review';
 import { Booking } from '@/types/booking';
 import { Button } from '@/components/ui/button';
+import Feather from '@expo/vector-icons/Feather';
 
-export function PickupDelayNotice({ booking }: { booking: Booking }) {
+export function PickupDelayNotice({
+  booking,
+  className = 'mb-4',
+}: {
+  booking: Booking;
+  className?: string;
+}) {
   const { t } = useTranslation();
   if (!booking.pickup_delayed || ['completed', 'cancelled'].includes(booking.status)) return null;
   return (
-    <View className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-      <Text className="font-bold text-amber-900">{t('Pickup may be delayed')}</Text>
-      <Text className="mt-1 text-xs text-amber-800">
-        {t('Staff will review the pickup estimate after reopening.')}
-      </Text>
+    <View
+      accessibilityRole="text"
+      className={`flex-row items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50/70 p-3.5 ${className}`}
+    >
+      <View className="h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100">
+        <Feather name="clock" size={16} color="#B45309" />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="text-[13px] font-bold leading-[18px] text-amber-900">
+          {t('Pickup may be delayed')}
+        </Text>
+        <Text className="mt-1 text-[11px] leading-4 text-slate-600">
+          {t('Staff will review the pickup estimate after reopening.')}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -25,8 +42,8 @@ export function PickupReview({ booking }: { booking: Booking }) {
   const [picker, setPicker] = useState<'date' | 'time' | null>(null);
   if (!booking.pickup_delayed || ['completed', 'cancelled'].includes(booking.status)) return null;
   return (
-    <View className="mb-4">
-      <PickupDelayNotice booking={booking} />
+    <View className="mx-5 mt-3 gap-3">
+      <PickupDelayNotice booking={booking} className="" />
       {booking.intake_status === 'confirmed' && (
         <View className="gap-2">
           {review.editing && (

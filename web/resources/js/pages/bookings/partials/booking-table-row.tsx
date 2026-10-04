@@ -308,7 +308,6 @@ export default function BookingTableRow({
                                     <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
-                                            disabled={!operation?.is_open}
                                             onClick={() =>
                                                 onOpenAssign(booking)
                                             }

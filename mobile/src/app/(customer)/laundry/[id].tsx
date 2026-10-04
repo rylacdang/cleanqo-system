@@ -1,4 +1,3 @@
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { PickupDelayNotice } from '@/features/shared/booking/components/pickup-delay-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
@@ -224,7 +223,6 @@ export default function CustomerLaundryDetailScreen() {
   return (
     <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <OperationNotice />
 
       {/* Top app bar */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
@@ -286,7 +284,7 @@ export default function CustomerLaundryDetailScreen() {
         ) : null}
 
         {/* Customer Status Hero Card */}
-        <PickupDelayNotice booking={booking} />
+        <PickupDelayNotice booking={booking} className="mx-5 mt-3" />
         <BookingHeroCard
           booking={booking}
           onCall={handleCallStore}

@@ -1,5 +1,5 @@
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
-import { useOperationStore } from '@/store/use-operation-store';
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation, localizeSystemError } from '@/localization';
 import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -49,7 +49,7 @@ export default function StaffBookingsScreen() {
 
 function StaffBookingsContent() {
   const { t, language } = useTranslation();
-  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const ensureOperationOpen = useOperationGuard();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -298,9 +298,8 @@ function StaffBookingsContent() {
 
                 <TouchableOpacity
                   accessibilityLabel={t('New walk-in intake')}
-                  disabled={operationClosed}
                   onPress={() => {
-                    setShowIntake(true);
+                    if (ensureOperationOpen()) setShowIntake(true);
                   }}
                   activeOpacity={0.8}
                   className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"

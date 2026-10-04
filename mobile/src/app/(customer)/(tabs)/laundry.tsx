@@ -1,5 +1,5 @@
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
-import { useOperationStore } from '@/store/use-operation-store';
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation } from '@/localization';
 import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -40,7 +40,7 @@ import {
 
 export default function MyLaundryScreen() {
   const { t, language } = useTranslation();
-  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const ensureOperationOpen = useOperationGuard();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -258,9 +258,8 @@ export default function MyLaundryScreen() {
 
             <TouchableOpacity
               accessibilityLabel={t('New laundry booking')}
-              disabled={operationClosed}
               onPress={() => {
-                setIsBookingModalOpen(true);
+                if (ensureOperationOpen()) setIsBookingModalOpen(true);
               }}
               activeOpacity={0.8}
               className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
@@ -369,7 +368,7 @@ export default function MyLaundryScreen() {
               {!search && (
                 <TouchableOpacity
                   onPress={() => {
-                    setIsBookingModalOpen(true);
+                    if (ensureOperationOpen()) setIsBookingModalOpen(true);
                   }}
                   activeOpacity={0.85}
                   className="mt-6 flex-row items-center rounded-2xl bg-[#01B5E5] px-6 py-3.5"

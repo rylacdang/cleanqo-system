@@ -1,3 +1,4 @@
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useOperationStore } from '@/store/use-operation-store';
 import {
   formatBookingTotal,
@@ -41,6 +42,7 @@ export const BookingCard = React.memo(function BookingCard({
 }: BookingCardProps) {
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const ensureOperationOpen = useOperationGuard();
   const [showReceive, setShowReceive] = useState(false);
   const awaitingIntake =
     booking.intake_status === 'awaiting_intake' && booking.status === 'pending';
@@ -221,8 +223,9 @@ export const BookingCard = React.memo(function BookingCard({
             label={t('Receive laundry')}
             size="md"
             loading={busy}
-            disabled={operationClosed}
-            onPress={() => setShowReceive(true)}
+            onPress={() => {
+              if (ensureOperationOpen()) setShowReceive(true);
+            }}
             className="min-w-0 flex-1 rounded-xl"
           />
         ) : booking.service_mode === 'self_service' ? (

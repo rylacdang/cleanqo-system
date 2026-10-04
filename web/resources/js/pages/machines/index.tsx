@@ -1,3 +1,4 @@
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { Head, Link, router } from '@inertiajs/react';
 import { gooeyToast } from 'goey-toast';
 import {
@@ -58,6 +59,7 @@ export default function MachineMonitorIndex({
     metrics,
     filters,
 }: Props) {
+    const ensureOperationOpen = useOperationGuard();
     const [selectedTab, setSelectedTab] = useState<string>(
         filters?.status || 'all',
     );
@@ -359,10 +361,14 @@ export default function MachineMonitorIndex({
         [machineList, notifyCycleCompleted],
     );
 
-    const handleOpenEdit = useCallback((machine: MachineItem) => {
-        setSelectedMachine(machine);
-        setIsEditOpen(true);
-    }, []);
+    const handleOpenEdit = useCallback(
+        (machine: MachineItem) => {
+            if (!ensureOperationOpen()) return;
+            setSelectedMachine(machine);
+            setIsEditOpen(true);
+        },
+        [ensureOperationOpen],
+    );
 
     // Stacked physical bays (Bay 1 to 5: Top Dryer & Bottom Washer)
     const stackedBays = useMemo(() => {

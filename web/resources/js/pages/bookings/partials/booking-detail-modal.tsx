@@ -1,4 +1,4 @@
-import { useOperation } from '@/hooks/use-operation';
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import PickupReview from '@/components/pickup-review';
 import {
     ArrowRight,
@@ -35,7 +35,7 @@ export default function BookingDetailModal({
     onOpenAssign,
     initialTab = 'details',
 }: BookingDetailModalProps) {
-    const operation = useOperation();
+    const ensureOperationOpen = useOperationGuard();
     const [activeTab, setActiveTab] = useState<'details' | 'audit'>('details');
 
     useEffect(() => {
@@ -626,8 +626,8 @@ export default function BookingDetailModal({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    disabled={!operation?.is_open}
                                     onClick={() => {
+                                        if (!ensureOperationOpen()) return;
                                         onOpenChange(false);
                                         onOpenAssign(booking);
                                     }}

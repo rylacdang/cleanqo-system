@@ -109,7 +109,6 @@ function CompactMachineCard({
                     <Button
                         variant="ghost"
                         size="icon"
-                        disabled={!operation?.is_open}
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
                         className="size-6.5 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-8 sm:rounded-xl dark:hover:text-slate-200"

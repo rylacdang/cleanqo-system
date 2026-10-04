@@ -1,4 +1,4 @@
-import { useOperationStore } from '@/store/use-operation-store';
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -16,7 +16,7 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
   onBookPress,
 }: CustomerHomeHeroProps) {
   const { t } = useTranslation();
-  const operationOpen = useOperationStore((state) => state.status?.is_open === true);
+  const ensureOperationOpen = useOperationGuard();
   return (
     <View className="px-5 pt-8">
       <View style={styles.heroCard}>
@@ -47,8 +47,9 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
           </Text>
 
           <TouchableOpacity
-            disabled={!operationOpen}
-            onPress={onBookPress}
+            onPress={() => {
+              if (ensureOperationOpen()) onBookPress();
+            }}
             activeOpacity={0.85}
             style={styles.heroButton}
           >

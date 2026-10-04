@@ -1,3 +1,4 @@
+import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -36,6 +37,7 @@ import type { DashboardProps, EquipmentBay } from '@/types';
 export default function Dashboard({
     dashboard: dashboardData,
 }: DashboardProps) {
+    const ensureOperationOpen = useOperationGuard();
     const page = usePage();
     const { auth } = page.props;
     const userName = auth.user?.name || 'CleanQo Admin';
@@ -190,6 +192,10 @@ export default function Dashboard({
                                 <div className="pt-2">
                                     <Link
                                         href={bookingsIndex()}
+                                        onClick={(event) => {
+                                            if (!ensureOperationOpen())
+                                                event.preventDefault();
+                                        }}
                                         className="inline-flex items-center gap-3 rounded-full bg-slate-950 px-5 py-2.5 text-xs font-bold text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
                                     >
                                         <span>New Batch Intake</span>
