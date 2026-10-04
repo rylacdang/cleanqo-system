@@ -21,8 +21,8 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'admin@cleanqo.com'],
             [
-                'name' => 'Cleanqo Admin',
-                'password' => Hash::make('password123'),
+                'name' => 'CleanQo Admin',
+                'password' => Hash::make('password'),
                 'role' => Role::ADMIN,
                 'email_verified_at' => now(),
             ]
@@ -32,8 +32,8 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'staff@cleanqo.com'],
             [
-                'name' => 'Cleanqo Staff',
-                'password' => Hash::make('password123'),
+                'name' => 'Marco Santos',
+                'password' => Hash::make('password'),
                 'role' => Role::STAFF,
                 'email_verified_at' => now(),
             ]
@@ -43,8 +43,9 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'customer@cleanqo.com'],
             [
-                'name' => 'Cleanqo Customer',
-                'password' => Hash::make('password123'),
+                'name' => 'Daniel Reyes',
+                'loyalty_points' => 10,
+                'password' => Hash::make('password'),
                 'role' => Role::CUSTOMER,
                 'email_verified_at' => now(),
             ]

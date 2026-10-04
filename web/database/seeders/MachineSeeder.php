@@ -19,6 +19,7 @@ class MachineSeeder extends Seeder
     public function run(): void
     {
         $admin = User::query()->first();
+        $customer = User::query()->where('email', 'customer@cleanqo.com')->firstOrFail();
         $dateCode = Carbon::now()->format('Ymd');
 
         $machines = [
@@ -72,17 +73,10 @@ class MachineSeeder extends Seeder
                 'stack_bay' => 2,
                 'stack_position' => 'bottom',
                 'duration_minutes' => 37,
-                'status' => MachineStatus::RUNNING,
+                'status' => MachineStatus::AVAILABLE,
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Washer Titan-C',
                 'serial_number' => 'LGW-88102',
-                'current_cycle_mode' => MachineCycleMode::WASH,
-                'current_cycle_started_at' => now()->subMinutes(15),
-                'current_cycle_ends_at' => now()->addMinutes(22),
-                'current_cycle_duration_minutes' => 37,
-                'current_customer_name' => 'Sarah Jenkins',
-                'current_order_reference' => "BKG-{$dateCode}-1002",
-                'current_cycle_notes' => 'Wash only cycle with delicate settings',
                 'total_cycles_count' => 119,
                 'last_maintenance_at' => now()->subDays(18),
                 'notes' => 'Bay 2 bottom washer unit.',
@@ -126,17 +120,10 @@ class MachineSeeder extends Seeder
                 'stack_bay' => 3,
                 'stack_position' => 'top',
                 'duration_minutes' => 40,
-                'status' => MachineStatus::RUNNING,
+                'status' => MachineStatus::AVAILABLE,
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Dryer Titan-C',
                 'serial_number' => 'LGD-88103',
-                'current_cycle_mode' => MachineCycleMode::DRY,
-                'current_cycle_started_at' => now()->subMinutes(30),
-                'current_cycle_ends_at' => now()->addMinutes(10),
-                'current_cycle_duration_minutes' => 40,
-                'current_customer_name' => 'Juan Dela Cruz',
-                'current_order_reference' => "BKG-{$dateCode}-1003",
-                'current_cycle_notes' => 'High-heat tumble drying for bedsheets',
                 'total_cycles_count' => 96,
                 'last_maintenance_at' => now()->subDays(5),
                 'notes' => 'Bay 3 top dryer unit.',
@@ -154,7 +141,7 @@ class MachineSeeder extends Seeder
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Washer Titan-C',
                 'serial_number' => 'LGW-88104',
-                'current_customer_name' => 'Ryan Lester Lacdang',
+                'current_customer_name' => $customer->name,
                 'current_order_reference' => "BKG-{$dateCode}-1004",
                 'current_cycle_notes' => 'Reserved for drop-off washing',
                 'total_cycles_count' => 128,
@@ -172,7 +159,7 @@ class MachineSeeder extends Seeder
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Dryer Titan-C',
                 'serial_number' => 'LGD-88104',
-                'current_customer_name' => 'Ryan Lester Lacdang',
+                'current_customer_name' => $customer->name,
                 'current_order_reference' => "BKG-{$dateCode}-1004",
                 'current_cycle_notes' => 'Reserved for paired drop-off drying',
                 'total_cycles_count' => 124,
@@ -188,17 +175,10 @@ class MachineSeeder extends Seeder
                 'stack_bay' => 5,
                 'stack_position' => 'bottom',
                 'duration_minutes' => 37,
-                'status' => MachineStatus::COMPLETED,
+                'status' => MachineStatus::AVAILABLE,
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Washer Titan-C',
                 'serial_number' => 'LGW-88105',
-                'current_cycle_mode' => MachineCycleMode::WASH,
-                'current_cycle_started_at' => now()->subMinutes(40),
-                'current_cycle_ends_at' => now()->subMinutes(3),
-                'current_cycle_duration_minutes' => 37,
-                'current_customer_name' => 'Carla Mendoza',
-                'current_order_reference' => "BKG-{$dateCode}-1006",
-                'current_cycle_notes' => 'Wash completed, awaiting transfer/unload',
                 'total_cycles_count' => 112,
                 'last_maintenance_at' => now()->subDays(2),
                 'notes' => 'Bay 5 bottom washer unit.',
@@ -210,20 +190,30 @@ class MachineSeeder extends Seeder
                 'stack_bay' => 5,
                 'stack_position' => 'top',
                 'duration_minutes' => 40,
-                'status' => MachineStatus::MAINTENANCE,
+                'status' => MachineStatus::AVAILABLE,
                 'capacity_kg' => 8.00,
                 'model_number' => 'LG Commercial Dryer Titan-C',
                 'serial_number' => 'LGD-88105',
                 'total_cycles_count' => 210,
                 'last_maintenance_at' => now()->subDays(1),
-                'notes' => 'Scheduled lint trap cleaning and heat sensor calibration.',
+                'notes' => 'Bay 5 top dryer unit.',
             ],
         ];
 
         foreach ($machines as $machineData) {
             $machine = Machine::query()->updateOrCreate(
                 ['code' => $machineData['code']],
-                $machineData
+                array_merge([
+                    'current_cycle_mode' => null,
+                    'current_cycle_started_at' => null,
+                    'current_cycle_ends_at' => null,
+                    'current_cycle_duration_minutes' => null,
+                    'current_customer_name' => null,
+                    'current_order_reference' => null,
+                    'current_cycle_notes' => null,
+                    'paused_remaining_seconds' => null,
+                    'paused_at' => null,
+                ], $machineData)
             );
 
             // Seed initial log entry

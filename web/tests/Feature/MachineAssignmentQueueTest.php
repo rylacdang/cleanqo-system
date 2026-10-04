@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BookingQueuePriority;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -9,42 +10,113 @@ use App\Http\Resources\BookingResource;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
+use App\Models\User;
 use App\Services\Booking\MachineCycleManager;
 use App\Services\BookingService;
 use App\Services\MachineService;
+use Database\Seeders\BookingSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\MachineSeeder;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-test('seeded queued booking secures available washer and dryer with valid slot statuses', function () {
+test('seeders create five supplies and two booking scenarios without changing machine data', function () {
     $this->freezeTime();
     Queue::fake([AssignQueuedBookings::class]);
 
     $this->seed(DatabaseSeeder::class);
 
-    $booking = Booking::query()->where('booking_code', 'BKG-'.now()->format('Ymd').'-1005')->firstOrFail();
-    $washer = Machine::query()->where('code', 'W-03')->firstOrFail();
-    $dryer = Machine::query()->where('code', 'D-02')->firstOrFail();
-
-    $this->assertDatabaseHas('bookings', [
-        'id' => $booking->id,
-        'slot_status' => BookingSlotStatus::SLOT_SECURED->value,
-        'assigned_washer_id' => $washer->id,
-        'assigned_dryer_id' => $dryer->id,
-        'status' => BookingStatus::PENDING->value,
-    ]);
-    foreach ([$washer, $dryer] as $machine) {
+    $this->assertDatabaseCount('supplies', 5);
+    $this->assertDatabaseMissing('supplies', ['name' => 'Zonrox Color-Safe Bleach Original (Gallon)']);
+    $this->assertDatabaseHas('supplies', ['name' => 'Downy Mystique Concentrate Cup (Single Dose)']);
+    $this->assertDatabaseCount('bookings', 2);
+    $this->assertDatabaseCount('machines', 10);
+    $this->assertDatabaseHas('machines', ['code' => 'W-01', 'status' => MachineStatus::RUNNING->value]);
+    foreach (['D-01', 'W-04', 'D-04'] as $code) {
+        $this->assertDatabaseHas('machines', ['code' => $code, 'status' => MachineStatus::RESERVED->value]);
+    }
+    foreach (['W-02', 'D-02', 'W-03', 'D-03', 'W-05', 'D-05'] as $code) {
         $this->assertDatabaseHas('machines', [
-            'id' => $machine->id,
-            'status' => MachineStatus::RESERVED->value,
-            'current_order_reference' => $booking->booking_code,
+            'code' => $code,
+            'status' => MachineStatus::AVAILABLE->value,
+            'current_customer_name' => null,
+            'current_order_reference' => null,
+            'current_cycle_mode' => null,
+            'current_cycle_started_at' => null,
+            'current_cycle_ends_at' => null,
+            'current_cycle_duration_minutes' => null,
+            'current_cycle_notes' => null,
+            'paused_remaining_seconds' => null,
+            'paused_at' => null,
         ]);
     }
+    foreach (Machine::query()->whereNotNull('current_order_reference')->get() as $machine) {
+        $booking = Booking::query()->where('booking_code', $machine->current_order_reference)->firstOrFail();
+        expect($machine->current_customer_name)->toBe($booking->customer_name);
+        expect([$booking->assigned_washer_id, $booking->assigned_dryer_id])->toContain($machine->id);
+    }
+    $this->assertDatabaseHas('users', ['email' => 'staff@cleanqo.com', 'name' => 'Marco Santos']);
+    $this->assertDatabaseHas('users', ['email' => 'customer@cleanqo.com', 'name' => 'Daniel Reyes', 'loyalty_points' => 10]);
+    $customer = User::query()->where('email', 'customer@cleanqo.com')->firstOrFail();
+    $this->assertDatabaseHas('bookings', [
+        'customer_id' => $customer->id,
+        'customer_name' => $customer->name,
+        'queue_priority' => BookingQueuePriority::LOYALTY->value,
+        'service_mode' => BookingServiceMode::DROP_OFF->value,
+        'intake_status' => 'confirmed',
+    ]);
+    $this->assertDatabaseHas('bookings', [
+        'customer_id' => null,
+        'queue_priority' => BookingQueuePriority::REGULAR->value,
+        'service_mode' => BookingServiceMode::SELF_SERVICE->value,
+        'intake_status' => 'confirmed',
+    ]);
     $resources = BookingResource::collection(Booking::query()->get())->resolve();
-    expect($resources)->toHaveCount(7);
     expect(array_column($resources, 'slot_status'))->each->toBe(BookingSlotStatus::SLOT_SECURED->value);
+    $machines = Machine::query()->orderBy('id')->get()->toArray();
+
+    $this->seed(BookingSeeder::class);
+
+    $this->assertDatabaseCount('bookings', 2);
+    $this->assertDatabaseCount('booking_status_histories', 2);
+    expect(Machine::query()->orderBy('id')->get()->toArray())->toBe($machines);
+    Queue::assertNotPushed(AssignQueuedBookings::class);
+});
+
+test('reseeding unused machines clears stale cycles and paused state', function () {
+    $this->freezeTime();
+    $this->seed(DatabaseSeeder::class);
+    $machine = Machine::query()->where('code', 'W-02')->firstOrFail();
+    $machine->update([
+        'status' => MachineStatus::PAUSED,
+        'current_customer_name' => 'Old Customer',
+        'current_order_reference' => 'OLD-BOOKING',
+        'current_cycle_mode' => 'wash',
+        'current_cycle_started_at' => now()->subMinutes(5),
+        'current_cycle_ends_at' => now()->addMinutes(32),
+        'current_cycle_duration_minutes' => 37,
+        'current_cycle_notes' => 'Old cycle',
+        'paused_remaining_seconds' => 1920,
+        'paused_at' => now(),
+    ]);
+
+    $this->seed(MachineSeeder::class);
+
+    $this->assertDatabaseHas('machines', [
+        'id' => $machine->id,
+        'status' => MachineStatus::AVAILABLE->value,
+        'current_customer_name' => null,
+        'current_order_reference' => null,
+        'current_cycle_mode' => null,
+        'current_cycle_started_at' => null,
+        'current_cycle_ends_at' => null,
+        'current_cycle_duration_minutes' => null,
+        'current_cycle_notes' => null,
+        'paused_remaining_seconds' => null,
+        'paused_at' => null,
+    ]);
 });
 
 test('new automatic bookings wait behind older compatible bookings', function () {
