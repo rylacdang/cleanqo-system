@@ -2,12 +2,13 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 
-class ShopClosedException extends RuntimeException
+class ShopClosedException extends RuntimeException implements ShouldntReport
 {
     /**
      * Explain why booking operations are unavailable.

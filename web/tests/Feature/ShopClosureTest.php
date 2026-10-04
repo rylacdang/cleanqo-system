@@ -22,6 +22,7 @@ use App\Services\ShopService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request;
@@ -172,12 +173,16 @@ it('stops queued assignment without dispatching another batch', function () {
 });
 
 it('returns a recognizable API error while preserving existing booking reads', function () {
+    Log::spy();
+
     $staff = User::factory()->create(['role' => 'staff']);
     $customer = User::factory()->create(['role' => 'customer']);
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
     app(ShopService::class)->close($staff->id);
     $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/cancel')->assertConflict()->assertJsonPath('code', 'SHOP_TEMPORARILY_CLOSED');
     $this->getJson('/api/v1/customer/bookings/'.$booking->id)->assertOk()->assertJsonPath('data.pickup_delayed', true);
+
+    Log::shouldNotHaveReceived('error');
 });
 
 it('flags only unfinished bookings and permits staff to review pickup after reopening', function () {
@@ -272,11 +277,15 @@ it('confirms the original estimate and denies pickup review from other staff or 
 });
 
 it('blocks an office booking write after closing through web settings', function () {
+    Log::spy();
+
     $admin = User::factory()->create(['role' => 'admin']);
     $booking = Booking::factory()->create(['status' => BookingStatus::PENDING]);
     $this->actingAs($admin)->from('/settings/profile')->post('/shop/close')->assertRedirect('/settings/profile');
     $this->from('/bookings')->delete('/bookings/'.$booking->id)->assertRedirect('/bookings')->assertSessionHasErrors('shop');
     expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+
+    Log::shouldNotHaveReceived('error');
 });
 
 it('renders paused dashboard bays with frozen remaining time', function () {
