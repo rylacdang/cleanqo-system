@@ -16,6 +16,10 @@ class ClaimBookingRequest extends FormRequest
 
     public function rules(): array
     {
-        return [];
+        return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
+        ];
     }
 }

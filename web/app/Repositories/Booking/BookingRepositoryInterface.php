@@ -79,12 +79,17 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     /**
      * Get pending bookings that are waiting for one or more machine types.
      */
-    public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection;
+    public function getQueuedBookings(int $limit = 50, ?array $cursor = null): Collection;
 
     /**
-     * Check and lock older bookings waiting for the requested machine type.
+     * Check and lock preceding priority or intake waiters for the requested machine type.
      */
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool;
+
+    /**
+     * Upgrade regular confirmed machine waiters for a qualifying customer.
+     */
+    public function upgradeLoyaltyWaiters(int $customerId): array;
 
     /**
      * Get paginated bookings belonging to a specific customer with optional status filtering.

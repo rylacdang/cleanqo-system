@@ -23,6 +23,8 @@ class BookingResource extends JsonResource
         return [
             'id' => $this->id,
             'booking_code' => $this->booking_code,
+            'queue_priority' => $this->queue_priority->value,
+            'queue_priority_label' => $this->queue_priority->label(),
             'customer_id' => $this->customer_id,
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,

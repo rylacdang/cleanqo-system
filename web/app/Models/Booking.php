@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookingIntakeStatus;
+use App\Enums\BookingQueuePriority;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'booking_code',
     'customer_id',
+    'created_by_user_id',
+    'queue_priority',
     'customer_name',
     'customer_phone',
     'assigned_staff_id',
@@ -59,6 +62,10 @@ class Booking extends Model
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
 
+    protected $attributes = [
+        'queue_priority' => BookingQueuePriority::REGULAR->value,
+    ];
+
     /**
      * Get attributes casts.
      *
@@ -72,6 +79,7 @@ class Booking extends Model
             'slot_status' => BookingSlotStatus::class,
             'status' => BookingStatus::class,
             'intake_status' => BookingIntakeStatus::class,
+            'queue_priority' => BookingQueuePriority::class,
             'intake_confirmed_at' => 'datetime',
             'weight_kg' => 'decimal:2',
             'loads_count' => 'integer',

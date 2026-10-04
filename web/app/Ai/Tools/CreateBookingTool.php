@@ -155,6 +155,8 @@ class CreateBookingTool implements Tool
             return (string) json_encode([
                 'success' => true,
                 'booking_code' => $booking->booking_code,
+                'queue_priority' => $booking->queue_priority->value,
+                'queue_priority_label' => $booking->queue_priority->label(),
                 'status' => $booking->status->label(),
                 'status_value' => $booking->status->value,
                 'service_type' => $booking->service_type->label(),

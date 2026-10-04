@@ -3,6 +3,7 @@
 namespace App\Repositories\Booking;
 
 use App\Enums\BookingIntakeStatus;
+use App\Enums\BookingQueuePriority;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
@@ -289,13 +290,29 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $booking->unsetRelation('items');
     }
 
-    public function getQueuedBookings(int $limit = 50, int $afterId = 0): Collection
+    public function getQueuedBookings(int $limit = 50, ?array $cursor = null): Collection
     {
         return Booking::query()
             ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
             ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
-            ->where('id', '>', $afterId)
+            ->when($cursor !== null, function (Builder $query) use ($cursor) {
+                $query->where(function (Builder $query) use ($cursor) {
+                    $query->where('queue_priority', '>', $cursor['priority'])
+                        ->orWhere(function (Builder $query) use ($cursor) {
+                            $query->where('queue_priority', $cursor['priority'])
+                                ->where(function (Builder $query) use ($cursor) {
+                                    $query->whereRaw('COALESCE(intake_confirmed_at, created_at) > ?', [$cursor['intake_at']])
+                                        ->orWhere(function (Builder $query) use ($cursor) {
+                                            $query->whereRaw('COALESCE(intake_confirmed_at, created_at) = ?', [$cursor['intake_at']])
+                                                ->where('id', '>', $cursor['id']);
+                                        });
+                                });
+                        });
+                });
+            })
+            ->orderBy('queue_priority')
+            ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
             ->orderBy('id')
             ->limit(max(1, min($limit, 100)))
             ->get();
@@ -304,6 +321,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool
     {
         $isWasher = $type === MachineType::WASHER;
+        $booking = $bookingId !== null ? $this->find($bookingId) : null;
 
         return $this->query()
             ->whereIn('status', $isWasher
@@ -315,10 +333,48 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->whereIn('service_type', $isWasher
                 ? [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD]
                 : [BookingServiceType::DRY, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD])
-            ->when($bookingId !== null, fn (Builder $query) => $query->where('id', '<', $bookingId))
+            ->when($booking !== null, function (Builder $query) use ($booking) {
+                $intakeAt = ($booking->intake_confirmed_at ?? $booking->created_at)->toDateTimeString();
+
+                $query->where('id', '!=', $booking->id)
+                    ->where(function (Builder $query) use ($booking, $intakeAt) {
+                        $query->where('queue_priority', '<', $booking->queue_priority->value)
+                            ->orWhere(function (Builder $query) use ($booking, $intakeAt) {
+                                $query->where('queue_priority', $booking->queue_priority->value)
+                                    ->where(function (Builder $query) use ($booking, $intakeAt) {
+                                        $query->whereRaw('COALESCE(intake_confirmed_at, created_at) < ?', [$intakeAt])
+                                            ->orWhere(function (Builder $query) use ($booking, $intakeAt) {
+                                                $query->whereRaw('COALESCE(intake_confirmed_at, created_at) = ?', [$intakeAt])
+                                                    ->where('id', '<', $booking->id);
+                                            });
+                                    });
+                            });
+                    });
+            })
+            ->orderBy('queue_priority')
+            ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
             ->orderBy('id')
             ->lockForUpdate()
             ->first(['id']) !== null;
+    }
+
+    public function upgradeLoyaltyWaiters(int $customerId): array
+    {
+        $ids = $this->query()
+            ->where('customer_id', $customerId)
+            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
+            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('queue_priority', BookingQueuePriority::REGULAR)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id')->all();
+
+        if ($ids !== []) {
+            $this->query()->whereIn('id', $ids)->update(['queue_priority' => BookingQueuePriority::LOYALTY->value]);
+        }
+
+        return $ids;
     }
 
     public function recordStatusChange(Booking $booking, ?int $actorId, ?BookingStatus $previous, BookingStatus $new, string $action, ?string $notes = null): void

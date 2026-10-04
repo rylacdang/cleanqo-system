@@ -25,6 +25,9 @@ class CustomerStoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
             'service_type' => ['required', Rule::enum(BookingServiceType::class)],
             'service_mode' => ['nullable', Rule::enum(BookingServiceMode::class)],
             'payment_method' => ['nullable', 'string', 'in:cash,gcash'],

@@ -5,13 +5,13 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Http\Resources\BookingResource;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
-use App\Services\BookingService;
 use App\Services\Booking\MachineCycleManager;
+use App\Services\BookingService;
 use App\Services\MachineService;
-use App\Http\Resources\BookingResource;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -185,12 +185,12 @@ test('assignment batches continue from the last processed booking without skippi
     app()->call([new AssignQueuedBookings, 'handle']);
 
     Queue::assertPushed(AssignQueuedBookings::class, 1);
-    Queue::assertPushed(AssignQueuedBookings::class, fn (AssignQueuedBookings $job): bool => $job->afterId === $bookings[9]->id);
+    Queue::assertPushed(AssignQueuedBookings::class, fn (AssignQueuedBookings $job): bool => $job->cursor['id'] === $bookings[9]->id);
 
     $washer = Machine::factory()->washer(1)->available()->create();
     $bookings->take(10)->each->update(['status' => BookingStatus::CANCELLED]);
 
-    app()->call([new AssignQueuedBookings($bookings[9]->id), 'handle']);
+    app()->call([new AssignQueuedBookings(['priority' => 2, 'intake_at' => $bookings[9]->created_at->toDateTimeString(), 'id' => $bookings[9]->id]), 'handle']);
 
     $this->assertDatabaseHas('bookings', [
         'id' => $bookings[10]->id,

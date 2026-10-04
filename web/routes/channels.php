@@ -15,3 +15,5 @@ Broadcast::channel('chat.{conversationId}', function (User $user, int $conversat
 });
 
 Broadcast::channel('operation', fn (User $user): bool => true);
+
+Broadcast::channel('bookings.staff', fn (User $user): bool => $user->isStaff() || $user->isAdmin());

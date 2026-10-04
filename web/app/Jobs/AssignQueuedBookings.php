@@ -28,13 +28,15 @@ class AssignQueuedBookings implements ShouldQueue
 
     /**
      * Create a new job instance.
+     *
+     * @param  array{priority: int, intake_at: string, id: int}|null  $cursor
      */
     public function __construct(
-        public readonly int $afterId = 0
+        public readonly ?array $cursor = null
     ) {}
 
     /**
-     * Assign available machines to queued bookings in FIFO order.
+     * Assign available machines in priority order, preserving intake FIFO within each group.
      */
     public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService, OperationRepositoryInterface $operationRepo): void
     {
@@ -42,7 +44,7 @@ class AssignQueuedBookings implements ShouldQueue
             return;
         }
 
-        $bookings = $bookingRepo->getQueuedBookings(limit: self::BATCH_SIZE, afterId: $this->afterId);
+        $bookings = $bookingRepo->getQueuedBookings(limit: self::BATCH_SIZE, cursor: $this->cursor ?? null);
 
         try {
             foreach ($bookings as $booking) {
@@ -53,7 +55,13 @@ class AssignQueuedBookings implements ShouldQueue
         }
 
         if ($bookings->count() === self::BATCH_SIZE) {
-            self::dispatch((int) $bookings->last()->id)->afterCommit();
+            $last = $bookings->last();
+
+            self::dispatch([
+                'priority' => $last->queue_priority->value,
+                'intake_at' => ($last->intake_confirmed_at ?? $last->created_at)->toDateTimeString(),
+                'id' => $last->id,
+            ])->afterCommit();
         }
     }
 }

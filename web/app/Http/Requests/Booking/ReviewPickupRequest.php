@@ -22,6 +22,9 @@ class ReviewPickupRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
             'estimated_pickup_at' => ['nullable', 'date', 'after_or_equal:now'],
         ];
     }

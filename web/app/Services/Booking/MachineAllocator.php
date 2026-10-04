@@ -4,7 +4,6 @@ namespace App\Services\Booking;
 
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
-use App\Enums\MachineStatus;
 use App\Enums\MachineType;
 use App\Models\Booking;
 use App\Models\Machine;
@@ -159,7 +158,7 @@ class MachineAllocator
         }
 
         if (! $washerId) {
-            $anyWasher = $this->machineRepo->query()->washers()->where('status', MachineStatus::AVAILABLE)->first();
+            $anyWasher = $this->findAvailableForBooking(MachineType::WASHER, $booking->id);
             if ($anyWasher) {
                 $washerId = $anyWasher->id;
             }
@@ -225,18 +224,17 @@ class MachineAllocator
 
         // If still no dryer, attempt to auto-assign an available dryer (prefer same stack bay as washer)
         if (! $dryerId) {
-            $availableDryers = $this->machineRepo->query()->dryers()->where('status', MachineStatus::AVAILABLE);
             if ($booking->assigned_washer_id) {
                 $washer = $this->machineRepo->find($booking->assigned_washer_id);
                 if ($washer && $washer->stack_bay) {
-                    $sameBayDryer = (clone $availableDryers)->where('stack_bay', $washer->stack_bay)->first();
+                    $sameBayDryer = $this->findAvailableForBooking(MachineType::DRYER, $booking->id, $washer->stack_bay);
                     if ($sameBayDryer) {
                         $dryerId = $sameBayDryer->id;
                     }
                 }
             }
             if (! $dryerId) {
-                $anyDryer = $availableDryers->first();
+                $anyDryer = $this->findAvailableForBooking(MachineType::DRYER, $booking->id);
                 if ($anyDryer) {
                     $dryerId = $anyDryer->id;
                 }

@@ -22,6 +22,9 @@ class ConfirmBookingIntakeRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
             'weight_kg' => ['required', 'numeric', 'min:0.5', 'max:100', 'decimal:0,2'],
             'loads_count' => ['required', 'integer', 'min:1', 'max:20'],
             'items' => ['sometimes', 'array'],

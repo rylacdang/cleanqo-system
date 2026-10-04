@@ -8,6 +8,7 @@ use App\Enums\MachineStatus;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
+use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\OperationService;
 use Illuminate\Support\Carbon;
@@ -16,6 +17,7 @@ class MachineCycleManager
 {
     public function __construct(
         private readonly OperationService $operationServices,
+        private readonly BookingRepositoryInterface $bookingRepo,
         private readonly MachineRepositoryInterface $machineRepo
     ) {}
 
@@ -36,6 +38,10 @@ class MachineCycleManager
 
             if (! $targetMachine || (! $alreadyReservedForBooking && $targetMachine->status !== MachineStatus::AVAILABLE)) {
                 abort(409, 'The selected machine is no longer available.');
+            }
+
+            if (! $alreadyReservedForBooking && $this->bookingRepo->hasEarlierMachineWaiter($targetMachine->type, $booking->id)) {
+                abort(422, 'A higher-priority or earlier intake is waiting for this machine type.');
             }
 
             if ($targetMachine && ! $alreadyReservedForBooking) {
@@ -79,6 +85,11 @@ class MachineCycleManager
 
             if ($alreadyRunningForBooking) {
                 return;
+            }
+
+            if ($targetMachine->status === MachineStatus::AVAILABLE
+                && $this->bookingRepo->hasEarlierMachineWaiter($targetMachine->type, $booking->id)) {
+                abort(422, 'A higher-priority or earlier intake is waiting for this machine type.');
             }
 
             if ($targetMachine) {

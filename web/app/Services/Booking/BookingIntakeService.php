@@ -10,6 +10,7 @@ use App\Enums\BookingStatus;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\LoyaltyService;
 use App\Services\OperationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,7 @@ class BookingIntakeService
 {
     public function __construct(
         private readonly OperationService $operationServices,
+        private readonly LoyaltyService $loyaltyServices,
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingCalculator $calculator,
         private readonly BookingSupplyService $supplies,
@@ -37,6 +39,8 @@ class BookingIntakeService
             $booking = $this->bookings->create([
                 'booking_code' => Booking::generateBookingCode(),
                 'customer_id' => $customerId,
+                'created_by_user_id' => $customerId,
+                'queue_priority' => $this->loyaltyServices->resolvePriority($customerId, $customerId),
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'service_type' => $service,
@@ -106,10 +110,20 @@ class BookingIntakeService
                 throw ValidationException::withMessages(['items' => 'A requested add-on is no longer available.']);
             }
             $supplyResult = $this->supplies->deductForItems($items);
+            $arrival = Carbon::now();
+
+            $this->bookings->update($booking, [
+                'queue_priority' => $this->loyaltyServices->resolvePriority($booking->customer_id, $booking->created_by_user_id, $booking->queue_priority),
+                'intake_status' => BookingIntakeStatus::CONFIRMED,
+                'intake_confirmed_at' => $arrival,
+                'status' => BookingStatus::ASSIGNED,
+            ]);
+
+            $booking->refresh();
+
             $allocation = $this->allocator->resolveForBooking([], $booking->service_type, $booking->id);
             $washer = $allocation['washer_id'];
             $dryer = $allocation['dryer_id'];
-            $arrival = Carbon::now();
             $this->bookings->update($booking, [
                 'weight_kg' => $weight,
                 'loads_count' => $loads,

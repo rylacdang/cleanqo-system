@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Services\LoyaltyService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,9 @@ class UserResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'loyalty_points' => $this->loyalty_points,
+            'loyalty_priority_eligible' => $this->isCustomer() && $this->loyalty_points >= LoyaltyService::PRIORITY_THRESHOLD,
+            'loyalty_priority_threshold' => LoyaltyService::PRIORITY_THRESHOLD,
             'email' => $this->email,
             'phone' => $this->profile->phone,
             'avatar_path' => $this->profile->avatar_path,

@@ -16,6 +16,9 @@ class UpdateBookingStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
             'status' => ['required', Rule::enum(BookingStatus::class)],
             'notes' => ['nullable', 'string', 'max:500'],
             'machine_id' => ['nullable', 'integer', 'exists:machines,id'],

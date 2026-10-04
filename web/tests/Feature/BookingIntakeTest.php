@@ -268,6 +268,9 @@ test('schema upgrade preserves legacy values reservations and history without a 
             'weight_kg' => 9, 'loads_count' => 2, 'total_amount' => 320, 'status' => BookingStatus::ASSIGNED,
         ]);
         app(BookingRepositoryInterface::class)->recordStatusChange($booking, $staff->id, null, BookingStatus::ASSIGNED, 'created');
+        $priorityMigration = require database_path('migrations/2026_10_04_084832_add_queue_priority_to_bookings_table.php');
+        $priorityMigration->down();
+
         $migration = require database_path('migrations/2026_10_03_091002_add_intake_fields_to_bookings_table.php');
         $migration->down();
 

@@ -26,6 +26,9 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'loyalty_points' => ['prohibited'],
+            'queue_priority' => ['prohibited'],
+            'created_by_user_id' => ['prohibited'],
             'customer_id' => ['nullable', 'integer', 'exists:users,id'],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:50'],

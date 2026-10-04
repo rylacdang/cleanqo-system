@@ -10,6 +10,8 @@ use App\Repositories\Conversation\ConversationRepository;
 use App\Repositories\Conversation\ConversationRepositoryInterface;
 use App\Repositories\Dashboard\DashboardRepository;
 use App\Repositories\Dashboard\DashboardRepositoryInterface;
+use App\Repositories\Loyalty\LoyaltyRepository;
+use App\Repositories\Loyalty\LoyaltyRepositoryInterface;
 use App\Repositories\Machine\MachineRepository;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Repositories\Operation\OperationRepository;
@@ -32,6 +34,7 @@ class RepositoryServiceProvider extends ServiceProvider
     public array $bindings = [
         OperationRepositoryInterface::class => OperationRepository::class,
         UserRepositoryInterface::class => UserRepository::class,
+        LoyaltyRepositoryInterface::class => LoyaltyRepository::class,
         SupplyRepositoryInterface::class => SupplyRepository::class,
         MachineRepositoryInterface::class => MachineRepository::class,
         BookingRepositoryInterface::class => BookingRepository::class,

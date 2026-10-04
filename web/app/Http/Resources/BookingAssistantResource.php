@@ -24,6 +24,8 @@ class BookingAssistantResource extends JsonResource
     {
         return [
             'booking_code' => $this->booking_code,
+            'queue_priority' => $this->queue_priority->value,
+            'queue_priority_label' => $this->queue_priority->label(),
             'status' => $this->intake_status === BookingIntakeStatus::AWAITING_INTAKE ? 'Awaiting weighing' : $this->status->label(),
             'status_value' => $this->status->value,
             'service_type' => $this->service_type->label(),

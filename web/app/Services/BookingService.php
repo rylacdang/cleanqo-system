@@ -30,6 +30,7 @@ class BookingService
         private readonly BookingSupplyService $supplies,
         private readonly BookingTransitionValidator $transitions,
         private readonly OperationService $operationServices,
+        private readonly LoyaltyService $loyaltyServices,
         private readonly BookingCalculator $calculator
     ) {}
 
@@ -61,33 +62,23 @@ class BookingService
                 ? Carbon::parse($data['estimated_pickup_at'])
                 : $this->calculator->calculateEstimatedPickup($serviceType, $serviceMode, $droppedOffAt);
 
-            ['washer_id' => $washerId, 'dryer_id' => $dryerId, 'machine_id' => $machineId] = $this->allocator->resolveForBooking($data, $serviceType);
-
-            $primaryMachineId = $washerId ?: $dryerId ?: $machineId;
             $staffId = ! empty($data['assigned_staff_id']) ? (int) $data['assigned_staff_id'] : null;
-            $machinesReady = $this->allocator->hasRequiredMachines($serviceType, $washerId, $dryerId);
-
-            [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId, $machinesReady);
-
-            if ($serviceMode->isSelfService() && ! $startSelfServiceImmediately) {
-                $initialStatus = $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
-            }
+            $customerId = ! empty($data['customer_id']) ? (int) $data['customer_id'] : null;
 
             /** @var Booking $booking */
             $booking = $this->bookingRepo->create([
                 'booking_code' => Booking::generateBookingCode(),
-                'customer_id' => ! empty($data['customer_id']) ? (int) $data['customer_id'] : null,
+                'customer_id' => $customerId,
+                'created_by_user_id' => $actorUserId,
+                'queue_priority' => $this->loyaltyServices->resolvePriority($customerId, $actorUserId),
                 'customer_name' => $data['customer_name'] ?? 'Walk-in Guest',
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'assigned_staff_id' => $staffId,
-                'assigned_washer_id' => $washerId,
-                'assigned_dryer_id' => $dryerId,
-                'assigned_machine_id' => $primaryMachineId,
                 'accepted_at' => $staffId ? Carbon::now() : null,
                 'service_mode' => $serviceMode,
                 'service_type' => $serviceType,
-                'slot_status' => $slotStatus,
-                'status' => $initialStatus,
+                'slot_status' => BookingSlotStatus::QUEUED_WAITING,
+                'status' => $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING,
                 'intake_status' => BookingIntakeStatus::CONFIRMED,
                 'intake_confirmed_at' => Carbon::now(),
                 'weight_kg' => $weightKg,
@@ -100,6 +91,27 @@ class BookingService
                 'estimated_pickup_at' => $estimatedPickupAt,
                 'special_notes' => $data['special_notes'] ?? null,
             ]);
+
+            ['washer_id' => $washerId, 'dryer_id' => $dryerId, 'machine_id' => $machineId] = $this->allocator->resolveForBooking($data, $serviceType, $booking->id);
+
+            $primaryMachineId = $washerId ?: $dryerId ?: $machineId;
+            $machinesReady = $this->allocator->hasRequiredMachines($serviceType, $washerId, $dryerId);
+
+            [$slotStatus, $initialStatus] = $this->determineInitialState($data, $serviceMode, $primaryMachineId, $staffId, $machinesReady);
+
+            if ($serviceMode->isSelfService() && ! $startSelfServiceImmediately) {
+                $initialStatus = $staffId ? BookingStatus::ASSIGNED : BookingStatus::PENDING;
+            }
+
+            $this->bookingRepo->update($booking, [
+                'assigned_washer_id' => $washerId,
+                'assigned_dryer_id' => $dryerId,
+                'assigned_machine_id' => $primaryMachineId,
+                'slot_status' => $slotStatus,
+                'status' => $initialStatus,
+            ]);
+
+            $booking->refresh();
 
             if (! empty($itemsToCreate)) {
                 $booking->items()->createMany($itemsToCreate);
@@ -296,6 +308,10 @@ class BookingService
             $this->bookingRepo->update($booking, $updates);
             $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $newStatus, 'status_updated', $notes);
             $booking->refresh();
+
+            if ($newStatus === BookingStatus::COMPLETED) {
+                $this->loyaltyServices->awardCompletedBooking($booking, $actorUserId);
+            }
 
             return $booking;
         });
