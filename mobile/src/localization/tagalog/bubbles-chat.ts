@@ -1,5 +1,13 @@
 /** Everyday Tagalog: bubbles-chat interface copy. Keep API identifiers unchanged. */
 export const bubblesChatTagalog = {
+  'Optional add-ons': 'Mga dagdag na puwedeng piliin',
+  'Close add-ons': 'Isara ang mga dagdag',
+  'Choose extras or continue without them.': 'Pumili ng dagdag o magpatuloy nang wala.',
+  'Could not load add-ons. You can still skip them.':
+    'Hindi ma-load ang mga dagdag. Puwede ka pa ring magpatuloy nang wala.',
+  'No add-ons available right now.': 'Walang available na dagdag ngayon.',
+  'Use selected add-ons': 'Gamitin ang mga napiling dagdag',
+  'No add-ons': 'Walang dagdag',
   'Available\nDryers': 'Mga bakanteng\ndryer',
   'Estimated laundry weight / drum loads?': 'Tinatayang bigat / dami ng load?',
   'Bulk / Multiple Bags': 'Maramihan / Maraming bag',

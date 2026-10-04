@@ -24,7 +24,12 @@ import { BubblesSuggestionChips } from './components/bubbles-suggestion-chips';
 import { BubblesInputBar } from './components/bubbles-input-bar';
 import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesQuestionCard } from './components/bubbles-question-card';
-import { detectMissingBookingSteps, isBareBookingIntent } from './utils/booking-intent';
+import { BubblesAddonsCard } from './components/bubbles-addons-card';
+import {
+  detectMissingBookingSteps,
+  isBareBookingIntent,
+  isAskingForBookingAddons,
+} from './utils/booking-intent';
 import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { useLanguageStore } from '@/store/use-language-store';
@@ -53,6 +58,13 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
   const session = useBubblesStore((state) => state.sessions[role]);
   const messages = session.messages;
+  const lastMessage = messages[messages.length - 1];
+  const showAddonsCard =
+    lastMessage?.sender === 'bubbles' &&
+    lastMessage.status !== 'streaming' &&
+    lastMessage.status !== 'error' &&
+    dismissedAiMessageId !== lastMessage.id &&
+    isAskingForBookingAddons(lastMessage.text);
   const isLoading = useBubblesStore((state) => state.isLoading);
   const error = useBubblesStore((state) => state.error);
   const sendMessage = useBubblesStore((state) => state.sendMessage);
@@ -384,7 +396,13 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             ) : null}
 
             {/* Interactive Question Card */}
-            {showQuestionCard ? (
+            {showAddonsCard && !isLoading ? (
+              <BubblesAddonsCard
+                key={lastMessage.id}
+                onClose={handleQuestionClose}
+                onSubmit={handleQuestionSubmit}
+              />
+            ) : showQuestionCard ? (
               <BubblesQuestionCard
                 role={role}
                 steps={customSteps}

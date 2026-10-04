@@ -248,6 +248,50 @@ export function useBubblesVoiceCommand({
     bubblesVoiceService.stop();
   }, []);
 
+  const sendTextReply = useCallback(
+    async (text: string) => {
+      if (isProcessing || isRecording || useBubblesStore.getState().isLoading) return;
+
+      const operation = ++operationRef.current;
+      isCancelledRef.current = false;
+      stopSpeaking();
+      setError(null);
+      setAiResponse(null);
+      setIsProcessing(true);
+
+      try {
+        await useBubblesStore.getState().sendMessage(role, text);
+        if (isCancelledRef.current || operation !== operationRef.current) return;
+
+        const state = useBubblesStore.getState();
+        if (state.error) throw new Error(state.error);
+
+        const messages = state.sessions[role].messages;
+        const reply = messages[messages.length - 1];
+        if (reply?.sender !== 'bubbles') return;
+
+        setTranscription(text);
+        setAiResponse(reply.text);
+        onSuccess?.(text, reply.text);
+        if (autoSpeakResponse) {
+          setIsPlayingVoice(true);
+          bubblesVoiceService.speak(reply.text, {
+            onDone: () => setIsPlayingVoice(false),
+            onStopped: () => setIsPlayingVoice(false),
+            onError: () => setIsPlayingVoice(false),
+          });
+        }
+      } catch (err) {
+        if (!isCancelledRef.current && operation === operationRef.current) {
+          setError(err instanceof Error ? err.message : t('Failed to send message.'));
+        }
+      } finally {
+        if (!isCancelledRef.current && operation === operationRef.current) setIsProcessing(false);
+      }
+    },
+    [isProcessing, isRecording, stopSpeaking, role, onSuccess, autoSpeakResponse, t],
+  );
+
   const toggleSpeakResponse = useCallback(() => {
     if (!aiResponse) return;
 
@@ -279,5 +323,6 @@ export function useBubblesVoiceCommand({
     cancelListening,
     toggleSpeakResponse,
     stopSpeaking,
+    sendTextReply,
   };
 }

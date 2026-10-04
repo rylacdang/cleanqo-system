@@ -26,7 +26,7 @@ class CreateBookingTool implements Tool
      */
     public function description(): Stringable|string
     {
-        return 'Create a new laundry booking for CleanQo. For customers, books under their own account. For staff, handles walk-in intake or registered customer booking with optional bay and payment details.';
+        return 'Create a new laundry booking for CleanQo after collecting the required details and offering optional add-ons once. Customers may decline or skip add-ons; never require a purchase. For customers, books under their own account. For staff, handles walk-in intake or registered customer booking with optional bay and payment details.';
     }
 
     /**
@@ -243,7 +243,7 @@ class CreateBookingTool implements Tool
                     'supply_id' => $schema->integer()->description('The ID of the add-on supply item')->required(),
                     'quantity' => $schema->integer()->description('The quantity to purchase')->required(),
                 ]))
-                ->description('Optional add-on supplies purchased with this booking (e.g. detergent, softener).'),
+                ->description('Optional add-on supplies explicitly requested by the user, using available supply IDs and chosen quantities. Omit or send an empty array when the user declines or skips add-ons; never add supplies automatically.'),
         ];
         if ($this->user->isCustomer()) {
             unset($fields['weight_kg'], $fields['loads_count'], $fields['assigned_machine_id'], $fields['assigned_washer_id'], $fields['assigned_dryer_id']);

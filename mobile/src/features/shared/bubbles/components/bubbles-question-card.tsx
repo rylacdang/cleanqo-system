@@ -519,7 +519,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
         )}
 
         <TouchableOpacity
-          onPress={handleNextStep}
+          onPress={isLastStep ? onClose : handleNextStep}
           activeOpacity={0.7}
           className="rounded-md bg-slate-100 border border-slate-200/80 px-2.5 py-1"
         >

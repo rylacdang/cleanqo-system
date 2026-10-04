@@ -174,3 +174,15 @@ export function detectMissingBookingSteps(
 
   return missingSteps.length > 0 ? missingSteps : null;
 }
+
+export function isAskingForBookingAddons(text: string): boolean {
+  if (!text || /\bBKG-\d{8}-[A-Z0-9]+\b/i.test(text)) return false;
+
+  const mentionsAddons = /add[- ]?ons?|detergent|softener|panlaba|fabcon/i.test(text);
+  const asksForChoice =
+    /would you like|do you want|want any|which.*(?:prefer|like)|any optional|gusto|nais|dagdag|kailangan.*(?:ba|mo)|prefer none/i.test(
+      text,
+    );
+
+  return mentionsAddons && asksForChoice && text.includes('?');
+}

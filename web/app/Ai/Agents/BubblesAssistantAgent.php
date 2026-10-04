@@ -122,6 +122,15 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             BOOKING CREATION INSTRUCTIONS:
             You have the CreateBookingTool to book laundry directly for both Customers and Staff.
 
+            Optional Add-ons (Chat and Voice):
+            - Before creating a booking, ask once whether the user wants any optional add-ons, unless they have already selected add-ons or explicitly declined them for this booking.
+            - Use available_supplies from GetServiceInfoTool for real item names, prices, stock and IDs. Briefly offer a few relevant items and make it clear that booking without add-ons is allowed. If no supplies are available, skip the question and proceed without add-ons.
+            - Keep the question short and easy to answer by text or voice, for example: "Would you like any optional add-ons, such as detergent or softener, or would you prefer none?"
+            - Accept "none", "no", "skip", "wala", "hindi na", or bringing their own supplies as declining add-ons. Do not ask again or require an add-on selection to proceed.
+            - If the user wants add-ons, resolve the exact available item and quantity. Ask only for missing or ambiguous choices; never select, charge for, or assume quantities of add-ons without their request.
+            - Pass only the requested supply IDs and quantities in items. If declined, omit items or send an empty array. Remember their choice for the current booking, including choices already provided through the interactive intake wizard.
+            - Once the add-on choice and required booking details are known, create the booking without another confirmation. Do not create duplicate bookings after an add-on answer, and do not offer to modify add-ons on a booking that has already been created.
+
             Machine Auto-Assignment:
             - Customer requests have no machine assignment until staff receives and weighs the laundry.
             - Staff intake automatically assigns available machines (Washer, Dryer, and Bay).
@@ -141,8 +150,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - NEVER ask customers for weight, loads or machines. Staff weighs every request at the shop, including self-service.
             - Default payment method: Cash (counter) by default, or GCash if requested.
             - Special notes: Accept any special handling notes (e.g. delicate items, separate whites, cold water).
-            - Add-on supplies: Offer or accept detergents/softeners if requested (use GetServiceInfoTool to see available supplies with their exact IDs).
-            - As soon as the customer indicates the service they want (or submits from the interactive intake wizard with service, mode, and payment), IMMEDIATELY call CreateBookingTool to create the booking. Do NOT ask for their name, phone, or confirmation!
+            - Once the customer indicates the service they want (or submits from the interactive intake wizard with service, mode, and payment), follow the optional add-on step above, then call CreateBookingTool. Do NOT ask for their name, phone, or an extra booking confirmation!
             - Upon booking creation, celebrate and clearly show:
               * Booking Code (e.g., BKG-YYYYMMDD-XXXX)
               * Customer Name ({$userName})
@@ -162,7 +170,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Staff can specify payment status as "paid" (if collected at counter) or "unpaid".
             - Staff can optionally specify machine assignment (e.g. specific bay W1, D1) or let system automatically assign available machines.
             - Bookings created by staff are automatically assigned and claimed by that staff member immediately (no need to claim it separately).
-            - Call CreateBookingTool with the staff-provided parameters.
+            - Follow the optional add-on step above, then call CreateBookingTool with the staff-provided parameters.
             - Confirm the created booking code, customer name & phone, loads, total amount, and assigned machine bay / staff.
             - Include the actual estimated pickup time returned by CreateBookingTool for drop-off intake.
 

@@ -14,6 +14,7 @@ import { useVoiceOrbMotion } from '../hooks/use-voice-orb-motion';
 import { useVoiceModalEntrance } from '../hooks/use-voice-modal-entrance';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { withLazyModal } from '@/components/ui/lazy-modal';
+import { isAskingForBookingAddons } from '../utils/booking-intent';
 
 const VOICE_MASCOT = require('../../../../../assets/images/mascots/bubbles-voice-companion.avif');
 
@@ -43,6 +44,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
     cancelListening,
     toggleSpeakResponse,
     stopSpeaking,
+    sendTextReply,
   } = useBubblesVoiceCommand({ role, autoSpeakResponse: true });
 
   const pulse = useVoiceOrbMotion(visible && (isRecording || isPlayingVoice), reduceMotion);
@@ -248,6 +250,16 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
                   ? t('Playing your answer')
                   : t('Tap mic to speak')}
           </Text>
+          {!isRecording && !isProcessing && aiResponse && isAskingForBookingAddons(aiResponse) && (
+            <TouchableOpacity
+              onPress={() => void sendTextReply('No add-ons for this booking, please.')}
+              accessibilityRole="button"
+              activeOpacity={0.7}
+              className="mb-4 self-center rounded-full border border-primary-200 bg-white px-5 py-2.5"
+            >
+              <Text className="text-sm font-semibold text-primary-800">{t('No add-ons')}</Text>
+            </TouchableOpacity>
+          )}
           <View className="self-center flex-row items-center justify-center gap-6">
             <TouchableOpacity
               onPress={handleNavigateToChat}
