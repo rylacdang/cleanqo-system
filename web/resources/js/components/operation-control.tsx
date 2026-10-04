@@ -1,7 +1,7 @@
 import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { close, reopen } from '@/routes/shop';
-import { useShop } from '@/hooks/use-shop';
+import { close, reopen } from '@/routes/operation';
+import { useOperation } from '@/hooks/use-operation';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -15,9 +15,9 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import type { Auth } from '@/types';
 
-export default function ShopControl() {
+export default function OperationControl() {
     const { auth } = usePage<{ auth: Auth }>().props;
-    const shop = useShop();
+    const operation = useOperation();
     const [open, setOpen] = useState(false);
     const [action, setAction] = useState<'close' | 'reopen'>('close');
     const [submitting, setSubmitting] = useState(false);
@@ -25,18 +25,23 @@ export default function ShopControl() {
     if (!['staff', 'admin'].includes(String(auth.user.role))) return null;
     const reopening = action === 'reopen';
     const label =
-        shop?.is_open === false ? 'Reopen Shop' : 'Temporarily Close Shop';
-    const dialogLabel = reopening ? 'Reopen Shop' : 'Temporarily Close Shop';
+        operation?.is_open === false
+            ? 'Reopen operation'
+            : 'Temporarily close operation';
+    const dialogLabel = reopening
+        ? 'Reopen operation'
+        : 'Temporarily close operation';
     return (
         <div className="space-y-4">
             <Heading
                 variant="small"
-                title="Shop availability"
+                title="Operation availability"
                 description="Pause bookings during water, electricity, or other interruptions."
             />
-            {shop?.closed_at && (
+            {operation?.closed_at && (
                 <p className="text-muted-foreground text-sm">
-                    Closed since {new Date(shop.closed_at).toLocaleString()}
+                    Closed since{' '}
+                    {new Date(operation.closed_at).toLocaleString()}
                 </p>
             )}
             {message && (
@@ -50,7 +55,9 @@ export default function ShopControl() {
                     if (!submitting) {
                         if (next)
                             setAction(
-                                shop?.is_open === false ? 'reopen' : 'close',
+                                operation?.is_open === false
+                                    ? 'reopen'
+                                    : 'close',
                             );
                         setOpen(next);
                     }
@@ -59,9 +66,11 @@ export default function ShopControl() {
                 <DialogTrigger asChild>
                     <Button
                         variant={
-                            shop?.is_open === false ? 'default' : 'destructive'
+                            operation?.is_open === false
+                                ? 'default'
+                                : 'destructive'
                         }
-                        disabled={!shop || submitting}
+                        disabled={!operation || submitting}
                     >
                         {label}
                     </Button>
@@ -85,14 +94,14 @@ export default function ShopControl() {
                             setOpen(false);
                             setMessage(
                                 reopening
-                                    ? 'Shop reopened.'
-                                    : 'Shop temporarily closed.',
+                                    ? 'Operation reopened.'
+                                    : 'Operation temporarily closed.',
                             );
                         }}
                     >
                         {({ processing, errors }) => (
                             <div className="space-y-4">
-                                <InputError message={errors.shop} />
+                                <InputError message={errors.operation} />
                                 <div className="flex justify-end gap-2">
                                     <DialogClose asChild>
                                         <Button

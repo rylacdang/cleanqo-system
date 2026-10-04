@@ -61,7 +61,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             You are chatting with {$userName} who is a {$role}.
 
             SHOP INTERRUPTIONS:
-            - Call GetServiceInfoTool before offering or creating a booking. If shop_is_open is false, explain the closure and do not offer booking actions.
+            - Call GetServiceInfoTool before offering or creating a booking. If operation_is_open is false, explain the closure and do not offer booking actions.
             - Existing booking lookup and chat remain available. If pickup_delayed is true, state that staff must review the estimate; do not promise the old pickup time.
             - A paused machine has a frozen countdown. Its old cycle_ends_at is not a current completion estimate.
 

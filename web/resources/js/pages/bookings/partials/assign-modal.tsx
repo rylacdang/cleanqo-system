@@ -1,5 +1,5 @@
-import { useShop } from '@/hooks/use-shop';
-import ShopNotice from '@/components/shop-notice';
+import { useOperation } from '@/hooks/use-operation';
+import OperationNotice from '@/components/operation-notice';
 import { useForm } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { UserCheck, Waves, Wind } from 'lucide-react';
@@ -33,7 +33,7 @@ export default function AssignModal({
     staff,
     machines,
 }: AssignModalProps) {
-    const shop = useShop();
+    const operation = useOperation();
     const form = useForm({
         assigned_staff_id: '' as string | number,
         assigned_machine_id: '' as string | number,
@@ -98,8 +98,8 @@ export default function AssignModal({
             maxWidth="lg"
         >
             <form onSubmit={handleSubmit} className="space-y-4">
-                <ShopNotice />
-                <fieldset disabled={!shop?.is_open} className="space-y-4">
+                <OperationNotice />
+                <fieldset disabled={!operation?.is_open} className="space-y-4">
                     {/* Summary Info */}
                     <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[11px] sm:rounded-2xl sm:p-3.5 sm:text-xs dark:border-slate-800 dark:bg-slate-800/40">
                         <div className="flex items-center justify-between">

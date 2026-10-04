@@ -1,5 +1,5 @@
-import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
-import { useShopStore } from '@/store/use-shop-store';
+import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import { getServiceTypeLabel, getServiceModeLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -40,7 +40,7 @@ import {
 
 export default function MyLaundryScreen() {
   const { t, language } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -232,7 +232,7 @@ export default function MyLaundryScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <ShopNotice />
+      <OperationNotice />
 
       <ScrollView
         className="flex-1"
@@ -258,7 +258,7 @@ export default function MyLaundryScreen() {
 
             <TouchableOpacity
               accessibilityLabel={t('New laundry booking')}
-              disabled={shopClosed}
+              disabled={operationClosed}
               onPress={() => {
                 setIsBookingModalOpen(true);
               }}

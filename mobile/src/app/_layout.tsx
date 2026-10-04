@@ -2,7 +2,7 @@ import '../global.css';
 
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
-import { useShopSync } from '@/hooks/use-shop-sync';
+import { useOperationSync } from '@/hooks/use-operation-sync';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { configureReanimatedLogger } from 'react-native-reanimated';
@@ -19,7 +19,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 configureReanimatedLogger({ strict: false });
 
 export default function RootLayout() {
-  useShopSync();
+  useOperationSync();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     authService.restoreSession().finally(() => {

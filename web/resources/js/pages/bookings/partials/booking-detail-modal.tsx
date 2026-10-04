@@ -1,4 +1,4 @@
-import { useShop } from '@/hooks/use-shop';
+import { useOperation } from '@/hooks/use-operation';
 import PickupReview from '@/components/pickup-review';
 import {
     ArrowRight,
@@ -35,7 +35,7 @@ export default function BookingDetailModal({
     onOpenAssign,
     initialTab = 'details',
 }: BookingDetailModalProps) {
-    const shop = useShop();
+    const operation = useOperation();
     const [activeTab, setActiveTab] = useState<'details' | 'audit'>('details');
 
     useEffect(() => {
@@ -626,7 +626,7 @@ export default function BookingDetailModal({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    disabled={!shop?.is_open}
+                                    disabled={!operation?.is_open}
                                     onClick={() => {
                                         onOpenChange(false);
                                         onOpenAssign(booking);

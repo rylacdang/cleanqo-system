@@ -1,5 +1,5 @@
-import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
-import { useShopStore } from '@/store/use-shop-store';
+import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { useOperationStore } from '@/store/use-operation-store';
 import { t, useTranslation } from '@/localization';
 import React, { useEffect, useState } from 'react';
 import {
@@ -119,7 +119,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
   isMutating = false,
 }: MachineStatusModalProps) {
   const { t } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const [selectedStatus, setSelectedStatus] = useState<MachineStatus>('available');
   const [notes, setNotes] = useState<string>('');
 
@@ -153,7 +153,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
       }
       footer={
         <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4">
-          <ShopNotice />
+          <OperationNotice />
           <TouchableOpacity
             onPress={onClose}
             disabled={isMutating}
@@ -165,7 +165,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
 
           <TouchableOpacity
             onPress={handleSubmit}
-            disabled={shopClosed || isMutating}
+            disabled={operationClosed || isMutating}
             activeOpacity={0.8}
             className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
           >

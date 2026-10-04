@@ -2,14 +2,14 @@
 
 namespace App\Http\Resources;
 
-use App\Models\ShopState;
+use App\Models\OperationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin ShopState
+ * @mixin OperationStatus
  */
-class ShopStatusResource extends JsonResource
+class OperationStatusResource extends JsonResource
 {
     /**
      * Transform the resource into an array.

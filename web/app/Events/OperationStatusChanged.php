@@ -7,7 +7,7 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 
-class ShopStatusChanged implements ShouldBroadcastNow
+class OperationStatusChanged implements ShouldBroadcastNow
 {
     use Dispatchable;
 
@@ -25,7 +25,7 @@ class ShopStatusChanged implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('shop.operations')];
+        return [new PrivateChannel('operation')];
     }
 
     /**
@@ -43,6 +43,6 @@ class ShopStatusChanged implements ShouldBroadcastNow
      */
     public function broadcastAs(): string
     {
-        return 'shop.status.changed';
+        return 'operation.status.changed';
     }
 }

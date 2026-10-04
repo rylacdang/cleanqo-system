@@ -1,4 +1,4 @@
-import { useShop } from '@/hooks/use-shop';
+import { useOperation } from '@/hooks/use-operation';
 import { memo } from 'react';
 import {
     AlertCircle,
@@ -24,10 +24,10 @@ function AnimatedMachineUnit({
     onEdit,
     onCycleFinished,
 }: AnimatedMachineUnitProps) {
-    const shop = useShop();
+    const operation = useOperation();
     const isPaused = machine.status === 'paused';
     const isActivelyRunning =
-        machine.status === 'running' && shop?.is_open === true;
+        machine.status === 'running' && operation?.is_open === true;
 
     const timer = useMachineTimer(
         machine.current_cycle?.started_at,
@@ -45,7 +45,8 @@ function AnimatedMachineUnit({
             ? 'completed'
             : machine.status;
 
-    const isRunning = effectiveStatus === 'running' && shop?.is_open === true;
+    const isRunning =
+        effectiveStatus === 'running' && operation?.is_open === true;
     const isReserved = effectiveStatus === 'reserved';
     const isCompleted = effectiveStatus === 'completed';
     const isAvailable = effectiveStatus === 'available';
@@ -118,7 +119,7 @@ function AnimatedMachineUnit({
                     <Button
                         variant="ghost"
                         size="icon"
-                        disabled={!shop?.is_open}
+                        disabled={!operation?.is_open}
                         onClick={() => onEdit(machine)}
                         title="Edit Specifications"
                         className="size-6 shrink-0 rounded-lg text-slate-400 hover:text-slate-600 sm:size-7 dark:hover:text-slate-200"

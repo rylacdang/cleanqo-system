@@ -1,18 +1,18 @@
 import { create } from 'zustand';
-import { shopService } from '@/services/shop';
-import { ShopStatus } from '@/types/shop';
+import { operationService } from '@/services/operation';
+import { OperationStatus } from '@/types/operation';
 
-interface ShopState {
-  status: ShopStatus | null;
+interface OperationState {
+  status: OperationStatus | null;
   isSubmitting: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   change: (isOpen: boolean) => Promise<void>;
-  receive: (status: ShopStatus) => void;
+  receive: (status: OperationStatus) => void;
   reset: () => void;
 }
 
-export const useShopStore = create<ShopState>((set, get) => ({
+export const useOperationStore = create<OperationState>((set, get) => ({
   status: null,
   isSubmitting: false,
   error: null,
@@ -21,16 +21,16 @@ export const useShopStore = create<ShopState>((set, get) => ({
   },
   refresh: async () => {
     try {
-      get().receive(await shopService.status());
+      get().receive(await operationService.status());
     } catch {
-      set({ error: 'Unable to refresh shop availability.' });
+      set({ error: 'Unable to refresh operation availability.' });
     }
   },
   change: async (isOpen) => {
     if (get().isSubmitting) return;
     set({ isSubmitting: true });
     try {
-      get().receive(await shopService.change(isOpen));
+      get().receive(await operationService.change(isOpen));
     } finally {
       set({ isSubmitting: false });
     }

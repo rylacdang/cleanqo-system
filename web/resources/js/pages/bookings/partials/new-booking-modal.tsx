@@ -1,5 +1,5 @@
-import { useShop } from '@/hooks/use-shop';
-import ShopNotice from '@/components/shop-notice';
+import { useOperation } from '@/hooks/use-operation';
+import OperationNotice from '@/components/operation-notice';
 import { useForm } from '@inertiajs/react';
 import { CalendarCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -51,7 +51,7 @@ export default function NewBookingModal({
     availableSupplies = [],
     preselectedMachineId,
 }: NewBookingModalProps) {
-    const shop = useShop();
+    const operation = useOperation();
     const [customerMode, setCustomerMode] = useState<'guest' | 'registered'>(
         'guest',
     );
@@ -255,7 +255,7 @@ export default function NewBookingModal({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!shop?.is_open) return;
+        if (!operation?.is_open) return;
         const formattedItems = Object.entries(selectedSupplies)
             .filter(([, qty]) => qty > 0)
             .map(([idStr, qty]) => ({
@@ -327,7 +327,7 @@ export default function NewBookingModal({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={!shop?.is_open || form.processing}
+                            disabled={!operation?.is_open || form.processing}
                             className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md disabled:opacity-50 sm:h-9.5 sm:rounded-2xl sm:px-5"
                         >
                             {form.processing && (
@@ -339,8 +339,8 @@ export default function NewBookingModal({
                 </div>
             }
         >
-            <ShopNotice />
-            <fieldset disabled={!shop?.is_open}>
+            <OperationNotice />
+            <fieldset disabled={!operation?.is_open}>
                 <div className="space-y-3 pt-0">
                     {/* Fulfillment mode & Service Tier */}
                     <ServiceTierSelector

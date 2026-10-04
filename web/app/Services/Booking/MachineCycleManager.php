@@ -9,13 +9,13 @@ use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Services\ShopService;
+use App\Services\OperationService;
 use Illuminate\Support\Carbon;
 
 class MachineCycleManager
 {
     public function __construct(
-        private readonly ShopService $shopServices,
+        private readonly OperationService $operationServices,
         private readonly MachineRepositoryInterface $machineRepo
     ) {}
 
@@ -24,7 +24,7 @@ class MachineCycleManager
      */
     public function reserve(int $machineId, Booking $booking): void
     {
-        $this->shopServices->transaction(function () use ($machineId, $booking) {
+        $this->operationServices->transaction(function () use ($machineId, $booking) {
             if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
                 abort(422, 'Receive and weigh the laundry before processing.');
             }
@@ -59,7 +59,7 @@ class MachineCycleManager
      */
     public function start(int $machineId, Booking $booking): void
     {
-        $this->shopServices->transaction(function () use ($machineId, $booking) {
+        $this->operationServices->transaction(function () use ($machineId, $booking) {
             if ($booking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
                 abort(422, 'Receive and weigh the laundry before processing.');
             }
@@ -106,7 +106,7 @@ class MachineCycleManager
      */
     public function complete(int $machineId, string $bookingCode): void
     {
-        $this->shopServices->transaction(function () use ($machineId, $bookingCode) {
+        $this->operationServices->transaction(function () use ($machineId, $bookingCode) {
             /** @var Machine|null $machine */
             $machine = $this->machineRepo->findForUpdate($machineId);
             if ($machine && $machine->current_order_reference === $bookingCode) {
@@ -123,7 +123,7 @@ class MachineCycleManager
      */
     public function release(int $machineId, string $bookingCode): void
     {
-        $this->shopServices->transaction(function () use ($machineId, $bookingCode) {
+        $this->operationServices->transaction(function () use ($machineId, $bookingCode) {
             /** @var Machine|null $machine */
             $machine = $this->machineRepo->findForUpdate($machineId);
             if ($machine && ($machine->current_order_reference === $bookingCode || empty($machine->current_order_reference))) {

@@ -1,4 +1,4 @@
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React, { useCallback } from 'react';
@@ -33,8 +33,8 @@ export const MachineCard = React.memo(function MachineCard({
   isMutating = false,
 }: MachineCardProps) {
   const { t } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
-  const isActivelyRunning = machine.status === 'running' && !shopClosed;
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
+  const isActivelyRunning = machine.status === 'running' && !operationClosed;
 
   const timer = useMachineTimer(
     machine.current_cycle?.started_at,
@@ -50,7 +50,7 @@ export const MachineCard = React.memo(function MachineCard({
     machine.status === 'running' && timer.isFinished ? 'completed' : machine.status;
 
   const isPaused = effectiveStatus === 'paused';
-  const isRunning = effectiveStatus === 'running' && !shopClosed;
+  const isRunning = effectiveStatus === 'running' && !operationClosed;
   const isCompleted = effectiveStatus === 'completed';
   const isAvailable = effectiveStatus === 'available';
   const isMaintenance = effectiveStatus === 'maintenance';
@@ -493,7 +493,7 @@ export const MachineCard = React.memo(function MachineCard({
         {isCompleted ? (
           <TouchableOpacity
             onPress={() => onQuickUnload(machine)}
-            disabled={shopClosed || isMutating}
+            disabled={operationClosed || isMutating}
             activeOpacity={0.8}
             className="flex-row items-center justify-center rounded-xl bg-emerald-600 py-2"
           >
@@ -504,7 +504,7 @@ export const MachineCard = React.memo(function MachineCard({
 
         <TouchableOpacity
           onPress={() => onAdjustStatus(machine)}
-          disabled={shopClosed || isMutating}
+          disabled={operationClosed || isMutating}
           activeOpacity={0.8}
           className={`flex-row items-center justify-center rounded-xl py-2 ${
             isCompleted ? 'border border-slate-200 bg-white' : 'bg-slate-900'

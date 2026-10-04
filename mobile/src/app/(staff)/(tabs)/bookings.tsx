@@ -1,5 +1,5 @@
-import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
-import { useShopStore } from '@/store/use-shop-store';
+import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import { getServiceTypeLabel, getBookingStatusLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -49,7 +49,7 @@ export default function StaffBookingsScreen() {
 
 function StaffBookingsContent() {
   const { t, language } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -247,7 +247,7 @@ function StaffBookingsContent() {
   return (
     <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <ShopNotice />
+      <OperationNotice />
       <FlatList
         data={isInitialLoading ? [] : filteredQueue}
         keyExtractor={(booking) => String(booking.id)}
@@ -296,7 +296,7 @@ function StaffBookingsContent() {
 
                 <TouchableOpacity
                   accessibilityLabel={t('New walk-in intake')}
-                  disabled={shopClosed}
+                  disabled={operationClosed}
                   onPress={() => {
                     setShowIntake(true);
                   }}

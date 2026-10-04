@@ -8,14 +8,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 
-class ShopClosedException extends RuntimeException implements ShouldntReport
+class OperationsPausedException extends RuntimeException implements ShouldntReport
 {
     /**
      * Explain why booking operations are unavailable.
      */
     public function __construct()
     {
-        parent::__construct('Shop temporarily closed. Booking actions are paused until the shop reopens.');
+        parent::__construct('Operation temporarily closed. Booking actions are paused until the operation reopens.');
     }
 
     /**
@@ -26,10 +26,10 @@ class ShopClosedException extends RuntimeException implements ShouldntReport
         if ($request->is('api/*') || $request->expectsJson()) {
             return response()->json([
                 'message' => $this->getMessage(),
-                'code' => 'SHOP_TEMPORARILY_CLOSED',
+                'code' => 'OPERATION_TEMPORARILY_CLOSED',
             ], 409);
         }
 
-        return back()->withErrors(['shop' => $this->getMessage()]);
+        return back()->withErrors(['operation' => $this->getMessage()]);
     }
 }

@@ -4,7 +4,7 @@ namespace App\Ai\Tools;
 
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
-use App\Exceptions\ShopClosedException;
+use App\Exceptions\OperationsPausedException;
 use App\Models\Booking;
 use App\Models\User;
 use App\Services\Booking\BookingIntakeService;
@@ -183,8 +183,8 @@ class CreateBookingTool implements Tool
                     'subtotal' => 'P'.number_format((float) $item->subtotal, 2),
                 ])->all(),
             ]);
-        } catch (ShopClosedException $e) {
-            return (string) json_encode(['error' => $e->getMessage(), 'code' => 'SHOP_TEMPORARILY_CLOSED']);
+        } catch (OperationsPausedException $e) {
+            return (string) json_encode(['error' => $e->getMessage(), 'code' => 'OPERATION_TEMPORARILY_CLOSED']);
         } catch (ValidationException $e) {
             $errors = collect($e->errors())->flatten()->implode(' ');
 

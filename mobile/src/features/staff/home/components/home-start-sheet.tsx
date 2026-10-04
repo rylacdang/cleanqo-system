@@ -1,4 +1,4 @@
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -30,7 +30,7 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
   onOpenBookings,
 }: StaffHomeStartSheetProps) {
   const { t } = useTranslation();
-  const shopOpen = useShopStore((state) => state.status?.is_open === true);
+  const operationOpen = useOperationStore((state) => state.status?.is_open === true);
   return (
     <BaseModal
       visible={visible}
@@ -109,9 +109,11 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                 </View>
 
                 <TouchableOpacity
-                  disabled={!shopOpen || isMutating || !!machineBlockReason}
+                  disabled={!operationOpen || isMutating || !!machineBlockReason}
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: !shopOpen || isMutating || !!machineBlockReason }}
+                  accessibilityState={{
+                    disabled: !operationOpen || isMutating || !!machineBlockReason,
+                  }}
                   onPress={() => onStartBooking(booking)}
                   activeOpacity={0.8}
                   style={[

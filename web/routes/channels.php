@@ -14,4 +14,4 @@ Broadcast::channel('chat.{conversationId}', function (User $user, int $conversat
     return $conversation ? ($conversation->hasParticipant((int) $user->id) || $user->isAdmin()) : false;
 });
 
-Broadcast::channel('shop.operations', fn (User $user): bool => true);
+Broadcast::channel('operation', fn (User $user): bool => true);

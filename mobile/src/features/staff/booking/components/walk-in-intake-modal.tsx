@@ -1,5 +1,5 @@
-import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
-import { useShopStore } from '@/store/use-shop-store';
+import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation } from '@/localization';
 import React, { useRef } from 'react';
 import {
@@ -40,7 +40,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   onClose,
 }: WalkInIntakeModalProps) {
   const { t } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const insets = useSafeAreaInsets();
   const {
     customerName,
@@ -454,7 +454,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
             },
           ]}
         >
-          <ShopNotice />
+          <OperationNotice />
           <View className="flex-row items-center justify-between mb-2.5">
             <View>
               <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
@@ -493,7 +493,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           </View>
 
           <TouchableOpacity
-            disabled={shopClosed || isMutating || !validWeight}
+            disabled={operationClosed || isMutating || !validWeight}
             onPress={() => submitWalkIn(onClose)}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary"

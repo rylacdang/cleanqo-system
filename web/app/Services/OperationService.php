@@ -5,24 +5,24 @@ namespace App\Services;
 use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
-use App\Events\ShopStatusChanged;
-use App\Exceptions\ShopClosedException;
+use App\Events\OperationStatusChanged;
+use App\Exceptions\OperationsPausedException;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
-use App\Models\ShopState;
+use App\Models\OperationStatus;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Repositories\Shop\ShopRepositoryInterface;
+use App\Repositories\Operation\OperationRepositoryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
-class ShopService
+class OperationService
 {
     public function __construct(
-        private readonly ShopRepositoryInterface $shopRepo,
+        private readonly OperationRepositoryInterface $operationRepo,
         private readonly MachineRepositoryInterface $machineRepo,
         private readonly BookingRepositoryInterface $bookingRepo,
     ) {}
@@ -39,8 +39,8 @@ class ShopService
     public function transaction(callable $callback, int $attempts = 3): mixed
     {
         return DB::transaction(function () use ($callback) {
-            if (! $this->shopRepo->status(lock: true)->is_open) {
-                throw new ShopClosedException;
+            if (! $this->operationRepo->status(lock: true)->is_open) {
+                throw new OperationsPausedException;
             }
 
             return $callback();
@@ -50,10 +50,10 @@ class ShopService
     /**
      * Pause app cycles and booking actions during an interruption.
      */
-    public function close(int $actorId): ShopState
+    public function close(int $actorId): OperationStatus
     {
         return DB::transaction(function () use ($actorId) {
-            $state = $this->shopRepo->status(lock: true);
+            $state = $this->operationRepo->status(lock: true);
 
             if (! $state->is_open) {
                 return $state;
@@ -62,7 +62,7 @@ class ShopService
             $this->machineRepo->syncExpiredCycles();
             $closedAt = now();
 
-            foreach ($this->shopRepo->machinesForUpdate(MachineStatus::RUNNING->value) as $machine) {
+            foreach ($this->operationRepo->machinesForUpdate(MachineStatus::RUNNING->value) as $machine) {
                 $remaining = $machine->current_cycle_ends_at
                     ? max(0, (int) ceil($closedAt->diffInSeconds($machine->current_cycle_ends_at, false)))
                     : max(0, (int) $machine->current_cycle_duration_minutes * 60);
@@ -73,13 +73,13 @@ class ShopService
                     'paused_remaining_seconds' => $remaining,
                 ]);
 
-                $this->shopRepo->recordCycleChange($machine, MachineStatus::RUNNING->value, 'cycle_paused', $actorId);
+                $this->operationRepo->recordCycleChange($machine, MachineStatus::RUNNING->value, 'cycle_paused', $actorId);
             }
 
-            $this->shopRepo->flagDelayedPickups();
-            $this->shopRepo->recordClosure($actorId);
+            $this->operationRepo->flagDelayedPickups();
+            $this->operationRepo->recordClosure($actorId);
 
-            $this->shopRepo->update($state, [
+            $this->operationRepo->update($state, [
                 'is_open' => false,
                 'closed_at' => $closedAt,
                 'changed_by_user_id' => $actorId,
@@ -95,10 +95,10 @@ class ShopService
     /**
      * Resume the saved cycles and queued assignments without restarting bookings.
      */
-    public function reopen(int $actorId): ShopState
+    public function reopen(int $actorId): OperationStatus
     {
         return DB::transaction(function () use ($actorId) {
-            $state = $this->shopRepo->status(lock: true);
+            $state = $this->operationRepo->status(lock: true);
 
             if ($state->is_open) {
                 return $state;
@@ -106,7 +106,7 @@ class ShopService
 
             $resumedAt = now();
 
-            foreach ($this->shopRepo->machinesForUpdate(MachineStatus::PAUSED->value) as $machine) {
+            foreach ($this->operationRepo->machinesForUpdate(MachineStatus::PAUSED->value) as $machine) {
                 $pauseSeconds = $machine->paused_at
                     ? max(0, (int) $machine->paused_at->diffInSeconds($resumedAt))
                     : 0;
@@ -119,12 +119,12 @@ class ShopService
                     'paused_remaining_seconds' => null,
                 ]);
 
-                $this->shopRepo->recordCycleChange($machine, MachineStatus::PAUSED->value, 'cycle_resumed', $actorId);
+                $this->operationRepo->recordCycleChange($machine, MachineStatus::PAUSED->value, 'cycle_resumed', $actorId);
             }
 
-            $this->shopRepo->recordReopening($actorId);
+            $this->operationRepo->recordReopening($actorId);
 
-            $this->shopRepo->update($state, [
+            $this->operationRepo->update($state, [
                 'is_open' => true,
                 'closed_at' => null,
                 'changed_by_user_id' => $actorId,
@@ -189,9 +189,9 @@ class ShopService
                 'Pickup estimate reviewed after shop interruption.',
             );
 
-            $state = $this->shopRepo->status();
+            $state = $this->operationRepo->status();
 
-            $this->shopRepo->update($state, ['version' => $state->version + 1]);
+            $this->operationRepo->update($state, ['version' => $state->version + 1]);
 
             $this->broadcastAfterCommit($state);
 
@@ -202,7 +202,7 @@ class ShopService
     /**
      * Keep committed operational changes successful if realtime delivery fails.
      */
-    private function broadcastAfterCommit(ShopState $state): void
+    private function broadcastAfterCommit(OperationStatus $state): void
     {
         $payload = [
             'is_open' => $state->is_open,
@@ -212,7 +212,7 @@ class ShopService
 
         DB::afterCommit(function () use ($payload): void {
             try {
-                ShopStatusChanged::dispatch($payload);
+                OperationStatusChanged::dispatch($payload);
             } catch (Throwable $exception) {
                 report($exception);
             }

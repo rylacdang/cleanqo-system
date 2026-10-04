@@ -15,7 +15,7 @@ use App\Repositories\Machine\MachineRepositoryInterface;
 class MachineService
 {
     public function __construct(
-        private readonly ShopService $shopServices,
+        private readonly OperationService $operationServices,
         private readonly MachineRepositoryInterface $machineRepo,
         private readonly MachineLog $machineLog,
         private readonly BookingRepositoryInterface $bookingRepo
@@ -26,7 +26,7 @@ class MachineService
      */
     public function updateMachine(int $id, array $data): Machine
     {
-        return $this->shopServices->transaction(function () use ($id, $data) {
+        return $this->operationServices->transaction(function () use ($id, $data) {
             /** @var Machine $machine */
             $machine = $this->machineRepo->findOrFail($id);
 
@@ -50,9 +50,9 @@ class MachineService
      */
     public function updateStatus(Machine $machine, MachineStatus $newStatus, ?string $notes = null, ?int $actorUserId = null): Machine
     {
-        return $this->shopServices->transaction(function () use ($machine, $newStatus, $notes, $actorUserId) {
+        return $this->operationServices->transaction(function () use ($machine, $newStatus, $notes, $actorUserId) {
             $locked = $this->machineRepo->findForUpdate($machine->id) ?? $machine;
-            abort_if($newStatus === MachineStatus::PAUSED, 422, 'Use Temporarily Close Shop to pause machine cycles.');
+            abort_if($newStatus === MachineStatus::PAUSED, 422, 'Use Temporarily close operation to pause machine cycles.');
             $previousStatus = $locked->status;
 
             $action = match ($newStatus) {

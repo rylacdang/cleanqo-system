@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('manage-shop', fn (User $user): bool => $user->isAdmin() || $user->isStaff());
+        Gate::define('manage-operations', fn (User $user): bool => $user->isAdmin() || $user->isStaff());
 
         $this->configureDefaults();
         $this->configureRateLimiting();

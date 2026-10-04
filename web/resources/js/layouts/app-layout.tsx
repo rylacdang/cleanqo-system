@@ -1,5 +1,5 @@
-import { ShopProvider } from '@/hooks/use-shop';
-import ShopNotice from '@/components/shop-notice';
+import { OperationProvider } from '@/hooks/use-operation';
+import OperationNotice from '@/components/operation-notice';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -11,11 +11,11 @@ export default function AppLayout({
     children: React.ReactNode;
 }) {
     return (
-        <ShopProvider>
+        <OperationProvider>
             <AppLayoutTemplate breadcrumbs={breadcrumbs}>
-                <ShopNotice />
+                <OperationNotice />
                 {children}
             </AppLayoutTemplate>
-        </ShopProvider>
+        </OperationProvider>
     );
 }

@@ -1,4 +1,4 @@
-import { useShop } from '@/hooks/use-shop';
+import { useOperation } from '@/hooks/use-operation';
 import { Head, router, usePoll } from '@inertiajs/react';
 import { CalendarCheck, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -99,7 +99,7 @@ export default function BookingsIndex({
     filters,
     available_supplies = [],
 }: Props) {
-    const shop = useShop();
+    const operation = useOperation();
     const {
         selectedTab,
         searchInput,
@@ -225,7 +225,7 @@ export default function BookingsIndex({
                     <div className="flex w-full items-center gap-3 sm:w-auto">
                         <Button
                             type="button"
-                            disabled={!shop?.is_open}
+                            disabled={!operation?.is_open}
                             onClick={() => setIsNewBookingOpen(true)}
                             className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-[#01B5E5] px-4 text-xs font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-500 hover:shadow-md sm:w-auto"
                         >

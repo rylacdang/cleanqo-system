@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Add persistent shop state and interruption tracking.
+     * Add persistent operation status and interruption tracking.
      */
     public function up(): void
     {
-        Schema::create('shop_states', function (Blueprint $table) {
+        Schema::create('operation_statuses', function (Blueprint $table) {
             $table->id();
             $table->boolean('is_open')->default(true);
             $table->unsignedBigInteger('version')->default(0);
@@ -21,7 +21,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        DB::table('shop_states')->insert([
+        DB::table('operation_statuses')->insert([
             'id' => 1,
             'is_open' => true,
             'version' => 0,
@@ -29,7 +29,7 @@ return new class extends Migration
             'updated_at' => now(),
         ]);
 
-        Schema::create('shop_closures', function (Blueprint $table) {
+        Schema::create('operation_interruptions', function (Blueprint $table) {
             $table->id();
             $table->timestamp('closed_at');
             $table->timestamp('reopened_at')->nullable();
@@ -37,7 +37,6 @@ return new class extends Migration
             $table->foreignId('reopened_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
-
     }
 
     /**
@@ -45,8 +44,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('shop_closures');
+        Schema::dropIfExists('operation_interruptions');
 
-        Schema::dropIfExists('shop_states');
+        Schema::dropIfExists('operation_statuses');
     }
 };

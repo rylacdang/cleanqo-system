@@ -2,9 +2,9 @@
 
 namespace App\Jobs;
 
-use App\Exceptions\ShopClosedException;
+use App\Exceptions\OperationsPausedException;
 use App\Repositories\Booking\BookingRepositoryInterface;
-use App\Repositories\Shop\ShopRepositoryInterface;
+use App\Repositories\Operation\OperationRepositoryInterface;
 use App\Services\BookingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,9 +36,9 @@ class AssignQueuedBookings implements ShouldQueue
     /**
      * Assign available machines to queued bookings in FIFO order.
      */
-    public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService, ShopRepositoryInterface $shopRepo): void
+    public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService, OperationRepositoryInterface $operationRepo): void
     {
-        if (! $shopRepo->status()->is_open) {
+        if (! $operationRepo->status()->is_open) {
             return;
         }
 
@@ -48,7 +48,7 @@ class AssignQueuedBookings implements ShouldQueue
             foreach ($bookings as $booking) {
                 $bookingService->assignQueuedMachines($booking);
             }
-        } catch (ShopClosedException) {
+        } catch (OperationsPausedException) {
             return;
         }
 

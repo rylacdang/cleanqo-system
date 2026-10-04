@@ -1,4 +1,4 @@
-import { useShop } from '@/hooks/use-shop';
+import { useOperation } from '@/hooks/use-operation';
 import {
     Clock,
     Cpu,
@@ -50,7 +50,7 @@ export default function BookingTableRow({
     onOpenAssign,
     onCancelBooking,
 }: BookingTableRowProps) {
-    const shop = useShop();
+    const operation = useOperation();
     return (
         <DataTableRow key={booking.id}>
             {/* Booking Ref */}
@@ -308,7 +308,7 @@ export default function BookingTableRow({
                                     <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
-                                            disabled={!shop?.is_open}
+                                            disabled={!operation?.is_open}
                                             onClick={() =>
                                                 onOpenAssign(booking)
                                             }
@@ -323,7 +323,7 @@ export default function BookingTableRow({
                                 <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                        disabled={!shop?.is_open}
+                                        disabled={!operation?.is_open}
                                         onClick={() =>
                                             onCancelBooking(booking.id)
                                         }

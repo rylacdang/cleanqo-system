@@ -1,13 +1,13 @@
 import { Form } from '@inertiajs/react';
-import { pickupReview } from '@/routes/shop';
-import { useShop } from '@/hooks/use-shop';
+import { pickupReview } from '@/routes/operation';
+import { useOperation } from '@/hooks/use-operation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/input-error';
 import type { BookingItem } from '@/types/booking';
 
 export default function PickupReview({ booking }: { booking: BookingItem }) {
-    const shop = useShop();
+    const operation = useOperation();
     if (
         !booking.pickup_delayed ||
         ['completed', 'cancelled'].includes(booking.status)
@@ -37,18 +37,20 @@ export default function PickupReview({ booking }: { booking: BookingItem }) {
                             type="datetime-local"
                             name="estimated_pickup_at"
                             disabled={
-                                !shop?.is_open ||
+                                !operation?.is_open ||
                                 processing ||
                                 booking.intake_status !== 'confirmed'
                             }
                         />
                         <InputError
-                            message={errors.estimated_pickup_at || errors.shop}
+                            message={
+                                errors.estimated_pickup_at || errors.operation
+                            }
                         />
                         <Button
                             type="submit"
                             disabled={
-                                !shop?.is_open ||
+                                !operation?.is_open ||
                                 processing ||
                                 booking.intake_status !== 'confirmed'
                             }

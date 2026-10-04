@@ -61,7 +61,7 @@ export const profileTagalog = {
   'Your virtual rewards card · Coming soon': 'Virtual rewards card mo · Malapit na',
   'Coming soon. Your virtual card will be based on your loyalty points.':
     'Malapit na. Ibabatay ang virtual card sa iyong loyalty points.',
-  'Temporarily close shop': 'Pansamantalang isara ang shop',
+  'Temporarily close operation': 'Pansamantalang isara ang operasyon',
   'Coming soon. This will let staff pause bookings and notify customers and admins during shop interruptions.':
     'Malapit na. Magagamit ito ng staff para ihinto muna ang mga booking at abisuhan ang mga customer at admin kapag may aberya sa shop.',
   'Profile updated': 'Na-update ang profile',

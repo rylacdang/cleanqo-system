@@ -1,22 +1,22 @@
 <?php
 
-namespace App\Repositories\Shop;
+namespace App\Repositories\Operation;
 
 use App\Models\Machine;
-use App\Models\ShopState;
+use App\Models\OperationStatus;
 use Illuminate\Database\Eloquent\Collection;
 
-interface ShopRepositoryInterface
+interface OperationRepositoryInterface
 {
     /**
      * Read the singleton shop status, locking it before operational writes when requested.
      */
-    public function status(bool $lock = false): ShopState;
+    public function status(bool $lock = false): OperationStatus;
 
     /**
      * Persist the latest shop status.
      */
-    public function update(ShopState $state, array $attributes): void;
+    public function update(OperationStatus $state, array $attributes): void;
 
     /**
      * Record the beginning of an interruption.

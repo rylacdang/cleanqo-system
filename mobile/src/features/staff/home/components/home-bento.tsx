@@ -1,4 +1,4 @@
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { formatMeasuredLoads } from '@/features/shared/booking/utils/intake-display';
 import { useTranslation } from '@/localization';
 import { getServiceTypeLabel } from '@/localization/labels';
@@ -45,7 +45,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
   onReleasePress,
 }: StaffHomeBentoProps) {
   const { t } = useTranslation();
-  const shopOpen = useShopStore((state) => state.status?.is_open === true);
+  const operationOpen = useOperationStore((state) => state.status?.is_open === true);
   return (
     <View className="px-5 pt-1.5">
       <View className="flex-row gap-3">
@@ -153,7 +153,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
           <View style={styles.bottomRightBentoCard}>
             <TouchableOpacity
               accessibilityLabel={t('New walk-in booking')}
-              disabled={!shopOpen}
+              disabled={!operationOpen}
               onPress={onIntakePress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}
@@ -163,7 +163,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
 
             <TouchableOpacity
               accessibilityLabel={t('Start machine cycle')}
-              disabled={!shopOpen}
+              disabled={!operationOpen}
               onPress={onStartPress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}
@@ -173,7 +173,7 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
 
             <TouchableOpacity
               accessibilityLabel={t('Packaging and customer handover')}
-              disabled={!shopOpen}
+              disabled={!operationOpen}
               onPress={onReleasePress}
               activeOpacity={0.7}
               style={styles.lavenderActionCircle}

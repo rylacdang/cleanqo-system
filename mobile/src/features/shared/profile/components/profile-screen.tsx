@@ -15,7 +15,7 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { shadows } from '@/constants/shadows';
 import { getServerBaseUrl } from '@/config/env';
-import { useShopControl } from '@/hooks/use-shop-control';
+import { useOperationControl } from '@/hooks/use-operation-control';
 import { useProfile } from '../hooks/use-profile';
 import { getMemberSince, getProfileAddress, getProfileInitials } from '../utils/profile';
 import { EditAddressModal } from './edit-address-modal';
@@ -60,7 +60,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
   const [languageOpen, setLanguageOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const profile = useProfile();
-  const shop = useShopControl();
+  const operation = useOperationControl();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const { user } = profile;
   const memberSince = getMemberSince(user?.created_at);
@@ -84,7 +84,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
             refreshing={profile.isRefreshing && !profile.isInitialLoading}
             onRefresh={() => {
               void profile.refreshProfile();
-              void shop.refresh();
+              void operation.refresh();
             }}
             colors={['#01B5E5']}
             enabled={!busy && !profile.isInitialLoading}
@@ -263,17 +263,19 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                     style={shadows.card}
                   >
                     <ProfileRow
-                      icon={shop.status?.is_open === false ? 'play-circle' : 'pause-circle'}
+                      icon={operation.status?.is_open === false ? 'play-circle' : 'pause-circle'}
                       label={t(
-                        shop.status?.is_open === false ? 'Reopen Shop' : 'Temporarily Close Shop',
+                        operation.status?.is_open === false
+                          ? 'Reopen operation'
+                          : 'Temporarily close operation',
                       )}
                       value={
-                        shop.status?.closed_at
-                          ? `${t('Closed since')} ${new Date(shop.status.closed_at).toLocaleString()}`
+                        operation.status?.closed_at
+                          ? `${t('Closed since')} ${new Date(operation.status.closed_at).toLocaleString()}`
                           : t('Water, electricity, or other interruptions')
                       }
-                      disabled={busy || shop.isSubmitting || !shop.status}
-                      onPress={shop.confirm}
+                      disabled={busy || operation.isSubmitting || !operation.status}
+                      onPress={operation.confirm}
                     />
                   </View>
                 </View>

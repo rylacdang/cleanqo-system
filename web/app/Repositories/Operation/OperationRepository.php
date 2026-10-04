@@ -1,35 +1,35 @@
 <?php
 
-namespace App\Repositories\Shop;
+namespace App\Repositories\Operation;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\MachineLog;
-use App\Models\ShopClosure;
-use App\Models\ShopState;
+use App\Models\OperationInterruption;
+use App\Models\OperationStatus;
 use Illuminate\Database\Eloquent\Collection;
 
-class ShopRepository implements ShopRepositoryInterface
+class OperationRepository implements OperationRepositoryInterface
 {
-    public function status(bool $lock = false): ShopState
+    public function status(bool $lock = false): OperationStatus
     {
-        return ShopState::query()->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail(1);
+        return OperationStatus::query()->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail(1);
     }
 
-    public function update(ShopState $state, array $attributes): void
+    public function update(OperationStatus $state, array $attributes): void
     {
         $state->update($attributes);
     }
 
     public function recordClosure(int $actorId): void
     {
-        ShopClosure::query()->create(['closed_at' => now(), 'closed_by_user_id' => $actorId]);
+        OperationInterruption::query()->create(['closed_at' => now(), 'closed_by_user_id' => $actorId]);
     }
 
     public function recordReopening(int $actorId): void
     {
-        ShopClosure::query()->whereNull('reopened_at')->update(['reopened_at' => now(), 'reopened_by_user_id' => $actorId]);
+        OperationInterruption::query()->whereNull('reopened_at')->update(['reopened_at' => now(), 'reopened_by_user_id' => $actorId]);
     }
 
     public function machinesForUpdate(string $status): Collection

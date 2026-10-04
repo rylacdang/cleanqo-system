@@ -1,6 +1,6 @@
-import { ShopNotice } from '@/features/shared/booking/components/shop-notice';
+import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { PickupDelayNotice } from '@/features/shared/booking/components/pickup-delay-notice';
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -36,7 +36,7 @@ import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils
 
 export default function CustomerLaundryDetailScreen() {
   const { t } = useTranslation();
-  const shopClosed = useShopStore((state) => state.status?.is_open !== true);
+  const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -224,7 +224,7 @@ export default function CustomerLaundryDetailScreen() {
   return (
     <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
       <StatusBar barStyle="dark-content" />
-      <ShopNotice />
+      <OperationNotice />
 
       {/* Top app bar */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
@@ -317,7 +317,7 @@ export default function CustomerLaundryDetailScreen() {
           ]}
         >
           <Button
-            disabled={shopClosed}
+            disabled={operationClosed}
             label={nextTransition.buttonLabel}
             size="lg"
             loading={isMutating}
@@ -370,7 +370,7 @@ export default function CustomerLaundryDetailScreen() {
                 onPress={() => setShowStatusModal(false)}
               />
               <Button
-                disabled={shopClosed}
+                disabled={operationClosed}
                 label={t('Confirm')}
                 size="md"
                 loading={isMutating}

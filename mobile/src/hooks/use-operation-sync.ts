@@ -2,25 +2,25 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { getEcho } from '@/utils/echo';
 import { useAuthStore } from '@/store/use-auth-store';
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { useStaffMachineStore } from '@/store/use-staff-machine-store';
-import { ShopStatus } from '@/types/shop';
+import { OperationStatus } from '@/types/operation';
 
-export function useShopSync() {
+export function useOperationSync() {
   const userId = useAuthStore((state) => state.user?.id);
   const role = useAuthStore((state) => state.user?.role);
   const [dataRefresh, setDataRefresh] = useState(0);
-  const version = useShopStore((state) => state.status?.version);
+  const version = useOperationStore((state) => state.status?.version);
   useEffect(() => {
-    useShopStore.getState().reset();
+    useOperationStore.getState().reset();
     if (!userId) return;
     let active = true;
     let release: (() => void) | undefined;
     const refresh = (reloadData = true) => {
       if (!active) return;
-      void useShopStore
+      void useOperationStore
         .getState()
         .refresh()
         .then(() => {
@@ -38,9 +38,9 @@ export function useShopSync() {
     void getEcho()
       .then((echo) => {
         if (!active) return;
-        const channel = echo.private('shop.operations');
-        channel.listen('.shop.status.changed', (status: ShopStatus) => {
-          if (active) useShopStore.getState().receive(status);
+        const channel = echo.private('operation');
+        channel.listen('.operation.status.changed', (status: OperationStatus) => {
+          if (active) useOperationStore.getState().receive(status);
           refresh(false);
         });
         channel.subscribed(reconnect);
@@ -48,7 +48,7 @@ export function useShopSync() {
         connection.bind('connected', reconnect);
         release = () => {
           connection.unbind('connected', reconnect);
-          echo.leave('shop.operations');
+          echo.leave('operation');
         };
       })
       .catch(() => undefined);

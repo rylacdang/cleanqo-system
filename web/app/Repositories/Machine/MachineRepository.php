@@ -7,7 +7,7 @@ use App\Enums\MachineType;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Base\BaseRepository;
-use App\Repositories\Shop\ShopRepositoryInterface;
+use App\Repositories\Operation\OperationRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class MachineRepository extends BaseRepository implements MachineRepositoryInterface
 {
-    public function __construct(Machine $machine, private readonly MachineLog $machineLog, private readonly ShopRepositoryInterface $shopRepo)
+    public function __construct(Machine $machine, private readonly MachineLog $machineLog, private readonly OperationRepositoryInterface $operationRepo)
     {
         parent::__construct($machine);
     }
@@ -106,7 +106,7 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
     public function syncExpiredCycles(): void
     {
         DB::transaction(function (): void {
-            if (! $this->shopRepo->status(lock: true)->is_open) {
+            if (! $this->operationRepo->status(lock: true)->is_open) {
                 return;
             }
             $completedAt = now();

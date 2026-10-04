@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useTranslation } from '@/localization';
-import { shopService } from '@/services/shop';
+import { operationService } from '@/services/operation';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
-import { useShopStore } from '@/store/use-shop-store';
+import { useOperationStore } from '@/store/use-operation-store';
 import { toast } from '@/components/ui/sonner';
 import { Booking } from '@/types/booking';
 
@@ -17,12 +17,12 @@ export function usePickupReview(booking: Booking) {
       : new Date();
     return original.getTime() > Date.now() ? original : new Date();
   });
-  const enabled = useShopStore((state) => state.status?.is_open === true);
+  const enabled = useOperationStore((state) => state.status?.is_open === true);
   const save = async (revise: boolean) => {
     if (!enabled || isSaving) return;
     setIsSaving(true);
     try {
-      const updated = await shopService.reviewPickup(
+      const updated = await operationService.reviewPickup(
         booking.id,
         revise ? date.toISOString() : undefined,
       );
@@ -34,7 +34,7 @@ export function usePickupReview(booking: Booking) {
       toast.success(t('Pickup estimate updated'));
     } catch (error: unknown) {
       Alert.alert(
-        t('Unable to update shop'),
+        t('Unable to update operation'),
         error && typeof error === 'object' && 'message' in error
           ? String(error.message)
           : t('Please try again.'),

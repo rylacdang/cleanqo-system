@@ -4,21 +4,21 @@ use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
-use App\Events\ShopStatusChanged;
-use App\Exceptions\ShopClosedException;
+use App\Events\OperationStatusChanged;
+use App\Exceptions\OperationsPausedException;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
-use App\Models\ShopState;
+use App\Models\OperationStatus;
 use App\Models\Supply;
 use App\Models\User;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Repositories\Shop\ShopRepositoryInterface;
+use App\Repositories\Operation\OperationRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
 use App\Services\Booking\MachineCycleManager;
 use App\Services\BookingService;
 use App\Services\MachineService;
-use App\Services\ShopService;
+use App\Services\OperationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -27,16 +27,26 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request;
 
+it('broadcasts operation status using the client realtime contract', function () {
+    $status = ['is_open' => false, 'closed_at' => now()->toISOString(), 'version' => 1];
+
+    $event = new OperationStatusChanged($status);
+
+    expect($event->broadcastOn()[0]->name)->toBe('private-operation')
+        ->and($event->broadcastAs())->toBe('operation.status.changed')
+        ->and($event->broadcastWith())->toBe($status);
+});
+
 it('defaults to open and permits only staff and admins to manage the shop', function () {
     foreach (['admin', 'staff', 'customer'] as $role) {
         $user = User::factory()->create(['role' => $role]);
-        expect(Gate::forUser($user)->allows('manage-shop'))->toBe($role !== 'customer');
+        expect(Gate::forUser($user)->allows('manage-operations'))->toBe($role !== 'customer');
     }
-    $this->getJson('/api/v1/shop/status')->assertUnauthorized();
+    $this->getJson('/api/v1/operation/status')->assertUnauthorized();
     $customer = User::factory()->create(['role' => 'customer']);
-    $this->actingAs($customer)->getJson('/api/v1/shop/status')->assertOk()->assertJsonPath('data.is_open', true);
-    $this->actingAs($customer)->postJson('/api/v1/shop/close')->assertForbidden();
-    $this->actingAs($customer)->postJson('/api/v1/shop/reopen')->assertForbidden();
+    $this->actingAs($customer)->getJson('/api/v1/operation/status')->assertOk()->assertJsonPath('data.is_open', true);
+    $this->actingAs($customer)->postJson('/api/v1/operation/close')->assertForbidden();
+    $this->actingAs($customer)->postJson('/api/v1/operation/reopen')->assertForbidden();
 });
 
 it('rolls back and reapplies machine and pickup fields independently of shop state', function () {
@@ -48,8 +58,8 @@ it('rolls back and reapplies machine and pickup fields independently of shop sta
 
     expect(Schema::hasColumn('machines', 'paused_at'))->toBeFalse()
         ->and(Schema::hasColumn('bookings', 'pickup_delayed'))->toBeFalse()
-        ->and(Schema::hasTable('shop_states'))->toBeTrue()
-        ->and(Schema::hasTable('shop_closures'))->toBeTrue();
+        ->and(Schema::hasTable('operation_statuses'))->toBeTrue()
+        ->and(Schema::hasTable('operation_interruptions'))->toBeTrue();
 
     $pauseMigration->up();
     $pickupMigration->up();
@@ -74,7 +84,7 @@ it('pauses running cycles and resumes remaining time without another cycle', fun
         'current_order_reference' => $booking->booking_code,
         'total_cycles_count' => 7,
     ]);
-    $this->actingAs($staff)->postJson('/api/v1/shop/close')->assertOk()->assertJsonPath('data.is_open', false);
+    $this->actingAs($staff)->postJson('/api/v1/operation/close')->assertOk()->assertJsonPath('data.is_open', false);
     $paused = $machine->fresh();
     expect($paused->status)->toBe(MachineStatus::PAUSED)
         ->and($paused->remaining_seconds)->toBe(1200)
@@ -83,7 +93,7 @@ it('pauses running cycles and resumes remaining time without another cycle', fun
     app(MachineRepositoryInterface::class)->syncExpiredCycles();
     expect($machine->fresh()->status)->toBe(MachineStatus::PAUSED)
         ->and($machine->fresh()->remaining_seconds)->toBe(1200);
-    $this->postJson('/api/v1/shop/reopen')->assertOk();
+    $this->postJson('/api/v1/operation/reopen')->assertOk();
     $resumed = $machine->fresh();
     expect($resumed->status)->toBe(MachineStatus::RUNNING)
         ->and($resumed->remaining_seconds)->toBe(1200)
@@ -94,13 +104,13 @@ it('pauses running cycles and resumes remaining time without another cycle', fun
         ->and($booking->fresh()->pickup_delayed)->toBeTrue();
     Queue::assertPushed(AssignQueuedBookings::class, 1);
     $this->travel(5)->minutes();
-    $this->postJson('/api/v1/shop/close')->assertOk();
+    $this->postJson('/api/v1/operation/close')->assertOk();
     $this->travel(1)->hours();
-    $this->postJson('/api/v1/shop/reopen')->assertOk();
+    $this->postJson('/api/v1/operation/reopen')->assertOk();
     expect($machine->fresh()->remaining_seconds)->toBe(900)
         ->and($machine->fresh()->total_cycles_count)->toBe(7)
         ->and((int) $supply->fresh()->stock)->toBe(20);
-    $this->assertDatabaseCount('shop_closures', 2);
+    $this->assertDatabaseCount('operation_interruptions', 2);
     $this->assertDatabaseHas('machine_logs', ['machine_id' => $machine->id, 'action' => 'cycle_paused']);
     $this->assertDatabaseHas('machine_logs', ['machine_id' => $machine->id, 'action' => 'cycle_resumed']);
 });
@@ -113,7 +123,7 @@ it('reconciles expired cycles and leaves other machine states untouched', functi
     foreach ([MachineStatus::AVAILABLE, MachineStatus::RESERVED, MachineStatus::COMPLETED, MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER] as $status) {
         Machine::factory()->create(['status' => $status]);
     }
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     expect($expired->fresh()->status)->toBe(MachineStatus::COMPLETED);
     foreach ([MachineStatus::AVAILABLE, MachineStatus::RESERVED, MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER] as $status) {
         $this->assertDatabaseHas('machines', ['status' => $status->value]);
@@ -123,14 +133,14 @@ it('reconciles expired cycles and leaves other machine states untouched', functi
 it('keeps repeated close and reopen requests idempotent', function () {
     Queue::fake([AssignQueuedBookings::class]);
     $staff = User::factory()->create(['role' => 'staff']);
-    $shop = app(ShopService::class);
-    $shop->close($staff->id);
-    $shop->close($staff->id);
-    expect(app(ShopRepositoryInterface::class)->status()->version)->toBe(1);
-    $shop->reopen($staff->id);
-    $shop->reopen($staff->id);
-    expect(app(ShopRepositoryInterface::class)->status()->version)->toBe(2);
-    $this->assertDatabaseCount('shop_closures', 1);
+    $operationServices = app(OperationService::class);
+    $operationServices->close($staff->id);
+    $operationServices->close($staff->id);
+    expect(app(OperationRepositoryInterface::class)->status()->version)->toBe(1);
+    $operationServices->reopen($staff->id);
+    $operationServices->reopen($staff->id);
+    expect(app(OperationRepositoryInterface::class)->status()->version)->toBe(2);
+    $this->assertDatabaseCount('operation_interruptions', 1);
     Queue::assertPushed(AssignQueuedBookings::class, 1);
 });
 
@@ -139,7 +149,7 @@ it('blocks service writes including queue and machine cycle entrypoints', functi
     $staff = User::factory()->create(['role' => 'staff']);
     $booking = Booking::factory()->create(['status' => BookingStatus::PENDING]);
     $machine = Machine::factory()->available()->create();
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     $bookings = app(BookingService::class);
     $cycles = app(MachineCycleManager::class);
     $action = match ($operation) {
@@ -158,7 +168,7 @@ it('blocks service writes including queue and machine cycle entrypoints', functi
         'complete' => fn () => $cycles->complete($machine->id, $booking->booking_code),
         'release' => fn () => $cycles->release($machine->id, $booking->booking_code),
     };
-    expect($action)->toThrow(ShopClosedException::class);
+    expect($action)->toThrow(OperationsPausedException::class);
     expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
     $this->assertDatabaseCount('bookings', 1);
 })->with(['create', 'intake-request', 'intake-confirm', 'assign', 'queue', 'status', 'cancel', 'claim', 'machine-update', 'machine-status', 'reserve', 'start', 'complete', 'release']);
@@ -167,7 +177,7 @@ it('stops queued assignment without dispatching another batch', function () {
     Queue::fake([AssignQueuedBookings::class]);
     $staff = User::factory()->create(['role' => 'staff']);
     Booking::factory()->count(12)->create();
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     app()->call([new AssignQueuedBookings, 'handle']);
     Queue::assertNothingPushed();
 });
@@ -178,8 +188,8 @@ it('returns a recognizable API error while preserving existing booking reads', f
     $staff = User::factory()->create(['role' => 'staff']);
     $customer = User::factory()->create(['role' => 'customer']);
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    app(ShopService::class)->close($staff->id);
-    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/cancel')->assertConflict()->assertJsonPath('code', 'SHOP_TEMPORARILY_CLOSED');
+    app(OperationService::class)->close($staff->id);
+    $this->actingAs($customer)->postJson('/api/v1/customer/bookings/'.$booking->id.'/cancel')->assertConflict()->assertJsonPath('code', 'OPERATION_TEMPORARILY_CLOSED');
     $this->getJson('/api/v1/customer/bookings/'.$booking->id)->assertOk()->assertJsonPath('data.pickup_delayed', true);
 
     Log::shouldNotHaveReceived('error');
@@ -195,14 +205,14 @@ it('flags only unfinished bookings and permits staff to review pickup after reop
     foreach ([BookingStatus::READY_FOR_PICKUP, BookingStatus::COMPLETED, BookingStatus::CANCELLED] as $status) {
         Booking::factory()->create(['status' => $status]);
     }
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     expect($booking->fresh()->estimated_pickup_at->equalTo($original))->toBeTrue();
     foreach ([BookingStatus::READY_FOR_PICKUP, BookingStatus::COMPLETED, BookingStatus::CANCELLED] as $status) {
         $this->assertDatabaseHas('bookings', ['status' => $status->value, 'pickup_delayed' => false]);
     }
     $url = '/api/v1/bookings/'.$booking->id.'/pickup-review';
     $this->actingAs($staff)->patchJson($url)->assertConflict();
-    app(ShopService::class)->reopen($staff->id);
+    app(OperationService::class)->reopen($staff->id);
     $this->patchJson($url, ['estimated_pickup_at' => 'invalid'])->assertUnprocessable();
     $this->patchJson($url, ['estimated_pickup_at' => now()->subHour()->toISOString()])->assertUnprocessable();
     $revised = now()->addHours(4);
@@ -213,31 +223,31 @@ it('flags only unfinished bookings and permits staff to review pickup after reop
 });
 
 it('rolls back closure and does not broadcast when its surrounding transaction fails', function () {
-    Event::fake([ShopStatusChanged::class]);
+    Event::fake([OperationStatusChanged::class]);
     $staff = User::factory()->create(['role' => 'staff']);
     $machine = Machine::factory()->create(['status' => MachineStatus::RUNNING, 'current_cycle_ends_at' => now()->addMinutes(5)]);
     try {
         DB::transaction(function () use ($staff) {
-            app(ShopService::class)->close($staff->id);
+            app(OperationService::class)->close($staff->id);
             throw new RuntimeException('Transaction failed');
         });
     } catch (RuntimeException) {
     }
-    expect(ShopState::query()->findOrFail(1)->is_open)->toBeTrue()
+    expect(OperationStatus::query()->findOrFail(1)->is_open)->toBeTrue()
         ->and($machine->fresh()->status)->toBe(MachineStatus::RUNNING);
-    $this->assertDatabaseCount('shop_closures', 0);
-    Event::assertNotDispatched(ShopStatusChanged::class);
+    $this->assertDatabaseCount('operation_interruptions', 0);
+    Event::assertNotDispatched(OperationStatusChanged::class);
 });
 
 it('keeps AI lookup available but rejects AI booking creation during closure', function () {
     $staff = User::factory()->create(['role' => 'staff']);
     $customer = User::factory()->create(['role' => 'customer']);
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     $info = json_decode((string) app(GetServiceInfoTool::class)->handle(new Request([])), true);
-    expect($info['shop_is_open'])->toBeFalse();
+    expect($info['operation_is_open'])->toBeFalse();
     $tool = new CreateBookingTool($customer);
     $response = json_decode((string) $tool->handle(new Request(['service_type' => 'wash', 'service_mode' => 'drop_off'])), true);
-    expect($response['code'])->toBe('SHOP_TEMPORARILY_CLOSED');
+    expect($response['code'])->toBe('OPERATION_TEMPORARILY_CLOSED');
     $this->assertDatabaseCount('bookings', 0);
 });
 
@@ -247,10 +257,10 @@ it('restores FIFO queue allocation after reopening', function () {
     $machine = Machine::factory()->washer(1)->available()->create();
     $first = Booking::factory()->create(['service_type' => 'wash', 'service_mode' => 'drop_off', 'status' => 'pending', 'slot_status' => 'queued_waiting']);
     $second = Booking::factory()->create(['service_type' => 'wash', 'service_mode' => 'drop_off', 'status' => 'pending', 'slot_status' => 'queued_waiting']);
-    app(ShopService::class)->close($staff->id);
+    app(OperationService::class)->close($staff->id);
     app()->call([new AssignQueuedBookings, 'handle']);
     expect($first->fresh()->assigned_washer_id)->toBeNull();
-    app(ShopService::class)->reopen($staff->id);
+    app(OperationService::class)->reopen($staff->id);
     app()->call([new AssignQueuedBookings, 'handle']);
     expect($first->fresh()->assigned_washer_id)->toBe($machine->id)
         ->and($second->fresh()->assigned_washer_id)->toBeNull();
@@ -264,8 +274,8 @@ it('confirms the original estimate and denies pickup review from other staff or 
     $otherStaff = User::factory()->create(['role' => 'staff']);
     $customer = User::factory()->create(['role' => 'customer']);
     $booking = Booking::factory()->create(['status' => BookingStatus::PENDING, 'assigned_staff_id' => $staff->id, 'estimated_pickup_at' => now()->addHours(2)]);
-    app(ShopService::class)->close($staff->id);
-    app(ShopService::class)->reopen($staff->id);
+    app(OperationService::class)->close($staff->id);
+    app(OperationService::class)->reopen($staff->id);
     $url = '/api/v1/bookings/'.$booking->id.'/pickup-review';
     $this->actingAs($customer)->patchJson($url)->assertForbidden();
     $this->actingAs($otherStaff)->patchJson($url)->assertForbidden();
@@ -281,8 +291,8 @@ it('blocks an office booking write after closing through web settings', function
 
     $admin = User::factory()->create(['role' => 'admin']);
     $booking = Booking::factory()->create(['status' => BookingStatus::PENDING]);
-    $this->actingAs($admin)->from('/settings/profile')->post('/shop/close')->assertRedirect('/settings/profile');
-    $this->from('/bookings')->delete('/bookings/'.$booking->id)->assertRedirect('/bookings')->assertSessionHasErrors('shop');
+    $this->actingAs($admin)->from('/settings/profile')->post('/operation/close')->assertRedirect('/settings/profile');
+    $this->from('/bookings')->delete('/bookings/'.$booking->id)->assertRedirect('/bookings')->assertSessionHasErrors('operation');
     expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
 
     Log::shouldNotHaveReceived('error');
@@ -292,7 +302,13 @@ it('renders paused dashboard bays with frozen remaining time', function () {
     $this->freezeTime();
     $admin = User::factory()->admin()->create();
     Machine::factory()->washer(1)->create(['status' => MachineStatus::RUNNING, 'current_cycle_started_at' => now()->subMinutes(10), 'current_cycle_ends_at' => now()->addMinutes(20), 'current_cycle_duration_minutes' => 30]);
-    app(ShopService::class)->close($admin->id);
+    app(OperationService::class)->close($admin->id);
     $this->travel(2)->hours();
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertInertia(fn ($page) => $page->component('dashboard')->where('dashboard.equipment_bays.0.status', 'Paused')->where('dashboard.equipment_bays.0.progress', 33)->where('dashboard.equipment_bays.0.timeRemaining', '20m 00s'));
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertInertia(fn ($page) => $page
+        ->component('dashboard')
+        ->where('operation.is_open', false)
+        ->missing('shop')
+        ->where('dashboard.equipment_bays.0.status', 'Paused')
+        ->where('dashboard.equipment_bays.0.progress', 33)
+        ->where('dashboard.equipment_bays.0.timeRemaining', '20m 00s'));
 });

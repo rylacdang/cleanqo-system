@@ -29,7 +29,7 @@ class BookingService
         private readonly MachineCycleManager $cycles,
         private readonly BookingSupplyService $supplies,
         private readonly BookingTransitionValidator $transitions,
-        private readonly ShopService $shopServices,
+        private readonly OperationService $operationServices,
         private readonly BookingCalculator $calculator
     ) {}
 
@@ -38,7 +38,7 @@ class BookingService
      */
     public function createBooking(array $data, ?int $actorUserId = null, bool $startSelfServiceImmediately = true): Booking
     {
-        return $this->shopServices->transaction(function () use ($data, $actorUserId, $startSelfServiceImmediately) {
+        return $this->operationServices->transaction(function () use ($data, $actorUserId, $startSelfServiceImmediately) {
             $serviceType = $this->resolveServiceType($data);
             $serviceMode = $this->resolveServiceMode($data, $serviceType);
 
@@ -124,7 +124,7 @@ class BookingService
      */
     public function assignStaffAndMachine(Booking $booking, ?int $staffId, ?int $machineId, ?int $actorUserId = null, ?int $washerId = null, ?int $dryerId = null): Booking
     {
-        return $this->shopServices->transaction(function () use ($booking, $staffId, $machineId, $actorUserId, $washerId, $dryerId) {
+        return $this->operationServices->transaction(function () use ($booking, $staffId, $machineId, $actorUserId, $washerId, $dryerId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -176,7 +176,7 @@ class BookingService
      */
     public function assignQueuedMachines(Booking $booking): ?Booking
     {
-        return $this->shopServices->transaction(function () use ($booking) {
+        return $this->operationServices->transaction(function () use ($booking) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking || $lockedBooking->intake_status !== BookingIntakeStatus::CONFIRMED || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
                 return null;
@@ -222,7 +222,7 @@ class BookingService
      */
     public function updateStatus(Booking $booking, BookingStatus $newStatus, ?string $notes = null, ?int $actorUserId = null, ?int $machineId = null, bool $requireAssignedMachine = false, bool $enforceSelfServiceStages = false, bool $onlyPending = false): Booking
     {
-        return $this->shopServices->transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages, $onlyPending) {
+        return $this->operationServices->transaction(function () use ($booking, $newStatus, $notes, $actorUserId, $machineId, $requireAssignedMachine, $enforceSelfServiceStages, $onlyPending) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
@@ -337,7 +337,7 @@ class BookingService
      */
     public function claimBooking(Booking $booking, int $staffId): Booking
     {
-        return $this->shopServices->transaction(function () use ($booking, $staffId) {
+        return $this->operationServices->transaction(function () use ($booking, $staffId) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
             if (! $lockedBooking) {
                 abort(404);
