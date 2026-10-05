@@ -29,14 +29,14 @@ class AssignQueuedBookings implements ShouldQueue
     /**
      * Create a new job instance.
      *
-     * @param  array{priority: int, intake_at: string, id: int}|null  $cursor
+     * @param  array{priority: int, points?: int, intake_at: string, id: int}|null  $cursor
      */
     public function __construct(
         public readonly ?array $cursor = null
     ) {}
 
     /**
-     * Assign available machines in priority order, preserving intake FIFO within each group.
+     * Assign machines by priority and loyalty points, then intake time.
      */
     public function handle(BookingRepositoryInterface $bookingRepo, BookingService $bookingService, OperationRepositoryInterface $operationRepo): void
     {
@@ -59,6 +59,7 @@ class AssignQueuedBookings implements ShouldQueue
 
             self::dispatch([
                 'priority' => $last->queue_priority->value,
+                'points' => (int) $last->queue_loyalty_points,
                 'intake_at' => ($last->intake_confirmed_at ?? $last->created_at)->toDateTimeString(),
                 'id' => $last->id,
             ])->afterCommit();

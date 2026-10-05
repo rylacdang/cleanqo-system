@@ -8,6 +8,7 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Enums\MachineType;
 use App\Events\LoyaltyPointsUpdated;
 use App\Exceptions\OperationsPausedException;
 use App\Http\Resources\BookingAssistantResource;
@@ -253,7 +254,7 @@ test('customer requests recalculate priority at physical intake and cannot reser
     $customer = User::factory()->customer()->create();
     $request = app(BookingIntakeService::class)->createRequest(['service_type' => 'wash', 'customer_name' => $customer->name], $customer->id);
     $customer->update(['loyalty_points' => 10]);
-    $olderArrival = loyaltyWaiter(['queue_priority' => BookingQueuePriority::LOYALTY, 'intake_confirmed_at' => now()->subMinute()]);
+    $olderArrival = loyaltyWaiter(['customer_id' => User::factory()->customer()->create(['loyalty_points' => 10])->id, 'queue_priority' => BookingQueuePriority::LOYALTY, 'intake_confirmed_at' => now()->subMinute()]);
     $washer = Machine::factory()->washer(1)->create();
 
     $received = app(BookingIntakeService::class)->confirm($request, ['weight_kg' => 8, 'loads_count' => 1], User::factory()->staff()->create()->id);
@@ -793,4 +794,118 @@ test('review list routes enforce their audience', function () {
 
 test('staff review listings require authentication', function () {
     $this->getJson('/api/v1/staff/reviews')->assertUnauthorized();
+});
+
+test('higher loyalty balances precede earlier intake for both machine types', function (BookingServiceType $service, MachineType $type) {
+    $this->freezeTime();
+    Queue::fake([AssignQueuedBookings::class]);
+    $lower = User::factory()->customer()->create(['loyalty_points' => 35]);
+    $higher = User::factory()->customer()->create(['loyalty_points' => 40]);
+    $first = loyaltyWaiter(['customer_id' => $lower->id, 'queue_priority' => BookingQueuePriority::LOYALTY, 'service_type' => $service, 'intake_confirmed_at' => now()->subHour()]);
+    $second = loyaltyWaiter(['customer_id' => $higher->id, 'queue_priority' => BookingQueuePriority::LOYALTY, 'service_type' => $service]);
+    $machine = $type === MachineType::WASHER ? Machine::factory()->washer(1)->create() : Machine::factory()->dryer(1)->create();
+    $repo = app(BookingRepositoryInterface::class);
+
+    expect($repo->getQueuedBookings()->modelKeys())->toBe([$second->id, $first->id]);
+    expect($repo->hasEarlierMachineWaiter($type, $first->id))->toBeTrue();
+    expect($repo->hasEarlierMachineWaiter($type, $second->id))->toBeFalse();
+    app()->call([new AssignQueuedBookings, 'handle']);
+
+    expect($machine->refresh()->current_order_reference)->toBe($second->booking_code);
+    expect($first->refresh()->assigned_machine_id)->toBeNull();
+})->with([
+    [BookingServiceType::WASH, MachineType::WASHER],
+    [BookingServiceType::DRY, MachineType::DRYER],
+]);
+
+test('equal balances use intake time and booking id while admin and regular groups keep FIFO', function () {
+    $this->freezeTime();
+    $customer = User::factory()->customer()->create(['loyalty_points' => 40]);
+    $tieFirst = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $tieSecond = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $early = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY, 'intake_confirmed_at' => now()->subHour()]);
+    $admin = loyaltyWaiter(['queue_priority' => BookingQueuePriority::ADMIN]);
+    $regular = loyaltyWaiter(['intake_confirmed_at' => now()->subHours(3)]);
+    $regularHigh = loyaltyWaiter(['customer_id' => $customer->id]);
+
+    $ids = app(BookingRepositoryInterface::class)->getQueuedBookings()->modelKeys();
+
+    expect($ids)->toBe([$admin->id, $early->id, $tieFirst->id, $tieSecond->id, $regular->id, $regularHigh->id]);
+});
+
+test('queue cursors continue through descending balances across batches', function () {
+    $this->freezeTime();
+    Queue::fake([AssignQueuedBookings::class]);
+    $expected = [];
+    foreach (range(30, 42) as $points) {
+        $customer = User::factory()->customer()->create(['loyalty_points' => $points]);
+        $expected[] = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY])->id;
+    }
+    $repo = app(BookingRepositoryInterface::class);
+
+    app()->call([new AssignQueuedBookings, 'handle']);
+
+    Queue::assertPushed(AssignQueuedBookings::class, function ($job) use ($repo, $expected) {
+        expect($job->cursor['points'])->toBe(33);
+        expect($repo->getQueuedBookings(cursor: $job->cursor)->modelKeys())->toBe(array_slice(array_reverse($expected), 10));
+
+        return true;
+    });
+});
+
+test('points earned after eligibility reorder existing loyalty waiters and trigger a fresh pass', function (bool $open) {
+    $this->freezeTime();
+    Queue::fake([AssignQueuedBookings::class]);
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create(['loyalty_points' => 35]);
+    $other = User::factory()->customer()->create(['loyalty_points' => 37]);
+    $waiting = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $ahead = loyaltyWaiter(['customer_id' => $other->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $completed = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    if (! $open) {
+        app(OperationService::class)->close(User::factory()->staff()->create()->id);
+        Queue::fake([AssignQueuedBookings::class]);
+    }
+
+    app(BookingReviewService::class)->submit($completed, $customer, ['rating' => 5]);
+
+    expect($customer->refresh()->loyalty_points)->toBe(38);
+    expect(app(BookingRepositoryInterface::class)->getQueuedBookings()->modelKeys())->toBe([$waiting->id, $ahead->id]);
+    Event::assertDispatched(LoyaltyPointsUpdated::class, fn ($event) => $event->payload['affected_booking_ids'] === [$waiting->id]);
+    if ($open) {
+        Queue::assertPushed(AssignQueuedBookings::class);
+    } else {
+        Queue::assertNotPushed(AssignQueuedBookings::class);
+    }
+})->with([true, false]);
+
+test('manual reservations cannot bypass a higher loyalty balance or replace an existing reservation', function () {
+    Queue::fake([AssignQueuedBookings::class]);
+    $lower = User::factory()->customer()->create(['loyalty_points' => 35]);
+    $higher = User::factory()->customer()->create(['loyalty_points' => 40]);
+    $first = loyaltyWaiter(['customer_id' => $lower->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $second = loyaltyWaiter(['customer_id' => $higher->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+    $washer = Machine::factory()->washer(1)->create(['total_cycles_count' => 0]);
+    $cycles = app(MachineCycleManager::class);
+
+    expect(fn () => $cycles->reserve($washer->id, $first))->toThrow(HttpException::class);
+    expect($washer->refresh()->status)->toBe(MachineStatus::AVAILABLE);
+    $cycles->reserve($washer->id, $second);
+    expect(fn () => $cycles->reserve($washer->id, $first))->toThrow(HttpException::class);
+
+    expect($washer->refresh()->current_order_reference)->toBe($second->booking_code);
+    expect($washer->total_cycles_count)->toBe(0);
+});
+
+test('old queue cursors restart the pass instead of skipping customers with points', function () {
+    $customer = User::factory()->customer()->create(['loyalty_points' => 40]);
+    $waiting = loyaltyWaiter(['customer_id' => $customer->id, 'queue_priority' => BookingQueuePriority::LOYALTY]);
+
+    $bookings = app(BookingRepositoryInterface::class)->getQueuedBookings(cursor: [
+        'priority' => BookingQueuePriority::LOYALTY->value,
+        'intake_at' => $waiting->intake_confirmed_at->toDateTimeString(),
+        'id' => $waiting->id,
+    ]);
+
+    expect($bookings->modelKeys())->toBe([$waiting->id]);
 });

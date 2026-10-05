@@ -77,17 +77,17 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     public function replaceItems(Booking $booking, array $items): void;
 
     /**
-     * Get pending bookings that are waiting for one or more machine types.
+     * Get machine waiters ordered by priority, loyalty points, then intake time.
      */
     public function getQueuedBookings(int $limit = 50, ?array $cursor = null): Collection;
 
     /**
-     * Check and lock preceding priority or intake waiters for the requested machine type.
+     * Check and lock waiters ahead by priority, loyalty points, or intake time.
      */
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool;
 
     /**
-     * Upgrade regular confirmed machine waiters for a qualifying customer.
+     * Upgrade regular waiters and return all loyalty waiters affected by a points award.
      */
     public function upgradeLoyaltyWaiters(int $customerId): array;
 

@@ -311,11 +311,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F4F6F9' },
   card: {
     alignSelf: 'center',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    backgroundColor: 'transparent',
     borderRadius: 24,
   },
   face: {

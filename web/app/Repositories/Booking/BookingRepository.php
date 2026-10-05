@@ -297,22 +297,13 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
             ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
-            ->when($cursor !== null, function (Builder $query) use ($cursor) {
-                $query->where(function (Builder $query) use ($cursor) {
-                    $query->where('queue_priority', '>', $cursor['priority'])
-                        ->orWhere(function (Builder $query) use ($cursor) {
-                            $query->where('queue_priority', $cursor['priority'])
-                                ->where(function (Builder $query) use ($cursor) {
-                                    $query->whereRaw('COALESCE(intake_confirmed_at, created_at) > ?', [$cursor['intake_at']])
-                                        ->orWhere(function (Builder $query) use ($cursor) {
-                                            $query->whereRaw('COALESCE(intake_confirmed_at, created_at) = ?', [$cursor['intake_at']])
-                                                ->where('id', '>', $cursor['id']);
-                                        });
-                                });
-                        });
-                });
+            ->select('bookings.*')
+            ->selectRaw($this->queuePointsExpression().' AS queue_loyalty_points')
+            ->when($cursor !== null && array_key_exists('points', $cursor), function (Builder $query) use ($cursor) {
+                $this->constrainQueuePosition($query, $cursor, before: false);
             })
             ->orderBy('queue_priority')
+            ->orderByRaw($this->queuePointsExpression().' DESC')
             ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
             ->orderBy('id')
             ->limit(max(1, min($limit, 100)))
@@ -335,24 +326,21 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                 ? [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD]
                 : [BookingServiceType::DRY, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD])
             ->when($booking !== null, function (Builder $query) use ($booking) {
-                $intakeAt = ($booking->intake_confirmed_at ?? $booking->created_at)->toDateTimeString();
+                $points = $booking->queue_priority === BookingQueuePriority::LOYALTY
+                    ? (int) User::query()->whereKey($booking->customer_id)->value('loyalty_points')
+                    : 0;
 
-                $query->where('id', '!=', $booking->id)
-                    ->where(function (Builder $query) use ($booking, $intakeAt) {
-                        $query->where('queue_priority', '<', $booking->queue_priority->value)
-                            ->orWhere(function (Builder $query) use ($booking, $intakeAt) {
-                                $query->where('queue_priority', $booking->queue_priority->value)
-                                    ->where(function (Builder $query) use ($booking, $intakeAt) {
-                                        $query->whereRaw('COALESCE(intake_confirmed_at, created_at) < ?', [$intakeAt])
-                                            ->orWhere(function (Builder $query) use ($booking, $intakeAt) {
-                                                $query->whereRaw('COALESCE(intake_confirmed_at, created_at) = ?', [$intakeAt])
-                                                    ->where('id', '<', $booking->id);
-                                            });
-                                    });
-                            });
-                    });
+                $query->where('id', '!=', $booking->id);
+
+                $this->constrainQueuePosition($query, [
+                    'priority' => $booking->queue_priority->value,
+                    'points' => $points,
+                    'intake_at' => ($booking->intake_confirmed_at ?? $booking->created_at)->toDateTimeString(),
+                    'id' => $booking->id,
+                ], before: true);
             })
             ->orderBy('queue_priority')
+            ->orderByRaw($this->queuePointsExpression().' DESC')
             ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
             ->orderBy('id')
             ->lockForUpdate()
@@ -366,7 +354,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
             ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
-            ->where('queue_priority', BookingQueuePriority::REGULAR)
+            ->whereIn('queue_priority', [BookingQueuePriority::REGULAR, BookingQueuePriority::LOYALTY])
             ->orderBy('id')
             ->lockForUpdate()
             ->pluck('id')->all();
@@ -415,5 +403,45 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             'assignedWasher:'.$machineColumns, 'assignedDryer:'.$machineColumns,
             'assignedMachine:'.$machineColumns,
         ]);
+    }
+
+    /**
+     * Read customer points for loyalty bookings while keeping other groups in intake order.
+     */
+    private function queuePointsExpression(): string
+    {
+        $loyaltyPriority = BookingQueuePriority::LOYALTY->value;
+
+        return "CASE WHEN bookings.queue_priority = {$loyaltyPriority} THEN COALESCE((SELECT users.loyalty_points FROM users WHERE users.id = bookings.customer_id), 0) ELSE 0 END";
+    }
+
+    /**
+     * Find bookings before or after a queue position by priority, points, intake time, and ID.
+     */
+    private function constrainQueuePosition(Builder $query, array $position, bool $before): void
+    {
+        $direction = $before ? '<' : '>';
+        $pointsDirection = $before ? '>' : '<';
+        $pointsExpression = $this->queuePointsExpression();
+
+        $query->where(function (Builder $query) use ($position, $direction, $pointsDirection, $pointsExpression) {
+            $query->where('queue_priority', $direction, $position['priority'])
+                ->orWhere(function (Builder $query) use ($position, $direction, $pointsDirection, $pointsExpression) {
+                    $query->where('queue_priority', $position['priority'])
+                        ->where(function (Builder $query) use ($position, $direction, $pointsDirection, $pointsExpression) {
+                            $query->whereRaw("{$pointsExpression} {$pointsDirection} ?", [$position['points'] ?? 0])
+                                ->orWhere(function (Builder $query) use ($position, $direction, $pointsExpression) {
+                                    $query->whereRaw("{$pointsExpression} = ?", [$position['points'] ?? 0])
+                                        ->where(function (Builder $query) use ($position, $direction) {
+                                            $query->whereRaw("COALESCE(intake_confirmed_at, created_at) {$direction} ?", [$position['intake_at']])
+                                                ->orWhere(function (Builder $query) use ($position, $direction) {
+                                                    $query->whereRaw('COALESCE(intake_confirmed_at, created_at) = ?', [$position['intake_at']])
+                                                        ->where('id', $direction, $position['id']);
+                                                });
+                                        });
+                                });
+                        });
+                });
+        });
     }
 }
