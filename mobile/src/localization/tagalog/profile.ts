@@ -91,6 +91,14 @@ export const profileTagalog = {
   'Loyalty priority': 'Loyalty priority',
   'Admin priority': 'Admin priority',
   'Priority unlocked': 'May priority ka na',
+  'Benefits unlocked': 'Magagamit mo na ang mga benepisyo',
+  'Unlock at {value1} points': 'Magagamit kapag may {value1} puntos na',
+  'Your laundry is queued ahead of regular bookings for available washers and dryers.':
+    'Mauuna ang labada mo sa mga regular booking kapag may bakanteng washer o dryer.',
+  'Within the loyalty queue, customers with more points are served first.':
+    'Sa pila ng loyalty customers, nauuna ang may mas maraming puntos.',
+  'Machines already reserved or running keep their place.':
+    'Mananatili ang mga naunang reservation at tumatakbong cycle.',
   '{value1} more points to unlock priority': '{value1} puntos pa para magkaroon ng priority',
   'Priority starts at {value1} points.': 'May priority kapag may {value1} puntos na.',
   'Earn 5 points per load and 2 bonus points per booking with paid add-ons.':
