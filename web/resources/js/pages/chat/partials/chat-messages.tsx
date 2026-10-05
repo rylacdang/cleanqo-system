@@ -128,7 +128,7 @@ export function ChatMessages({
 
     return (
         <div
-            className={`min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6 ${className}`}
+            className={`min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-2 sm:px-6 sm:pt-6 ${className}`}
         >
             {messages.length === 0 && !isTyping ? (
                 <div className="flex h-full flex-col items-center justify-center p-6 text-center">
@@ -145,7 +145,7 @@ export function ChatMessages({
                 </div>
             ) : (
                 groupedMessages.map((group) => (
-                    <div key={group.date} className="space-y-4">
+                    <div key={group.date} className="flex flex-col gap-1">
                         {/* Date Divider */}
                         <div className="relative my-4 flex items-center justify-center">
                             <div className="absolute inset-0 flex items-center">
@@ -160,13 +160,17 @@ export function ChatMessages({
                         {group.items.map((msg, itemIndex) => {
                             const isMine = msg.sender.id === currentUserId;
                             const nextMsg = group.items[itemIndex + 1];
+                            const previousMsg = group.items[itemIndex - 1];
+                            const startsSenderGroup =
+                                previousMsg &&
+                                previousMsg.sender.id !== msg.sender.id;
                             const isLastInGroup =
                                 !nextMsg || nextMsg.sender.id !== msg.sender.id;
 
                             return (
                                 <div
                                     key={msg.id}
-                                    className={`group flex items-end gap-2.5 ${
+                                    className={`group flex items-end gap-2.5 ${startsSenderGroup ? 'mt-2' : ''} ${
                                         isMine ? 'justify-end' : 'justify-start'
                                     }`}
                                 >
@@ -291,13 +295,13 @@ export function ChatMessages({
                                         {/* Text Message Bubble (Restored design, rendered only if body is present) */}
                                         {msg.body && (
                                             <div
-                                                className={`rounded-2xl p-3.5 shadow-2xs ${
+                                                className={`rounded-2xl px-3 py-2 shadow-2xs ${
                                                     isMine
                                                         ? 'rounded-br-xs bg-[#01B5E5] text-white'
                                                         : 'rounded-bl-xs border border-slate-100 bg-white text-slate-900 dark:border-slate-700/60 dark:bg-slate-800 dark:text-white'
                                                 }`}
                                             >
-                                                <p className="text-xs leading-relaxed break-words whitespace-pre-wrap sm:text-[13px]">
+                                                <p className="text-xs leading-5 break-words whitespace-pre-wrap sm:text-[13px]">
                                                     {msg.body}
                                                 </p>
                                             </div>
@@ -317,7 +321,11 @@ export function ChatMessages({
                 ))
             )}
 
-            {isTyping && <TypingIndicator participant={otherUser} />}
+            {isTyping && (
+                <div className="mt-2">
+                    <TypingIndicator participant={otherUser} />
+                </div>
+            )}
             <div ref={scrollBottomRef} />
 
             {/* Lightbox Image Preview Modal */}
