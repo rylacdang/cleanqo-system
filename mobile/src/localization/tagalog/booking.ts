@@ -1,5 +1,10 @@
 /** Everyday Tagalog: booking interface copy. Keep API identifiers unchanged. */
 export const bookingTagalog = {
+  'Use as default': 'Gawing default',
+  'Default number': 'Default na numero',
+  'Saving number…': 'Sine-save ang numero…',
+  'Default phone number saved': 'Na-save ang default na numero',
+  'Unable to save phone number': 'Hindi ma-save ang numero',
   'Write a review': 'Magbigay ng review',
   'How was your laundry?': 'Kumusta ang pagpapalaba mo?',
   'Not now': 'Sa susunod na lang',

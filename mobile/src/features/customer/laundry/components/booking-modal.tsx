@@ -46,6 +46,9 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     availableServiceOptions,
     customerPhone,
     setCustomerPhone,
+    isDefaultPhone,
+    isSavingPhone,
+    saveDefaultPhone,
     paymentMethod,
     setPaymentMethod,
     specialNotes,
@@ -120,7 +123,7 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           </View>
 
           <TouchableOpacity
-            disabled={operationClosed || isMutating}
+            disabled={operationClosed || isMutating || isSavingPhone}
             onPress={() => submitBooking(handleSuccessfulSubmit)}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-[#01B5E5]"
@@ -173,7 +176,45 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           onChangeText={setCustomerPhone}
           placeholder={t('e.g. 09171234567')}
           keyboardType="phone-pad"
+          maxLength={50}
+          editable={!isSavingPhone && !isMutating}
         />
+        <View className="-mt-2 flex-row justify-end">
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t(isDefaultPhone ? 'Default number' : 'Use as default')}
+            accessibilityState={{
+              disabled: !customerPhone.trim() || isDefaultPhone || isSavingPhone || isMutating,
+              busy: isSavingPhone,
+            }}
+            disabled={!customerPhone.trim() || isDefaultPhone || isSavingPhone || isMutating}
+            onPress={saveDefaultPhone}
+            activeOpacity={0.7}
+            className="min-h-9 flex-row items-center gap-1.5 rounded-lg px-2 py-2"
+            style={{ opacity: !customerPhone.trim() || isMutating ? 0.45 : 1 }}
+          >
+            {isSavingPhone ? (
+              <ActivityIndicator size="small" color="#01B5E5" />
+            ) : (
+              <Feather
+                name={isDefaultPhone ? 'check-circle' : 'bookmark'}
+                size={14}
+                color={isDefaultPhone ? '#64748B' : '#01B5E5'}
+              />
+            )}
+            <Text
+              className={`text-xs font-semibold ${isDefaultPhone ? 'text-slate-500' : 'text-primary'}`}
+            >
+              {t(
+                isSavingPhone
+                  ? 'Saving number…'
+                  : isDefaultPhone
+                    ? 'Default number'
+                    : 'Use as default',
+              )}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Service Mode Segmented Control */}

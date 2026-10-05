@@ -43,6 +43,11 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   );
   const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
   const customerPhone = phoneDraft ?? user?.phone ?? '';
+  const isDefaultPhone =
+    Boolean(customerPhone.trim()) && customerPhone.trim() === user?.phone?.trim();
+  const [isSavingPhone, setIsSavingPhone] = useState(false);
+  const savingPhone = useRef(false);
+  const profileRequest = useRef<Promise<unknown> | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash' | 'maya'>('cash');
   const [specialNotes, setSpecialNotes] = useState('');
 
@@ -63,7 +68,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     if (!props?.visible) return;
     let active = true;
 
-    void profileService.getProfile().catch(() => {
+    profileRequest.current = profileService.getProfile().catch(() => {
       if (active && !useAuthStore.getState().user?.phone) {
         toast.error(t('Unable to load your phone number'), {
           description: t('You can enter it manually for this booking.'),
@@ -74,6 +79,32 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       active = false;
     };
   }, [props?.visible, t]);
+
+  const saveDefaultPhone = useCallback(async () => {
+    const phone = customerPhone.trim();
+    if (!phone || isDefaultPhone || savingPhone.current || isMutating) return;
+
+    savingPhone.current = true;
+    setIsSavingPhone(true);
+    const session = useAuthStore.getState();
+    try {
+      await profileRequest.current;
+      const currentSession = useAuthStore.getState();
+      if (currentSession.token !== session.token || currentSession.user?.id !== session.user?.id) {
+        throw new Error(t('Your session has changed. Please sign in again.'));
+      }
+
+      await profileService.updateProfile({ phone });
+      toast.success(t('Default phone number saved'));
+    } catch (error) {
+      toast.error(t('Unable to save phone number'), {
+        description: error instanceof Error ? error.message : t('Please try again.'),
+      });
+    } finally {
+      savingPhone.current = false;
+      setIsSavingPhone(false);
+    }
+  }, [customerPhone, isDefaultPhone, isMutating, t]);
 
   // Sync if initialServiceType changes when reopening modal with a different card
   const [prevInitialServiceType, setPrevInitialServiceType] = useState(props?.initialServiceType);
@@ -166,7 +197,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const submitting = useRef(false);
   const submitBooking = async (onSuccess: () => void) => {
-    if (submitting.current || isMutating) return;
+    if (submitting.current || isMutating || savingPhone.current) return;
 
     const formattedItems = Object.entries(selectedSupplies)
       .filter(([, qty]) => qty > 0)
@@ -215,6 +246,9 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     availableServiceOptions,
     customerPhone,
     setCustomerPhone,
+    isDefaultPhone,
+    isSavingPhone,
+    saveDefaultPhone,
     paymentMethod,
     setPaymentMethod,
     specialNotes,
