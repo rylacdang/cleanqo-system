@@ -11,6 +11,14 @@ import type { Booking } from '@/types/booking';
 import type { BookingReview } from '@/types/review';
 import { ReviewRating } from './review-rating';
 
+const COMMENT_SUGGESTIONS = [
+  'Laundry is clean',
+  'Smells fresh',
+  'Great service',
+  'Ready on time',
+  'Needs improvement',
+] as const;
+
 interface Props {
   booking: Booking;
   editable?: boolean;
@@ -86,7 +94,9 @@ export function BookingReviewCard({
   return (
     <View
       className={
-        embedded ? 'pb-2' : 'mx-5 mt-4 rounded-[24px] border border-slate-100 bg-white p-5'
+        embedded
+          ? 'w-full min-w-0 pb-2'
+          : 'mx-5 mt-4 rounded-[24px] border border-slate-100 bg-white p-5'
       }
       style={embedded ? undefined : shadows.card}
     >
@@ -124,6 +134,39 @@ export function BookingReviewCard({
           <Text className={`mb-2 text-xs font-semibold text-slate-500 ${embedded ? '' : 'mt-3'}`}>
             {t('Comment (optional)')}
           </Text>
+          <View className="mb-3 flex-row flex-wrap gap-2">
+            {COMMENT_SUGGESTIONS.map((suggestion) => {
+              const label = t(suggestion);
+              const selected = comment.split('\n').includes(label);
+              const nextComment = comment.trimEnd() ? `${comment.trimEnd()}\n${label}` : label;
+              const disabled = saving || (!selected && nextComment.length > 1000);
+
+              return (
+                <TouchableOpacity
+                  key={suggestion}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected, disabled }}
+                  disabled={disabled}
+                  onPress={() => {
+                    setComment((current) => {
+                      if (current.split('\n').includes(label)) return current;
+
+                      const next = current.trimEnd() ? `${current.trimEnd()}\n${label}` : label;
+
+                      return next.length <= 1000 ? next : current;
+                    });
+                  }}
+                  className={`max-w-full shrink rounded-full border px-3 py-2 ${selected ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white'} ${disabled ? 'opacity-50' : ''}`}
+                >
+                  <Text
+                    className={`text-xs font-medium ${selected ? 'text-primary' : 'text-slate-500'}`}
+                  >
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           <TextInput
             value={comment}
             onChangeText={setComment}

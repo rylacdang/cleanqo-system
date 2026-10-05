@@ -50,8 +50,8 @@ export function BookingReviewSheet({ booking, onClose, onSaved }: Props) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={{ maxHeight: height * 0.6, flexShrink: 1 }}
-        contentContainerStyle={{ paddingTop: 4, paddingBottom: 4 }}
+        style={{ width: '100%', maxHeight: height * 0.6, flexShrink: 1 }}
+        contentContainerStyle={{ width: '100%', paddingVertical: 4, paddingHorizontal: 2 }}
       >
         <BookingReviewCard
           booking={booking}

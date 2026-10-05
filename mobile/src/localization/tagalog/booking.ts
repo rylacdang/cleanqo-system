@@ -526,6 +526,11 @@ export const bookingTagalog = {
   '+{value1} pts': '+{value1} pts',
   '{value1} reviews': '{value1} review',
   'Comment (optional)': 'Komento (optional)',
+  'Laundry is clean': 'Malinis ang labada',
+  'Smells fresh': 'Mabango ang labada',
+  'Great service': 'Maganda ang serbisyo',
+  'Ready on time': 'Natapos sa oras',
+  'Needs improvement': 'Kailangan pang pagbutihin',
   'How was your laundry experience?': 'Kumusta ang laundry experience mo?',
   'Rating only': 'Rating lang',
   'Rate your completed laundry from its ticket.':
