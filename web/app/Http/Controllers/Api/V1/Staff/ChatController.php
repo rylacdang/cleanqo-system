@@ -93,6 +93,7 @@ class ChatController extends Controller
         return $this->successResponse([
             'conversation' => ConversationResource::make($conversation),
             'messages' => ChatMessageResource::collection($messages),
+            'booking_reference_body' => $this->chatMessageRepo->latestBookingReferenceBody($conversation->id),
             'current_page' => $messages->currentPage(),
             'last_page' => $messages->lastPage(),
             'per_page' => $messages->perPage(),

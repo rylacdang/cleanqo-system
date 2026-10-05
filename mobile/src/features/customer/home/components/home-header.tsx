@@ -10,8 +10,10 @@ interface CustomerHomeHeaderProps {
   greeting: string;
   firstName: string;
   attentionCount: number;
+  unreadMessageCount: number;
   onProfilePress: () => void;
   onBellPress: () => void;
+  onMessagePress: () => void;
 }
 
 export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
@@ -19,8 +21,10 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
   greeting,
   firstName,
   attentionCount,
+  unreadMessageCount,
   onProfilePress,
   onBellPress,
+  onMessagePress,
 }: CustomerHomeHeaderProps) {
   const { t } = useTranslation();
   return (
@@ -47,21 +51,39 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
         </View>
       </View>
 
-      <TouchableOpacity
-        accessibilityLabel={t('Notifications')}
-        onPress={onBellPress}
-        activeOpacity={0.8}
-        style={styles.headerActionButton}
-      >
-        <Feather name="bell" size={21} color="#334155" />
-        {attentionCount > 0 ? (
-          <View style={styles.notificationBadge}>
-            <Text style={styles.notificationBadgeText}>
-              {attentionCount > 99 ? '99+' : String(attentionCount)}
-            </Text>
-          </View>
-        ) : null}
-      </TouchableOpacity>
+      <View className="shrink-0 flex-row items-center gap-2">
+        <TouchableOpacity
+          accessibilityLabel={t('Notifications')}
+          onPress={onBellPress}
+          activeOpacity={0.8}
+          style={styles.headerActionButton}
+        >
+          <Feather name="bell" size={21} color="#334155" />
+          {attentionCount > 0 ? (
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>
+                {attentionCount > 99 ? '99+' : String(attentionCount)}
+              </Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          accessibilityLabel={t('Messages inbox')}
+          onPress={onMessagePress}
+          activeOpacity={0.8}
+          style={styles.headerActionButton}
+        >
+          <Feather name="message-square" size={20} color="#334155" />
+          {unreadMessageCount > 0 ? (
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>
+                {unreadMessageCount > 99 ? '99+' : String(unreadMessageCount)}
+              </Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+      </View>
     </View>
   );
 });

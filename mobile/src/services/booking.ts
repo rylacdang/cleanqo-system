@@ -24,6 +24,13 @@ export const bookingService = {
   },
 
   /**
+   * Resolve a booking ticket before opening staff details.
+   */
+  async getStaffBookingByCode(code: string): Promise<Booking> {
+    return bookingsApi.getStaffByCode(code);
+  },
+
+  /**
    * Create a walk-in booking through the staff intake endpoint.
    */
   async createStaffBooking(payload: StaffBookingCreatePayload): Promise<Booking> {

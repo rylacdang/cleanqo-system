@@ -23,6 +23,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="laundry/[id]" />
       <Stack.Screen name="laundry/receipt/[id]" />
       <Stack.Screen name="chat/[id]" />
+      <Stack.Screen name="messages" />
     </Stack>
   );
 }

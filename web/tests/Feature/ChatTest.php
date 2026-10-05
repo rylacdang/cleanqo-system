@@ -22,6 +22,66 @@ beforeEach(function () {
     Event::fake();
 });
 
+test('booking reference survives pagination for both chat participants', function (string $role) {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+    $referenceBody = "Booking: BKG-20261005-1001\n\nPlease check my laundry.";
+    ChatMessage::create([
+        'conversation_id' => $conversation->id,
+        'sender_id' => $this->customer->id,
+        'body' => $referenceBody,
+    ]);
+    for ($index = 0; $index < 31; $index++) {
+        ChatMessage::create([
+            'conversation_id' => $conversation->id,
+            'sender_id' => $this->staff->id,
+            'body' => 'Follow-up message',
+        ]);
+    }
+    $otherConversation = Conversation::create([
+        'user_one_id' => min($this->otherCustomer->id, $this->staff->id),
+        'user_two_id' => max($this->otherCustomer->id, $this->staff->id),
+    ]);
+    ChatMessage::create([
+        'conversation_id' => $otherConversation->id,
+        'sender_id' => $this->otherCustomer->id,
+        'body' => "Booking: BKG-20261005-OTHER\n\nAnother booking.",
+    ]);
+
+    $this->actingAs($this->{$role}, 'sanctum')
+        ->getJson("/api/v1/{$role}/chat/{$conversation->id}")
+        ->assertOk()
+        ->assertJsonCount(30, 'data.messages')
+        ->assertJsonPath('data.messages.0.body', 'Follow-up message')
+        ->assertJsonPath('data.booking_reference_body', $referenceBody);
+})->with(['customer', 'staff']);
+
+test('chat returns the newest booking reference and null when none exists', function () {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+
+    $this->actingAs($this->staff, 'sanctum')
+        ->getJson("/api/v1/staff/chat/{$conversation->id}")
+        ->assertOk()
+        ->assertJsonPath('data.booking_reference_body', null);
+
+    foreach (['BKG-20261005-1001', 'BKG-20261005-1002'] as $code) {
+        ChatMessage::create([
+            'conversation_id' => $conversation->id,
+            'sender_id' => $this->customer->id,
+            'body' => "Booking: {$code}\n\nHello.",
+        ]);
+    }
+
+    $this->getJson("/api/v1/staff/chat/{$conversation->id}")
+        ->assertOk()
+        ->assertJsonPath('data.booking_reference_body', "Booking: BKG-20261005-1002\n\nHello.");
+});
+
 test('user can start or retrieve a conversation with another user via API', function () {
     $response = $this->actingAs($this->customer, 'sanctum')
         ->postJson('/api/v1/customer/chat', [

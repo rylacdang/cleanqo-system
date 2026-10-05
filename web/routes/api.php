@@ -61,6 +61,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/reviews', StaffBookingReviewController::class);
             Route::get('/bookings', [StaffBookingController::class, 'index']);
             Route::post('/bookings', [StaffBookingController::class, 'store']);
+            Route::get('/bookings/code/{booking:booking_code}', [StaffBookingController::class, 'show']);
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show']);
             Route::post('/bookings/{booking}/claim', [StaffBookingController::class, 'claim']);
             Route::patch('/bookings/{booking}/intake', [StaffBookingController::class, 'intake']);

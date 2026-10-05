@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
+import { useChatStore } from '@/store/use-chat-store';
 import { Booking, BookingServiceType } from '@/types/booking';
 import { isWaitingForMachine, useMachineAssignmentRefresh } from '@/features/shared/booking';
 
@@ -44,6 +45,8 @@ export function useCustomerHomeData() {
   const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const unreadMessageCount = useChatStore((state) => state.unreadCount);
+  const loadConversations = useChatStore((state) => state.loadConversations);
   const { bookings, activeBooking, loadBookings, isLoading, error, lastFetchedAt } =
     useCustomerBookingStore(
       useShallow((state) => ({
@@ -65,18 +68,22 @@ export function useCustomerHomeData() {
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await loadBookings(undefined, undefined, { force: true, preservePages: true });
+      await Promise.all([
+        loadBookings(undefined, undefined, { force: true, preservePages: true }),
+        loadConversations('customer', { force: true }),
+      ]);
     } catch {
       // The booking store exposes the error for the screen's retry prompt.
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadBookings]);
+  }, [loadBookings, loadConversations]);
 
   useScreenFocusEffect(
     useCallback(() => {
       loadBookings().catch(() => undefined);
-    }, [loadBookings]),
+      loadConversations('customer').catch(() => undefined);
+    }, [loadBookings, loadConversations]),
   );
 
   const hasCache = Boolean(lastFetchedAt['all'] !== undefined);
@@ -141,6 +148,10 @@ export function useCustomerHomeData() {
 
   const goToBubbles = useCallback(() => {
     router.push('/(customer)/bubbles');
+  }, [router]);
+
+  const goToMessages = useCallback(() => {
+    router.push('/(customer)/messages');
   }, [router]);
 
   const handleBellPress = useCallback(() => {
@@ -248,6 +259,7 @@ export function useCustomerHomeData() {
     readyBookings,
     recentDoneBookings,
     attentionCount,
+    unreadMessageCount,
     hasCache,
     isInitialLoading: !hasCache && bookings.length === 0 && !error,
     error,
@@ -261,6 +273,7 @@ export function useCustomerHomeData() {
     goToLaundry,
     goToProfile,
     goToBubbles,
+    goToMessages,
     handleStatusCardPress,
     handleBellPress,
     handleNotificationOpenLaundry,

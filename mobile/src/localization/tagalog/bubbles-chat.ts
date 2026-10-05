@@ -1,5 +1,11 @@
 /** Everyday Tagalog: bubbles-chat interface copy. Keep API identifiers unchanged. */
 export const bubblesChatTagalog = {
+  'Open booking {value1}': 'Buksan ang booking {value1}',
+  'Could not open booking': 'Hindi mabuksan ang booking',
+  'The booking is unavailable or you do not have access to it.':
+    'Hindi available ang booking o wala kang access dito.',
+  'Regarding this booking': 'Tungkol sa booking na ito',
+  'Remove booking reference': 'Alisin ang booking sa mensahe',
   'Optional add-ons': 'Mga dagdag na puwedeng piliin',
   'Close add-ons': 'Isara ang mga dagdag',
   'Choose extras or continue without them.': 'Pumili ng dagdag o magpatuloy nang wala.',

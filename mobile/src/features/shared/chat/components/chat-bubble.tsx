@@ -69,7 +69,11 @@ export const ChatBubble = React.memo(function ChatBubble({
 
   const hasImage = Boolean(message.attachment && message.attachment.type === 'image');
   const hasFile = Boolean(message.attachment && message.attachment.type === 'file');
-  const hasBody = Boolean(message.body);
+  const bookingReference = message.body?.match(/^Booking: (BKG-[A-Z0-9-]+)(?:\r?\n\r?\n|$)/);
+  const messageBody = bookingReference
+    ? message.body!.slice(bookingReference[0].length)
+    : message.body;
+  const hasBody = Boolean(messageBody);
 
   const handleDownload = async () => {
     if (!message.attachment?.url || isDownloading) return;
@@ -259,15 +263,17 @@ export const ChatBubble = React.memo(function ChatBubble({
                 borderColor: '#E2E8F0',
               }}
             >
-              <Text
-                style={{
-                  fontSize: 15,
-                  lineHeight: 20,
-                  color: isMine ? '#FFFFFF' : '#0F172A',
-                }}
-              >
-                {message.body}
-              </Text>
+              {messageBody ? (
+                <Text
+                  style={{
+                    fontSize: 15,
+                    lineHeight: 20,
+                    color: isMine ? '#FFFFFF' : '#0F172A',
+                  }}
+                >
+                  {messageBody}
+                </Text>
+              ) : null}
             </Pressable>
           )}
         </View>

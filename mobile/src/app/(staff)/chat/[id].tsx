@@ -16,13 +16,15 @@ import Feather from '@expo/vector-icons/Feather';
 import { ChatHeader, ChatBubble, ChatInputBar, TypingIndicator } from '@/features/shared/chat';
 import { Button } from '@/components/ui/button';
 import { ChatSkeleton } from '@/components/ui/skeleton';
-import { useChatStore } from '@/store/use-chat-store';
+import { selectLatestBookingReference, useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useChatReadReceipts } from '@/hooks/use-chat-read-receipts';
 import { useChatTyping } from '@/hooks/use-chat-typing';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ChatMessage } from '@/types/chat';
 import { chatService } from '@/services/chat';
+import { bookingService } from '@/services/booking';
+import { toast } from '@/components/ui/sonner';
 import { scheduleAfterPaint } from '@/utils/schedule-after-paint';
 
 function formatDayDivider(dateString?: string | null): string {
@@ -48,6 +50,7 @@ function formatDayDivider(dateString?: string | null): string {
 export default function StaffChatDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const isOpeningBooking = useRef(false);
   const insets = useSafeAreaInsets();
   // `id` is either a conversation id, or 'new' with a `peerId` when entering
   // a chat instantly before the conversation exists server-side.
@@ -170,6 +173,27 @@ export default function StaffChatDetailScreen() {
     [conversationId, sendMessage, scrollToBottom],
   );
 
+  const handleOpenBooking = useCallback(
+    async (code: string) => {
+      if (isOpeningBooking.current) return;
+
+      isOpeningBooking.current = true;
+      try {
+        const booking = await bookingService.getStaffBookingByCode(code);
+        router.push({ pathname: '/(staff)/booking/[id]', params: { id: String(booking.id) } });
+      } catch {
+        toast.error(t('Could not open booking'), {
+          description: t('The booking is unavailable or you do not have access to it.'),
+        });
+      } finally {
+        isOpeningBooking.current = false;
+      }
+    },
+    [router, t],
+  );
+
+  const latestBookingReference = useChatStore(selectLatestBookingReference);
+
   const grouped = useMemo(() => {
     // API returns newest-first (orderByDesc id). Messenger flow needs
     // oldest at top, newest at bottom, so sort ascending before render.
@@ -216,6 +240,10 @@ export default function StaffChatDetailScreen() {
         participant={activeConversation?.other_user || null}
         isConnected={isConnected}
         onBack={() => router.back()}
+        bookingReference={activeConversation?.id === conversationId ? latestBookingReference : null}
+        onBookingPress={
+          latestBookingReference ? () => handleOpenBooking(latestBookingReference) : undefined
+        }
       />
 
       {/* iOS uses KAV padding; Android uses manual kbHeight spacer above

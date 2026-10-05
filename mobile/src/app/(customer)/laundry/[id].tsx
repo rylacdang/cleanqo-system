@@ -122,7 +122,11 @@ export default function CustomerLaundryDetailScreen() {
     // conversation while showing a skeleton, so the tap never waits on network.
     router.push({
       pathname: '/(customer)/chat/[id]',
-      params: { id: 'new', peerId: String(booking.assigned_staff_id) },
+      params: {
+        id: 'new',
+        peerId: String(booking.assigned_staff_id),
+        bookingCode: booking.booking_code,
+      },
     });
   }, [booking, router, t]);
 

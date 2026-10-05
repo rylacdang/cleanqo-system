@@ -42,8 +42,10 @@ export default function CustomerHomeScreen() {
           greeting={home.greeting}
           firstName={home.firstName}
           attentionCount={home.attentionCount}
+          unreadMessageCount={home.unreadMessageCount}
           onProfilePress={home.goToProfile}
           onBellPress={home.handleBellPress}
+          onMessagePress={home.goToMessages}
         />
 
         {home.isInitialLoading ? (

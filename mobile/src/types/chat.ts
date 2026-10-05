@@ -47,6 +47,7 @@ export interface PaginatedConversations {
 }
 
 export interface PaginatedChatMessages {
+  booking_reference_body?: string | null;
   conversation: Conversation;
   messages: ChatMessage[];
   current_page?: number;

@@ -10,6 +10,48 @@ use App\Models\Machine;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
+test('staff can open a completed booking by ticket code', function () {
+    $staff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create([
+        'assigned_staff_id' => $staff->id,
+        'status' => BookingStatus::COMPLETED,
+    ]);
+
+    $this->actingAs($staff)->getJson("/api/v1/staff/bookings/code/{$booking->booking_code}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $booking->id)
+        ->assertJsonPath('data.booking_code', $booking->booking_code);
+});
+
+test('staff cannot open another staff members booking by ticket code', function () {
+    $staff = User::factory()->staff()->create();
+    $otherStaff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create(['assigned_staff_id' => $otherStaff->id]);
+
+    $this->actingAs($staff)->getJson("/api/v1/staff/bookings/code/{$booking->booking_code}")
+        ->assertForbidden();
+});
+
+test('customers cannot use the staff booking code lookup', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id]);
+
+    $this->actingAs($customer)->getJson("/api/v1/staff/bookings/code/{$booking->booking_code}")
+        ->assertForbidden();
+});
+
+test('booking code lookup requires authentication', function () {
+    $this->getJson('/api/v1/staff/bookings/code/BKG-20261005-1001')
+        ->assertUnauthorized();
+});
+
+test('staff booking code lookup returns 404 for an unknown ticket', function () {
+    $staff = User::factory()->staff()->create();
+
+    $this->actingAs($staff)->getJson('/api/v1/staff/bookings/code/BKG-20261005-MISSING')
+        ->assertNotFound();
+});
+
 test('staff list groups active drop offs before self service across pages and includes loyalty points', function () {
     $staff = User::factory()->staff()->create();
     $customer = User::factory()->customer()->create(['loyalty_points' => 30]);

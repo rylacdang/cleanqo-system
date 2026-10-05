@@ -11,6 +11,7 @@ interface ChatState {
   conversations: Conversation[];
   activeConversation: Conversation | null;
   messages: ChatMessage[];
+  bookingReferenceBody: string | null;
   unreadCount: number;
   isLoading: boolean;
   isRefreshing: boolean;
@@ -55,10 +56,30 @@ interface ChatState {
   clearError: () => void;
 }
 
+export function selectLatestBookingReference(state: ChatState): string | null {
+  let latestId = -1;
+  let reference: string | null = null;
+
+  for (const message of state.messages) {
+    const match = message.body?.match(/^Booking: (BKG-[A-Z0-9-]+)(?:\r?\n\r?\n|$)/);
+    if (match && message.id > latestId) {
+      latestId = message.id;
+      reference = match[1];
+    }
+  }
+
+  return (
+    reference ??
+    state.bookingReferenceBody?.match(/^Booking: (BKG-[A-Z0-9-]+)(?:\r?\n\r?\n|$)/)?.[1] ??
+    null
+  );
+}
+
 export const useChatStore = create<ChatState>((set, get) => ({
   conversations: [],
   activeConversation: null,
   messages: [],
+  bookingReferenceBody: null,
   unreadCount: 0,
   isLoading: false,
   isRefreshing: false,
@@ -124,6 +145,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       set((prev) => ({
         activeConversation: data.conversation,
+        bookingReferenceBody: data.booking_reference_body ?? null,
         messages: data.messages,
         isLoading: false,
         isRefreshing: false,
@@ -355,7 +377,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   clearActiveConversation: () => {
-    set({ activeConversation: null, messages: [] });
+    set({ activeConversation: null, messages: [], bookingReferenceBody: null });
   },
 
   clearError: () => {

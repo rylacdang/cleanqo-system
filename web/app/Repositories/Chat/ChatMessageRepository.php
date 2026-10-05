@@ -26,6 +26,15 @@ class ChatMessageRepository extends BaseRepository implements ChatMessageReposit
             ->paginate($perPage);
     }
 
+    public function latestBookingReferenceBody(int $conversationId): ?string
+    {
+        return $this->query()
+            ->where('conversation_id', $conversationId)
+            ->where('body', 'like', 'Booking: BKG-%')
+            ->orderByDesc('id')
+            ->value('body');
+    }
+
     public function markAsRead(int $conversationId, int $readerId, ?int $lastMessageId = null, ?CarbonImmutable $readAt = null): int
     {
         return $this->query()

@@ -16,7 +16,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { ChatHeader, ChatBubble, ChatInputBar, TypingIndicator } from '@/features/shared/chat';
 import { Button } from '@/components/ui/button';
 import { ChatSkeleton } from '@/components/ui/skeleton';
-import { useChatStore } from '@/store/use-chat-store';
+import { selectLatestBookingReference, useChatStore } from '@/store/use-chat-store';
 import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useChatReadReceipts } from '@/hooks/use-chat-read-receipts';
 import { useChatTyping } from '@/hooks/use-chat-typing';
@@ -50,7 +50,18 @@ export default function CustomerChatDetailScreen() {
   const insets = useSafeAreaInsets();
   // `id` is either a conversation id, or 'new' with a `peerId` when entering
   // a chat instantly before the conversation exists server-side.
-  const { id, peerId } = useLocalSearchParams<{ id: string; peerId?: string }>();
+  const { id, peerId, bookingCode } = useLocalSearchParams<{
+    id: string;
+    peerId?: string;
+    bookingCode?: string;
+  }>();
+  const [isBookingContextDismissed, setIsBookingContextDismissed] = useState(false);
+  const bookingReference =
+    !isBookingContextDismissed &&
+    typeof bookingCode === 'string' &&
+    /^BKG-[A-Z0-9-]+$/.test(bookingCode)
+      ? bookingCode
+      : null;
   const isPending = id === 'new';
   const pendingPeer = Number(peerId);
   const invalidPeer = isPending && !Number.isFinite(pendingPeer);
@@ -92,7 +103,15 @@ export default function CustomerChatDetailScreen() {
         if (invalidPeer) return;
         ensureConversation('customer', pendingPeer)
           .then((conversation) => {
-            if (isMounted) router.replace(`/(customer)/chat/${conversation.id}` as any);
+            if (isMounted) {
+              router.replace({
+                pathname: '/(customer)/chat/[id]',
+                params: {
+                  id: String(conversation.id),
+                  ...(bookingCode ? { bookingCode } : {}),
+                },
+              });
+            }
           })
           .catch(() => {
             if (isMounted) setResolveFailed(true);
@@ -116,6 +135,7 @@ export default function CustomerChatDetailScreen() {
     ensureConversation,
     clearActiveConversation,
     router,
+    bookingCode,
   ]);
 
   const scrollToBottom = useCallback((animated = true) => {
@@ -149,13 +169,19 @@ export default function CustomerChatDetailScreen() {
       // No-op while a pending conversation is still resolving.
       if (!Number.isFinite(conversationId)) return;
       await sendMessage('customer', conversationId, {
-        body: body || undefined,
+        body: bookingReference ? `Booking: ${bookingReference}\n\n${body}` : body || undefined,
         attachmentUri,
       });
       scrollToBottom(true);
     },
-    [conversationId, sendMessage, scrollToBottom],
+    [conversationId, sendMessage, scrollToBottom, bookingReference],
   );
+
+  const latestBookingReference = useChatStore(selectLatestBookingReference);
+  const displayedBookingReference = isBookingContextDismissed
+    ? null
+    : (bookingReference ??
+      (activeConversation?.id === conversationId ? latestBookingReference : null));
 
   const grouped = useMemo(() => {
     // API returns newest-first (orderByDesc id). Messenger flow needs
@@ -203,6 +229,8 @@ export default function CustomerChatDetailScreen() {
         participant={activeConversation?.other_user || null}
         isConnected={isConnected}
         onBack={() => router.back()}
+        bookingReference={displayedBookingReference}
+        onDismissBooking={bookingReference ? () => setIsBookingContextDismissed(true) : undefined}
       />
 
       {/* iOS uses KAV padding; Android uses manual kbHeight spacer above

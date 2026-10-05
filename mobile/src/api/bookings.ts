@@ -29,6 +29,16 @@ export const bookingsApi = {
   },
 
   /**
+   * Retrieve a staff-visible booking by its ticket code.
+   */
+  async getStaffByCode(code: string): Promise<Booking> {
+    const response = await apiClient.get<ApiResponse<Booking>>(
+      `staff/bookings/code/${encodeURIComponent(code)}`,
+    );
+    return response.data.data;
+  },
+
+  /**
    * Create a walk-in booking for the authenticated staff member.
    */
   async createStaff(payload: StaffBookingCreatePayload): Promise<Booking> {

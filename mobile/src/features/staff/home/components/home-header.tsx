@@ -52,6 +52,22 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
       </View>
 
       <View className="shrink-0 flex-row items-center gap-2">
+        <TouchableOpacity
+          accessibilityLabel={t('Station notifications')}
+          onPress={onBellPress}
+          activeOpacity={0.8}
+          style={styles.headerActionButton}
+        >
+          <Feather name="bell" size={21} color="#334155" />
+          {attentionCount > 0 ? (
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationBadgeText}>
+                {attentionCount > 99 ? '99+' : String(attentionCount)}
+              </Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+
         {onMessagePress ? (
           <TouchableOpacity
             accessibilityLabel={t('Messages inbox')}
@@ -69,22 +85,6 @@ export const StaffHomeHeader = React.memo(function StaffHomeHeader({
             ) : null}
           </TouchableOpacity>
         ) : null}
-
-        <TouchableOpacity
-          accessibilityLabel={t('Station notifications')}
-          onPress={onBellPress}
-          activeOpacity={0.8}
-          style={styles.headerActionButton}
-        >
-          <Feather name="bell" size={21} color="#334155" />
-          {attentionCount > 0 ? (
-            <View style={styles.notificationBadge}>
-              <Text style={styles.notificationBadgeText}>
-                {attentionCount > 99 ? '99+' : String(attentionCount)}
-              </Text>
-            </View>
-          ) : null}
-        </TouchableOpacity>
       </View>
     </View>
   );
