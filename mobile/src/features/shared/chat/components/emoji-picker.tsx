@@ -1,9 +1,10 @@
-import { BaseModal } from '@/components/ui/modal';
-import { t, useTranslation } from '@/localization';
-import React, { useMemo, useState } from 'react';
-import { FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from '@/localization';
+import type { TranslationKey } from '@/localization';
+import React, { useState } from 'react';
+import { FlatList, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import emojiData from 'emojibase-data/en/compact.json';
+import emojiMetadata from 'emojibase-data/meta/groups.json';
 
 interface EmojiPickerProps {
   visible: boolean;
@@ -11,87 +12,23 @@ interface EmojiPickerProps {
   onClose: () => void;
 }
 
-const EMOJI_GROUPS: { title: string; emojis: string[] }[] = [
-  {
-    get title() {
-      return t('Smileys');
-    },
-    emojis: [
-      '😀',
-      '😁',
-      '😂',
-      '🤣',
-      '😊',
-      '😍',
-      '😘',
-      '🥰',
-      '😎',
-      '🤔',
-      '😐',
-      '🙄',
-      '😴',
-      '🤯',
-      '🥳',
-      '😭',
-      '😡',
-      '👍',
-      '👎',
-      '🙏',
-      '👏',
-      '💪',
-      '🔥',
-      '🎉',
-    ],
-  },
-  {
-    get title() {
-      return t('Gestures');
-    },
-    emojis: [
-      '👋',
-      '✌️',
-      '🤝',
-      '❤️',
-      '💔',
-      '💯',
-      '✨',
-      '⭐',
-      '✅',
-      '❌',
-      '💡',
-      '🎁',
-      '🏠',
-      '🚗',
-      '🍕',
-      '☕',
-    ],
-  },
-  {
-    get title() {
-      return t('More');
-    },
-    emojis: [
-      '😇',
-      '🥺',
-      '😅',
-      '🙌',
-      '🤞',
-      '👀',
-      '💤',
-      '💩',
-      '🌹',
-      '⚽',
-      '🚀',
-      '🌙',
-      '☀️',
-      '🌧️',
-      '🍔',
-      '🍩',
-    ],
-  },
+const EMOJI_CATEGORIES: { title: TranslationKey; groups: string[] }[] = [
+  { title: 'Smileys', groups: ['smileys-emotion'] },
+  { title: 'Gestures', groups: ['people-body'] },
+  { title: 'Animals & nature', groups: ['animals-nature'] },
+  { title: 'Food & drinks', groups: ['food-drink'] },
+  { title: 'Travel & activities', groups: ['travel-places', 'activities'] },
+  { title: 'Objects', groups: ['objects'] },
+  { title: 'Symbols', groups: ['symbols'] },
+  { title: 'Flags', groups: ['flags'] },
 ];
 
-const RECENT_KEY = 16;
+const EMOJI_GROUPS = EMOJI_CATEGORIES.map((category) => ({
+  title: category.title,
+  emojis: emojiData.filter(
+    (emoji) => emoji.group != null && category.groups.includes(emojiMetadata.groups[emoji.group]),
+  ),
+}));
 
 export const EmojiPicker = React.memo(function EmojiPicker({
   visible,
@@ -99,79 +36,70 @@ export const EmojiPicker = React.memo(function EmojiPicker({
   onClose,
 }: EmojiPickerProps) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
+  const [activeGroup, setActiveGroup] = useState(0);
 
-  const flatEmojis = useMemo(() => EMOJI_GROUPS.flatMap((g) => g.emojis), []);
-  const filtered = useMemo(() => {
-    if (!query.trim()) return flatEmojis.slice(0, RECENT_KEY * 3);
-    return flatEmojis;
-  }, [query, flatEmojis]);
+  if (!visible) return null;
 
   return (
-    <BaseModal
-      variant="custom"
-      statusBarTranslucent={false}
-      visible={visible}
-      animationType="slide"
-      onClose={onClose}
-    >
-      <TouchableOpacity
-        activeOpacity={1}
-        onPress={onClose}
-        className="flex-1 justify-end bg-black/40"
-      >
-        <TouchableOpacity
-          activeOpacity={1}
-          className="rounded-t-3xl bg-white px-4 pt-3"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+    <View className="mt-2 border-t border-slate-100 pt-2">
+      <View className="mb-1 flex-row items-center gap-1">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="always"
+          style={{ flex: 1 }}
+          contentContainerStyle={{ alignItems: 'center', gap: 4 }}
         >
-          <View className="mb-2 items-center">
-            <View className="h-1 w-10 rounded-full bg-slate-200" />
-          </View>
-
-          <View className="mb-3 flex-row items-center justify-between">
-            <Text className="text-base font-extrabold text-slate-900">{t('Choose an emoji')}</Text>
+          {EMOJI_GROUPS.map((group, index) => (
             <TouchableOpacity
-              onPress={onClose}
+              key={index}
+              onPress={() => setActiveGroup(index)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeGroup === index }}
               activeOpacity={0.7}
-              className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
+              className={`rounded-full px-3 py-2 ${activeGroup === index ? 'bg-sky-50' : ''}`}
             >
-              <Feather name="x" size={20} color="#0F172A" />
-            </TouchableOpacity>
-          </View>
-
-          <View className="mb-3 flex-row items-center rounded-full bg-[#F0F2F5] px-3 py-2">
-            <Feather name="search" size={15} color="#65676B" />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('Search emojis')}
-              placeholderTextColor="#65676B"
-              className="ml-2 flex-1 text-sm text-slate-900"
-              style={{ padding: 0 }}
-            />
-          </View>
-
-          <FlatList
-            data={filtered}
-            keyExtractor={(item, idx) => `${item}-${idx}`}
-            numColumns={8}
-            keyboardShouldPersistTaps="handled"
-            style={{ maxHeight: 280 }}
-            contentContainerStyle={{ paddingBottom: 8 }}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                onPress={() => onSelect(item)}
-                activeOpacity={0.6}
-                className="h-11 w-11 items-center justify-center"
+              <Text
+                className={`text-xs font-semibold ${activeGroup === index ? 'text-primary' : 'text-slate-500'}`}
               >
-                <Text style={{ fontSize: 26 }}>{item}</Text>
-              </TouchableOpacity>
-            )}
-          />
+                {t(group.title)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <TouchableOpacity
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('Close')}
+          activeOpacity={0.7}
+          className="h-10 w-10 items-center justify-center"
+        >
+          <Feather name="x" size={18} color="#64748B" />
         </TouchableOpacity>
-      </TouchableOpacity>
-    </BaseModal>
+      </View>
+
+      <FlatList
+        key={activeGroup}
+        data={EMOJI_GROUPS[activeGroup].emojis}
+        keyExtractor={(item) => item.hexcode}
+        numColumns={8}
+        keyboardShouldPersistTaps="always"
+        keyboardDismissMode="none"
+        style={{ height: 220 }}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            onPress={() => onSelect(item.unicode)}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+            activeOpacity={0.6}
+            style={{ width: '12.5%', height: 44 }}
+            className="items-center justify-center"
+          >
+            <Text style={{ fontSize: 26 }}>{item.unicode}</Text>
+          </TouchableOpacity>
+        )}
+      />
+    </View>
   );
 });

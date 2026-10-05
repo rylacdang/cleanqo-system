@@ -1,3 +1,10 @@
+export interface ChatUploadAttachment {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size?: number;
+}
+
 export interface ChatUser {
   id: number;
   name: string;

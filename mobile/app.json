@@ -38,7 +38,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CleanQo needs photo access to attach images in chat.",
+          "cameraPermission": "CleanQo needs camera access to take photos for chat."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -21,7 +21,7 @@ import { useChatChannel } from '@/hooks/use-chat-channel';
 import { useChatReadReceipts } from '@/hooks/use-chat-read-receipts';
 import { useChatTyping } from '@/hooks/use-chat-typing';
 import { useAuthStore } from '@/store/use-auth-store';
-import { ChatMessage } from '@/types/chat';
+import { ChatMessage, ChatUploadAttachment } from '@/types/chat';
 import { scheduleAfterPaint } from '@/utils/schedule-after-paint';
 
 function formatDayDivider(dateString?: string | null): string {
@@ -69,6 +69,7 @@ export default function CustomerChatDetailScreen() {
 
   const flatListRef =
     useRef<FlatList<{ msg: ChatMessage; isLastInGroup: boolean; showDivider: boolean }>>(null);
+  const listDimensions = useRef({ contentHeight: 0, viewportHeight: 0 });
   const currentUser = useAuthStore((s) => s.user);
   const [kbHeight, setKbHeight] = useState(0);
   const [resolveFailed, setResolveFailed] = useState(false);
@@ -140,7 +141,11 @@ export default function CustomerChatDetailScreen() {
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
-      flatListRef.current?.scrollToEnd({ animated });
+      const { contentHeight, viewportHeight } = listDimensions.current;
+      flatListRef.current?.scrollToOffset({
+        offset: Math.max(0, contentHeight - viewportHeight),
+        animated,
+      });
     });
   }, []);
 
@@ -165,12 +170,14 @@ export default function CustomerChatDetailScreen() {
   }, [messages.length, scrollToBottom]);
 
   const handleSendMessage = useCallback(
-    async (body: string, attachmentUri?: string) => {
+    async (body: string, attachment?: ChatUploadAttachment) => {
       // No-op while a pending conversation is still resolving.
       if (!Number.isFinite(conversationId)) return;
       await sendMessage('customer', conversationId, {
         body: bookingReference ? `Booking: ${bookingReference}\n\n${body}` : body || undefined,
-        attachmentUri,
+        attachmentUri: attachment?.uri,
+        attachmentName: attachment?.name,
+        attachmentMimeType: attachment?.mimeType,
       });
       scrollToBottom(true);
     },
@@ -241,65 +248,74 @@ export default function CustomerChatDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-        {isPending ||
-        (!error && activeConversation?.id !== conversationId) ||
-        ((isLoading || isRefreshing) && messages.length === 0) ? (
-          <ChatSkeleton />
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={grouped}
-            keyExtractor={(item) => String(item.msg.id)}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-            showsVerticalScrollIndicator={false}
-            onContentSizeChange={() => scrollToBottom(false)}
-            contentContainerStyle={{
-              paddingVertical: 12,
-              flexGrow: 1,
-              justifyContent: messages.length === 0 && !isTyping ? 'center' : 'flex-end',
-              backgroundColor: '#F8FAFC',
-            }}
-            renderItem={({ item }) => (
-              <>
-                {item.showDivider ? (
-                  <View className="items-center py-2">
-                    <Text className="text-[11px] font-medium text-slate-400">
-                      {formatDayDivider(item.msg.created_at)}
+        <View style={{ flex: 1, overflow: 'hidden' }}>
+          {isPending ||
+          (!error && activeConversation?.id !== conversationId) ||
+          ((isLoading || isRefreshing) && messages.length === 0) ? (
+            <ChatSkeleton />
+          ) : (
+            <FlatList
+              ref={flatListRef}
+              data={grouped}
+              keyExtractor={(item) => String(item.msg.id)}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="none"
+              automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+              showsVerticalScrollIndicator={false}
+              onContentSizeChange={(_, height) => {
+                listDimensions.current.contentHeight = height;
+                scrollToBottom(false);
+              }}
+              onLayout={(event) => {
+                listDimensions.current.viewportHeight = event.nativeEvent.layout.height;
+                scrollToBottom(false);
+              }}
+              contentContainerStyle={{
+                paddingVertical: 12,
+                flexGrow: 1,
+                justifyContent: messages.length === 0 && !isTyping ? 'center' : 'flex-end',
+                backgroundColor: '#F8FAFC',
+              }}
+              renderItem={({ item }) => (
+                <>
+                  {item.showDivider ? (
+                    <View className="items-center py-2">
+                      <Text className="text-[11px] font-medium text-slate-400">
+                        {formatDayDivider(item.msg.created_at)}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <ChatBubble
+                    message={item.msg}
+                    isMine={item.msg.sender.id === currentUser?.id}
+                    showAvatar={item.isLastInGroup}
+                    showTime={item.isLastInGroup}
+                  />
+                </>
+              )}
+              ListFooterComponent={
+                isTyping ? (
+                  <TypingIndicator participant={activeConversation?.other_user || null} />
+                ) : null
+              }
+              ListEmptyComponent={
+                !isLoading && !isTyping ? (
+                  <View className="items-center justify-center px-8">
+                    <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
+                      <Feather name="message-circle" size={30} color="#01B5E5" />
+                    </View>
+                    <Text className="mt-4 text-[16px] font-bold text-slate-900">
+                      {t("You're connected")}
+                    </Text>
+                    <Text className="mt-1 text-center text-[13px] leading-5 text-slate-500">
+                      {t('Say hello to chat directly with your assigned washer.')}
                     </Text>
                   </View>
-                ) : null}
-                <ChatBubble
-                  message={item.msg}
-                  isMine={item.msg.sender.id === currentUser?.id}
-                  showAvatar={item.isLastInGroup}
-                  showTime={item.isLastInGroup}
-                />
-              </>
-            )}
-            ListFooterComponent={
-              isTyping ? (
-                <TypingIndicator participant={activeConversation?.other_user || null} />
-              ) : null
-            }
-            ListEmptyComponent={
-              !isLoading && !isTyping ? (
-                <View className="items-center justify-center px-8">
-                  <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
-                    <Feather name="message-circle" size={30} color="#01B5E5" />
-                  </View>
-                  <Text className="mt-4 text-[16px] font-bold text-slate-900">
-                    {t("You're connected")}
-                  </Text>
-                  <Text className="mt-1 text-center text-[13px] leading-5 text-slate-500">
-                    {t('Say hello to chat directly with your assigned washer.')}
-                  </Text>
-                </View>
-              ) : null
-            }
-          />
-        )}
+                ) : null
+              }
+            />
+          )}
+        </View>
 
         <View style={Platform.OS === 'android' ? { paddingBottom: kbHeight } : undefined}>
           <ChatInputBar
