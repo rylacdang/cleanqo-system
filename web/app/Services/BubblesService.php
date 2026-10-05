@@ -18,7 +18,8 @@ class BubblesService
 {
     public function __construct(
         private readonly GetServiceInfoTool $serviceInfo,
-        private readonly BookingRepositoryInterface $bookings
+        private readonly BookingRepositoryInterface $bookings,
+        private readonly OperationService $operationServices,
     ) {}
 
     /**
@@ -31,7 +32,7 @@ class BubblesService
         $language ??= $user->settings->preferred_language;
 
         try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language);
 
             $response = $conversationId
                 ? $agent->continue($conversationId, as: $user)->prompt($message)
@@ -178,7 +179,7 @@ class BubblesService
     private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
     {
         try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $language);
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language);
 
             $stream = $conversationId
                 ? $agent->continue($conversationId, as: $user)->stream($message)

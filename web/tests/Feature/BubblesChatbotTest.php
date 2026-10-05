@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\BubblesAssistantAgent;
+use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
 use App\Ai\Tools\GetMachineStatusTool;
@@ -21,6 +22,7 @@ use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\OperationService;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
@@ -316,7 +318,7 @@ test('rate limiting triggers 429 when burst limit of 5 requests per 10 seconds i
 
 test('agent tools list includes create booking tool for customer and staff', function () {
     $customer = User::factory()->customer()->create();
-    $customerAgent = new BubblesAssistantAgent($customer, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class));
+    $customerAgent = new BubblesAssistantAgent($customer, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class), app(OperationService::class));
     $customerToolClasses = array_map(fn ($t) => get_class($t), (array) $customerAgent->tools());
 
     expect($customerToolClasses)->toContain(CreateBookingTool::class)
@@ -325,14 +327,15 @@ test('agent tools list includes create booking tool for customer and staff', fun
         ->and($customerToolClasses)->toContain(GetCustomerBookingsTool::class);
 
     $staff = User::factory()->staff()->create();
-    $staffAgent = new BubblesAssistantAgent($staff, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class));
+    $staffAgent = new BubblesAssistantAgent($staff, app(BookingRepositoryInterface::class), app(GetServiceInfoTool::class), app(OperationService::class));
     $staffToolClasses = array_map(fn ($t) => get_class($t), (array) $staffAgent->tools());
 
     expect($staffToolClasses)->toContain(CreateBookingTool::class)
         ->and($staffToolClasses)->toContain(LookupBookingTool::class)
         ->and($staffToolClasses)->toContain(GetStaffBookingsTool::class)
-        ->and($staffToolClasses)->toContain(GetSupplyLevelsTool::class);
-    expect($customerToolClasses)->not->toContain(LookupBookingTool::class, GetStaffBookingsTool::class);
+        ->and($staffToolClasses)->toContain(GetSupplyLevelsTool::class)
+        ->and($staffToolClasses)->toContain(ChangeOperationStatusTool::class);
+    expect($customerToolClasses)->not->toContain(LookupBookingTool::class, GetStaffBookingsTool::class, ChangeOperationStatusTool::class);
 });
 
 test('staff can find multiple customer bookings by full or partial name without a code', function (string $name) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\BookingStatus;
@@ -21,11 +22,88 @@ use App\Services\MachineService;
 use App\Services\OperationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request;
+
+it('requires confirmation and staff permission before an AI operation change', function (string $role, mixed $confirmed, string $action, bool $allowed) {
+    $user = User::factory()->create(['role' => $role]);
+    $tool = new ChangeOperationStatusTool($user, app(OperationService::class));
+    $result = json_decode((string) $tool->handle(new Request(['action' => $action, 'confirmed' => $confirmed])), true);
+
+    expect($result['success'])->toBeFalse();
+    if (! $allowed) {
+        expect($result['code'])->toBe('FORBIDDEN');
+    } elseif ($action === 'pause') {
+        expect($result['confirmation_required'])->toBeTrue();
+    }
+    expect(app(OperationRepositoryInterface::class)->status()->is_open)->toBeTrue();
+    $this->assertDatabaseCount('operation_interruptions', 0);
+})->with([
+    'customer cannot pause' => ['customer', true, 'pause', false],
+    'customer cannot reopen' => ['customer', true, 'reopen', false],
+    'staff must confirm' => ['staff', false, 'pause', true],
+    'missing confirmation' => ['staff', null, 'pause', true],
+    'text is not a boolean confirmation' => ['staff', 'true', 'pause', true],
+    'unknown action' => ['staff', true, 'stop_machine', true],
+]);
+
+it('AI operation changes preserve timers and tolerate repeated requests', function (string $role) {
+    $this->freezeTime();
+    Queue::fake([AssignQueuedBookings::class]);
+    $user = User::factory()->create(['role' => $role]);
+    $booking = Booking::factory()->create(['status' => BookingStatus::WASHING]);
+    $machine = Machine::factory()->create([
+        'status' => MachineStatus::RUNNING,
+        'current_cycle_started_at' => now()->subMinutes(10),
+        'current_cycle_ends_at' => now()->addMinutes(20),
+        'current_cycle_duration_minutes' => 30,
+        'current_order_reference' => $booking->booking_code,
+        'total_cycles_count' => 7,
+    ]);
+    $tool = new ChangeOperationStatusTool($user, app(OperationService::class));
+
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $result = json_decode((string) $tool->handle(new Request(['action' => 'pause', 'confirmed' => true])), true);
+        expect($result['success'])->toBeTrue()
+            ->and($result['operation']['is_open'])->toBeFalse();
+    }
+    expect($machine->fresh()->status)->toBe(MachineStatus::PAUSED)
+        ->and($machine->fresh()->remaining_seconds)->toBe(1200);
+    $this->assertDatabaseCount('operation_interruptions', 1);
+    $this->assertDatabaseHas('operation_statuses', ['changed_by_user_id' => $user->id]);
+
+    $this->travel(1)->hours();
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $result = json_decode((string) $tool->handle(new Request(['action' => 'reopen', 'confirmed' => true])), true);
+        expect($result['success'])->toBeTrue()
+            ->and($result['operation']['is_open'])->toBeTrue();
+    }
+    expect($machine->fresh()->status)->toBe(MachineStatus::RUNNING)
+        ->and($machine->fresh()->remaining_seconds)->toBe(1200)
+        ->and($machine->fresh()->total_cycles_count)->toBe(7)
+        ->and($machine->fresh()->current_order_reference)->toBe($booking->booking_code);
+    Queue::assertPushed(AssignQueuedBookings::class, 1);
+})->with(['staff', 'admin']);
+
+it('reports AI operation failures without exposing internal details or claiming success', function () {
+    Exceptions::fake();
+    $user = User::factory()->staff()->create();
+    $operationServices = $this->mock(OperationService::class);
+    $operationServices->shouldReceive('close')->once()->with($user->id)
+        ->andThrow(new RuntimeException('Private database connection details'));
+    $tool = new ChangeOperationStatusTool($user, $operationServices);
+
+    $result = json_decode((string) $tool->handle(new Request(['action' => 'pause', 'confirmed' => true])), true);
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['error'])->toBe('Unable to change operation status. Check the current status before retrying.');
+    Exceptions::assertReported(RuntimeException::class);
+    expect(app(OperationRepositoryInterface::class)->status()->is_open)->toBeTrue();
+});
 
 it('broadcasts operation status using the client realtime contract', function () {
     $status = ['is_open' => false, 'closed_at' => now()->toISOString(), 'version' => 1];

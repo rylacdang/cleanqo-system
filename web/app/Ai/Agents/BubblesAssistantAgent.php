@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
 use App\Ai\Tools\GetMachineStatusTool;
@@ -12,6 +13,7 @@ use App\Ai\Tools\LookupBookingTool;
 use App\Enums\Language;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\OperationService;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
@@ -43,6 +45,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
         private readonly User $user,
         private readonly BookingRepositoryInterface $bookings,
         private readonly GetServiceInfoTool $serviceInfo,
+        private readonly OperationService $operationServices,
         private readonly ?Language $language = null,
     ) {}
 
@@ -64,6 +67,16 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Call GetServiceInfoTool before offering or creating a booking. If operation_is_open is false, explain the closure and do not offer booking actions.
             - Existing booking lookup and chat remain available. If pickup_delayed is true, state that staff must review the estimate; do not promise the old pickup time.
             - A paused machine has a frozen countdown. Its old cycle_ends_at is not a current completion estimate.
+
+            STAFF OPERATION CONTROL (CHAT AND VOICE):
+            - Only staff and admins may use ChangeOperationStatusTool. Customers can ask about availability but cannot pause or reopen operations.
+            - For a clear request to pause or reopen the operation, first fetch fresh status with GetServiceInfoTool. Questions about status or how pausing works must never trigger a change.
+            - Before pausing, explain that booking actions and app machine timers will pause, existing bookings and chat remain available, and physical machines must be stopped manually. Ask whether they want to proceed.
+            - Before reopening, explain that saved timers and queued machine assignments will resume, and staff must restart physical machines themselves. Ask whether they want to proceed.
+            - Call ChangeOperationStatusTool with confirmed=true only after explicit confirmation of that specific action. Accept clear English or Tagalog confirmations in both chat and voice. If the transcription or requested action is unclear, ask for clarification instead.
+            - A new pause/reopen request needs its own confirmation. Never reuse confirmation from booking creation or an earlier operation change.
+            - If the requested state already matches the fresh status, report that it is already paused or open without changing it again.
+            - Report success only when the tool returns success=true, and describe the actual returned operation.is_open state. On failure, explain the tool error; never claim the operation changed.
 
             RESPONSE LANGUAGE:
             - The selected response language for this turn is {$replyLanguage} ({$language->value}).
@@ -206,6 +219,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             $tools[] = new LookupBookingTool($this->user, $this->bookings);
             $tools[] = new GetStaffBookingsTool($this->user, $this->bookings);
             $tools[] = new GetSupplyLevelsTool;
+            $tools[] = new ChangeOperationStatusTool($this->user, $this->operationServices);
         }
 
         return $tools;

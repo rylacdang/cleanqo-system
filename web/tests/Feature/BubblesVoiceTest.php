@@ -1,10 +1,28 @@
 <?php
 
 use App\Ai\Agents\BubblesAssistantAgent;
+use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Models\User;
 use App\Models\UserSetting;
 use Illuminate\Http\UploadedFile;
 use Laravel\Ai\Transcription;
+
+test('staff voice exposes operation controls while customer voice does not', function (string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    Transcription::fake(['Pause the operation.'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake(['Please confirm whether to pause the operation.'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio])
+        ->assertOk()
+        ->assertJsonPath('data.transcription', 'Pause the operation.');
+
+    BubblesAssistantAgent::assertPrompted(function ($prompt) use ($role) {
+        $tools = collect($prompt->agent->tools());
+
+        return $tools->contains(fn ($tool) => $tool instanceof ChangeOperationStatusTool) === ($role !== 'customer');
+    });
+})->with(['staff', 'admin', 'customer']);
 
 test('bubbles voice uses the selected language and preserves Tagalog transcription', function () {
     $user = User::factory()->customer()->create();
