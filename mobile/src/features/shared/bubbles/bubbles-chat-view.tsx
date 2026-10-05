@@ -7,13 +7,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
-  Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Feather from '@expo/vector-icons/Feather';
+import { toast } from 'sonner-native';
 import { useBubblesStore } from '@/store/use-bubbles-store';
 import { BubblesAmbientBackground } from './components/bubbles-ambient-background';
 import { BubblesHomeHub } from './components/bubbles-home-hub';
@@ -47,6 +45,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList<BubblesMessage>>(null);
   const inputRef = useRef<TextInput>(null);
+  const lastNotifiedError = useRef<string | null>(null);
   const [kbHeight, setKbHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isViewingHub, setIsViewingHub] = useState(true);
@@ -72,7 +71,14 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const startNewChat = useBubblesStore((state) => state.startNewChat);
   const openRecentChat = useBubblesStore((state) => state.openRecentChat);
   const resetConversation = useBubblesStore((state) => state.resetConversation);
-  const clearError = useBubblesStore((state) => state.clearError);
+
+  useEffect(() => {
+    if (error && error !== lastNotifiedError.current) {
+      toast.error(localizeSystemError(error));
+    }
+
+    lastNotifiedError.current = error;
+  }, [error]);
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
@@ -303,23 +309,6 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
       {/* Luminous Ambient Background matching CleanQo colors */}
       <BubblesAmbientBackground />
-
-      {/* Error Banner */}
-      {error ? (
-        <TouchableOpacity
-          onPress={clearError}
-          activeOpacity={0.8}
-          className="mx-4 mt-2 flex-row items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 shadow-xs"
-        >
-          <View className="flex-1 flex-row items-center">
-            <Feather name="alert-circle" size={15} color="#E11D48" />
-            <Text className="ml-2 flex-1 text-xs font-semibold text-rose-700">
-              {localizeSystemError(error)}
-            </Text>
-          </View>
-          <Feather name="x" size={14} color="#E11D48" />
-        </TouchableOpacity>
-      ) : null}
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
