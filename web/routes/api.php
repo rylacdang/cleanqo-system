@@ -40,8 +40,8 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/operation/status', [OperationController::class, 'status']);
-        Route::post('/operation/close', [OperationController::class, 'close']);
-        Route::post('/operation/reopen', [OperationController::class, 'reopen']);
+        Route::post('/operation/close', [OperationController::class, 'close'])->middleware('throttle:6,1');
+        Route::post('/operation/reopen', [OperationController::class, 'reopen'])->middleware('throttle:6,1');
         Route::patch('/bookings/{booking}/pickup-review', [OperationController::class, 'reviewPickup']);
 
         Route::post('/auth/logout', LogoutController::class);
@@ -60,7 +60,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('staff')->middleware('staff')->group(function () {
             Route::get('/reviews', StaffBookingReviewController::class);
             Route::get('/bookings', [StaffBookingController::class, 'index']);
-            Route::post('/bookings', [StaffBookingController::class, 'store']);
+            Route::post('/bookings', [StaffBookingController::class, 'store'])->middleware('throttle:30,1');
             Route::get('/bookings/code/{booking:booking_code}', [StaffBookingController::class, 'show']);
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show']);
             Route::post('/bookings/{booking}/claim', [StaffBookingController::class, 'claim']);
@@ -72,11 +72,11 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/chat', [StaffChatController::class, 'index']);
             Route::get('/chat/admins', [StaffChatController::class, 'admins']);
-            Route::post('/chat', [StaffChatController::class, 'store']);
+            Route::post('/chat', [StaffChatController::class, 'store'])->middleware('throttle:30,1');
             Route::get('/chat/unread-count', [StaffChatController::class, 'unreadCount']);
             Route::get('/chat/{conversation}', [StaffChatController::class, 'show']);
             Route::post('/chat/{conversation}/read', MarkConversationReadController::class);
-            Route::post('/chat/{conversation}/messages', [StaffChatController::class, 'sendMessage']);
+            Route::post('/chat/{conversation}/messages', [StaffChatController::class, 'sendMessage'])->middleware('throttle:60,1');
             Route::delete('/chat/messages/{message}', [StaffChatController::class, 'destroyMessage']);
         });
 
@@ -86,17 +86,17 @@ Route::prefix('v1')->group(function () {
             Route::post('/bookings/{booking}/review', [CustomerBookingReviewController::class, 'store'])->middleware('throttle:10,1');
             Route::patch('/bookings/{booking}/review', [CustomerBookingReviewController::class, 'update'])->middleware('throttle:10,1');
             Route::get('/bookings', [CustomerBookingController::class, 'index']);
-            Route::post('/bookings', [CustomerBookingController::class, 'store']);
+            Route::post('/bookings', [CustomerBookingController::class, 'store'])->middleware('throttle:10,1');
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show']);
             Route::post('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel']);
             Route::patch('/bookings/{booking}/status', [CustomerBookingController::class, 'updateStatus']);
 
             Route::get('/chat', [CustomerChatController::class, 'index']);
-            Route::post('/chat', [CustomerChatController::class, 'store']);
+            Route::post('/chat', [CustomerChatController::class, 'store'])->middleware('throttle:30,1');
             Route::get('/chat/unread-count', [CustomerChatController::class, 'unreadCount']);
             Route::get('/chat/{conversation}', [CustomerChatController::class, 'show']);
             Route::post('/chat/{conversation}/read', MarkConversationReadController::class);
-            Route::post('/chat/{conversation}/messages', [CustomerChatController::class, 'sendMessage']);
+            Route::post('/chat/{conversation}/messages', [CustomerChatController::class, 'sendMessage'])->middleware('throttle:60,1');
             Route::delete('/chat/messages/{message}', [CustomerChatController::class, 'destroyMessage']);
         });
     });
