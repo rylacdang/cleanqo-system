@@ -21,7 +21,7 @@ export function useBubblesVoiceCommand({
   const { t } = useTranslation();
   const language = useLanguageStore((state) => state.language);
   useEffect(() => {
-    void bubblesVoiceService.warmup(language);
+    void bubblesVoiceService.warmup(language, true);
   }, [language]);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -65,8 +65,8 @@ export function useBubblesVoiceCommand({
     setTranscription(null);
     setAiResponse(null);
 
-    // Stop active speech playback if any
-    await bubblesVoiceService.stop();
+    // Stop replies while allowing an idle, silent voice warmup to finish.
+    await bubblesVoiceService.stop(true);
     setIsPlayingVoice(false);
 
     // Warm up local on-device mascot voice in background ahead of time

@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { Platform } from 'react-native';
 import { useLanguageStore } from '@/store/use-language-store';
 import type { Language } from '@/localization/preferences';
 
@@ -36,9 +37,9 @@ const STRICT_MALE_PATTERNS =
 const STRICT_NETWORK_PATTERNS =
   /\b(network|cloud|online|remote|streaming|stream)\b|-network\b|_network\b/i;
 
-// Confirmed female voice names and tokens across iOS (Samantha, Ava, Nicky, etc.) and Android (sfg, tpd, tpc, etc.)
+// Voice-name hints; device identifiers alone do not reliably establish gender.
 const CONFIRMED_FEMALE_PATTERNS =
-  /\b(female|woman|girl|lady|samantha|ava|nicky|zoe|allison|susan|victoria|karen|moira|tessa|zira|eva|fiona|hazel|linda|catherine|kate|serena|stephanie|kavya|siri_female|-sfg|-tpd|-tpc|-wxg|-iog|_f\d\d)\b/i;
+  /\b(female|woman|girl|lady|samantha|ava|nicky|zoe|allison|susan|victoria|karen|moira|tessa|zira|eva|fiona|hazel|linda|catherine|kate|serena|stephanie|kavya|siri_female|-sfg|-tpc|-wxg|-iog|_f\d\d)\b/i;
 
 // Dedicated cute / child voice patterns
 const CUTE_KID_PATTERNS = /\b(nicky|child|kid|young|baby|girl)\b/i;
@@ -46,6 +47,9 @@ const CUTE_KID_PATTERNS = /\b(nicky|child|kid|young|baby|girl)\b/i;
 // Device voice names may indicate an offline or local variant.
 const LOCAL_VOICE_PATTERNS =
   /\b(local|compact|offline|embedded|on-device|ondevice)\b|-local\b|_local\b/i;
+
+// Prefer the US English voice with faster startup in device playback comparisons.
+const PREFERRED_ENGLISH_VOICE = 'en-us-x-iog-local';
 
 // Spoken Tagalog wording only; keep chat text and backend identifiers unchanged.
 const TAGALOG_SPEECH_TERMS: readonly [RegExp, string][] = [
@@ -72,7 +76,8 @@ class BubblesVoiceService {
   private cachedVoiceConfigs = new Map<Language, MascotVoiceConfig>();
   private voiceDiscovery: Promise<Speech.Voice[]> | null = null;
   private activeOnStopped: (() => void) | null = null;
-  private primingVoice: object | null = null;
+  private primingVoice: { language: Language; identifier?: string } | null = null;
+  private primedVoice: string | null = null;
   private currentSpeakId = 0;
 
   /**
@@ -184,11 +189,13 @@ class BubblesVoiceService {
     const cached = this.cachedVoiceConfigs.get(language);
     if (cached) return cached;
     const tagalog = language === 'tl';
+    const androidEnglish = !tagalog && Platform.OS === 'android';
     const fallback: MascotVoiceConfig = {
       voiceName: tagalog ? 'Default Filipino Voice' : 'Default English Voice',
-      pitch: tagalog ? 1 : BUBBLES_VOICE_CONFIG.pitch,
-      rate: tagalog ? 1 : BUBBLES_VOICE_CONFIG.rate,
-      language: tagalog ? 'fil-PH' : 'en-US',
+      // Use normal tuning for Android English and Tagalog.
+      pitch: tagalog || androidEnglish ? 1 : BUBBLES_VOICE_CONFIG.pitch,
+      rate: tagalog || androidEnglish ? 1 : BUBBLES_VOICE_CONFIG.rate,
+      language: tagalog ? 'fil-PH' : androidEnglish ? 'en' : 'en-US',
     };
     try {
       if (!this.voiceDiscovery) {
@@ -198,20 +205,27 @@ class BubblesVoiceService {
         });
       }
       const voices = await this.voiceDiscovery;
-      let bestVoice: Speech.Voice | undefined;
-      let highestScore = -Infinity;
-      for (const voice of voices) {
+      const matchingVoices = voices.filter((voice) => {
         const locale = voice.language.toLowerCase().replace(/_/g, '-');
         const matches = tagalog ? /^(fil|tl)(-|$)/.test(locale) : /^en(-|$)/.test(locale);
-        if (!matches) continue;
         const name = `${voice.name} ${voice.identifier}`.toLowerCase();
-        if (STRICT_NETWORK_PATTERNS.test(name)) continue;
-        if (!tagalog && STRICT_MALE_PATTERNS.test(name)) continue;
+        return (
+          matches &&
+          !STRICT_NETWORK_PATTERNS.test(name) &&
+          (tagalog || !STRICT_MALE_PATTERNS.test(name))
+        );
+      });
+      let bestVoice: Speech.Voice | undefined;
+      let highestScore = -Infinity;
+      for (const voice of matchingVoices) {
+        const locale = voice.language.toLowerCase().replace(/_/g, '-');
+        const name = `${voice.name} ${voice.identifier}`.toLowerCase();
         let score = LOCAL_VOICE_PATTERNS.test(name) ? 500 : 0;
         if (CONFIRMED_FEMALE_PATTERNS.test(name)) score += tagalog ? 600 : 150;
         if (tagalog && STRICT_MALE_PATTERNS.test(name)) score -= 600;
         if (!tagalog && CUTE_KID_PATTERNS.test(name)) score += 300;
         if (tagalog ? locale.endsWith('-ph') : locale === 'en-us') score += 20;
+        if (!tagalog && voice.identifier.toLowerCase() === PREFERRED_ENGLISH_VOICE) score += 1000;
         if (score > highestScore) {
           highestScore = score;
           bestVoice = voice;
@@ -222,9 +236,12 @@ class BubblesVoiceService {
             ...fallback,
             identifier: bestVoice.identifier,
             voiceName: bestVoice.name,
-            language: bestVoice.language,
+            // Android's installed speech module uses Locale(language), not forLanguageTag.
+            language: androidEnglish ? bestVoice.language.split(/[-_]/)[0] : bestVoice.language,
             pitch:
-              !tagalog && CUTE_KID_PATTERNS.test(`${bestVoice.name} ${bestVoice.identifier}`)
+              !tagalog &&
+              !androidEnglish &&
+              CUTE_KID_PATTERNS.test(`${bestVoice.name} ${bestVoice.identifier}`)
                 ? 1.15
                 : fallback.pitch,
           }
@@ -247,21 +264,36 @@ class BubblesVoiceService {
   ): Promise<void> {
     const requestId = this.currentSpeakId;
     const voice = await this.resolveMascotVoice(language);
+    // Preload the measured English voice; avoid priming slower, untested fallback voices.
+    if (
+      prime &&
+      Platform.OS === 'android' &&
+      language === 'en' &&
+      voice.identifier !== PREFERRED_ENGLISH_VOICE
+    )
+      return;
     if (!prime || requestId !== this.currentSpeakId || this.activeSpeakingText || this.primingVoice)
       return;
-    const priming = {};
+    const voiceKey = voice.identifier ?? voice.language;
+    if (this.primedVoice === voiceKey) return;
+    const priming = { language, identifier: voice.identifier };
+    this.primedVoice = null;
     this.primingVoice = priming;
     const clear = () => {
       if (this.primingVoice === priming) this.primingVoice = null;
     };
     try {
-      Speech.speak(language === 'tl' ? 'Kumusta.' : 'Hello.', {
+      Speech.speak(language === 'tl' ? 'Kumusta.' : 'Hi.', {
         voice: voice.identifier,
         language: voice.language,
         pitch: voice.pitch,
         rate: voice.rate,
         volume: 0,
-        onDone: clear,
+        onDone: () => {
+          if (this.primingVoice !== priming) return;
+          this.primedVoice = voiceKey;
+          clear();
+        },
         onStopped: clear,
         onError: clear,
       });
@@ -275,8 +307,14 @@ class BubblesVoiceService {
    */
   public createStream(options: BubblesVoiceOptions = {}) {
     const language = options.language ?? useLanguageStore.getState().language;
+    const stopPreviousSpeech =
+      this.activeSpeakingText !== null ||
+      this.activeOnStopped !== null ||
+      (this.primingVoice !== null &&
+        (this.primingVoice.language !== language ||
+          (options.voice !== undefined && options.voice !== this.primingVoice.identifier)));
     const speakId = ++this.currentSpeakId;
-    this.primingVoice = null;
+    if (stopPreviousSpeech) this.primingVoice = null;
     this.activeOnStopped?.();
     this.activeSpeakingText = null;
     let closed = false;
@@ -284,6 +322,7 @@ class BubblesVoiceService {
     let playing = false;
     let consumed = 0;
     let text = '';
+    let firstChunkQueued = false;
     const queue: string[] = [];
     const close = (callback?: () => void) => {
       if (closed || this.currentSpeakId !== speakId) return;
@@ -299,10 +338,14 @@ class BubblesVoiceService {
       queue.length = 0;
       options.onStopped?.();
     };
-    const ready = Promise.all([this.resolveMascotVoice(language), Speech.stop()]);
+    const ready = Promise.all([
+      this.resolveMascotVoice(language),
+      stopPreviousSpeech ? Speech.stop() : Promise.resolve(),
+    ]);
     void ready
       .then(() => {
-        if (!closed && this.currentSpeakId === speakId) void this.warmup(language, true);
+        if (!closed && this.currentSpeakId === speakId && !options.voice)
+          void this.warmup(language, true);
       })
       .catch(() => {});
     const pump = async () => {
@@ -315,11 +358,7 @@ class BubblesVoiceService {
           return;
         }
         playing = true;
-        if (this.primingVoice) {
-          this.primingVoice = null;
-          await Speech.stop();
-          if (closed || this.currentSpeakId !== speakId) return;
-        }
+        // Queue behind silent warmup so a still-loading model is not interrupted.
         this.activeSpeakingText = text;
         Speech.speak(chunk, {
           voice: options.voice ?? voice.identifier,
@@ -327,7 +366,10 @@ class BubblesVoiceService {
           pitch: options.pitch ?? voice.pitch,
           rate: options.rate ?? voice.rate,
           onStart: () => {
-            if (!closed && this.currentSpeakId === speakId) options.onStart?.();
+            if (!closed && this.currentSpeakId === speakId) {
+              this.primedVoice = options.voice ?? voice.identifier ?? voice.language;
+              options.onStart?.();
+            }
           },
           onDone: () => {
             playing = false;
@@ -345,13 +387,23 @@ class BubblesVoiceService {
       while (remaining) {
         const boundary = remaining.search(/[.!?]["”')\]]*(?=\s)|\r?\n/);
         let end = boundary >= 0 ? boundary + 1 : 0;
+        // Release the opening clause sooner without splitting words or numeric values.
+        if (!end && !firstChunkQueued) {
+          const clause = remaining.search(/[,;:](?=\s)/);
+          if (clause >= 40) end = clause + 1;
+          if (!end && remaining.length > 120) end = remaining.lastIndexOf(' ', 100);
+        }
         // Bound speech latency for long sentences while retaining whole words and numbers.
         if (!end && remaining.length > 240) end = remaining.lastIndexOf(' ', 200);
         if (!end && all) end = remaining.length;
         if (end <= 0) break;
         const raw = remaining.slice(0, end);
         consumed += end;
-        queue.push(...this.splitIntoSentences(this.prepareSpeechText(raw, language)));
+        const chunks = this.splitIntoSentences(this.prepareSpeechText(raw, language));
+        queue.push(...chunks);
+        if (!firstChunkQueued && chunks.length > 0) {
+          firstChunkQueued = true;
+        }
         remaining = text.slice(consumed);
       }
       void pump();
@@ -373,6 +425,7 @@ class BubblesVoiceService {
       stop: () => {
         if (this.currentSpeakId === speakId && !closed) {
           close(options.onStopped);
+          this.primingVoice = null;
           void Speech.stop().catch(() => {});
         }
       },
@@ -414,6 +467,7 @@ class BubblesVoiceService {
           language: mascot.language,
           onStart: () => {
             if (finished || started || this.currentSpeakId !== speakId) return;
+            this.primedVoice = options?.voice ?? mascot.identifier ?? mascot.language;
             started = true;
             options?.onStart?.();
           },
@@ -436,7 +490,9 @@ class BubblesVoiceService {
   /**
    * Cancel pending preparation and clear the native speech queue.
    */
-  public async stop(): Promise<void> {
+  public async stop(preserveWarmup = false): Promise<void> {
+    if (preserveWarmup && this.primingVoice && !this.activeSpeakingText && !this.activeOnStopped)
+      return;
     ++this.currentSpeakId;
     this.primingVoice = null;
     this.activeSpeakingText = null;
