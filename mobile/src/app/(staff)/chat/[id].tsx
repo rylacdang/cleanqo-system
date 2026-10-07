@@ -301,6 +301,7 @@ export default function StaffChatDetailScreen() {
                   <ChatBubble
                     message={item.msg}
                     isMine={item.msg.sender.id === currentUser?.id}
+                    isLastInGroup={item.isLastInGroup}
                     showAvatar={item.isLastInGroup}
                     showTime={item.isLastInGroup}
                   />

@@ -23,6 +23,7 @@ import { ChatMessage } from '@/types/chat';
 interface ChatBubbleProps {
   message: ChatMessage;
   isMine: boolean;
+  isLastInGroup?: boolean;
   showAvatar?: boolean;
   showTime?: boolean;
 }
@@ -30,6 +31,7 @@ interface ChatBubbleProps {
 export const ChatBubble = React.memo(function ChatBubble({
   message,
   isMine,
+  isLastInGroup = true,
   showAvatar = true,
 }: ChatBubbleProps) {
   const { t } = useTranslation();
@@ -115,7 +117,7 @@ export const ChatBubble = React.memo(function ChatBubble({
   };
 
   return (
-    <View className="px-4" style={{ marginVertical: 2 }}>
+    <View className="px-4" style={{ marginTop: 2, marginBottom: isLastInGroup ? 14 : 2 }}>
       <View className={`flex-row ${isMine ? 'justify-end' : 'justify-start'}`}>
         {!isMine && (
           <View
