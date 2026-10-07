@@ -18,7 +18,7 @@ class DeleteProfileAttachments implements ShouldQueue
     /**
      * Create a new job instance.
      *
-     * @param list<string> $paths
+     * @param  list<string>  $paths
      */
     public function __construct(public readonly array $paths) {}
 

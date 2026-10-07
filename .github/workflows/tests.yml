@@ -42,8 +42,20 @@ jobs:
       - name: Setup Application
         run: composer run setup
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Check Frontend Formatting and Lint
+        run: npm run check
+
+      - name: Check Frontend TypeScript
+        run: npm run types:check
+
+      - name: Check PHP Formatting
+        run: composer lint:check
+
+      - name: Clear Configuration Cache
+        run: php artisan config:clear
+
+      - name: Run Backend Tests
+        run: ./vendor/bin/pest
 
   mobile:
     name: Mobile

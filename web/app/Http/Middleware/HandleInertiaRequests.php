@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                 if (! $request->user()) {
                     return null;
                 }
+
                 return (new OperationStatusResource($this->operationRepo->status()))->resolve($request);
             },
             'auth' => [

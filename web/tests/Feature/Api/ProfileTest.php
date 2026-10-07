@@ -5,6 +5,7 @@ use App\Enums\Theme;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -423,7 +424,7 @@ test('profile records persist personal details and cast birthdays', function () 
         'postal_code' => '1100',
     ]);
 
-    expect($profile->fresh()->birthday)->toBeInstanceOf(Carbon\CarbonImmutable::class);
+    expect($profile->fresh()->birthday)->toBeInstanceOf(CarbonImmutable::class);
     expect($profile->fresh()->birthday->format('Y-m-d'))->toBe('2000-04-15');
     $this->assertDatabaseHas('user_profiles', [
         'user_id' => $profile->user_id,

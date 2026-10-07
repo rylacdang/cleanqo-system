@@ -34,6 +34,7 @@ class ChatMessageResource extends JsonResource
                     if ($request->hasHeader('Host') && ! app()->runningInConsole()) {
                         $url = preg_replace('#^https?://[^/]+#', $request->getSchemeAndHttpHost(), $url);
                     }
+
                     return $url;
                 })(),
                 'name' => $this->attachment_name,

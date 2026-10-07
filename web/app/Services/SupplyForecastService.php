@@ -100,12 +100,13 @@ class SupplyForecastService
      */
     private function partitionSupplies(Collection $supplies, \Illuminate\Support\Collection $consumptionBySupply): array
     {
-        $atRisk = new Collection();
-        $safe = new Collection();
+        $atRisk = new Collection;
+        $safe = new Collection;
 
         foreach ($supplies as $supply) {
             if ($supply->stock <= $supply->min_stock_alert) {
                 $atRisk->push($supply);
+
                 continue;
             }
 
@@ -133,15 +134,14 @@ class SupplyForecastService
         $today = Carbon::now()->toDateString();
         $fourteenDaysAgo = Carbon::now()->subDays(14);
 
-        $compressed = $atRiskSupplies->map(function ($supply) use ($consumptionBySupply, $historyDays, $fourteenDaysAgo) {
+        $compressed = $atRiskSupplies->map(function ($supply) use ($consumptionBySupply, $fourteenDaysAgo) {
             $history = $consumptionBySupply->get($supply->id, collect());
             $activeDays = $history->count();
             $totalConsumed = (int) $history->sum('total_quantity');
             $avgDaily = $activeDays > 0 ? round($totalConsumed / $activeDays, 2) : 0;
 
             $recent7d = $history->filter(fn ($h) => Carbon::parse($h->consumption_date)->gte(now()->subDays(7)));
-            $prior7d = $history->filter(fn ($h) =>
-                Carbon::parse($h->consumption_date)->gte(now()->subDays(14)) &&
+            $prior7d = $history->filter(fn ($h) => Carbon::parse($h->consumption_date)->gte(now()->subDays(14)) &&
                 Carbon::parse($h->consumption_date)->lt(now()->subDays(7))
             );
 
@@ -203,6 +203,7 @@ class SupplyForecastService
 
             if (! $aiForecast) {
                 $validated[] = $this->buildPhpBaselineForecast($supply, $consumptionBySupply);
+
                 continue;
             }
 
