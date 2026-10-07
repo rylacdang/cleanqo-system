@@ -476,10 +476,31 @@ test('customers can edit reviews and clear comments without additional points', 
     $this->actingAs($customer)->patchJson('/api/v1/customer/bookings/'.$booking->id.'/review', ['rating' => 4, 'comment' => '   '])
         ->assertOk()->assertJsonPath('data.rating', 4)->assertJsonPath('data.comment', null);
 
+    $this->assertDatabaseHas('booking_reviews', ['booking_id' => $booking->id, 'rating' => 4, 'comment' => null]);
     expect($customer->refresh()->loyalty_points)->toBe(3);
     $this->assertDatabaseCount('loyalty_point_transactions', 1);
     Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
 });
+
+test('review edits validate input without changing the saved review or rewards', function (array $payload, string $field) {
+    Event::fake([LoyaltyPointsUpdated::class]);
+    $customer = User::factory()->customer()->create();
+    $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => BookingStatus::COMPLETED, 'payment_status' => 'paid']);
+    app(BookingReviewService::class)->submit($booking, $customer, ['rating' => 1, 'comment' => 'Original']);
+
+    $this->actingAs($customer)->patchJson('/api/v1/customer/bookings/'.$booking->id.'/review', $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    $this->assertDatabaseHas('booking_reviews', ['booking_id' => $booking->id, 'rating' => 1, 'comment' => 'Original']);
+    expect($customer->refresh()->loyalty_points)->toBe(3);
+    $this->assertDatabaseCount('loyalty_point_transactions', 1);
+    Event::assertDispatchedTimes(LoyaltyPointsUpdated::class, 1);
+})->with([
+    'missing rating' => [[], 'rating'],
+    'invalid rating' => [['rating' => 6], 'rating'],
+    'markup' => [['rating' => 3, 'comment' => '<b>Great</b>'], 'comment'],
+    'reward spoof' => [['rating' => 3, 'points' => 300], 'points'],
+]);
 
 test('review validation rejects invalid ratings comments and reward spoofing', function (array $payload, string $field) {
     $customer = User::factory()->customer()->create();

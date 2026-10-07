@@ -101,7 +101,7 @@ After seeding the backend, use `customer@cleanqo.com` or `staff@cleanqo.com` wit
 
 Requests start awaiting staff weighing. Weight, final price, and machine assignment are confirmed at intake.
 
-Review submission is supported. Editing an existing review currently returns HTTP 403 because the backend's `UpdateBookingReviewRequest` denies authorization.
+Customers can submit and edit reviews for their completed, paid bookings. Editing a review does not award additional loyalty points.
 
 ### Staff
 
