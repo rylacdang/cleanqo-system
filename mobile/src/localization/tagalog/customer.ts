@@ -1,5 +1,13 @@
 /** Everyday Tagalog: customer interface copy. Keep API identifiers unchanged. */
 export const customerTagalog = {
+  'Your laundry is ready for pickup!': 'Ready na para kunin ang labada mo!',
+  'Your laundry is ready!': 'Ready na ang labada mo!',
+  'Your laundry order is completed!': 'Tapos na ang laundry order mo!',
+  'Order #{code}: Pick up your laundry at the counter.':
+    'Order #{code}: Puwede mo nang kunin ang labada mo sa counter.',
+  'Order #{code}: Collect your laundry and finish your session.':
+    'Order #{code}: Kunin ang labada mo at tapusin ang session.',
+  'Order #{code}: Thank you for choosing CleanQo!': 'Order #{code}: Salamat sa pagpili ng CleanQo!',
   laundry: 'labada',
   'laundry)': 'labada)',
   'Order #': 'Order #',

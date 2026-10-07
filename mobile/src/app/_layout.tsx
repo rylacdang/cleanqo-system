@@ -10,6 +10,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 import { Toaster } from '@/components/ui/sonner';
 import { authService } from '@/services/auth';
 import { LanguageSync } from '@/localization/language-sync';
+import { useCustomerBookingNotifications } from '@/hooks/use-customer-booking-notifications';
 
 // Prevent native splash screen from auto-hiding before auth session is resolved
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -20,6 +21,7 @@ configureReanimatedLogger({ strict: false });
 
 export default function RootLayout() {
   useOperationSync();
+  useCustomerBookingNotifications();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     authService.restoreSession().finally(() => {

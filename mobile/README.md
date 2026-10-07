@@ -50,12 +50,12 @@ EXPO_PUBLIC_API_URL=http://192.168.1.50:8000/api/v1
 
 The phone and computer must be able to reach each other. Allow the local API and WebSocket ports through your firewall and keep the Laravel server listening on `0.0.0.0` for phone access.
 
-| Target | Backend host |
-| --- | --- |
-| Android emulator | `10.0.2.2` |
-| iOS simulator on the backend computer | `localhost` |
-| Physical Android or iOS device | Computer's reachable LAN address |
-| Expo web on the backend computer | `localhost` |
+| Target                                | Backend host                     |
+| ------------------------------------- | -------------------------------- |
+| Android emulator                      | `10.0.2.2`                       |
+| iOS simulator on the backend computer | `localhost`                      |
+| Physical Android or iOS device        | Computer's reachable LAN address |
+| Expo web on the backend computer      | `localhost`                      |
 
 `src/config/env.ts` rewrites `localhost` to `10.0.2.2` on Android. For a physical Android phone, set the LAN address explicitly. Keep `/api/v1` in the API URL.
 
@@ -119,19 +119,19 @@ Expo Audio records voice input, which is sent to Laravel for Groq transcription.
 
 ## Source structure
 
-| Path | Responsibility |
-| --- | --- |
-| `src/app` | Expo Router entry points and auth/customer/staff routes |
-| `src/features/customer` | Customer home, laundry, booking, and receipt UI |
-| `src/features/staff` | Staff home, intake, bookings, and machines |
-| `src/features/shared` | Bubbles, chat, booking controls, reviews, and profile UI |
-| `src/api` | Axios client, bearer-token requests, and streamed AI endpoints |
-| `src/services` | Account, booking, messaging, preferences, and voice workflows |
-| `src/store` | Zustand sessions, bookings, machines, chat, and Bubbles state |
-| `src/localization` | English/Tagalog text, preference persistence, and account synchronization |
-| `src/hooks` | Realtime subscriptions, typing/read receipts, operation state, and navigation |
-| `src/config` | API and connection URL resolution |
-| `src/utils` | SecureStore persistence, Echo, dates, and attachment URLs |
+| Path                    | Responsibility                                                                |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `src/app`               | Expo Router entry points and auth/customer/staff routes                       |
+| `src/features/customer` | Customer home, laundry, booking, and receipt UI                               |
+| `src/features/staff`    | Staff home, intake, bookings, and machines                                    |
+| `src/features/shared`   | Bubbles, chat, booking controls, reviews, and profile UI                      |
+| `src/api`               | Axios client, bearer-token requests, and streamed AI endpoints                |
+| `src/services`          | Account, booking, messaging, preferences, and voice workflows                 |
+| `src/store`             | Zustand sessions, bookings, machines, chat, and Bubbles state                 |
+| `src/localization`      | English/Tagalog text, preference persistence, and account synchronization     |
+| `src/hooks`             | Realtime subscriptions, typing/read receipts, operation state, and navigation |
+| `src/config`            | API and connection URL resolution                                             |
+| `src/utils`             | SecureStore persistence, Echo, dates, and attachment URLs                     |
 
 Authentication is persisted through Expo SecureStore on native devices and localStorage in the web preview. The app calls `/api/v1` using Sanctum bearer tokens and authorizes private Reverb channels through `/api/broadcasting/auth`.
 
@@ -147,11 +147,11 @@ API and domain behavior is covered by the backend Pest tests in `web/tests`. The
 
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| Login or requests fail on a phone | Confirm the LAN IP, `/api/v1` URL, running backend, and port 8000. Phone `localhost` refers to the phone itself. |
-| New messages do not arrive | Check that Reverb is running and the public app key, host, port, and scheme used in `src/utils/echo.ts` match the backend. |
-| Voice recording fails | Check microphone permission and native client/build compatibility. |
-| Attachments do not load | Check the backend storage link and reachable `APP_URL`. |
-| Bubbles is busy or unavailable | Check the backend Groq key and provider quota. Review existing bookings before repeating a booking prompt. |
-| Old URLs remain after editing `.env` | Restart Expo with `npx expo start --clear`. |
+| Symptom                              | Check                                                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Login or requests fail on a phone    | Confirm the LAN IP, `/api/v1` URL, running backend, and port 8000. Phone `localhost` refers to the phone itself.           |
+| New messages do not arrive           | Check that Reverb is running and the public app key, host, port, and scheme used in `src/utils/echo.ts` match the backend. |
+| Voice recording fails                | Check microphone permission and native client/build compatibility.                                                         |
+| Attachments do not load              | Check the backend storage link and reachable `APP_URL`.                                                                    |
+| Bubbles is busy or unavailable       | Check the backend Groq key and provider quota. Review existing bookings before repeating a booking prompt.                 |
+| Old URLs remain after editing `.env` | Restart Expo with `npx expo start --clear`.                                                                                |
