@@ -20,6 +20,11 @@ return [
     'default_for_embeddings' => 'openai',
     'default_for_reranking' => 'cohere',
 
+    'conversations' => [
+        // Use the first message as the title instead of spending a separate model request.
+        'generate_title' => false,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Caching

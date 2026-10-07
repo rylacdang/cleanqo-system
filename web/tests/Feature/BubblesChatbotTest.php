@@ -23,6 +23,7 @@ use App\Models\UserProfile;
 use App\Models\UserSetting;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Services\OperationService;
+use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
@@ -769,12 +770,92 @@ test('bubbles streams a translated error without exposing provider details or cl
     BubblesAssistantAgent::assertPrompted('Hello');
 });
 
+test('bubbles streams rate limit timing without exposing provider details or retrying', function () {
+    $user = User::factory()->staff()->create();
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
+            'error' => ['message' => 'Private quota details', 'code' => 'rate_limit_exceeded'],
+        ], 429, ['retry-after' => '12']),
+    ]);
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', [
+        'message' => 'Create a drop-off wash, dry and fold booking with no add-ons.',
+    ], ['Accept' => 'text/event-stream']);
+
+    $response->assertStreamed();
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->pluck('type')->all())->toBe(['start', 'error']);
+    expect($events->last()['message'])->toBe('Bubbles is busy right now. Please wait 12 seconds before trying again. If you requested a booking, check your bookings before resending it.');
+    Http::assertSentCount(1);
+    $this->assertDatabaseCount('bookings', 0);
+});
+
 test('bubbles stream requests keep authentication and input validation', function () {
     $this->postJson('/api/v1/bubbles', ['message' => 'Hello'], ['Accept' => 'text/event-stream'])->assertUnauthorized();
     $user = User::factory()->customer()->create();
     $this->actingAs($user)->postJson('/api/v1/bubbles', ['language' => 'fr'], ['Accept' => 'text/event-stream'])
         ->assertUnprocessable()->assertJsonValidationErrors(['message', 'language']);
 });
+
+test('bubbles sends only the current role workflow and preserves booking details across turns', function (string $role, string $included, string $excluded) {
+    $user = User::factory()->{$role}()->create();
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
+            'model' => 'openai/gpt-oss-120b',
+            'choices' => [['message' => ['role' => 'assistant', 'content' => 'What is the measured weight?'], 'finish_reason' => 'stop']],
+        ]),
+    ]);
+    $message = 'Create a booking for Zanjoe Manuel. His phone number is 09453719583. The service type is drop-off, with wash, dry, and fold, and no add-ons.';
+
+    $first = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => $message]);
+    $first->assertOk();
+    $this->postJson('/api/v1/bubbles', [
+        'message' => '8 kg', 'conversation_id' => $first->json('data.conversation_id'),
+    ])->assertOk();
+
+    Http::assertSent(function ($request) use ($message, $included, $excluded) {
+        $messages = collect($request['messages']);
+        $instructions = $messages->firstWhere('role', 'system')['content'];
+
+        return str_contains($instructions, $included)
+            && ! str_contains($instructions, $excluded)
+            && str_contains($instructions, '"No add-ons"')
+            && $messages->where('role', 'user')->pluck('content')->all() === [$message, '8 kg'];
+    });
+    Http::assertSentCount(2);
+    $this->assertDatabaseCount('bookings', 0);
+})->with([
+    'staff' => ['staff', 'STAFF/ADMIN WORKFLOW:', 'CUSTOMER WORKFLOW:'],
+    'admin' => ['admin', 'STAFF/ADMIN WORKFLOW:', 'CUSTOMER WORKFLOW:'],
+    'customer' => ['customer', 'CUSTOMER WORKFLOW:', 'STAFF/ADMIN WORKFLOW:'],
+]);
+
+test('bubbles explains rate limit timing in the selected language without automatically retrying', function (string $language, ?string $retryAfter, string $expected) {
+    $user = User::factory()->staff()->create();
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
+            'error' => ['message' => 'Private quota details', 'code' => 'rate_limit_exceeded'],
+        ], 429, $retryAfter === null ? [] : ['retry-after' => $retryAfter]),
+    ]);
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Hello', 'language' => $language])
+        ->assertOk()->assertJsonPath('data.response', $expected);
+
+    Http::assertSentCount(1);
+    $this->assertDatabaseCount('bookings', 0);
+})->with([
+    'English with timing' => ['en', '30', 'Bubbles is busy right now. Please wait 30 seconds before trying again. If you requested a booking, check your bookings before resending it.'],
+    'Tagalog with timing' => ['tl', '29.1', 'Busy si Bubbles ngayon. Maghintay ng 30 segundo bago subukan ulit. Kung booking ang ginawa mo, tingnan muna ang bookings mo bago ulitin.'],
+    'English without timing' => ['en', null, 'Bubbles is busy right now. Please try again shortly. If you requested a booking, check your bookings before resending it.'],
+    'Tagalog invalid timing' => ['tl', 'invalid', 'Busy si Bubbles ngayon. Subukan ulit maya-maya. Kung booking ang ginawa mo, tingnan muna ang bookings mo bago ulitin.'],
+]);
 
 test('streamed booking tools execute once and keep their payloads out of the reply stream', function () {
     $user = User::factory()->customer()->create();

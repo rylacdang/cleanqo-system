@@ -7,8 +7,8 @@ use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\Language;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Laravel\Ai\Transcription;
@@ -43,15 +43,8 @@ class BubblesService
                 'conversation_id' => $response->conversationId,
             ];
         } catch (\Throwable $e) {
-            Log::error('Bubbles AI chat failed.', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-
             return [
-                'response' => $language === Language::TAGALOG
-                    ? 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'
-                    : "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature.",
+                'response' => $this->chatFailureMessage($e, $language),
                 'conversation_id' => $conversationId,
             ];
         }
@@ -102,12 +95,7 @@ class BubblesService
                 'response' => $chatResult['response'],
                 'conversation_id' => $chatResult['conversation_id'],
             ];
-        } catch (\Throwable $e) {
-            Log::error('Bubbles AI voice chat failed.', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (\Throwable) {
             return [
                 'transcription' => '',
                 'response' => $language === Language::TAGALOG
@@ -130,8 +118,7 @@ class BubblesService
 
             try {
                 $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::Groq)->text);
-            } catch (\Throwable $e) {
-                Log::error('Bubbles streaming transcription failed.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            } catch (\Throwable) {
                 yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
                     ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
                     : 'I had trouble processing that voice command. Please try speaking again or send a text message.']);
@@ -162,11 +149,7 @@ class BubblesService
                 ->generate(provider: Lab::Groq);
 
             return trim((string) $transcriptionResponse->text);
-        } catch (\Throwable $e) {
-            Log::error('Bubbles audio transcription failed.', [
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (\Throwable) {
             return '';
         }
     }
@@ -196,11 +179,41 @@ class BubblesService
 
             yield $this->streamEvent(['type' => 'complete', 'response' => $stream->text ?? '', 'conversation_id' => $stream->conversationId]);
         } catch (\Throwable $e) {
-            Log::error('Bubbles streaming chat failed.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
-            yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
-                ? 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'
-                : "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature."]);
+            yield $this->streamEvent(['type' => 'error', 'message' => $this->chatFailureMessage($e, $language)]);
         }
+    }
+
+    /**
+     * Explain provider throttling without retrying a request that may already have run booking tools.
+     */
+    private function chatFailureMessage(\Throwable $exception, Language $language): string
+    {
+        $response = null;
+        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+            if ($cause instanceof RequestException) {
+                $response = $cause->response;
+                break;
+            }
+        }
+
+        if ($response?->status() === 429) {
+            $retryAfter = $response->header('retry-after');
+            if (is_numeric($retryAfter) && (float) $retryAfter > 0) {
+                $seconds = (int) ceil((float) $retryAfter);
+
+                return $language === Language::TAGALOG
+                    ? "Busy si Bubbles ngayon. Maghintay ng {$seconds} segundo bago subukan ulit. Kung booking ang ginawa mo, tingnan muna ang bookings mo bago ulitin."
+                    : "Bubbles is busy right now. Please wait {$seconds} seconds before trying again. If you requested a booking, check your bookings before resending it.";
+            }
+
+            return $language === Language::TAGALOG
+                ? 'Busy si Bubbles ngayon. Subukan ulit maya-maya. Kung booking ang ginawa mo, tingnan muna ang bookings mo bago ulitin.'
+                : 'Bubbles is busy right now. Please try again shortly. If you requested a booking, check your bookings before resending it.';
+        }
+
+        return $language === Language::TAGALOG
+            ? 'May kaunting problema ngayon. Subukan ulit maya-maya, o mag-message sa staff gamit ang chat.'
+            : "I'm having a little trouble right now. Please try again in a moment, or reach out to our staff directly through the chat feature.";
     }
 
     /**
