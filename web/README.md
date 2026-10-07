@@ -103,11 +103,11 @@ The storage link exposes uploaded chat attachments through the public storage di
 
 The main seeder creates role accounts, supplies, machines, and sample bookings:
 
-| Role | Email | Password | Client |
-| --- | --- | --- | --- |
-| Admin | `admin@cleanqo.com` | `password` | Web dashboard |
-| Staff | `staff@cleanqo.com` | `password` | Mobile app |
-| Customer | `customer@cleanqo.com` | `password` | Mobile app |
+| Role     | Email                  | Password   | Client        |
+| -------- | ---------------------- | ---------- | ------------- |
+| Admin    | `admin@cleanqo.com`    | `password` | Web dashboard |
+| Staff    | `staff@cleanqo.com`    | `password` | Mobile app    |
+| Customer | `customer@cleanqo.com` | `password` | Mobile app    |
 
 These credentials are for local demos. `DatabaseSeeder` resets the seeded account passwords when run; do not initialize a public deployment with these accounts.
 
@@ -125,20 +125,20 @@ Keep `machine-assignment,default` in the queue listener: machine assignment jobs
 
 ## Source structure
 
-| Path | Responsibility |
-| --- | --- |
-| `app/Http/Controllers` | Admin pages, API endpoints, authorization, and responses |
-| `app/Http/Requests` | Authentication, booking, settings, and management input validation |
-| `app/Services` | Booking, machine operations, forecasting, reports, chat, loyalty, and account workflows |
-| `app/Services/Booking` | Intake, load calculations, stock deduction, allocation, cycles, and transition validation |
-| `app/Repositories` | Queries, reporting aggregates, and locked record access |
-| `app/Models` and `app/Enums` | Domain records, relationships, and workflow values |
-| `app/Policies` | Role and record-level access rules |
-| `app/Ai` | Bubbles and forecast agents, with role-specific tools |
-| `app/Events` and `app/Jobs` | Private realtime events, machine assignment, and attachment cleanup |
-| `resources/js/pages` | Admin screens, authentication/settings, and the welcome page |
-| `database` | Schema, factories, and local seeders |
-| `tests` | Pest unit and feature tests |
+| Path                         | Responsibility                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `app/Http/Controllers`       | Admin pages, API endpoints, authorization, and responses                                  |
+| `app/Http/Requests`          | Authentication, booking, settings, and management input validation                        |
+| `app/Services`               | Booking, machine operations, forecasting, reports, chat, loyalty, and account workflows   |
+| `app/Services/Booking`       | Intake, load calculations, stock deduction, allocation, cycles, and transition validation |
+| `app/Repositories`           | Queries, reporting aggregates, and locked record access                                   |
+| `app/Models` and `app/Enums` | Domain records, relationships, and workflow values                                        |
+| `app/Policies`               | Role and record-level access rules                                                        |
+| `app/Ai`                     | Bubbles and forecast agents, with role-specific tools                                     |
+| `app/Events` and `app/Jobs`  | Private realtime events, machine assignment, and attachment cleanup                       |
+| `resources/js/pages`         | Admin screens, authentication/settings, and the welcome page                              |
+| `database`                   | Schema, factories, and local seeders                                                      |
+| `tests`                      | Pest unit and feature tests                                                               |
 
 Admin pages use session authentication. Mobile endpoints use Sanctum bearer tokens, with staff middleware and record ownership/policy checks for restricted actions. Bubbles replies stream as server-sent events. Chat, shop operation changes, and loyalty updates use private Reverb channels.
 
@@ -166,12 +166,12 @@ php artisan test
 
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| Wayfinder routes or actions are missing or stale | Run `php artisan wayfinder:generate --with-form` from `web`. The flag matches this project's `formVariants: true` configuration. Restart Vite or rebuild afterward. |
-| Wayfinder reports that `php` is missing | Confirm `php --version` works in the same terminal and add PHP to `PATH` if needed. Manual Wayfinder generation also requires a working PHP executable. |
-| Uploaded images or files return 404 | Run `php artisan storage:link` and check the server's `APP_URL`. |
-| Messaging does not update across clients | Check Reverb broadcasting, the running server, matching keys, reachable port 8080, and private-channel authentication. |
-| Confirmed laundry stays queued despite free machines | Run the `machine-assignment,default` worker and check that shop operations are open. |
-| Bubbles reports it is busy | Check Groq quota and the provider's retry interval. Check existing bookings before resending a booking request. |
-| Environment changes do not take effect | Clear Laravel config, restart backend processes, and restart Vite or rebuild assets. |
+| Symptom                                              | Check                                                                                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wayfinder routes or actions are missing or stale     | Run `php artisan wayfinder:generate --with-form` from `web`. The flag matches this project's `formVariants: true` configuration. Restart Vite or rebuild afterward. |
+| Wayfinder reports that `php` is missing              | Confirm `php --version` works in the same terminal and add PHP to `PATH` if needed. Manual Wayfinder generation also requires a working PHP executable.             |
+| Uploaded images or files return 404                  | Run `php artisan storage:link` and check the server's `APP_URL`.                                                                                                    |
+| Messaging does not update across clients             | Check Reverb broadcasting, the running server, matching keys, reachable port 8080, and private-channel authentication.                                              |
+| Confirmed laundry stays queued despite free machines | Run the `machine-assignment,default` worker and check that shop operations are open.                                                                                |
+| Bubbles reports it is busy                           | Check Groq quota and the provider's retry interval. Check existing bookings before resending a booking request.                                                     |
+| Environment changes do not take effect               | Clear Laravel config, restart backend processes, and restart Vite or rebuild assets.                                                                                |
