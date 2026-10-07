@@ -14,15 +14,15 @@ export function WelcomeCta() {
 
                 <div className="relative z-10 max-w-xl">
                     <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black tracking-widest text-[#38BDF8] uppercase">
-                        <span>Fast Intake In Progress</span>
+                        <span>Your Next Laundry Day</span>
                     </div>
                     <h2 className="mb-3 text-2xl font-black tracking-tight text-white sm:mb-4 sm:text-4xl lg:text-5xl">
                         Ready for laundry freedom?
                     </h2>
                     <p className="mb-6 text-xs leading-relaxed font-medium text-slate-300 sm:text-sm md:text-base">
-                        Experience clean, warm, perfectly folded laundry without
-                        losing your weekends. Drop off your load or book on-site
-                        in seconds.
+                        Choose your service, send a booking request, and follow
+                        your laundry from staff intake to pickup. Need help? Ask
+                        Bubbles or message the team.
                     </p>
                     <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
                         <Link
@@ -45,7 +45,7 @@ export function WelcomeCta() {
                 <div className="gsap-cta-mascot xs:max-w-[260px] relative z-10 mt-2 flex w-full max-w-[220px] shrink-0 items-center justify-center overflow-visible sm:max-w-[320px] md:mt-0 md:w-[360px] md:max-w-none lg:w-[420px]">
                     <img
                         src="/img/mascot/dynamic-pose-action.avif"
-                        alt="Bubble Buddy carrying fresh folded laundry"
+                        alt="Bubbles carrying fresh folded laundry"
                         className="pointer-events-none h-auto w-full scale-100 object-contain drop-shadow-2xl transition-transform duration-300 select-none hover:scale-105 sm:scale-110 sm:hover:scale-125"
                     />
                 </div>

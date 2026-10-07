@@ -315,10 +315,10 @@ export default function Welcome() {
             ref={mainRef}
             className="min-h-screen overflow-x-hidden bg-white font-sans text-slate-900 antialiased selection:bg-[#01B5E5]/20 selection:text-[#01B5E5] dark:bg-[#020617] dark:text-slate-100"
         >
-            <Head title="CleanQo | Smart Laundromat & Live Cycle Tracker">
+            <Head title="CleanQo | Laundry Booking & Tracking">
                 <meta
                     name="description"
-                    content="CleanQo is the modern laundromat operating system. Drop off or self-wash, track live commercial washer cycles, and pick up fresh, folded clothes with zero effort."
+                    content="Choose self-service or drop-off with CleanQo. Request a booking, follow your laundry stages, message staff, and get help from Bubbles."
                 />
             </Head>
 

@@ -3,21 +3,21 @@ import { Waves } from 'lucide-react';
 const STEPS = [
     {
         step: '01',
-        title: 'Drop Off or Pre-Book',
-        desc: 'Bring your clothes to the counter or reserve a self-service machine bay online. Hand over dirty clothes in under 60 seconds.',
-        tag: 'Fast Check-In',
+        title: 'Request Your Service',
+        desc: 'Choose your service, self-service or drop-off, and optional add-ons. Bring your laundry for staff to weigh and confirm before machine assignment.',
+        tag: 'Staff-Confirmed Intake',
     },
     {
         step: '02',
-        title: 'Track Live Progress',
-        desc: 'Follow your laundry cycle in real-time. Watch water temps, wash times, and specialist folding milestones directly on your phone.',
-        tag: 'Live Telemetry',
+        title: 'Follow Your Laundry',
+        desc: 'Check booking stages, machine timers while cycles are running, and your pickup estimate directly in your laundry ticket.',
+        tag: 'Booking Updates',
     },
     {
         step: '03',
-        title: 'Pick Up Fresh & Folded',
-        desc: 'Receive an instant notification the second your clothes are dried, folded, and bagged in CleanQo eco-bags. Grab and go!',
-        tag: 'Fresh Guarantee',
+        title: 'Collect When Ready',
+        desc: 'Check for Ready for Pickup, then collect your laundry at the shop. Choose Wash, Dry & Fold if you want staff to handle folding too.',
+        tag: 'Ready for Pickup',
     },
 ];
 

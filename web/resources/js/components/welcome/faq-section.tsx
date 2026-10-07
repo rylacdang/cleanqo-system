@@ -3,24 +3,28 @@ import { useState } from 'react';
 
 const FAQS = [
     {
-        q: 'How does the drop-off laundry service work?',
-        a: 'Simply bring your laundry bags to the CleanQo counter or pre-book through the app. Our intake specialist weighs your load, logs your preferences or special garment instructions, and hands you an instant digital tracking ticket. You can track every stage live in the app and pick up freshly folded packages when ready.',
+        q: 'How does drop-off laundry work?',
+        a: 'Request a booking in the app or bring your laundry to the counter. Staff weighs it, confirms the load count and final total, and assigns available machines. Follow your ticket until it is ready for pickup. Folding is included with Wash, Dry & Fold.',
     },
     {
-        q: 'Can I choose my own detergents and fabric softeners?',
-        a: 'Yes! You can bring your own supplies or select from our curated Philippine laundry essentials—including Ariel Power Liquid scoops, Downy Sunrise Fresh, and Zonrox Colorsafe bleach. Our system precisely doses and itemizes add-ons transparently with no hidden markups.',
+        q: 'Can I choose detergents and fabric softeners?',
+        a: 'You can select available optional add-ons and quantities when requesting a booking, or leave them out. Add-on costs appear in your order breakdown and are separate from the service rate. Check with staff if you plan to bring your own supplies.',
     },
     {
-        q: 'How do you guarantee clothes never get lost or mixed up?',
-        a: 'Every order receives a unique cryptographically generated reference (e.g. #BKG-20260914-1003) and physical bay tag. Clothes are washed and dried strictly in dedicated, isolated machine drums. For drop-off orders, our trained specialists handle one customer ticket at a time through folding and eco-bag packing.',
+        q: 'How do I track or ask about my booking?',
+        a: 'Open your laundry ticket to view its booking code, current stage, assigned machines, and pickup estimate after intake. Use the Message option to contact staff with questions or special care instructions.',
     },
     {
         q: 'What payment methods do you accept?',
-        a: 'We accept cashless payments via GCash (scanning our counter QR or via app checkout), as well as cash payments at the counter. All transactions generate itemized digital receipts stored in your order history.',
+        a: 'Choose Cash or GCash when requesting your booking. Staff confirms payment at the shop. Your order breakdown and payment status are available in the app.',
     },
     {
         q: 'What are the operating hours and location?',
-        a: 'Our flagship commercial laundromat hub is open daily from 6:00 AM to 10:00 PM. Drop-offs accepted until 8:00 PM for same-day completion. Self-service bays remain accessible throughout all operating hours.',
+        a: 'CleanQo is open daily from 8:00 AM to 10:00 PM at 56 Sampaguita Ave, Mapayapa Village, Quezon City, 1127 Metro Manila. Machine availability is confirmed by staff.',
+    },
+    {
+        q: 'When can I pick up drop-off laundry?',
+        a: 'Drop-offs received at the shop before noon have an estimated pickup time of 4:30 PM the same day. For noon or later, the estimate is 8:00 AM the next day. This is based on staff intake, not the time of your online request. Check your ticket for updates and wait for Ready for Pickup before collecting.',
     },
 ];
 

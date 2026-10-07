@@ -7,16 +7,16 @@ const SERVICES = [
         id: 'wash',
         title: 'Wash Only',
         price: '₱80',
-        unit: 'per 8kg load',
-        time: '~28 mins',
-        badge: 'Express Cycle',
+        unit: 'per load, up to 8 kg',
+        time: '~37 mins wash cycle',
+        badge: 'Wash Cycle',
         description:
-            'Commercial high-torque gentle agitation in sanitized stainless steel drums.',
+            'Wash-only service for clothes that need cleaning without a dryer cycle.',
         features: [
-            'Precision water & temperature control',
-            'Drum sanitization cycle',
-            'Compatible with your preferred detergents',
-            'Real-time wash cycle countdown',
+            'Staff confirms weight and load count',
+            'Choose self-service or drop-off',
+            'Optional add-ons priced separately',
+            'Follow your wash stage in the app',
         ],
         icon: Droplets,
         accent: '#01B5E5',
@@ -25,35 +25,34 @@ const SERVICES = [
         id: 'dry',
         title: 'Dry Only',
         price: '₱80',
-        unit: 'per 8kg load',
-        time: '~35 mins',
-        badge: 'Zero Moisture',
-        description:
-            'Industrial high-volume warm airflow with anti-crease reverse drum tumbling.',
+        unit: 'per load, up to 8 kg',
+        time: '~40 mins dry cycle',
+        badge: 'Dry Cycle',
+        description: 'Dry-only service for laundry that is already washed.',
         features: [
-            'Low, medium, or high-temp selection',
-            'Anti-wrinkle cooling tumble phase',
-            'Electrostatic lint filtering',
-            'Crisp, warm finish ready to wear',
+            'Staff assigns an available dryer',
+            'Choose self-service or drop-off',
+            'Track the drying stage in the app',
+            'View your booking and payment status',
         ],
         icon: Wind,
         accent: '#0284C7',
     },
     {
         id: 'combo',
-        title: 'Wash & Dry Combo',
+        title: 'Wash & Dry',
         price: '₱160',
-        unit: 'per 8kg load',
-        time: '~55 mins',
-        badge: 'Most Popular',
-        popular: true,
+        unit: 'per load, up to 8 kg',
+        time: '~77 mins of machine cycles',
+        badge: 'Wash + Dry',
+        featured: true,
         description:
-            'Complete continuous cycle in a single dedicated bay without manual transferring.',
+            'Washing and drying in separate machines, assigned by staff after weighing.',
         features: [
-            'Single bay allocation from start to finish',
-            'Automatic transition from wash to dry',
-            'SMS & in-app cycle completion alerts',
-            'Ideal for self-service or fast drop-off',
+            'Includes washing and drying',
+            'Choose self-service or drop-off',
+            'Track both stages in your ticket',
+            'Optional add-ons priced separately',
         ],
         icon: RotateCcw,
         accent: '#01B5E5',
@@ -62,16 +61,16 @@ const SERVICES = [
         id: 'drop_off',
         title: 'Wash, Dry & Fold',
         price: '₱275',
-        unit: 'per 8kg load',
-        time: '~2.5 hours',
+        unit: 'per load, up to 8 kg',
+        time: 'Scheduled pickup after intake',
         badge: 'Full Drop-Off',
         description:
-            'Full drop-off service. Specialists sort, wash, dry, fold, and pack into CleanQo Eco-Bags.',
+            'Leave your laundry with staff for washing, drying, and folding. Follow its progress in the app.',
         features: [
-            'Whites & colors separated by staff',
-            'Premium detergent & fabric softener included',
-            'Hand-folded & packaged in CleanQo Eco-Bag',
-            'Pick up anytime or request counter pickup',
+            'Staff handles wash, dry, and fold',
+            'Weight and total confirmed at intake',
+            'Optional add-ons priced separately',
+            'Check your ticket for pickup updates',
         ],
         icon: Package,
         accent: '#0369A1',
@@ -95,8 +94,9 @@ export function WelcomePricing() {
                     Simple, honest laundromat pricing.
                 </h2>
                 <p className="mt-2.5 max-w-xl text-sm font-medium text-slate-600 sm:mt-3 sm:text-base dark:text-slate-400">
-                    No hidden surcharges. Standard 8.0 kg capacity per
-                    commercial machine load.
+                    Rates are per load, up to 8 kg. Staff confirms the final
+                    total after weighing; optional add-ons cost extra. Cycle
+                    estimates exclude waiting and staff handling.
                 </p>
             </div>
 
@@ -109,14 +109,14 @@ export function WelcomePricing() {
                         <div
                             key={srv.id}
                             className={`gsap-pricing-card relative flex flex-col justify-between rounded-3xl bg-white p-5 transition-colors duration-200 sm:p-7 dark:bg-slate-900 ${
-                                srv.popular
+                                srv.featured
                                     ? 'border-2 border-[#01B5E5] shadow-xl shadow-[#01B5E5]/10 lg:-translate-y-2'
                                     : 'border border-slate-200 shadow-sm hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
                             }`}
                         >
-                            {srv.popular && (
+                            {srv.featured && (
                                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#01B5E5] px-3.5 py-1 text-[10px] font-black tracking-wider text-white uppercase shadow-sm">
-                                    Most Popular
+                                    Wash + Dry
                                 </div>
                             )}
 
@@ -140,7 +140,7 @@ export function WelcomePricing() {
                                     {srv.title}
                                 </h3>
                                 <p className="mb-4 text-xs font-semibold text-slate-400">
-                                    Est. {srv.time}
+                                    {srv.time}
                                 </p>
 
                                 <div className="mb-4 flex items-baseline gap-1 border-b border-slate-100 pb-4 dark:border-slate-800">
@@ -172,12 +172,12 @@ export function WelcomePricing() {
                             <Link
                                 href={register()}
                                 className={`w-full rounded-xl py-3 text-center text-xs font-bold transition-all ${
-                                    srv.popular
+                                    srv.featured
                                         ? 'bg-[#01B5E5] text-white shadow-md shadow-[#01B5E5]/25 hover:bg-[#0284C7]'
                                         : 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                                 }`}
                             >
-                                Select {srv.title}
+                                Get Started
                             </Link>
                         </div>
                     );

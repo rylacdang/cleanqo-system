@@ -21,13 +21,13 @@ export function WelcomeFooter() {
                         </span>
                     </Link>
                     <p className="mb-4 max-w-sm text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
-                        The next-generation commercial laundromat operating
-                        system. Fresh clothes, live cycle tracking, and
-                        transparent Philippine laundromat care.
+                        Book your laundry, follow its progress, and message the
+                        team. Get help with services and booking requests from
+                        Bubbles.
                     </p>
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                         <MapPin className="h-4 w-4 text-[#01B5E5]" />
-                        <span>Metro Manila, Philippines</span>
+                        <span>Quezon City, Metro Manila</span>
                     </div>
                 </div>
 
@@ -58,7 +58,7 @@ export function WelcomeFooter() {
                                 href="#services"
                                 className="transition-colors hover:text-[#01B5E5]"
                             >
-                                Wash & Dry Combo (₱160)
+                                Wash & Dry (₱160)
                             </a>
                         </li>
                         <li>
@@ -66,7 +66,7 @@ export function WelcomeFooter() {
                                 href="#services"
                                 className="transition-colors hover:text-[#01B5E5]"
                             >
-                                Drop-off & Fold (₱275)
+                                Wash, Dry & Fold (₱275)
                             </a>
                         </li>
                     </ul>
@@ -83,7 +83,7 @@ export function WelcomeFooter() {
                                 href="#features"
                                 className="transition-colors hover:text-[#01B5E5]"
                             >
-                                Live Bay Telemetry
+                                Laundry Stage Tracking
                             </a>
                         </li>
                         <li>
@@ -91,7 +91,7 @@ export function WelcomeFooter() {
                                 href="#features"
                                 className="transition-colors hover:text-[#01B5E5]"
                             >
-                                Add-on Supplies
+                                Message the Staff
                             </a>
                         </li>
                         <li>
@@ -120,14 +120,17 @@ export function WelcomeFooter() {
                     </h4>
                     <div className="space-y-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                         <p className="font-bold text-slate-900 dark:text-white">
-                            Monday – Sunday: 6:00 AM – 10:00 PM
+                            Monday – Sunday: 8:00 AM – 10:00 PM
                         </p>
                         <p className="text-[11px] text-slate-400">
-                            Same-day drop-off intake cut-off: 8:00 PM
+                            Drop-off before noon: estimated pickup at 4:30 PM.
                         </p>
                         <div className="mt-2 flex items-center gap-1.5 border-t border-slate-200/80 pt-2 font-bold text-[#01B5E5] dark:border-slate-800">
-                            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                            <span>Hub is currently operational</span>
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-[#01B5E5]" />
+                            <span>
+                                Noon or later: estimated pickup at 8 AM next
+                                day.
+                            </span>
                         </div>
                     </div>
                 </div>
