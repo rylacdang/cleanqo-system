@@ -9,7 +9,7 @@ CleanQo connects a customer's laundry request to staff intake, washer and dryer 
 
 ![CleanQo web welcome page introducing laundry booking, tracking, and Bubbles](docs/screenshots/welcome-web.png)
 
-[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Run locally](#run-locally)
+[Features](#features) · [Screenshots](#screenshots) · [Tech Stack](#tech-stack) · [Run locally](#run-locally)
 
 ## Features
 
@@ -36,7 +36,7 @@ Machine monitoring uses application timers and recorded user actions. Cash and G
 
 ## Screenshots
 
-Nine selected screenshots cover the main workflows, including the web welcome page above. Click a mobile screenshot to view it at full size. Values and availability reflect the captured session.
+Eight selected screenshots below cover the main workflows. The web welcome page is shown above. Click a mobile screenshot to view it at full size. Values and availability reflect the captured session.
 
 ### Admin: dashboard overview
 
@@ -76,20 +76,7 @@ Nine selected screenshots cover the main workflows, including the web welcome pa
   </tr>
 </table>
 
-## Architecture
-
-```mermaid
-flowchart LR
-    Admin[Admin web app] -->|Inertia and session auth| Backend[Laravel backend]
-    Mobile[Customer and staff mobile app] -->|REST API and Sanctum tokens| Backend
-    Backend -->|Services and repositories| Database[(MySQL)]
-    Backend -->|Machine assignment jobs| Worker[Queue worker]
-    Worker --> Database
-    Backend -->|Chat, operation, loyalty events| Reverb[Laravel Reverb]
-    Reverb --> Admin
-    Reverb --> Mobile
-    Backend -->|AI tools and transcription| Groq[Groq]
-```
+## Tech Stack
 
 | Layer | Stack |
 | --- | --- |
@@ -99,7 +86,20 @@ flowchart LR
 | AI | Groq with `openai/gpt-oss-120b` for Bubbles and forecasting; Groq transcription and device speech synthesis for voice |
 | Database | MySQL, versioned migrations, factories, and demo seeders |
 
-Controllers coordinate requests, services handle domain workflows, and repositories encapsulate database queries. Mobile clients use `/api/v1`; Bubbles replies stream from the backend through server-sent events.
+One Laravel backend serves the admin web dashboard through Inertia and the mobile app through the `/api/v1` REST API. Reverb delivers realtime updates, and Bubbles replies stream through server-sent events.
+
+## Run locally
+
+Use **PHP 8.4**, **Composer 2**, and **Node.js 22.x (22.13 or newer)** with npm.
+
+1. Run `composer run setup` from `web` as described in the [web and backend guide](web/README.md). The script installs PHP and web dependencies, generates the application key, runs migrations, and builds the frontend.
+2. Configure and migrate MySQL, then complete the remaining backend steps in that guide: install Reverb, seed demo data, create the storage link, and rebuild with the Reverb environment values.
+3. Start the development processes from `web` with `composer run dev`.
+4. Follow the [mobile guide](mobile/README.md) to connect to the backend and start Expo.
+
+The seeders include local admin, staff, and customer accounts for exploring each role. AI features require a server-side Groq key; the booking and management screens can be explored without one.
+
+### Project structure
 
 ```text
 cleanqo-system/
@@ -120,17 +120,6 @@ cleanqo-system/
     ├── src/store/          # Zustand state
     └── README.md           # Mobile setup and connection guide
 ```
-
-## Run locally
-
-Use **PHP 8.4**, **Composer 2**, and **Node.js 22.x (22.13 or newer)** with npm.
-
-1. Run `composer run setup` from `web` as described in the [web and backend guide](web/README.md). The script installs PHP and web dependencies, generates the application key, runs migrations, and builds the frontend.
-2. Configure and migrate MySQL, then complete the remaining backend steps in that guide: install Reverb, seed demo data, create the storage link, and rebuild with the Reverb environment values.
-3. Start the development processes from `web` with `composer run dev`.
-4. Follow the [mobile guide](mobile/README.md) to connect to the backend and start Expo.
-
-The seeders include local admin, staff, and customer accounts for exploring each role. AI features require a server-side Groq key; the booking and management screens can be explored without one.
 
 ## Validation
 
