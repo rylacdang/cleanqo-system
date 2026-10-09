@@ -1,3 +1,4 @@
+import { useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { TextInputProps, useWindowDimensions, View } from 'react-native';
@@ -60,6 +61,7 @@ export function EditProfileModal({
   onSave,
   onClose,
 }: EditProfileModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();

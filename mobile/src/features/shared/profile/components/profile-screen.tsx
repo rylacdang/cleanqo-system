@@ -1,3 +1,4 @@
+import { themeColor, themeStyle, themeBarStyle, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -28,6 +29,8 @@ import { EditProfileModal } from './edit-profile-modal';
 import { ProfileSecurityModal } from './profile-security-modal';
 import { ProfileSkeleton } from './profile-skeleton';
 import { LanguageSelector } from './language-selector';
+import { ThemeSelector } from './theme-selector';
+import { useThemeStore } from '@/store/use-theme-store';
 
 interface ProfileRowProps {
   icon: keyof typeof Feather.glyphMap;
@@ -39,30 +42,40 @@ interface ProfileRowProps {
 }
 
 function ProfileRow({ icon, label, value, onPress, disabled, destructive }: ProfileRowProps) {
+  useTheme();
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || !onPress}
       activeOpacity={0.7}
-      className="flex-row items-center justify-between p-4 border-b border-slate-100"
+      className="flex-row items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800"
     >
       <View className="flex-row items-center flex-1 pr-3">
-        <Feather name={icon} size={18} color={destructive ? '#EF4444' : '#64748B'} />
+        <Feather name={icon} size={18} color={themeColor(destructive ? '#EF4444' : '#64748B')} />
         <View className="ml-3 flex-1">
-          <Text className={`text-sm font-bold ${destructive ? 'text-rose-500' : 'text-slate-800'}`}>
+          <Text
+            className={`text-sm font-bold ${destructive ? 'text-rose-500' : 'text-slate-800 dark:text-slate-200'}`}
+          >
             {label}
           </Text>
-          {value ? <Text className="text-xs text-slate-500 mt-1">{value}</Text> : null}
+          {value ? (
+            <Text className="text-xs text-slate-500 mt-1 dark:text-slate-400">{value}</Text>
+          ) : null}
         </View>
       </View>
-      {onPress && !disabled ? <Feather name="chevron-right" size={18} color="#94A3B8" /> : null}
+      {onPress && !disabled ? (
+        <Feather name="chevron-right" size={18} color={themeColor('#94A3B8')} />
+      ) : null}
     </TouchableOpacity>
   );
 }
 
 export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
+  useTheme();
   const { t, language } = useTranslation();
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const preference = useThemeStore((state) => state.preference);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const profile = useProfile();
@@ -80,8 +93,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
     : null;
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
@@ -100,7 +113,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
         }
       >
         <View className="px-5 pb-2 pt-3 flex-row items-center justify-between">
-          <Text className="text-[28px] font-black text-slate-900 tracking-tight">
+          <Text className="text-[28px] font-black text-slate-900 tracking-tight dark:text-slate-100">
             {t('Profile')}
           </Text>
           <View className="flex-row items-center gap-2">
@@ -111,21 +124,27 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel={t('Loyalty card')}
-                className="min-h-10 flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2"
+                className="min-h-10 flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2 dark:border-slate-700 dark:bg-slate-900"
                 style={{ opacity: busy ? 0.5 : 1 }}
               >
-                <Feather name="award" size={14} color={loyaltyMedal?.color ?? '#007D9D'} />
+                <Feather
+                  name="award"
+                  size={14}
+                  color={themeColor(loyaltyMedal?.color ?? '#007D9D')}
+                />
                 <Text
                   className="ml-1.5 text-xs font-black"
-                  style={{ color: loyaltyMedal?.color ?? '#007D9D' }}
+                  style={themeStyle({ color: loyaltyMedal?.color ?? '#007D9D' })}
                 >
                   {loyaltyPoints == null ? '—' : t('{value1} pts', { value1: loyaltyPoints })}
                 </Text>
               </TouchableOpacity>
             ) : (
-              <View className="bg-white border border-slate-200 px-3.5 py-2 rounded-full flex-row items-center">
+              <View className="bg-white border border-slate-200 px-3.5 py-2 rounded-full flex-row items-center dark:bg-slate-900 dark:border-slate-700">
                 <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5" />
-                <Text className="text-xs font-bold text-slate-600">{t('Online')}</Text>
+                <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  {t('Online')}
+                </Text>
               </View>
             )}
           </View>
@@ -137,8 +156,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
           <>
             <View className="items-center mt-3 mb-6">
               <View
-                className="w-24 h-24 rounded-full bg-white border-2 border-primary items-center justify-center overflow-hidden"
-                style={shadows.card}
+                className="w-24 h-24 rounded-full bg-white border-2 border-primary items-center justify-center overflow-hidden dark:bg-slate-900"
+                style={themeStyle(shadows.card)}
               >
                 {avatarUrl && avatarUrl !== failedAvatarUrl ? (
                   <Image
@@ -154,14 +173,14 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 )}
               </View>
               <View className="flex-row items-center mt-3 gap-1.5">
-                <Text className="text-xl font-black text-slate-900 tracking-tight">
+                <Text className="text-xl font-black text-slate-900 tracking-tight dark:text-slate-100">
                   {user?.name || (role === 'staff' ? t('Staff') : t('Customer'))}
                 </Text>
                 {user?.email_verified_at ? (
-                  <MaterialIcons name="verified" size={22} color="#01B5E5" />
+                  <MaterialIcons name="verified" size={22} color={themeColor('#01B5E5')} />
                 ) : null}
               </View>
-              <Text className="text-xs font-semibold text-slate-400 mt-1">
+              <Text className="text-xs font-semibold text-slate-400 mt-1 dark:text-slate-400">
                 {memberSince
                   ? t('Member since {value1}', { value1: memberSince })
                   : role === 'staff'
@@ -175,12 +194,14 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 <TouchableOpacity
                   onPress={profile.refreshProfile}
                   disabled={busy || profile.isRefreshing}
-                  className="bg-rose-50 border border-rose-100 rounded-2xl p-4 mb-3.5"
+                  className="bg-rose-50 border border-rose-100 rounded-2xl p-4 mb-3.5 dark:bg-rose-950 dark:border-rose-800"
                 >
-                  <Text className="text-sm text-rose-600">
+                  <Text className="text-sm text-rose-600 dark:text-rose-400">
                     {localizeSystemError(profile.refreshError)}
                   </Text>
-                  <Text className="text-xs font-bold text-rose-600 mt-1">{t('Tap to retry')}</Text>
+                  <Text className="text-xs font-bold text-rose-600 mt-1 dark:text-rose-400">
+                    {t('Tap to retry')}
+                  </Text>
                 </TouchableOpacity>
               ) : null}
 
@@ -188,8 +209,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 onPress={profile.openEdit}
                 disabled={!canEdit}
                 activeOpacity={0.8}
-                style={shadows.card}
-                className="bg-white rounded-[22px] p-4 border border-slate-100 flex-row items-center justify-between mb-3.5"
+                style={themeStyle(shadows.card)}
+                className="bg-white rounded-[22px] p-4 border border-slate-100 flex-row items-center justify-between mb-3.5 dark:bg-slate-900 dark:border-slate-800"
               >
                 <View className="flex-row items-center flex-1">
                   <View className="w-11 h-11 rounded-2xl bg-primary/10 items-center justify-center mr-3">
@@ -198,20 +219,23 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                     </Text>
                   </View>
                   <View className="flex-1">
-                    <Text className="text-sm font-black text-slate-900">
+                    <Text className="text-sm font-black text-slate-900 dark:text-slate-100">
                       {t('Personal details')}
                     </Text>
-                    <Text className="text-xs text-slate-500 mt-0.5" numberOfLines={1}>
+                    <Text
+                      className="text-xs text-slate-500 mt-0.5 dark:text-slate-400"
+                      numberOfLines={1}
+                    >
                       {user?.email || t('Add your email')}
                     </Text>
                   </View>
                 </View>
-                <Feather name="chevron-right" size={18} color="#94A3B8" />
+                <Feather name="chevron-right" size={18} color={themeColor('#94A3B8')} />
               </TouchableOpacity>
 
               <View
-                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
-                style={shadows.card}
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+                style={themeStyle(shadows.card)}
               >
                 <ProfileRow
                   icon="phone"
@@ -237,8 +261,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               </View>
 
               <View
-                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
-                style={shadows.card}
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+                style={themeStyle(shadows.card)}
               >
                 <ProfileRow
                   icon="globe"
@@ -247,7 +271,17 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                   onPress={() => setLanguageOpen(true)}
                   disabled={busy}
                 />
-                <ProfileRow icon="sun" label={t('Theme')} value={t('Light')} />
+                <ProfileRow
+                  icon={
+                    preference === 'dark' ? 'moon' : preference === 'system' ? 'smartphone' : 'sun'
+                  }
+                  label={t('Theme')}
+                  value={t(
+                    preference === 'dark' ? 'Dark' : preference === 'system' ? 'System' : 'Light',
+                  )}
+                  onPress={() => setThemeOpen(true)}
+                  disabled={busy}
+                />
                 <ProfileRow
                   icon="clock"
                   label={t('Timezone')}
@@ -257,8 +291,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
 
               {role === 'customer' ? (
                 <View
-                  className="mb-3.5 rounded-[22px] border border-slate-100 bg-white overflow-hidden"
-                  style={shadows.card}
+                  className="mb-3.5 rounded-[22px] border border-slate-100 bg-white overflow-hidden dark:border-slate-800 dark:bg-slate-900"
+                  style={themeStyle(shadows.card)}
                 >
                   <ProfileRow
                     icon="credit-card"
@@ -276,8 +310,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
 
               {role === 'staff' && (
                 <View
-                  className="mb-3.5 overflow-hidden rounded-[22px] border border-slate-100 bg-white"
-                  style={shadows.card}
+                  className="mb-3.5 overflow-hidden rounded-[22px] border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  style={themeStyle(shadows.card)}
                 >
                   <ProfileRow
                     icon="message-square"
@@ -291,8 +325,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               {role === 'staff' ? (
                 <View className="mb-3.5">
                   <View
-                    className="bg-white rounded-[22px] border border-slate-100 overflow-hidden"
-                    style={shadows.card}
+                    className="bg-white rounded-[22px] border border-slate-100 overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+                    style={themeStyle(shadows.card)}
                   >
                     <ProfileRow
                       icon={operation.status?.is_open === false ? 'play-circle' : 'pause-circle'}
@@ -314,8 +348,8 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               ) : null}
 
               <View
-                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden"
-                style={shadows.card}
+                className="bg-white rounded-[22px] border border-slate-100 mb-3.5 overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+                style={themeStyle(shadows.card)}
               >
                 <ProfileRow
                   icon="lock"
@@ -344,10 +378,10 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
                 onPress={profile.logout}
                 disabled={busy}
                 activeOpacity={0.85}
-                style={shadows.card}
-                className="bg-white rounded-2xl py-3.5 items-center justify-center flex-row border border-slate-100 mb-4"
+                style={themeStyle(shadows.card)}
+                className="bg-white rounded-2xl py-3.5 items-center justify-center flex-row border border-slate-100 mb-4 dark:bg-slate-900 dark:border-slate-800"
               >
-                <Feather name="log-out" size={18} color="#EF4444" />
+                <Feather name="log-out" size={18} color={themeColor('#EF4444')} />
                 <Text className="text-sm font-black text-rose-500 ml-2">
                   {profile.isLoggingOut ? t('Logging out...') : t('Log Out')}
                 </Text>
@@ -358,6 +392,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
       </ScrollView>
 
       <LanguageSelector visible={languageOpen} onClose={() => setLanguageOpen(false)} />
+      <ThemeSelector visible={themeOpen} onClose={() => setThemeOpen(false)} />
       <EditProfileModal
         visible={profile.isEditOpen}
         form={profile.form}

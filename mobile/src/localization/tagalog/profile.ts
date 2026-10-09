@@ -1,5 +1,14 @@
 /** Everyday Tagalog: profile interface copy. Keep API identifiers unchanged. */
 export const profileTagalog = {
+  'Choose your theme': 'Piliin ang tema',
+  Dark: 'Madilim',
+  System: 'Ayon sa phone',
+  "Follow your phone's appearance": 'Sundin ang light o dark mode ng phone mo',
+  'Saving theme…': 'Sine-save ang tema…',
+  'We could not save your theme on this device. Tap to retry.':
+    'Hindi na-save ang tema sa device na ito. I-tap para subukan ulit.',
+  'Your theme changed on this device. We could not save it to your account. Tap to retry.':
+    'Nabago na ang tema sa device na ito, pero hindi na-save sa account mo. I-tap para subukan ulit.',
   'Unit / building / barangay': 'Unit / gusali / barangay',
   'City / municipality': 'Lungsod / bayan',
   'Water, electricity, or other interruptions': 'Aberya sa tubig, kuryente, o iba pa',

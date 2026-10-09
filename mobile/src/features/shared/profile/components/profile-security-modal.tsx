@@ -1,3 +1,4 @@
+import { useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { Text, View } from 'react-native';
@@ -33,6 +34,7 @@ export function ProfileSecurityModal({
   onSubmit,
   onClose,
 }: ProfileSecurityModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const isDeleting = action === 'delete';
 
@@ -44,7 +46,7 @@ export function ProfileSecurityModal({
       scrollable
     >
       <View className="px-5 py-5">
-        <Text className="text-sm text-slate-500 mb-5">
+        <Text className="text-sm text-slate-500 mb-5 dark:text-slate-400">
           {isDeleting
             ? t(
                 'This permanently deletes your account. Finish or cancel active bookings first. Completed booking records are retained by the shop.',

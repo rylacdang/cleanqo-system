@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { getLocale } from '@/store/use-language-store';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
@@ -13,6 +14,7 @@ interface BirthdayFieldProps {
 }
 
 export function BirthdayField({ value, onChange, disabled, error }: BirthdayFieldProps) {
+  const { resolved } = useTheme();
   const { t } = useTranslation();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const today = new Date();
@@ -29,7 +31,7 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
 
   return (
     <View className="mb-4 w-full">
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t('Birthday')}
       </Text>
       <TouchableOpacity
@@ -41,10 +43,14 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
         accessibilityRole="button"
         accessibilityLabel={t('Select birthday')}
         className={`h-[54px] flex-row items-center rounded-2xl border px-4 ${
-          error ? 'border-rose-400 bg-rose-50/60' : 'border-slate-200 bg-slate-50'
+          error
+            ? 'border-rose-400 bg-rose-50/60 dark:bg-rose-950/60'
+            : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950'
         }`}
       >
-        <Text className={`flex-1 text-base ${value ? 'text-slate-900' : 'text-slate-400'}`}>
+        <Text
+          className={`flex-1 text-base ${value ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-400'}`}
+        >
           {value
             ? date.toLocaleDateString(getLocale(), {
                 month: 'long',
@@ -53,10 +59,11 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
               })
             : t('Select your birthday')}
         </Text>
-        <Feather name="calendar" size={18} color="#94A3B8" />
+        <Feather name="calendar" size={18} color={themeColor('#94A3B8')} />
       </TouchableOpacity>
       {isPickerOpen && !disabled ? (
         <DateTimePicker
+          themeVariant={resolved}
           value={date}
           mode="date"
           maximumDate={today}
@@ -76,7 +83,9 @@ export function BirthdayField({ value, onChange, disabled, error }: BirthdayFiel
           accessibilityRole="button"
           className="self-start mt-2"
         >
-          <Text className="text-xs font-semibold text-slate-500">{t('Clear birthday')}</Text>
+          <Text className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {t('Clear birthday')}
+          </Text>
         </TouchableOpacity>
       ) : null}
       {error ? (

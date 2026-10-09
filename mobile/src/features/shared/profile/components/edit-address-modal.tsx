@@ -1,3 +1,4 @@
+import { useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -68,6 +69,7 @@ export function EditAddressModal({
   onSave,
   onClose,
 }: EditAddressModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
