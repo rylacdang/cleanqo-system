@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import React, { useMemo } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -45,16 +46,16 @@ function renderInlineFormatted(
       return (
         <Text
           key={index}
-          style={{
+          style={themeStyle({
             fontWeight: '700',
             color: isDark ? '#FFFFFF' : '#0F172A',
             fontSize,
             lineHeight,
-          }}
+          })}
         >
           <BubblesStreamText
             text={part.slice(2, -2)}
-            color={isDark ? '#FFFFFF' : '#0F172A'}
+            color={themeColor(isDark ? '#FFFFFF' : '#0F172A')}
             animate={animate}
           />
         </Text>
@@ -64,16 +65,16 @@ function renderInlineFormatted(
       return (
         <Text
           key={index}
-          style={{
+          style={themeStyle({
             fontStyle: 'italic',
             color: isDark ? '#E2E8F0' : '#334155',
             fontSize,
             lineHeight,
-          }}
+          })}
         >
           <BubblesStreamText
             text={part.slice(1, -1)}
-            color={isDark ? '#E2E8F0' : '#334155'}
+            color={themeColor(isDark ? '#E2E8F0' : '#334155')}
             animate={animate}
           />
         </Text>
@@ -83,7 +84,7 @@ function renderInlineFormatted(
       return (
         <Text
           key={index}
-          style={{
+          style={themeStyle({
             fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
             backgroundColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#F1F5F9',
             color: isDark ? '#38BDF8' : '#0284A8',
@@ -91,11 +92,11 @@ function renderInlineFormatted(
             paddingHorizontal: 4,
             paddingVertical: 1,
             borderRadius: 4,
-          }}
+          })}
         >
           <BubblesStreamText
             text={part.slice(1, -1)}
-            color={isDark ? '#38BDF8' : '#0284A8'}
+            color={themeColor(isDark ? '#38BDF8' : '#0284A8')}
             animate={animate}
           />
         </Text>
@@ -104,13 +105,17 @@ function renderInlineFormatted(
     return (
       <Text
         key={index}
-        style={{
+        style={themeStyle({
           color: isDark ? '#F1F5F9' : '#1E293B',
           fontSize,
           lineHeight,
-        }}
+        })}
       >
-        <BubblesStreamText text={part} color={isDark ? '#F1F5F9' : '#1E293B'} animate={animate} />
+        <BubblesStreamText
+          text={part}
+          color={themeColor(isDark ? '#F1F5F9' : '#1E293B')}
+          animate={animate}
+        />
       </Text>
     );
   });
@@ -177,9 +182,11 @@ const MarkdownTable = React.memo(function MarkdownTable({
   headers,
   rows,
   isLast,
-  theme = 'light',
+  theme: themeOverride,
   size = 'md',
 }: MarkdownTableProps) {
+  const { resolved } = useTheme();
+  const theme = themeOverride ?? resolved;
   const isDark = theme === 'dark';
   const colWidths = useMemo(() => {
     const numCols = Math.max(headers.length, ...rows.map((r) => r.length));
@@ -214,42 +221,42 @@ const MarkdownTable = React.memo(function MarkdownTable({
       }}
     >
       <View
-        style={{
+        style={themeStyle({
           borderRadius: 12,
           borderWidth: 1,
           borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(203, 213, 225, 0.9)',
           backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#FFFFFF',
           overflow: 'hidden',
-        }}
+        })}
       >
         {/* Table Header */}
         <View
-          style={{
+          style={themeStyle({
             flexDirection: 'row',
             backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#F0F9FC',
             borderBottomWidth: 1,
             borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#CBD5E1',
-          }}
+          })}
         >
           {headers.map((header, colIdx) => (
             <View
               key={colIdx}
-              style={{
+              style={themeStyle({
                 width: colWidths[colIdx],
                 paddingHorizontal: 12,
                 paddingVertical: 8,
                 justifyContent: 'center',
                 borderRightWidth: colIdx < numCols - 1 ? 1 : 0,
                 borderRightColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#CBD5E1',
-              }}
+              })}
             >
               <Text
-                style={{
+                style={themeStyle({
                   fontSize: 12,
                   fontWeight: '700',
                   color: isDark ? '#FFFFFF' : '#1E293B',
                   textAlign: 'left',
-                }}
+                })}
               >
                 {renderInlineFormatted(header, theme, size, animate)}
               </Text>
@@ -261,7 +268,7 @@ const MarkdownTable = React.memo(function MarkdownTable({
         {rows.map((row, rowIdx) => (
           <View
             key={rowIdx}
-            style={{
+            style={themeStyle({
               flexDirection: 'row',
               borderBottomWidth: rowIdx === rows.length - 1 ? 0 : 1,
               borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#E2E8F0',
@@ -272,29 +279,29 @@ const MarkdownTable = React.memo(function MarkdownTable({
                 : rowIdx % 2 === 1
                   ? '#F8FAFC'
                   : '#FFFFFF',
-            }}
+            })}
           >
             {Array.from({ length: numCols }).map((_, colIdx) => {
               const cell = row[colIdx] || '';
               return (
                 <View
                   key={colIdx}
-                  style={{
+                  style={themeStyle({
                     width: colWidths[colIdx],
                     paddingHorizontal: 12,
                     paddingVertical: 8,
                     justifyContent: 'center',
                     borderRightWidth: colIdx < numCols - 1 ? 1 : 0,
                     borderRightColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                  }}
+                  })}
                 >
                   <Text
-                    style={{
+                    style={themeStyle({
                       fontSize: 12,
                       fontWeight: '400',
                       color: isDark ? '#E2E8F0' : '#334155',
                       textAlign: 'left',
-                    }}
+                    })}
                   >
                     {renderInlineFormatted(cell, theme, size, animate)}
                   </Text>
@@ -311,9 +318,11 @@ const MarkdownTable = React.memo(function MarkdownTable({
 export const BubblesMarkdown = React.memo(function BubblesMarkdown({
   content,
   streaming = false,
-  theme = 'light',
+  theme: themeOverride,
   size = 'md',
 }: BubblesMarkdownProps) {
+  const { resolved } = useTheme();
+  const theme = themeOverride ?? resolved;
   const reduceMotion = useReducedMotion();
   const animate = streaming && !reduceMotion;
   const isDark = theme === 'dark';
@@ -480,14 +489,14 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                 }}
               >
                 <Text
-                  style={{
+                  style={themeStyle({
                     fontSize: hFontSize,
                     lineHeight: hLineHeight,
                     fontWeight: '700',
                     color: isDark ? '#FFFFFF' : '#0F172A',
                     textTransform: block.level === 3 ? 'uppercase' : 'none',
                     letterSpacing: block.level === 3 ? 0.6 : -0.2,
-                  }}
+                  })}
                 >
                   {renderInlineFormatted(block.text, theme, size, animate)}
                 </Text>
@@ -515,7 +524,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     }}
                   >
                     <View
-                      style={{
+                      style={themeStyle({
                         width: isLg ? 7 : 6,
                         height: isLg ? 7 : 6,
                         borderRadius: 4,
@@ -523,15 +532,15 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                         marginTop: isLg ? 8 : 7,
                         marginRight: 10,
                         flexShrink: 0,
-                      }}
+                      })}
                     />
                     <Text
-                      style={{
+                      style={themeStyle({
                         flex: 1,
                         fontSize,
                         lineHeight,
                         color: textColor,
-                      }}
+                      })}
                     >
                       {renderInlineFormatted(item, theme, size, animate)}
                     </Text>
@@ -560,24 +569,24 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     }}
                   >
                     <Text
-                      style={{
+                      style={themeStyle({
                         fontSize,
                         lineHeight,
                         fontWeight: '700',
                         color: isDark ? '#38BDF8' : '#01B5E5',
                         marginRight: 8,
                         flexShrink: 0,
-                      }}
+                      })}
                     >
                       {item.number}.
                     </Text>
                     <Text
-                      style={{
+                      style={themeStyle({
                         flex: 1,
                         fontSize,
                         lineHeight,
                         color: textColor,
-                      }}
+                      })}
                     >
                       {renderInlineFormatted(item.text, theme, size, animate)}
                     </Text>
@@ -603,7 +612,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
             return (
               <View
                 key={index}
-                style={{
+                style={themeStyle({
                   marginVertical: 6,
                   marginBottom: isLast ? 0 : 8,
                   borderRadius: 12,
@@ -612,31 +621,35 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                   backgroundColor: isDark ? 'rgba(0, 0, 0, 0.6)' : '#0F172A',
                   borderWidth: isDark ? 1 : 0,
                   borderColor: 'rgba(255, 255, 255, 0.15)',
-                }}
+                })}
               >
                 {block.language ? (
                   <Text
-                    style={{
+                    style={themeStyle({
                       fontSize: 10,
                       fontWeight: '700',
                       color: '#38BDF8',
                       textTransform: 'uppercase',
                       letterSpacing: 1,
                       marginBottom: 6,
-                    }}
+                    })}
                   >
                     {block.language}
                   </Text>
                 ) : null}
                 <Text
-                  style={{
+                  style={themeStyle({
                     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
                     fontSize: 12,
                     color: '#F8FAFC',
                     lineHeight: 18,
-                  }}
+                  })}
                 >
-                  <BubblesStreamText text={block.code} color="#F8FAFC" animate={animate} />
+                  <BubblesStreamText
+                    text={block.code}
+                    color={themeColor('#F8FAFC')}
+                    animate={animate}
+                  />
                 </Text>
               </View>
             );
@@ -645,12 +658,12 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
             return (
               <View
                 key={index}
-                style={{
+                style={themeStyle({
                   height: 1,
                   backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#E2E8F0',
                   marginVertical: 8,
                   width: '100%',
-                }}
+                })}
               />
             );
 
@@ -665,11 +678,11 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                 }}
               >
                 <Text
-                  style={{
+                  style={themeStyle({
                     fontSize,
                     lineHeight,
                     color: textColor,
-                  }}
+                  })}
                 >
                   {renderInlineFormatted(block.text, theme, size, animate)}
                 </Text>

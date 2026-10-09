@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeColor, themeStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -40,6 +41,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
   placeholder,
   inputRef: externalInputRef,
 }: BubblesInputBarProps) {
+  useTheme();
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -283,15 +285,15 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
           <TouchableOpacity
             onPress={handleCancelRecording}
             activeOpacity={0.7}
-            className="h-11 w-11 items-center justify-center rounded-full bg-rose-50 border border-rose-100"
+            className="h-11 w-11 items-center justify-center rounded-full bg-rose-50 border border-rose-100 dark:bg-rose-950 dark:border-rose-800"
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="trash-2" size={19} color="#F43F5E" />
+            <Feather name="trash-2" size={19} color={themeColor('#F43F5E')} />
           </TouchableOpacity>
 
           {/* Center Pill: CleanQo Primary Cyan Capsule + White Controls */}
           <View
-            style={{
+            style={themeStyle({
               backgroundColor: '#01B5E5', // CleanQo Primary DEFAULT
               borderRadius: 24,
               height: 48,
@@ -300,7 +302,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
               shadowOpacity: 0.18,
               shadowRadius: 5,
               elevation: 2,
-            }}
+            })}
             className="flex-1 flex-row items-center px-3 mx-2 justify-between"
           >
             {/* White Circular Pause/Resume Toggle with CleanQo Sky Blue Icon */}
@@ -308,9 +310,9 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
               onPress={handleTogglePause}
               activeOpacity={0.8}
               style={{ width: 28, height: 28, borderRadius: 14 }}
-              className="bg-white items-center justify-center shadow-xs"
+              className="bg-white items-center justify-center shadow-xs dark:bg-slate-900"
             >
-              <Feather name={isPaused ? 'play' : 'pause'} size={13} color="#0284C7" />
+              <Feather name={isPaused ? 'play' : 'pause'} size={13} color={themeColor('#0284C7')} />
             </TouchableOpacity>
 
             {/* Live Audio Waveform Bars / Dots in Crisp CleanQo White (GPU-accelerated) */}
@@ -320,14 +322,14 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
                 return (
                   <Animated.View
                     key={idx}
-                    style={{
+                    style={themeStyle({
                       width: 2.5,
                       height: baseH,
                       borderRadius: 1.25,
                       backgroundColor: '#FFFFFF',
                       opacity: isPaused ? 0.35 : 0.98,
                       transform: [{ scaleY: anim }],
-                    }}
+                    })}
                   />
                 );
               })}
@@ -351,7 +353,12 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
             className="h-11 w-11 items-center justify-center rounded-full bg-[#01B5E5] shadow-xs"
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="send" size={18} color="#FFFFFF" style={{ marginLeft: 2 }} />
+            <Feather
+              name="send"
+              size={18}
+              color={themeColor('#FFFFFF')}
+              style={{ marginLeft: 2 }}
+            />
           </TouchableOpacity>
         </View>
       ) : (
@@ -361,7 +368,7 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
         <View className="flex-row items-end gap-2.5">
           {/* Main Input Container */}
           <View
-            className="flex-1 flex-row items-end bg-white px-3.5 py-1.5 shadow-sm border border-slate-100"
+            className="flex-1 flex-row items-end bg-white px-3.5 py-1.5 shadow-sm border border-slate-100 dark:bg-slate-900 dark:border-slate-800"
             style={{
               borderRadius: 24,
               minHeight: 46,
@@ -373,27 +380,32 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
                 onPress={onToggleSuggestions}
                 activeOpacity={0.7}
                 className={`mr-1.5 h-8 w-8 items-center justify-center rounded-full mb-0.5 ${
-                  showSuggestions ? 'bg-primary/20' : 'bg-[#E0F7FC]'
+                  showSuggestions ? 'bg-primary/20' : 'bg-[#E0F7FC] dark:bg-[#083344]'
                 }`}
               >
-                <Feather name={showSuggestions ? 'x' : 'plus'} size={16} color="#01B5E5" />
+                <Feather
+                  name={showSuggestions ? 'x' : 'plus'}
+                  size={16}
+                  color={themeColor('#01B5E5')}
+                />
               </TouchableOpacity>
             ) : (
-              <View className="mr-1.5 h-8 w-8 items-center justify-center rounded-full bg-[#E0F7FC] mb-0.5">
-                <Feather name="paperclip" size={15} color="#01B5E5" />
+              <View className="mr-1.5 h-8 w-8 items-center justify-center rounded-full bg-[#E0F7FC] mb-0.5 dark:bg-[#083344]">
+                <Feather name="paperclip" size={15} color={themeColor('#01B5E5')} />
               </View>
             )}
 
             {/* Text Input - Always interactive without locking the user out */}
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               ref={inputRef}
               value={text}
               onChangeText={setText}
               placeholder={placeholder || t('Type your message...')}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={themeColor('#94A3B8')}
               maxLength={MAX_CHAR_COUNT}
               multiline
-              className="max-h-28 flex-1 px-1.5 text-sm font-medium text-slate-800"
+              className="max-h-28 flex-1 px-1.5 text-sm font-medium text-slate-800 dark:text-slate-200"
               style={{
                 textAlignVertical: 'top',
                 paddingTop: Platform.OS === 'ios' ? 8 : 6,
@@ -413,9 +425,13 @@ export const BubblesInputBar = React.memo(function BubblesInputBar({
             className="h-11 w-11 items-center justify-center rounded-full shadow-sm bg-[#01B5E5] mb-0.5"
           >
             {isLoading && !canSend ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
             ) : (
-              <Feather name={canSend ? 'arrow-up' : 'mic'} size={18} color="#FFFFFF" />
+              <Feather
+                name={canSend ? 'arrow-up' : 'mic'}
+                size={18}
+                color={themeColor('#FFFFFF')}
+              />
             )}
           </TouchableOpacity>
         </View>

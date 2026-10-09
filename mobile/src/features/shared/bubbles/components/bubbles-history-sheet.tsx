@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { BaseModal } from '@/components/ui/modal';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -19,6 +20,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
   onSelectPrompt,
   role,
 }: BubblesHistorySheetProps) {
+  useTheme();
   const { t } = useTranslation();
   const promptHistory = useBubblesStore((state) => state.sessions[role].promptHistory);
   const clearHistory = useBubblesStore((state) => state.clearHistory);
@@ -42,25 +44,27 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
       <View className="flex-1 justify-end bg-black/40">
         <TouchableOpacity className="flex-1" activeOpacity={1} onPress={onClose} />
 
-        <View className="max-h-[85%] rounded-t-3xl bg-white px-5 pt-4 pb-8 shadow-xl">
+        <View className="max-h-[85%] rounded-t-3xl bg-white px-5 pt-4 pb-8 shadow-xl dark:bg-slate-900">
           {/* Sheet Handle */}
-          <View className="mb-3 self-center h-1 w-10 rounded-full bg-slate-300" />
+          <View className="mb-3 self-center h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
 
           {/* Header */}
-          <View className="mb-4 flex-row items-center justify-between border-b border-slate-100 pb-3">
+          <View className="mb-4 flex-row items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <View className="flex-row items-center">
               <View className="mr-2 h-8 w-8 items-center justify-center rounded-xl bg-[#01B5E5]/10">
-                <Feather name="clock" size={16} color="#01B5E5" />
+                <Feather name="clock" size={16} color={themeColor('#01B5E5')} />
               </View>
-              <Text className="text-base font-black text-slate-900">{t('History')}</Text>
+              <Text className="text-base font-black text-slate-900 dark:text-slate-100">
+                {t('History')}
+              </Text>
             </View>
 
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.7}
-              className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
+              className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
             >
-              <Feather name="x" size={20} color="#64748B" />
+              <Feather name="x" size={20} color={themeColor('#64748B')} />
             </TouchableOpacity>
           </View>
 
@@ -72,7 +76,7 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
             {promptHistory.length > 0 ? (
               <View>
                 <View className="mb-2.5 flex-row items-center justify-between">
-                  <Text className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <Text className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
                     {t('Recent Questions')}
                   </Text>
                   <TouchableOpacity onPress={() => clearHistory(role)} activeOpacity={0.7}>
@@ -86,27 +90,32 @@ export const BubblesHistorySheet = React.memo(function BubblesHistorySheet({
                       key={`${entry.query}-${index}`}
                       onPress={() => handleSelect(entry.query)}
                       activeOpacity={0.7}
-                      className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3"
+                      className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 dark:border-slate-700 dark:bg-slate-950/80"
                     >
-                      <Feather name="message-square" size={14} color="#01B5E5" />
+                      <Feather name="message-square" size={14} color={themeColor('#01B5E5')} />
                       <View className="ml-2.5 flex-1 pr-2">
-                        <Text className="text-xs font-medium text-slate-700" numberOfLines={2}>
+                        <Text
+                          className="text-xs font-medium text-slate-700 dark:text-slate-200"
+                          numberOfLines={2}
+                        >
                           &quot;{entry.query}&quot;
                         </Text>
-                        <Text className="mt-1 text-[10px] font-medium text-slate-400">
+                        <Text className="mt-1 text-[10px] font-medium text-slate-400 dark:text-slate-400">
                           {formatDate(entry.timestamp)}
                         </Text>
                       </View>
-                      <Feather name="arrow-up-right" size={14} color="#94A3B8" />
+                      <Feather name="arrow-up-right" size={14} color={themeColor('#94A3B8')} />
                     </TouchableOpacity>
                   ))}
                 </View>
               </View>
             ) : (
               <View className="items-center px-4 py-6">
-                <Feather name="clock" size={24} color="#94A3B8" />
-                <Text className="mt-3 text-sm font-bold text-slate-700">{t('No history yet')}</Text>
-                <Text className="mt-1 text-center text-xs text-slate-500">
+                <Feather name="clock" size={24} color={themeColor('#94A3B8')} />
+                <Text className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+                  {t('No history yet')}
+                </Text>
+                <Text className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
                   {t('Ask Bubbles a question and it will appear here.')}
                 </Text>
               </View>

@@ -1,3 +1,4 @@
+import { themeBarStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -37,6 +38,7 @@ interface BubblesChatViewProps {
 }
 
 export function BubblesChatView({ role }: BubblesChatViewProps) {
+  useTheme();
   const { t } = useTranslation();
   const language = useLanguageStore((state) => state.language);
   useEffect(() => {
@@ -304,8 +306,11 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const chatTitle = role === 'staff' ? t('Staff Operations AI') : t('Bubbles AI Assistant');
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+    <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]" edges={['top']}>
+      <StatusBar
+        barStyle={themeBarStyle('dark-content')}
+        backgroundColor={themeColor('#F8FAFC', 'background')}
+      />
 
       {/* Luminous Ambient Background matching CleanQo colors */}
       <BubblesAmbientBackground />

@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeColor, useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -300,6 +301,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
   onClose,
   onSubmit,
 }: BubblesQuestionCardProps) {
+  useTheme();
   const { t } = useTranslation();
   const defaultSteps = role === 'staff' ? STAFF_BOOKING_STEPS : CUSTOMER_BOOKING_STEPS;
   const steps = stepsProp && stepsProp.length > 0 ? stepsProp : defaultSteps;
@@ -374,11 +376,11 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
   };
 
   return (
-    <View className="mx-4 mb-2 rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-md">
+    <View className="mx-4 mb-2 rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-md dark:bg-slate-900 dark:border-slate-700/90">
       {/* Header Row: Question Title on Left, Pagination & Close on Right */}
-      <View className="flex-row items-center justify-between pb-2.5 border-b border-slate-100">
+      <View className="flex-row items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
         <Text
-          className="flex-1 text-sm font-bold text-slate-900 tracking-tight pr-2"
+          className="flex-1 text-sm font-bold text-slate-900 tracking-tight pr-2 dark:text-slate-100"
           numberOfLines={1}
         >
           {currentStep.question}
@@ -393,11 +395,11 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             style={{ opacity: isFirstStep ? 0.35 : 1 }}
           >
-            <Feather name="chevron-left" size={14} color="#64748B" />
+            <Feather name="chevron-left" size={14} color={themeColor('#64748B')} />
           </TouchableOpacity>
 
           {/* Stepper Count: e.g. < 1 of 4 > */}
-          <Text className="text-[11px] font-semibold text-slate-500">
+          <Text className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             {currentStepIndex + 1} {t('of')} {totalSteps}
           </Text>
 
@@ -409,7 +411,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             style={{ opacity: isLastStep ? 0.35 : 1 }}
           >
-            <Feather name="chevron-right" size={14} color="#64748B" />
+            <Feather name="chevron-right" size={14} color={themeColor('#64748B')} />
           </TouchableOpacity>
 
           {/* Close Button */}
@@ -419,7 +421,7 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             className="ml-2 pl-1"
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="x" size={15} color="#64748B" />
+            <Feather name="x" size={15} color={themeColor('#64748B')} />
           </TouchableOpacity>
         </View>
       </View>
@@ -427,16 +429,17 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       {/* Options or Inline Custom Input */}
       {isCustomInputActive ? (
         <View className="py-2.5">
-          <View className="flex-row items-center rounded-xl bg-slate-50 border border-[#01B5E5]/40 px-3 py-2 shadow-2xs">
+          <View className="flex-row items-center rounded-xl bg-slate-50 border border-[#01B5E5]/40 px-3 py-2 shadow-2xs dark:bg-slate-950">
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               value={customInputText}
               onChangeText={setCustomInputText}
               placeholder={t('Type your custom answer...')}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={themeColor('#94A3B8')}
               autoFocus
               returnKeyType={isLastStep ? 'done' : 'next'}
               onSubmitEditing={handleApplyCustomAnswer}
-              className="flex-1 text-xs font-semibold text-slate-800"
+              className="flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
               style={{ paddingVertical: Platform.OS === 'ios' ? 4 : 2 }}
             />
             <TouchableOpacity
@@ -444,10 +447,10 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
               onPress={handleApplyCustomAnswer}
               activeOpacity={0.7}
               className={`ml-2 h-7 w-7 rounded-lg items-center justify-center ${
-                customInputText.trim() ? 'bg-[#01B5E5]' : 'bg-slate-200'
+                customInputText.trim() ? 'bg-[#01B5E5]' : 'bg-slate-200 dark:bg-slate-700'
               }`}
             >
-              <Feather name="check" size={14} color="#FFFFFF" />
+              <Feather name="check" size={14} color={themeColor('#FFFFFF')} />
             </TouchableOpacity>
           </View>
 
@@ -459,8 +462,8 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
             activeOpacity={0.7}
             className="mt-2.5 flex-row items-center self-start px-1"
           >
-            <Feather name="arrow-left" size={12} color="#64748B" />
-            <Text className="ml-1 text-xs font-semibold text-slate-500">
+            <Feather name="arrow-left" size={12} color={themeColor('#64748B')} />
+            <Text className="ml-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t('Back to options')}
             </Text>
           </TouchableOpacity>
@@ -477,26 +480,28 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
                 onPress={() => handleSelectOption(opt.value)}
                 activeOpacity={0.7}
                 className={`flex-row items-center py-2.5 px-2 ${
-                  !isLastItem ? 'border-b border-slate-100' : ''
-                } ${isSelected ? 'bg-[#E0F7FC]/50 rounded-xl' : ''}`}
+                  !isLastItem ? 'border-b border-slate-100 dark:border-slate-800' : ''
+                } ${isSelected ? 'bg-[#E0F7FC]/50 rounded-xl dark:bg-[#083344]/50' : ''}`}
               >
                 {/* Number Badge */}
-                <View className="h-6 w-6 rounded-md bg-[#E0F7FC] border border-[#BAE6FD] items-center justify-center mr-3">
+                <View className="h-6 w-6 rounded-md bg-[#E0F7FC] border border-[#BAE6FD] items-center justify-center mr-3 dark:bg-[#083344] dark:border-[#075985]">
                   <Text className="text-xs font-bold text-[#01B5E5]">{opt.number}</Text>
                 </View>
 
                 {/* Option Text and Sublabel */}
                 <View className="flex-1 pr-2">
-                  <Text className="text-xs font-bold text-slate-800">{opt.label}</Text>
+                  <Text className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    {opt.label}
+                  </Text>
                   {opt.sublabel ? (
-                    <Text className="text-[10px] font-normal text-slate-500 mt-0.5">
+                    <Text className="text-[10px] font-normal text-slate-500 mt-0.5 dark:text-slate-400">
                       {opt.sublabel}
                     </Text>
                   ) : null}
                 </View>
 
                 {/* Selection Arrow */}
-                <Feather name="arrow-right" size={13} color="#01B5E5" />
+                <Feather name="arrow-right" size={13} color={themeColor('#01B5E5')} />
               </TouchableOpacity>
             );
           })}
@@ -504,15 +509,17 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       )}
 
       {/* Footer Controls: "Something else" on Left, "Skip" on Right */}
-      <View className="flex-row items-center justify-between pt-2.5 mt-0.5 border-t border-slate-100">
+      <View className="flex-row items-center justify-between pt-2.5 mt-0.5 border-t border-slate-100 dark:border-slate-800">
         {!isCustomInputActive ? (
           <TouchableOpacity
             onPress={() => setIsCustomInputActive(true)}
             activeOpacity={0.7}
             className="flex-row items-center py-1 px-1.5"
           >
-            <Feather name="edit-2" size={12} color="#64748B" />
-            <Text className="ml-1.5 text-xs font-medium text-slate-500">{t('Something else')}</Text>
+            <Feather name="edit-2" size={12} color={themeColor('#64748B')} />
+            <Text className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t('Something else')}
+            </Text>
           </TouchableOpacity>
         ) : (
           <View />
@@ -521,9 +528,9 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
         <TouchableOpacity
           onPress={isLastStep ? onClose : handleNextStep}
           activeOpacity={0.7}
-          className="rounded-md bg-slate-100 border border-slate-200/80 px-2.5 py-1"
+          className="rounded-md bg-slate-100 border border-slate-200/80 px-2.5 py-1 dark:bg-slate-800 dark:border-slate-700/80"
         >
-          <Text className="text-xs font-bold text-slate-600">{t('Skip')}</Text>
+          <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">{t('Skip')}</Text>
         </TouchableOpacity>
       </View>
     </View>

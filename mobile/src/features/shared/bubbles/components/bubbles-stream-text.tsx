@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Text } from 'react-native';
 
@@ -11,6 +12,7 @@ const ArrivingWord = React.memo(function ArrivingWord({
   text,
   color,
 }: Omit<BubblesStreamTextProps, 'animate'>) {
+  useTheme();
   const [reveal] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -28,12 +30,12 @@ const ArrivingWord = React.memo(function ArrivingWord({
 
   return (
     <Animated.Text
-      style={{
+      style={themeStyle({
         color: reveal.interpolate({
           inputRange: [0, 1],
           outputRange: ['transparent', color],
         }),
-      }}
+      })}
     >
       {text}
     </Animated.Text>
@@ -42,12 +44,13 @@ const ArrivingWord = React.memo(function ArrivingWord({
 
 /** Stable word positions keep earlier text visible as the stream extends its final word. */
 export function BubblesStreamText({ text, color, animate }: BubblesStreamTextProps) {
-  if (!animate) return <Text style={{ color }}>{text}</Text>;
+  useTheme();
+  if (!animate) return <Text style={themeStyle({ color })}>{text}</Text>;
 
   return (
     <>
       {(text.match(/\S+\s*|\s+/g) ?? []).map((word, index) => (
-        <ArrivingWord key={index} text={word} color={color} />
+        <ArrivingWord key={index} text={word} color={themeColor(color)} />
       ))}
     </>
   );

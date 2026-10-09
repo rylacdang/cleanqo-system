@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
@@ -18,6 +19,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
   onRetry,
   onCopy,
 }: BubblesBubbleProps) {
+  useTheme();
   const { t } = useTranslation();
   const isUser = message.sender === 'user';
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
@@ -49,14 +51,14 @@ export const BubblesBubble = React.memo(function BubblesBubble({
       <View className="my-2.5 flex-row justify-end items-end px-4">
         {/* User Message Bubble */}
         <View className="max-w-[85%]">
-          <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100">
-            <Text className="text-sm font-normal leading-relaxed text-slate-800">
+          <View className="rounded-2xl bg-white px-4 py-3 shadow-xs border border-slate-100 dark:bg-slate-900 dark:border-slate-800">
+            <Text className="text-sm font-normal leading-relaxed text-slate-800 dark:text-slate-200">
               {message.text}
             </Text>
             {message.status === 'sending' ? (
               <View className="mt-1.5 flex-row items-center gap-1.5">
-                <ActivityIndicator size="small" color="#94A3B8" />
-                <Text className="text-[11px] font-medium text-slate-400">
+                <ActivityIndicator size="small" color={themeColor('#94A3B8')} />
+                <Text className="text-[11px] font-medium text-slate-400 dark:text-slate-400">
                   {t('Transcribing voice...')}
                 </Text>
               </View>
@@ -90,7 +92,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               <Feather
                 name={copied ? 'check' : 'copy'}
                 size={14}
-                color={copied ? '#01B5E5' : '#94A3B8'}
+                color={themeColor(copied ? '#01B5E5' : '#94A3B8')}
               />
             </TouchableOpacity>
 
@@ -107,7 +109,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               <Feather
                 name={isSpeakingThis ? 'volume-2' : 'volume-1'}
                 size={14}
-                color={isSpeakingThis ? '#01B5E5' : '#94A3B8'}
+                color={themeColor(isSpeakingThis ? '#01B5E5' : '#94A3B8')}
               />
             </TouchableOpacity>
 
@@ -123,7 +125,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               <Feather
                 name="thumbs-up"
                 size={14}
-                color={feedback === 'liked' ? '#01B5E5' : '#94A3B8'}
+                color={themeColor(feedback === 'liked' ? '#01B5E5' : '#94A3B8')}
               />
             </TouchableOpacity>
 
@@ -139,7 +141,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
               <Feather
                 name="thumbs-down"
                 size={14}
-                color={feedback === 'disliked' ? '#E11D48' : '#94A3B8'}
+                color={themeColor(feedback === 'disliked' ? '#E11D48' : '#94A3B8')}
               />
             </TouchableOpacity>
 
@@ -152,7 +154,7 @@ export const BubblesBubble = React.memo(function BubblesBubble({
                 accessibilityRole="button"
                 accessibilityLabel={t('Regenerate response')}
               >
-                <Feather name="rotate-cw" size={14} color="#94A3B8" />
+                <Feather name="rotate-cw" size={14} color={themeColor('#94A3B8')} />
               </TouchableOpacity>
             ) : null}
           </View>
