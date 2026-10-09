@@ -1,3 +1,4 @@
+import { themeStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
@@ -6,6 +7,7 @@ import { BottomNavbar } from '@/components/bottom-navbar';
 import { BubblesVoiceModal } from '@/features/shared/bubbles/components/bubbles-voice-modal';
 
 export default function CustomerTabsLayout() {
+  useTheme();
   const { t } = useTranslation();
   const slideTransition = useTabSlideTransition();
   const router = useRouter();
@@ -49,6 +51,7 @@ export default function CustomerTabsLayout() {
         screenOptions={{
           headerShown: false,
           ...slideTransition,
+          sceneStyle: themeStyle(slideTransition.sceneStyle),
           freezeOnBlur: true,
         }}
       >

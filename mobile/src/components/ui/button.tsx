@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -27,6 +28,7 @@ export function Button({
   className = '',
   ...props
 }: ButtonProps) {
+  useTheme();
   const isPrimary = variant === 'primary';
   const isOutline = variant === 'outline';
   const isGhost = variant === 'ghost';
@@ -35,18 +37,18 @@ export function Button({
   const containerStyles = isPrimary
     ? 'bg-primary'
     : isOutline || isSocial
-      ? 'border border-slate-200 bg-white'
+      ? 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
       : isGhost
         ? 'bg-transparent'
-        : 'bg-slate-100';
+        : 'bg-slate-100 dark:bg-slate-800';
 
   const textStyles = isPrimary
     ? 'text-white font-bold text-base'
     : isSocial || isOutline
-      ? 'text-slate-800 font-semibold text-[15px]'
+      ? 'text-slate-800 font-semibold text-[15px] dark:text-slate-200'
       : isGhost
         ? 'text-primary font-semibold text-sm'
-        : 'text-slate-800 font-semibold text-sm';
+        : 'text-slate-800 font-semibold text-sm dark:text-slate-200';
 
   const paddingStyles = isSocial
     ? 'py-3.5 px-4 h-13'
@@ -59,11 +61,11 @@ export function Button({
       disabled={disabled || loading}
       activeOpacity={0.82}
       className={`flex-row items-center justify-center rounded-2xl ${paddingStyles} ${containerStyles} ${className}`}
-      style={disabled ? { opacity: 0.5 } : undefined}
+      style={themeStyle(disabled ? { opacity: 0.5 } : undefined)}
       {...props}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={isPrimary ? '#FFFFFF' : '#01B5E5'} />
+        <ActivityIndicator size="small" color={themeColor(isPrimary ? '#FFFFFF' : '#01B5E5')} />
       ) : (
         <>
           {leftIcon && <View className="mr-2.5 shrink-0">{leftIcon}</View>}

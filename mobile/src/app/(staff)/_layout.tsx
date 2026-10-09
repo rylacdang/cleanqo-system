@@ -1,7 +1,9 @@
+import { themeStyle, useTheme } from '@/theme';
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 
 export default function StaffLayout() {
+  useTheme();
   const reduceMotion = useReducedMotion();
   return (
     <Stack
@@ -10,7 +12,7 @@ export default function StaffLayout() {
         animation: reduceMotion ? 'none' : 'slide_from_right',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
-        contentStyle: { backgroundColor: '#F8FAFC' },
+        contentStyle: themeStyle({ backgroundColor: '#F8FAFC' }),
       }}
     >
       <Stack.Screen name="(tabs)" />

@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View, useColorScheme } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -6,28 +7,28 @@ import type { ToasterProps } from 'sonner-native';
 
 const createDefaultIcons = () => ({
   success: (
-    <View style={[styles.badge, styles.badgeSuccess]}>
-      <Feather name="check" size={13} color="#FFFFFF" />
+    <View style={themeStyle([styles.badge, styles.badgeSuccess])}>
+      <Feather name="check" size={13} color={themeColor('#FFFFFF')} />
     </View>
   ),
   error: (
-    <View style={[styles.badge, styles.badgeError]}>
-      <Feather name="x" size={13} color="#FFFFFF" />
+    <View style={themeStyle([styles.badge, styles.badgeError])}>
+      <Feather name="x" size={13} color={themeColor('#FFFFFF')} />
     </View>
   ),
   warning: (
-    <View style={[styles.badge, styles.badgeWarning]}>
-      <Feather name="alert-triangle" size={12} color="#FFFFFF" />
+    <View style={themeStyle([styles.badge, styles.badgeWarning])}>
+      <Feather name="alert-triangle" size={12} color={themeColor('#FFFFFF')} />
     </View>
   ),
   info: (
-    <View style={[styles.badge, styles.badgeInfo]}>
-      <Feather name="info" size={13} color="#FFFFFF" />
+    <View style={themeStyle([styles.badge, styles.badgeInfo])}>
+      <Feather name="info" size={13} color={themeColor('#FFFFFF')} />
     </View>
   ),
   loading: (
-    <View style={[styles.badge, styles.badgeLoading]}>
-      <ActivityIndicator size="small" color="#01B5E5" />
+    <View style={themeStyle([styles.badge, styles.badgeLoading])}>
+      <ActivityIndicator size="small" color={themeColor('#01B5E5')} />
     </View>
   ),
 });
@@ -41,6 +42,7 @@ export function Toaster({
   gap = 8,
   ...props
 }: ToasterProps) {
+  useTheme();
   const colorScheme = useColorScheme();
   const isDark = props.theme === 'dark' || (props.theme === 'system' && colorScheme === 'dark');
 

@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
@@ -19,6 +20,7 @@ import { authService } from '@/services/auth';
 import { ApiError } from '@/types/auth';
 
 export default function RegisterScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const [name, setName] = useState('');
@@ -109,7 +111,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-white dark:bg-slate-900" edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -127,21 +129,23 @@ export default function RegisterScreen() {
               className="absolute left-0 top-0 size-10 items-center justify-center -ml-2 z-10"
               activeOpacity={0.7}
             >
-              <Feather name="chevron-left" size={24} color="#0F172A" />
+              <Feather name="chevron-left" size={24} color={themeColor('#0F172A')} />
             </TouchableOpacity>
 
             <View className="items-center">
-              <Text className="text-xl font-bold tracking-tight text-slate-900">
+              <Text className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t("Let's get started!")}
               </Text>
-              <Text className="mt-0.5 text-xs text-slate-400">{t('Create your new account')}</Text>
+              <Text className="mt-0.5 text-xs text-slate-400 dark:text-slate-400">
+                {t('Create your new account')}
+              </Text>
             </View>
           </View>
 
           {/* General Error Banner */}
           {errors.general && (
-            <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200">
-              <Text className="text-xs font-medium text-rose-600 text-center">
+            <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200 dark:bg-rose-950 dark:border-rose-800">
+              <Text className="text-xs font-medium text-rose-600 text-center dark:text-rose-400">
                 {localizeSystemError(errors.general)}
               </Text>
             </View>
@@ -230,12 +234,14 @@ export default function RegisterScreen() {
             >
               <View
                 className={`mt-0.5 w-5 h-5 items-center justify-center rounded-md border ${
-                  agreeTerms ? 'border-primary bg-primary' : 'border-slate-300 bg-white'
+                  agreeTerms
+                    ? 'border-primary bg-primary'
+                    : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900'
                 }`}
               >
-                {agreeTerms && <Feather name="check" size={12} color="#FFFFFF" />}
+                {agreeTerms && <Feather name="check" size={12} color={themeColor('#FFFFFF')} />}
               </View>
-              <Text className="flex-1 text-xs leading-5 text-slate-600">
+              <Text className="flex-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
                 {t("I agree to CleanQo's ")}
                 <Text className="font-semibold text-primary">{t('Terms of Service')}</Text>{' '}
                 {t('and')} <Text className="font-semibold text-primary">{t('Privacy Policy')}</Text>
@@ -252,13 +258,15 @@ export default function RegisterScreen() {
               onPress={handleRegister}
               loading={loading}
               className="mt-2"
-              rightIcon={<Feather name="arrow-right" size={18} color="#FFFFFF" />}
+              rightIcon={<Feather name="arrow-right" size={18} color={themeColor('#FFFFFF')} />}
             />
           </View>
 
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
-            <Text className="text-sm text-slate-500">{t('Already have an account?')}</Text>
+            <Text className="text-sm text-slate-500 dark:text-slate-400">
+              {t('Already have an account?')}
+            </Text>
             <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
               <Text className="text-sm font-bold text-primary">{t('Sign in')}</Text>
             </TouchableOpacity>

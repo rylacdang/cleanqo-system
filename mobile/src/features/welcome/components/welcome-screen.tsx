@@ -1,3 +1,4 @@
+import { themeColor, themeBarStyle, themeStyle, useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import React, { useEffect, useRef } from 'react';
 import { languageService } from '@/services/language';
@@ -58,6 +59,7 @@ const WELCOME_PAGES = [
 ] as const;
 
 function NextButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  useTheme();
   const { t } = useTranslation();
   return (
     <TouchableOpacity
@@ -68,12 +70,13 @@ function NextButton({ onPress, disabled }: { onPress: () => void; disabled: bool
       accessibilityLabel={t('Continue')}
       className="h-16 w-16 rounded-full bg-primary-700 items-center justify-center"
     >
-      <Feather name="chevrons-right" size={26} color="#FFFFFF" />
+      <Feather name="chevrons-right" size={26} color={themeColor('#FFFFFF')} />
     </TouchableOpacity>
   );
 }
 
 export function WelcomeScreen() {
+  useTheme();
   const { t, language } = useTranslation();
   const router = useRouter();
   const { height, width } = useWindowDimensions();
@@ -98,7 +101,7 @@ export function WelcomeScreen() {
 
   return (
     <View className="flex-1 bg-primary">
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={themeBarStyle('light-content')} />
       <View className="absolute inset-0" pointerEvents="none" accessibilityElementsHidden>
         <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
           <Defs>
@@ -148,13 +151,13 @@ export function WelcomeScreen() {
 
           <Animated.View
             className="flex-1"
-            style={transition.pageStyle}
+            style={themeStyle(transition.pageStyle)}
             pointerEvents={isTransitioning ? 'none' : 'auto'}
           >
             {!isFirstPage ? (
               <Animated.View
                 className="px-6 pt-6"
-                style={transition.textStyle}
+                style={themeStyle(transition.textStyle)}
                 accessibilityLiveRegion="polite"
               >
                 <Text className="text-[38px] leading-[44px] font-semibold tracking-tight text-white">
@@ -172,7 +175,7 @@ export function WelcomeScreen() {
             {isLastPage ? (
               <Animated.View
                 className="px-6 flex-1 justify-center py-8"
-                style={transition.imageStyle}
+                style={themeStyle(transition.imageStyle)}
               >
                 <View accessibilityRole="radiogroup" style={{ gap: 14 }}>
                   {LANGUAGES.map((option) => {
@@ -187,17 +190,19 @@ export function WelcomeScreen() {
                         accessibilityState={{ checked: selected }}
                         accessibilityLabel={option.label}
                         className={`rounded-[26px] border p-6 flex-row items-center ${
-                          selected ? 'border-white bg-white' : 'border-white/40 bg-white/10'
+                          selected
+                            ? 'border-white bg-white dark:bg-slate-900'
+                            : 'border-white/40 bg-white/10'
                         }`}
                       >
                         <View className="flex-1 pr-4">
                           <Text
-                            className={`text-2xl font-bold ${selected ? 'text-primary-700' : 'text-white'}`}
+                            className={`text-2xl font-bold ${selected ? 'text-primary-700 dark:text-primary-300' : 'text-white'}`}
                           >
                             {option.label}
                           </Text>
                           <Text
-                            className={`mt-2 text-sm ${selected ? 'text-slate-500' : 'text-white/80'}`}
+                            className={`mt-2 text-sm ${selected ? 'text-slate-500 dark:text-slate-400' : 'text-white/80'}`}
                           >
                             {option.description}
                           </Text>
@@ -205,7 +210,9 @@ export function WelcomeScreen() {
                         <View
                           className={`h-8 w-8 rounded-full border items-center justify-center ${selected ? 'border-primary bg-primary' : 'border-white/60'}`}
                         >
-                          {selected ? <Feather name="check" size={18} color="#FFFFFF" /> : null}
+                          {selected ? (
+                            <Feather name="check" size={18} color={themeColor('#FFFFFF')} />
+                          ) : null}
                         </View>
                       </TouchableOpacity>
                     );
@@ -215,11 +222,11 @@ export function WelcomeScreen() {
             ) : (
               <Animated.View
                 className="flex-1 items-center justify-center py-6"
-                style={transition.imageStyle}
+                style={themeStyle(transition.imageStyle)}
               >
                 {isFirstPage ? (
                   <View
-                    className="rounded-full bg-white items-center justify-center"
+                    className="rounded-full bg-white items-center justify-center dark:bg-slate-900"
                     style={{ width: illustrationHeight * 0.78, height: illustrationHeight * 0.78 }}
                   >
                     <Image
@@ -243,7 +250,7 @@ export function WelcomeScreen() {
             {isFirstPage ? (
               <Animated.View
                 className="px-6 pb-6"
-                style={transition.textStyle}
+                style={themeStyle(transition.textStyle)}
                 accessibilityLiveRegion="polite"
               >
                 <View className="flex-row items-end justify-between">
@@ -256,7 +263,7 @@ export function WelcomeScreen() {
               </Animated.View>
             ) : null}
             {isLastPage ? (
-              <Animated.View className="px-6 pb-4" style={transition.textStyle}>
+              <Animated.View className="px-6 pb-4" style={themeStyle(transition.textStyle)}>
                 <TouchableOpacity
                   onPress={continueWelcome}
                   disabled={isTransitioning}
@@ -265,8 +272,8 @@ export function WelcomeScreen() {
                   className="h-16 rounded-[22px] bg-primary-700 flex-row items-center justify-between px-6"
                 >
                   <Text className="text-base font-bold text-white">{t('Get started')}</Text>
-                  <View className="h-9 w-9 rounded-full bg-white items-center justify-center">
-                    <Feather name="arrow-right" size={18} color="#0369A1" />
+                  <View className="h-9 w-9 rounded-full bg-white items-center justify-center dark:bg-slate-900">
+                    <Feather name="arrow-right" size={18} color={themeColor('#0369A1')} />
                   </View>
                 </TouchableOpacity>
               </Animated.View>
@@ -281,7 +288,9 @@ export function WelcomeScreen() {
               accessibilityLabel={t('Previous introduction page')}
               className="h-12 w-12 items-center justify-center"
             >
-              {!isFirstPage ? <Feather name="arrow-left" size={20} color="#FFFFFF" /> : null}
+              {!isFirstPage ? (
+                <Feather name="arrow-left" size={20} color={themeColor('#FFFFFF')} />
+              ) : null}
             </TouchableOpacity>
             <View className="flex-row" style={{ gap: 8 }}>
               {WELCOME_PAGES.map((item, index) => (

@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import {
@@ -21,6 +22,7 @@ import { authService } from '@/services/auth';
 import { ApiError } from '@/types/auth';
 
 export default function LoginScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -97,7 +99,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-white dark:bg-slate-900" edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -115,21 +117,23 @@ export default function LoginScreen() {
               className="absolute left-0 top-0 size-10 items-center justify-center -ml-2 z-10"
               activeOpacity={0.7}
             >
-              <Feather name="chevron-left" size={24} color="#0F172A" />
+              <Feather name="chevron-left" size={24} color={themeColor('#0F172A')} />
             </TouchableOpacity>
 
             <View className="items-center">
-              <Text className="text-xl font-bold tracking-tight text-slate-900">
+              <Text className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t('Welcome back')}
               </Text>
-              <Text className="mt-0.5 text-xs text-slate-400">{t('Login to your account')}</Text>
+              <Text className="mt-0.5 text-xs text-slate-400 dark:text-slate-400">
+                {t('Login to your account')}
+              </Text>
             </View>
           </View>
 
           {/* General Error Banner */}
           {errors.general && (
-            <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200">
-              <Text className="text-xs font-medium text-rose-600 text-center">
+            <View className="mb-4 rounded-xl bg-rose-50 p-3.5 border border-rose-200 dark:bg-rose-950 dark:border-rose-800">
+              <Text className="text-xs font-medium text-rose-600 text-center dark:text-rose-400">
                 {localizeSystemError(errors.general)}
               </Text>
             </View>
@@ -178,12 +182,16 @@ export default function LoginScreen() {
               >
                 <View
                   className={`w-5 h-5 items-center justify-center rounded-md border ${
-                    rememberMe ? 'border-primary bg-primary' : 'border-slate-300 bg-white'
+                    rememberMe
+                      ? 'border-primary bg-primary'
+                      : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900'
                   }`}
                 >
-                  {rememberMe && <Feather name="check" size={12} color="#FFFFFF" />}
+                  {rememberMe && <Feather name="check" size={12} color={themeColor('#FFFFFF')} />}
                 </View>
-                <Text className="text-xs font-medium text-slate-600">{t('Remember me')}</Text>
+                <Text className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t('Remember me')}
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity activeOpacity={0.7} className="py-1">
@@ -196,14 +204,16 @@ export default function LoginScreen() {
               label={t('Sign In')}
               onPress={handleLogin}
               loading={loading}
-              rightIcon={<Feather name="arrow-right" size={18} color="#FFFFFF" />}
+              rightIcon={<Feather name="arrow-right" size={18} color={themeColor('#FFFFFF')} />}
             />
 
             {/* Simple Divider */}
             <View className="my-5 flex-row items-center justify-center">
-              <View className="h-px flex-1 bg-slate-200" />
-              <Text className="mx-4 text-xs font-normal text-slate-400">{t('or')}</Text>
-              <View className="h-px flex-1 bg-slate-200" />
+              <View className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+              <Text className="mx-4 text-xs font-normal text-slate-400 dark:text-slate-400">
+                {t('or')}
+              </Text>
+              <View className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
             </View>
 
             {/* Social Buttons (1 column stacked) */}
@@ -253,7 +263,9 @@ export default function LoginScreen() {
 
           {/* Bottom Switcher */}
           <View className="mt-8 mb-4 flex-row items-center justify-center">
-            <Text className="text-sm text-slate-500">{t("Don't have an account? ")}</Text>
+            <Text className="text-sm text-slate-500 dark:text-slate-400">
+              {t("Don't have an account? ")}
+            </Text>
             <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
               <Text className="text-sm font-bold text-primary">{t('Sign up')}</Text>
             </TouchableOpacity>

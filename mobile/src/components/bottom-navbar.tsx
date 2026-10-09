@@ -1,3 +1,4 @@
+import { themeColor, themeStyle, useTheme } from '@/theme';
 import { t } from '@/localization';
 import React from 'react';
 import {
@@ -88,6 +89,7 @@ interface NavTabButtonProps {
 }
 
 function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
+  useTheme();
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -96,7 +98,11 @@ function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
     >
       <View className="items-center w-full">
         <View className="h-7 w-full items-center justify-center relative">
-          <Feather name={tab.iconName} size={24} color={isActive ? '#01B5E5' : '#94A3B8'} />
+          <Feather
+            name={tab.iconName}
+            size={24}
+            color={themeColor(isActive ? '#01B5E5' : '#94A3B8')}
+          />
 
           {tab.badge ? (
             <View className="absolute -top-1.5 right-2 h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1">
@@ -107,7 +113,7 @@ function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
 
         <Text
           className={`mt-1 text-xs text-center leading-tight ${
-            isActive ? 'font-bold text-primary' : 'font-medium text-slate-400'
+            isActive ? 'font-bold text-primary' : 'font-medium text-slate-400 dark:text-slate-400'
           }`}
           numberOfLines={1}
         >
@@ -127,6 +133,7 @@ export function BottomNavbar({
   floating = true,
   className = '',
 }: BottomNavbarProps) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom + (Platform.OS === 'ios' ? 6 : 10), 16);
 
@@ -135,15 +142,15 @@ export function BottomNavbar({
 
   return (
     <View
-      style={[
+      style={themeStyle([
         floating
           ? [styles.floatingContainer, { bottom: bottomOffset }]
           : [styles.dockedContainer, { paddingBottom: Math.max(insets.bottom, 8) }],
-      ]}
+      ])}
       className={className}
       pointerEvents="box-none"
     >
-      <View style={[styles.islandBar, isListening && styles.islandBarListening]}>
+      <View style={themeStyle([styles.islandBar, isListening && styles.islandBarListening])}>
         {/* Left 2 Tabs */}
         {leftTabs.map((tab) => (
           <NavTabButton
@@ -158,23 +165,23 @@ export function BottomNavbar({
         <View className="flex-1 items-center justify-end pb-2.5">
           <View className="h-7 w-full items-center justify-center relative">
             {/* Radiant glowing blue halo when listening */}
-            {isListening ? <View style={styles.listeningGlow} /> : null}
+            {isListening ? <View style={themeStyle(styles.listeningGlow)} /> : null}
 
             <TouchableOpacity
               onPress={centerAction.onPress}
               onLongPress={centerAction.onLongPress}
               delayLongPress={350}
               activeOpacity={0.85}
-              style={[
+              style={themeStyle([
                 styles.centerButton,
                 { backgroundColor: centerAction.bgColor || '#01B5E5' },
                 isListening && styles.centerButtonListening,
-              ]}
+              ])}
             >
               {imageSrc ? (
                 <Image
                   source={imageSrc}
-                  style={styles.mascotImage}
+                  style={themeStyle(styles.mascotImage)}
                   contentFit="contain"
                   transition={200}
                 />
@@ -182,7 +189,7 @@ export function BottomNavbar({
                 <Feather
                   name={centerAction.iconName || 'cpu'}
                   size={26}
-                  color={centerAction.iconColor || '#FFFFFF'}
+                  color={themeColor(centerAction.iconColor || '#FFFFFF')}
                 />
               )}
             </TouchableOpacity>
@@ -190,7 +197,7 @@ export function BottomNavbar({
 
           <Text
             className={`mt-1 text-xs font-bold text-center leading-tight ${
-              isListening ? 'text-[#0284C7]' : 'text-primary'
+              isListening ? 'text-[#0284C7] dark:text-[#38BDF8]' : 'text-primary'
             }`}
             numberOfLines={1}
           >

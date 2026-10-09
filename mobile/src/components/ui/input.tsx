@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeColor, themeStyle, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
@@ -20,23 +21,24 @@ export function Input({
   style,
   ...props
 }: InputProps) {
+  useTheme();
   useTranslation();
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <View className="mb-4 w-full">
-      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {label}
       </Text>
 
       <View
         className={`h-[48px] flex-row items-center rounded-2xl border px-4 ${
           error
-            ? 'border-rose-400 bg-rose-50/60'
+            ? 'border-rose-400 bg-rose-50/60 dark:bg-rose-950/60'
             : isFocused
-              ? 'border-primary bg-white'
-              : 'border-slate-200 bg-slate-50'
+              ? 'border-primary bg-white dark:bg-slate-900'
+              : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950'
         }`}
       >
         {iconName && (
@@ -44,14 +46,15 @@ export function Input({
             <Feather
               name={iconName}
               size={18}
-              color={error ? '#F43F5E' : isFocused ? '#01B5E5' : '#94A3B8'}
+              color={themeColor(error ? '#F43F5E' : isFocused ? '#01B5E5' : '#94A3B8')}
             />
           </View>
         )}
 
         <TextInput
-          style={[styles.textInput, style]}
-          placeholderTextColor="#94A3B8"
+          keyboardAppearance={themeKeyboardAppearance()}
+          style={themeStyle([styles.textInput, style])}
+          placeholderTextColor={themeColor('#94A3B8')}
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -69,7 +72,7 @@ export function Input({
             <Feather
               name={showPassword ? 'eye-off' : 'eye'}
               size={18}
-              color={isFocused ? '#01B5E5' : '#94A3B8'}
+              color={themeColor(isFocused ? '#01B5E5' : '#94A3B8')}
             />
           </TouchableOpacity>
         )}
@@ -80,7 +83,7 @@ export function Input({
           {localizeSystemError(error)}
         </Text>
       ) : hint ? (
-        <Text className="mt-1 text-xs text-slate-400">{hint}</Text>
+        <Text className="mt-1 text-xs text-slate-400 dark:text-slate-400">{hint}</Text>
       ) : null}
     </View>
   );

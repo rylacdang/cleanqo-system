@@ -1,3 +1,4 @@
+import { themeStyle, themeBarStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useCallback, useState, type ReactNode } from 'react';
 import { StatusBar, StyleSheet, Text, View } from 'react-native';
@@ -19,6 +20,7 @@ export function DeferredScreen({
   fallback,
   initiallyReady = false,
 }: DeferredScreenProps) {
+  useTheme();
   const { t } = useTranslation();
   const [ready, setReady] = useState(initiallyReady);
   const insets = useSafeAreaInsets();
@@ -38,23 +40,27 @@ export function DeferredScreen({
   // Keep the navigation commit free of per-block animation hooks and card/store work.
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={themeStyle([styles.screen, { paddingTop: insets.top }])}
       accessibilityLabel={t('{value1} loading', { value1: title })}
     >
-      <StatusBar barStyle="dark-content" />
-      <Text style={styles.title}>{title}</Text>
-      <View style={[styles.block, styles.search]} />
-      <View style={styles.row}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
+      <Text style={themeStyle(styles.title)}>{title}</Text>
+      <View style={themeStyle([styles.block, styles.search])} />
+      <View style={themeStyle(styles.row)}>
         {Array.from({ length: columns === 2 ? 4 : 3 }, (_, index) => (
-          <View key={index} style={[styles.block, styles.metric]} />
+          <View key={index} style={themeStyle([styles.block, styles.metric])} />
         ))}
       </View>
-      <View style={[styles.block, styles.filters]} />
-      <View style={styles.grid}>
+      <View style={themeStyle([styles.block, styles.filters])} />
+      <View style={themeStyle(styles.grid)}>
         {Array.from({ length: columns === 2 ? 4 : 2 }, (_, index) => (
           <View
             key={index}
-            style={[styles.block, styles.card, { width: columns === 2 ? '48.5%' : '100%' }]}
+            style={themeStyle([
+              styles.block,
+              styles.card,
+              { width: columns === 2 ? '48.5%' : '100%' },
+            ])}
           />
         ))}
       </View>

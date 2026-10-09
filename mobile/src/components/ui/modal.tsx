@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -130,6 +131,7 @@ export function BaseModal({
   statusBarTranslucent = true,
   onOpened,
 }: BaseModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -191,7 +193,7 @@ export function BaseModal({
     if (isPageSheet) {
       return (
         <View
-          className="flex-1 bg-[#F8FAFC]"
+          className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]"
           // Use the provider's settled insets; native SafeAreaView can shift during the slide.
           style={{ flex: 1, paddingTop: insets.top, paddingBottom: footer ? 0 : insets.bottom }}
         >
@@ -204,10 +206,10 @@ export function BaseModal({
             {customHeader ? (
               customHeader
             ) : (
-              <View className="px-5 pt-3 pb-3 bg-[#F8FAFC] border-b border-slate-100">
+              <View className="px-5 pt-3 pb-3 bg-[#F8FAFC] border-b border-slate-100 dark:border-slate-800 dark:bg-[#020617]">
                 {defaultShowHandle && (
                   <View className="items-center mb-2">
-                    <View className="h-1.5 w-12 rounded-full bg-slate-200" />
+                    <View className="h-1.5 w-12 rounded-full bg-slate-200 dark:bg-slate-700" />
                   </View>
                 )}
 
@@ -217,11 +219,11 @@ export function BaseModal({
                       <View className="flex-row items-center mb-0.5">
                         <View
                           className="h-1.5 w-1.5 rounded-full mr-1.5"
-                          style={{ backgroundColor: eyebrowColor }}
+                          style={themeStyle({ backgroundColor: eyebrowColor })}
                         />
                         <Text
                           className="text-[10px] font-black uppercase tracking-[2px]"
-                          style={{ color: eyebrowColor }}
+                          style={themeStyle({ color: eyebrowColor })}
                         >
                           {eyebrow}
                         </Text>
@@ -231,14 +233,17 @@ export function BaseModal({
                     <View className="flex-row items-center gap-2.5">
                       {badge}
                       {title && (
-                        <Text className="text-xl font-black text-slate-900" numberOfLines={1}>
+                        <Text
+                          className="text-xl font-black text-slate-900 dark:text-slate-100"
+                          numberOfLines={1}
+                        >
                           {title}
                         </Text>
                       )}
                     </View>
 
                     {subtitle && (
-                      <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+                      <Text className="text-xs font-semibold text-slate-400 mt-0.5 dark:text-slate-400">
                         {subtitle}
                       </Text>
                     )}
@@ -249,10 +254,10 @@ export function BaseModal({
                       onPress={onClose}
                       activeOpacity={0.7}
                       accessibilityLabel={t('Close modal')}
-                      className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 shrink-0"
-                      style={shadows.compact}
+                      className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 shrink-0 dark:bg-slate-900 dark:border-slate-700"
+                      style={themeStyle(shadows.compact)}
                     >
-                      <Feather name="x" size={20} color="#475569" />
+                      <Feather name="x" size={20} color={themeColor('#475569')} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -302,26 +307,32 @@ export function BaseModal({
           )}
 
           <View
-            className={`max-h-[85%] rounded-t-[32px] bg-white px-6 pb-8 pt-6 ${className}`}
-            style={sheetHeight !== undefined ? { height: sheetHeight } : undefined}
+            className={`max-h-[85%] rounded-t-[32px] bg-white px-6 pb-8 pt-6  dark:bg-slate-900 ${className}`}
+            style={themeStyle(sheetHeight !== undefined ? { height: sheetHeight } : undefined)}
           >
             {defaultShowHandle && (
               <View className="items-center mb-3">
-                <View className="h-1 w-12 rounded-full bg-slate-200" />
+                <View className="h-1 w-12 rounded-full bg-slate-200 dark:bg-slate-700" />
               </View>
             )}
 
             {customHeader ? (
               customHeader
             ) : (
-              <View className="flex-row items-center justify-between border-b border-slate-100 pb-3 mb-2">
+              <View className="flex-row items-center justify-between border-b border-slate-100 pb-3 mb-2 dark:border-slate-800">
                 <View className="flex-1 pr-3">
                   <View className="flex-row items-center gap-2.5">
                     {badge}
-                    {title && <Text className="text-base font-black text-slate-900">{title}</Text>}
+                    {title && (
+                      <Text className="text-base font-black text-slate-900 dark:text-slate-100">
+                        {title}
+                      </Text>
+                    )}
                   </View>
                   {subtitle && (
-                    <Text className="text-xs font-semibold text-slate-400 mt-0.5">{subtitle}</Text>
+                    <Text className="text-xs font-semibold text-slate-400 mt-0.5 dark:text-slate-400">
+                      {subtitle}
+                    </Text>
                   )}
                 </View>
 
@@ -330,9 +341,9 @@ export function BaseModal({
                     onPress={onClose}
                     activeOpacity={0.7}
                     accessibilityLabel={t('Close sheet')}
-                    className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
+                    className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0 dark:bg-slate-800"
                   >
-                    <Feather name="x" size={20} color="#64748B" />
+                    <Feather name="x" size={20} color={themeColor('#64748B')} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -374,8 +385,8 @@ export function BaseModal({
         )}
 
         <View
-          className={`w-full max-w-md rounded-[28px] bg-white p-6 ${className}`}
-          style={shadows.modal}
+          className={`w-full max-w-md rounded-[28px] bg-white p-6  dark:bg-slate-900 ${className}`}
+          style={themeStyle(shadows.modal)}
         >
           {customHeader ? (
             customHeader
@@ -385,18 +396,23 @@ export function BaseModal({
                 {eyebrow && (
                   <Text
                     className="text-[10px] font-black uppercase tracking-[2px] mb-0.5"
-                    style={{ color: eyebrowColor }}
+                    style={themeStyle({ color: eyebrowColor })}
                   >
                     {eyebrow}
                   </Text>
                 )}
                 {title && (
-                  <Text className="text-lg font-black text-slate-900" numberOfLines={1}>
+                  <Text
+                    className="text-lg font-black text-slate-900 dark:text-slate-100"
+                    numberOfLines={1}
+                  >
                     {title}
                   </Text>
                 )}
                 {subtitle && (
-                  <Text className="text-xs font-semibold text-slate-400 mt-0.5">{subtitle}</Text>
+                  <Text className="text-xs font-semibold text-slate-400 mt-0.5 dark:text-slate-400">
+                    {subtitle}
+                  </Text>
                 )}
               </View>
 
@@ -405,9 +421,9 @@ export function BaseModal({
                   onPress={onClose}
                   activeOpacity={0.7}
                   accessibilityLabel={t('Close dialog')}
-                  className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0"
+                  className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 shrink-0 dark:bg-slate-800"
                 >
-                  <Feather name="x" size={20} color="#64748B" />
+                  <Feather name="x" size={20} color={themeColor('#64748B')} />
                 </TouchableOpacity>
               )}
             </View>
