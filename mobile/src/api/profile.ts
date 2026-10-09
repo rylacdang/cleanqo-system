@@ -3,6 +3,15 @@ import { ApiResponse, User } from '@/types/auth';
 import { PasswordUpdatePayload, ProfileUpdatePayload } from '@/types/profile';
 
 export const profileApi = {
+  async updateTheme(theme: 'system' | 'light' | 'dark', token: string): Promise<User> {
+    const response = await apiClient.patch<ApiResponse<{ user: User }>>(
+      'settings/preferences',
+      { theme },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return response.data.data.user;
+  },
+
   async updateLanguage(preferred_language: 'en' | 'tl', token: string): Promise<User> {
     const response = await apiClient.patch<ApiResponse<{ user: User }>>(
       'settings/preferences',

@@ -11,6 +11,9 @@ import { Toaster } from '@/components/ui/sonner';
 import { authService } from '@/services/auth';
 import { LanguageSync } from '@/localization/language-sync';
 import { useCustomerBookingNotifications } from '@/hooks/use-customer-booking-notifications';
+import { ThemeSync } from '@/theme/theme-sync';
+import { useTheme, themeStyle } from '@/theme';
+import { StatusBar } from 'expo-status-bar';
 
 // Prevent native splash screen from auto-hiding before auth session is resolved
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -20,6 +23,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 configureReanimatedLogger({ strict: false });
 
 export default function RootLayout() {
+  const { resolved, colors } = useTheme();
   useOperationSync();
   useCustomerBookingNotifications();
   const [ready, setReady] = useState(false);
@@ -39,12 +43,14 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
+      <GestureHandlerRootView style={themeStyle({ flex: 1, backgroundColor: colors.background })}>
+        <ThemeSync />
+        <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
             headerShown: false,
             animation: 'fade',
-            contentStyle: { backgroundColor: '#FFFFFF' },
+            contentStyle: themeStyle({ backgroundColor: colors.background }),
           }}
         >
           <Stack.Screen name="index" options={{ animation: 'fade' }} />
@@ -57,7 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="(customer)" options={{ animation: 'fade' }} />
           <Stack.Screen name="(staff)" options={{ animation: 'fade' }} />
         </Stack>
-        <Toaster position="top-center" />
+        <Toaster position="top-center" theme={resolved} />
         <LanguageSync />
       </GestureHandlerRootView>
     </SafeAreaProvider>

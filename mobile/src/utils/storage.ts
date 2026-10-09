@@ -5,6 +5,7 @@ import { User } from '@/types/auth';
 const TOKEN_KEY = 'cleanqo_auth_token';
 const USER_KEY = 'cleanqo_auth_user';
 const LANGUAGE_KEY = 'cleanqo_language_preferences';
+const THEME_KEY = 'cleanqo_theme_preferences';
 let userWrites: Promise<void> = Promise.resolve();
 
 function queueUserWrite(write: () => Promise<void>): Promise<void> {
@@ -13,6 +14,19 @@ function queueUserWrite(write: () => Promise<void>): Promise<void> {
 }
 
 export const storage = {
+  async getThemePreferences(): Promise<string | null> {
+    if (Platform.OS === 'web')
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_KEY) : null;
+    return SecureStore.getItemAsync(THEME_KEY);
+  },
+
+  async setThemePreferences(value: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_KEY, value);
+      return;
+    }
+    await SecureStore.setItemAsync(THEME_KEY, value);
+  },
   async hasSeenReviewPrompt(userId: number, bookingId: number): Promise<boolean> {
     const key = `cleanqo_review_prompt_${userId}_${bookingId}`;
     if (Platform.OS === 'web') {

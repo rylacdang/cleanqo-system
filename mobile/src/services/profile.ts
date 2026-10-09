@@ -1,3 +1,5 @@
+import { themeService } from '@/services/theme';
+import { useThemeStore } from '@/store/use-theme-store';
 import { t } from '@/localization';
 import { languageService } from '@/services/language';
 import { useLanguageStore } from '@/store/use-language-store';
@@ -8,7 +10,12 @@ import { User } from '@/types/auth';
 import { PasswordUpdatePayload, ProfileUpdatePayload } from '@/types/profile';
 import { storage } from '@/utils/storage';
 
-async function persistUser(user: User, token: string | null, revision: number): Promise<User> {
+async function persistUser(
+  user: User,
+  token: string | null,
+  revision: number,
+  themeRevision: number,
+): Promise<User> {
   const session = useAuthStore.getState();
   if (
     !token ||
@@ -19,10 +26,12 @@ async function persistUser(user: User, token: string | null, revision: number): 
     throw new Error(t('Your session has changed. Please sign in again.'));
   }
 
-  user = languageService.acceptUser(user, revision);
+  user = themeService.acceptUser(languageService.acceptUser(user, revision), themeRevision);
   await storage.setUser(user);
   if (useAuthStore.getState().token === token) {
-    useAuthStore.getState().setUser(languageService.acceptUser(user, revision));
+    useAuthStore
+      .getState()
+      .setUser(themeService.acceptUser(languageService.acceptUser(user, revision), themeRevision));
   }
   return user;
 }
@@ -31,15 +40,17 @@ export const profileService = {
   async getProfile(): Promise<User> {
     const token = useAuthStore.getState().token;
     const revision = useLanguageStore.getState().revision;
+    const themeRevision = useThemeStore.getState().revision;
     const response = await authApi.getMe();
-    return persistUser(response.data.user, token, revision);
+    return persistUser(response.data.user, token, revision, themeRevision);
   },
 
   async updateProfile(payload: Partial<ProfileUpdatePayload>): Promise<User> {
     const token = useAuthStore.getState().token;
     const revision = useLanguageStore.getState().revision;
+    const themeRevision = useThemeStore.getState().revision;
     const user = await profileApi.update(payload);
-    return persistUser(user, token, revision);
+    return persistUser(user, token, revision, themeRevision);
   },
 
   async updatePassword(payload: PasswordUpdatePayload): Promise<void> {
@@ -53,6 +64,7 @@ export const profileService = {
       throw new Error(t('Your session has changed. Please sign in again.'));
     }
     languageService.deactivate();
+    themeService.deactivate();
     await storage.clearAll();
     useAuthStore.getState().clearAuth();
   },

@@ -1,3 +1,5 @@
+import { themeService } from '@/services/theme';
+import { useThemeStore } from '@/store/use-theme-store';
 import { languageService } from '@/services/language';
 import { useLanguageStore } from '@/store/use-language-store';
 import { authApi } from '@/api/auth';
@@ -12,12 +14,13 @@ export const authService = {
   async login(payload: LoginPayload): Promise<AuthData> {
     const response = await authApi.login(payload);
     const { user: accountUser, token, redirect_to } = response.data;
-    const user = languageService.activateUser(accountUser);
+    const user = themeService.activateUser(languageService.activateUser(accountUser));
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
     void languageService.syncPending();
+    void themeService.syncPending();
 
     return { user, token, redirect_to };
   },
@@ -28,12 +31,13 @@ export const authService = {
   async register(payload: RegisterPayload): Promise<User> {
     const response = await authApi.register(payload);
     const { user: accountUser, token } = response.data;
-    const user = languageService.activateUser(accountUser);
+    const user = themeService.activateUser(languageService.activateUser(accountUser));
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
     void languageService.syncPending();
+    void themeService.syncPending();
 
     return user;
   },
@@ -44,12 +48,13 @@ export const authService = {
   async socialLogin(payload: SocialAuthPayload): Promise<User> {
     const response = await authApi.socialAuth(payload);
     const { user: accountUser, token } = response.data;
-    const user = languageService.activateUser(accountUser);
+    const user = themeService.activateUser(languageService.activateUser(accountUser));
 
     await storage.setToken(token);
     await storage.setUser(user);
     useAuthStore.getState().setAuth(user, token);
     void languageService.syncPending();
+    void themeService.syncPending();
 
     return user;
   },
@@ -64,6 +69,7 @@ export const authService = {
       console.warn('Logout API error:', error);
     } finally {
       languageService.deactivate();
+      themeService.deactivate();
       await storage.clearAll();
       useAuthStore.getState().clearAuth();
     }
@@ -73,7 +79,7 @@ export const authService = {
    * Restore existing session from SecureStore on app launch.
    */
   async restoreSession(): Promise<boolean> {
-    await languageService.hydrate();
+    await Promise.all([languageService.hydrate(), themeService.hydrate()]);
     const store = useAuthStore.getState();
     store.setLoading(true);
 
@@ -88,10 +94,12 @@ export const authService = {
 
       if (cachedUser) {
         // Fast path: cached session restored instantly (~30ms) without blocking on network.
-        const localizedUser = languageService.activateUser(cachedUser);
+        const localizedUser = themeService.activateUser(languageService.activateUser(cachedUser));
         store.setAuth(localizedUser, token);
         const requestedRevision = useLanguageStore.getState().revision;
+        const themeRevision = useThemeStore.getState().revision;
         void languageService.syncPending();
+        void themeService.syncPending();
 
         // Silent background verification (stale-while-revalidate)
         authApi
@@ -102,12 +110,20 @@ export const authService = {
               useLanguageStore.getState().activeUserId !== cachedUser.id
             )
               return;
-            const freshUser = languageService.acceptUser(response.data.user, requestedRevision);
+            const freshUser = themeService.acceptUser(
+              languageService.acceptUser(response.data.user, requestedRevision),
+              themeRevision,
+            );
             await storage.setUser(freshUser);
             if (useAuthStore.getState().token === token) {
               useAuthStore
                 .getState()
-                .setUser(languageService.acceptUser(freshUser, requestedRevision));
+                .setUser(
+                  themeService.acceptUser(
+                    languageService.acceptUser(freshUser, requestedRevision),
+                    themeRevision,
+                  ),
+                );
             }
           })
           .catch(async (error) => {
@@ -116,6 +132,7 @@ export const authService = {
               error && typeof error === 'object' && 'status' in error ? error.status : null;
             if ((status === 401 || status === 403) && useAuthStore.getState().token === token) {
               languageService.deactivate();
+              themeService.deactivate();
               await storage.clearAll();
               useAuthStore.getState().clearAuth();
             }
@@ -126,13 +143,15 @@ export const authService = {
 
       // Slow path: token exists but user profile was not cached; fetch before proceeding
       const response = await authApi.getMe();
-      const freshUser = languageService.activateUser(response.data.user);
+      const freshUser = themeService.activateUser(languageService.activateUser(response.data.user));
 
       await storage.setUser(freshUser);
       store.setAuth(freshUser, token);
       void languageService.syncPending();
+      void themeService.syncPending();
       return true;
     } catch {
+      themeService.deactivate();
       await storage.clearAll();
       store.clearAuth();
       return false;
