@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { localizeSystemError, useTranslation } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -19,6 +20,7 @@ import { useScreenFocusEffect } from '@/hooks/use-screen-focus-effect';
 import { useChatStore } from '@/store/use-chat-store';
 
 export default function CustomerMessagesScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -64,23 +66,23 @@ export default function CustomerMessagesScreen() {
     lastFetchedAt.customer === undefined && conversations.length === 0 && !error;
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <TouchableOpacity
           accessibilityLabel={t('Go back')}
           accessibilityRole="button"
           onPress={() => router.back()}
-          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </TouchableOpacity>
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {t('Inbox')}
           </Text>
-          <Text className="text-base font-black tracking-tight text-slate-900">
+          <Text className="text-base font-black tracking-tight text-slate-900 dark:text-slate-100">
             {t('Messages')}
           </Text>
         </View>
@@ -97,20 +99,21 @@ export default function CustomerMessagesScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
         ListHeaderComponent={
-          <View className="mx-5 my-2 flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5">
-            <Feather name="search" size={16} color="#94A3B8" />
+          <View className="mx-5 my-2 flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+            <Feather name="search" size={16} color={themeColor('#94A3B8')} />
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               accessibilityLabel={t('Search')}
               placeholder={t('Search')}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={themeColor('#94A3B8')}
               value={search}
               onChangeText={setSearch}
-              className="ml-2 flex-1 text-[15px] text-slate-900"
+              className="ml-2 flex-1 text-[15px] text-slate-900 dark:text-slate-100"
               style={{ padding: 0 }}
             />
           </View>
@@ -141,7 +144,7 @@ export default function CustomerMessagesScreen() {
               <View className="ml-3 flex-1">
                 <Text
                   numberOfLines={1}
-                  className="text-[15px] text-slate-900"
+                  className="text-[15px] text-slate-900 dark:text-slate-100"
                   style={{ fontWeight: isUnread ? '700' : '400' }}
                 >
                   {name}
@@ -149,10 +152,10 @@ export default function CustomerMessagesScreen() {
                 <Text
                   numberOfLines={1}
                   className="mt-0.5 text-[14px]"
-                  style={{
+                  style={themeStyle({
                     color: isUnread ? '#0F172A' : '#64748B',
                     fontWeight: isUnread ? '600' : '400',
-                  }}
+                  })}
                 >
                   {item.latest_message?.body ||
                     (item.latest_message?.attachment
@@ -171,15 +174,17 @@ export default function CustomerMessagesScreen() {
             <TouchableOpacity
               onPress={() => handleRefresh().catch(() => undefined)}
               accessibilityRole="button"
-              className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+              className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
             >
-              <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
+              <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
+                {localizeSystemError(error)}
+              </Text>
               <Text className="mt-1 text-xs font-semibold text-rose-500">{t('Tap to retry')}</Text>
             </TouchableOpacity>
           ) : (
             <View className="flex-1 items-center justify-center px-8 py-16">
-              <Feather name="message-circle" size={32} color="#01B5E5" />
-              <Text className="mt-4 text-[17px] font-bold text-slate-900">
+              <Feather name="message-circle" size={32} color={themeColor('#01B5E5')} />
+              <Text className="mt-4 text-[17px] font-bold text-slate-900 dark:text-slate-100">
                 {search.trim() ? t('No conversations match your search.') : t('No chats yet')}
               </Text>
             </View>

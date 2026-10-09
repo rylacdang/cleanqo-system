@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import type { TranslationKey } from '@/localization';
 import React, { useState } from 'react';
@@ -35,13 +36,14 @@ export const EmojiPicker = React.memo(function EmojiPicker({
   onSelect,
   onClose,
 }: EmojiPickerProps) {
+  useTheme();
   const { t } = useTranslation();
   const [activeGroup, setActiveGroup] = useState(0);
 
   if (!visible) return null;
 
   return (
-    <View className="mt-2 border-t border-slate-100 pt-2">
+    <View className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
       <View className="mb-1 flex-row items-center gap-1">
         <ScrollView
           horizontal
@@ -57,10 +59,10 @@ export const EmojiPicker = React.memo(function EmojiPicker({
               accessibilityRole="tab"
               accessibilityState={{ selected: activeGroup === index }}
               activeOpacity={0.7}
-              className={`rounded-full px-3 py-2 ${activeGroup === index ? 'bg-sky-50' : ''}`}
+              className={`rounded-full px-3 py-2 ${activeGroup === index ? 'bg-sky-50 dark:bg-sky-950' : ''}`}
             >
               <Text
-                className={`text-xs font-semibold ${activeGroup === index ? 'text-primary' : 'text-slate-500'}`}
+                className={`text-xs font-semibold ${activeGroup === index ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
               >
                 {t(group.title)}
               </Text>
@@ -74,7 +76,7 @@ export const EmojiPicker = React.memo(function EmojiPicker({
           activeOpacity={0.7}
           className="h-10 w-10 items-center justify-center"
         >
-          <Feather name="x" size={18} color="#64748B" />
+          <Feather name="x" size={18} color={themeColor('#64748B')} />
         </TouchableOpacity>
       </View>
 

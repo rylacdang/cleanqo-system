@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useRef, useState } from 'react';
 import {
@@ -31,6 +32,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   onSendMessage,
   isSending = false,
 }: ChatInputBarProps) {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
@@ -192,13 +194,13 @@ export const ChatInputBar = React.memo(function ChatInputBar({
 
   return (
     <View
-      className="border-t border-slate-200 bg-white px-4 pt-2"
+      className="border-t border-slate-200 bg-white px-4 pt-2 dark:border-slate-700 dark:bg-slate-900"
       style={{
         paddingBottom: Math.max(insets.bottom, 12) + (Platform.OS === 'android' ? 6 : 2),
       }}
     >
       {attachment && (
-        <View className="mb-2 flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 p-2">
+        <View className="mb-2 flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
           <View className="relative overflow-hidden rounded-xl">
             {attachment.mimeType.startsWith('image/') ? (
               <Image
@@ -207,8 +209,8 @@ export const ChatInputBar = React.memo(function ChatInputBar({
                 contentFit="cover"
               />
             ) : (
-              <View className="h-16 w-16 items-center justify-center bg-sky-50">
-                <Feather name="file-text" size={28} color="#01B5E5" />
+              <View className="h-16 w-16 items-center justify-center bg-sky-50 dark:bg-sky-950">
+                <Feather name="file-text" size={28} color={themeColor('#01B5E5')} />
               </View>
             )}
             <TouchableOpacity
@@ -219,10 +221,10 @@ export const ChatInputBar = React.memo(function ChatInputBar({
               activeOpacity={0.8}
               className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-black/60"
             >
-              <Feather name="x" size={13} color="#FFFFFF" />
+              <Feather name="x" size={13} color={themeColor('#FFFFFF')} />
             </TouchableOpacity>
           </View>
-          <Text className="ml-2.5 flex-1 text-xs font-medium text-slate-500">
+          <Text className="ml-2.5 flex-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             {attachment.name}
           </Text>
         </View>
@@ -240,7 +242,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
               className="h-10 w-10 items-center justify-center"
               style={{ alignSelf: 'flex-end', marginBottom: 2 }}
             >
-              <Feather name="plus-circle" size={24} color="#01B5E5" />
+              <Feather name="plus-circle" size={24} color={themeColor('#01B5E5')} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handlePickAttachment('camera')}
@@ -251,7 +253,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
               className="h-10 w-10 items-center justify-center"
               style={{ alignSelf: 'flex-end', marginBottom: 2 }}
             >
-              <Feather name="camera" size={22} color="#01B5E5" />
+              <Feather name="camera" size={22} color={themeColor('#01B5E5')} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handlePickAttachment('gallery')}
@@ -262,13 +264,13 @@ export const ChatInputBar = React.memo(function ChatInputBar({
               className="h-10 w-10 items-center justify-center"
               style={{ alignSelf: 'flex-end', marginBottom: 2 }}
             >
-              <Feather name="image" size={22} color="#01B5E5" />
+              <Feather name="image" size={22} color={themeColor('#01B5E5')} />
             </TouchableOpacity>
           </>
         ) : null}
 
         <View
-          className="min-h-[40px] flex-1 flex-row border border-slate-200 bg-slate-50"
+          className="min-h-[40px] flex-1 flex-row border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950"
           style={{
             borderRadius: 20,
             paddingHorizontal: 6,
@@ -277,6 +279,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
           }}
         >
           <TextInput
+            keyboardAppearance={themeKeyboardAppearance()}
             ref={inputRef}
             multiline
             scrollEnabled
@@ -288,8 +291,8 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             onBlur={onStopTyping}
             onFocus={() => setShowEmoji(false)}
             placeholder="Aa"
-            placeholderTextColor="#94A3B8"
-            className="max-h-24 flex-1 text-[15px] text-slate-900"
+            placeholderTextColor={themeColor('#94A3B8')}
+            className="max-h-24 flex-1 text-[15px] text-slate-900 dark:text-slate-100"
             style={{
               paddingHorizontal: 8,
               paddingTop: 8,
@@ -310,7 +313,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             className="h-9 w-9 items-center justify-center rounded-full"
             style={{ alignSelf: 'flex-end', marginBottom: 2 }}
           >
-            <Feather name="smile" size={22} color="#01B5E5" />
+            <Feather name="smile" size={22} color={themeColor('#01B5E5')} />
           </TouchableOpacity>
         </View>
 
@@ -323,9 +326,9 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             style={{ alignSelf: 'flex-end', marginBottom: 2 }}
           >
             {isSending ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
             ) : (
-              <Feather name="send" size={18} color="#FFFFFF" />
+              <Feather name="send" size={18} color={themeColor('#FFFFFF')} />
             )}
           </TouchableOpacity>
         ) : (
@@ -338,7 +341,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
             className="h-10 w-10 items-center justify-center"
             style={{ alignSelf: 'flex-end', marginBottom: 2 }}
           >
-            <Feather name="thumbs-up" size={24} color="#01B5E5" />
+            <Feather name="thumbs-up" size={24} color={themeColor('#01B5E5')} />
           </TouchableOpacity>
         )}
       </View>

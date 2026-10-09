@@ -1,3 +1,4 @@
+import { themeStyle, themeBarStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -5,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function MessagesLoadingScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -12,41 +14,41 @@ export function MessagesLoadingScreen() {
   // Static placeholders keep animation and inbox subscriptions out of the first commit.
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={themeStyle([styles.screen, { paddingTop: insets.top }])}
       accessibilityLabel={t('Messages loading')}
     >
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.header}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
+      <View style={themeStyle(styles.header)}>
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityLabel={t('Go back')}
-          style={styles.back}
+          style={themeStyle(styles.back)}
         >
-          <Text style={styles.arrow}>‹</Text>
+          <Text style={themeStyle(styles.arrow)}>‹</Text>
         </TouchableOpacity>
         <View style={{ alignItems: 'center' }}>
-          <Text style={styles.eyebrow}>{t('INBOX')}</Text>
-          <Text style={styles.title}>{t('Messages')}</Text>
+          <Text style={themeStyle(styles.eyebrow)}>{t('INBOX')}</Text>
+          <Text style={themeStyle(styles.title)}>{t('Messages')}</Text>
         </View>
         <View style={{ width: 44 }} />
       </View>
-      <View style={styles.body}>
-        <View style={[styles.block, styles.search]} />
-        <View style={[styles.block, styles.admin]} />
-        <View style={styles.avatars}>
+      <View style={themeStyle(styles.body)}>
+        <View style={themeStyle([styles.block, styles.search])} />
+        <View style={themeStyle([styles.block, styles.admin])} />
+        <View style={themeStyle(styles.avatars)}>
           {Array.from({ length: 5 }, (_, index) => (
             <View key={index} style={{ width: 64, alignItems: 'center' }}>
-              <View style={[styles.block, styles.avatar]} />
-              <View style={[styles.block, { width: 44, height: 13, marginTop: 4 }]} />
+              <View style={themeStyle([styles.block, styles.avatar])} />
+              <View style={themeStyle([styles.block, { width: 44, height: 13, marginTop: 4 }])} />
             </View>
           ))}
         </View>
         {Array.from({ length: 5 }, (_, index) => (
-          <View key={index} style={styles.row}>
-            <View style={[styles.block, styles.avatar]} />
-            <View style={styles.lines}>
-              <View style={[styles.block, { width: '45%', height: 15 }]} />
-              <View style={[styles.block, { width: '80%', height: 13 }]} />
+          <View key={index} style={themeStyle(styles.row)}>
+            <View style={themeStyle([styles.block, styles.avatar])} />
+            <View style={themeStyle(styles.lines)}>
+              <View style={themeStyle([styles.block, { width: '45%', height: 15 }])} />
+              <View style={themeStyle([styles.block, { width: '80%', height: 13 }])} />
             </View>
           </View>
         ))}

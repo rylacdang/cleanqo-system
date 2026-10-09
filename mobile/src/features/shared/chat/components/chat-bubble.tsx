@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { BaseModal } from '@/components/ui/modal';
 import { useTranslation } from '@/localization';
 import { getLocale } from '@/store/use-language-store';
@@ -34,6 +35,7 @@ export const ChatBubble = React.memo(function ChatBubble({
   isLastInGroup = true,
   showAvatar = true,
 }: ChatBubbleProps) {
+  useTheme();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -145,13 +147,13 @@ export const ChatBubble = React.memo(function ChatBubble({
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={() => setViewerOpen(true)}
-              style={{
+              style={themeStyle({
                 borderRadius: 18,
                 overflow: 'hidden',
                 borderWidth: 1,
                 borderColor: '#E2E8F0',
                 backgroundColor: '#F1F5F9',
-              }}
+              })}
             >
               <Image
                 source={{ uri: resolveAttachmentUrl(message.attachment!.url) }}
@@ -185,7 +187,7 @@ export const ChatBubble = React.memo(function ChatBubble({
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleDownload}
-              style={{
+              style={themeStyle({
                 flexDirection: 'row',
                 alignItems: 'center',
                 paddingHorizontal: 12,
@@ -196,10 +198,10 @@ export const ChatBubble = React.memo(function ChatBubble({
                 borderColor: '#E2E8F0',
                 width: 270,
                 maxWidth: '100%',
-              }}
+              })}
             >
               <View
-                style={{
+                style={themeStyle({
                   width: 38,
                   height: 38,
                   borderRadius: 10,
@@ -207,22 +209,22 @@ export const ChatBubble = React.memo(function ChatBubble({
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginRight: 10,
-                }}
+                })}
               >
-                <Feather name="file-text" size={18} color="#01B5E5" />
+                <Feather name="file-text" size={18} color={themeColor('#01B5E5')} />
               </View>
               <View style={{ flex: 1, marginRight: 8, justifyContent: 'center' }}>
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="middle"
-                  style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}
+                  style={themeStyle({ fontSize: 13, fontWeight: '700', color: '#0F172A' })}
                 >
                   {message.attachment?.name || t('Document')}
                 </Text>
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}
+                  style={themeStyle({ fontSize: 11, color: '#64748B', marginTop: 1 })}
                 >
                   {formatFileSize(message.attachment?.size)
                     ? `${formatFileSize(message.attachment?.size)} · `
@@ -231,19 +233,19 @@ export const ChatBubble = React.memo(function ChatBubble({
                 </Text>
               </View>
               <View
-                style={{
+                style={themeStyle({
                   width: 30,
                   height: 30,
                   borderRadius: 15,
                   backgroundColor: '#F8FAFC',
                   alignItems: 'center',
                   justifyContent: 'center',
-                }}
+                })}
               >
                 {isDownloading ? (
-                  <ActivityIndicator size="small" color="#64748B" />
+                  <ActivityIndicator size="small" color={themeColor('#64748B')} />
                 ) : (
-                  <Feather name="download" size={15} color="#64748B" />
+                  <Feather name="download" size={15} color={themeColor('#64748B')} />
                 )}
               </View>
             </TouchableOpacity>
@@ -253,7 +255,7 @@ export const ChatBubble = React.memo(function ChatBubble({
           {hasBody && (
             <Pressable
               onPress={() => setExpanded((v) => !v)}
-              style={{
+              style={themeStyle({
                 marginTop: hasImage || hasFile ? 4 : 0,
                 paddingHorizontal: 12,
                 paddingVertical: 8,
@@ -263,15 +265,15 @@ export const ChatBubble = React.memo(function ChatBubble({
                 backgroundColor: isMine ? '#01B5E5' : '#FFFFFF',
                 borderWidth: isMine ? 0 : 1,
                 borderColor: '#E2E8F0',
-              }}
+              })}
             >
               {messageBody ? (
                 <Text
-                  style={{
+                  style={themeStyle({
                     fontSize: 15,
                     lineHeight: 20,
                     color: isMine ? '#FFFFFF' : '#0F172A',
-                  }}
+                  })}
                 >
                   {messageBody}
                 </Text>
@@ -286,7 +288,7 @@ export const ChatBubble = React.memo(function ChatBubble({
       {/* Expanded seen/timestamp indicator */}
       {expanded ? (
         <Text
-          style={{
+          style={themeStyle({
             marginTop: 2,
             fontSize: 10,
             color: '#94A3B8',
@@ -294,7 +296,7 @@ export const ChatBubble = React.memo(function ChatBubble({
             marginLeft: isMine ? 0 : 44,
             marginRight: isMine ? 8 : 0,
             alignSelf: isMine ? 'flex-end' : 'flex-start',
-          }}
+          })}
         >
           {formatTime(message.created_at)}
           {isMine && message.is_read ? t(' · Seen') : ''}
@@ -310,13 +312,13 @@ export const ChatBubble = React.memo(function ChatBubble({
           animationType="fade"
           onClose={() => setViewerOpen(false)}
         >
-          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+          <StatusBar barStyle={themeBarStyle('light-content')} backgroundColor="#000000" />
           <SafeAreaView
-            style={{
+            style={themeStyle({
               flex: 1,
               backgroundColor: '#000000',
               justifyContent: 'space-between',
-            }}
+            })}
           >
             {/* Top Toolbar */}
             <View
@@ -332,27 +334,27 @@ export const ChatBubble = React.memo(function ChatBubble({
               <TouchableOpacity
                 onPress={() => setViewerOpen(false)}
                 activeOpacity={0.7}
-                style={{
+                style={themeStyle({
                   width: 40,
                   height: 40,
                   borderRadius: 20,
                   backgroundColor: 'rgba(255,255,255,0.2)',
                   alignItems: 'center',
                   justifyContent: 'center',
-                }}
+                })}
                 accessibilityLabel={t('Close viewer')}
               >
-                <Feather name="x" size={20} color="#FFFFFF" />
+                <Feather name="x" size={20} color={themeColor('#FFFFFF')} />
               </TouchableOpacity>
 
               <View style={{ alignItems: 'center', flex: 1, marginHorizontal: 12 }}>
                 <Text
                   numberOfLines={1}
-                  style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}
+                  style={themeStyle({ fontSize: 15, fontWeight: '700', color: '#FFFFFF' })}
                 >
                   {message.attachment?.name || t('Photo')}
                 </Text>
-                <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>
+                <Text style={themeStyle({ fontSize: 11, color: '#94A3B8', marginTop: 1 })}>
                   {message.sender.name}
                   {message.created_at ? ` · ${formatTime(message.created_at)}` : ''}
                 </Text>
@@ -362,20 +364,20 @@ export const ChatBubble = React.memo(function ChatBubble({
                 onPress={handleDownload}
                 disabled={isDownloading}
                 activeOpacity={0.7}
-                style={{
+                style={themeStyle({
                   width: 40,
                   height: 40,
                   borderRadius: 20,
                   backgroundColor: 'rgba(255,255,255,0.2)',
                   alignItems: 'center',
                   justifyContent: 'center',
-                }}
+                })}
                 accessibilityLabel={t('Download image')}
               >
                 {isDownloading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
                 ) : (
-                  <Feather name="download" size={18} color="#FFFFFF" />
+                  <Feather name="download" size={18} color={themeColor('#FFFFFF')} />
                 )}
               </TouchableOpacity>
             </View>
@@ -398,7 +400,7 @@ export const ChatBubble = React.memo(function ChatBubble({
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontSize: 12, color: '#64748B' }}>
+              <Text style={themeStyle({ fontSize: 12, color: '#64748B' })}>
                 {formatFileSize(message.attachment?.size)}
               </Text>
             </View>

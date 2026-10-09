@@ -1,9 +1,11 @@
+import { useTheme } from '@/theme';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Text, View } from 'react-native';
 import { useTranslation } from '@/localization';
 import { ChatUser } from '@/types/chat';
 
 export function TypingIndicator({ participant }: { participant: ChatUser | null }) {
+  useTheme();
   const { t } = useTranslation();
   const [reduceMotion, setReduceMotion] = useState(true);
   const [dots] = useState(() => [
@@ -73,7 +75,7 @@ export function TypingIndicator({ participant }: { participant: ChatUser | null 
         </View>
       </View>
       <View
-        className="h-10 flex-row items-center gap-1.5 rounded-[20px] bg-slate-200 px-4"
+        className="h-10 flex-row items-center gap-1.5 rounded-[20px] bg-slate-200 px-4 dark:bg-slate-700"
         style={{ borderBottomLeftRadius: 5 }}
       >
         {dots.map((dot, index) => (

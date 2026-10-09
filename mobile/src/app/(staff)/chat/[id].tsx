@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import { getLocale } from '@/store/use-language-store';
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
@@ -48,6 +49,7 @@ function formatDayDivider(dateString?: string | null): string {
 }
 
 export default function StaffChatDetailScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const isOpeningBooking = useRef(false);
@@ -218,14 +220,16 @@ export default function StaffChatDetailScreen() {
   if (resolveError) {
     return (
       <View
-        className="flex-1 items-center justify-center bg-[#F8FAFC] px-6"
+        className="flex-1 items-center justify-center bg-[#F8FAFC] px-6 dark:bg-[#020617]"
         style={{ paddingTop: insets.top }}
       >
-        <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50">
-          <Feather name="alert-circle" size={32} color="#E11D48" />
+        <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950">
+          <Feather name="alert-circle" size={32} color={themeColor('#E11D48')} />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">{t('Could Not Open Chat')}</Text>
-        <Text className="mt-1 text-center text-sm font-medium text-slate-500">
+        <Text className="mt-4 text-xl font-black text-slate-900 dark:text-slate-100">
+          {t('Could Not Open Chat')}
+        </Text>
+        <Text className="mt-1 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           {t('The conversation could not be started. Please check your connection and try again.')}
         </Text>
         <Button
@@ -240,8 +244,8 @@ export default function StaffChatDetailScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <ChatHeader
         participant={activeConversation?.other_user || null}
@@ -283,17 +287,17 @@ export default function StaffChatDetailScreen() {
                 listDimensions.current.viewportHeight = event.nativeEvent.layout.height;
                 scrollToBottom(false);
               }}
-              contentContainerStyle={{
+              contentContainerStyle={themeStyle({
                 paddingVertical: 12,
                 flexGrow: 1,
                 justifyContent: messages.length === 0 && !isTyping ? 'center' : 'flex-end',
                 backgroundColor: '#F8FAFC',
-              }}
+              })}
               renderItem={({ item }) => (
                 <>
                   {item.showDivider ? (
                     <View className="items-center py-2">
-                      <Text className="text-[11px] font-medium text-slate-400">
+                      <Text className="text-[11px] font-medium text-slate-400 dark:text-slate-400">
                         {formatDayDivider(item.msg.created_at)}
                       </Text>
                     </View>
@@ -316,12 +320,12 @@ export default function StaffChatDetailScreen() {
                 !isLoading && !isTyping ? (
                   <View className="items-center justify-center px-8">
                     <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
-                      <Feather name="message-circle" size={30} color="#01B5E5" />
+                      <Feather name="message-circle" size={30} color={themeColor('#01B5E5')} />
                     </View>
-                    <Text className="mt-4 text-[16px] font-bold text-slate-900">
+                    <Text className="mt-4 text-[16px] font-bold text-slate-900 dark:text-slate-100">
                       {t("You're connected")}
                     </Text>
-                    <Text className="mt-1 text-center text-[13px] leading-5 text-slate-500">
+                    <Text className="mt-1 text-center text-[13px] leading-5 text-slate-500 dark:text-slate-400">
                       {t('Say hello to start chatting with this customer.')}
                     </Text>
                   </View>
@@ -331,7 +335,9 @@ export default function StaffChatDetailScreen() {
           )}
         </View>
 
-        <View style={Platform.OS === 'android' ? { paddingBottom: kbHeight } : undefined}>
+        <View
+          style={themeStyle(Platform.OS === 'android' ? { paddingBottom: kbHeight } : undefined)}
+        >
           <ChatInputBar
             onSendMessage={handleSendMessage}
             isSending={isSending}

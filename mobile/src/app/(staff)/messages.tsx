@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { t, useTranslation, localizeSystemError } from '@/localization';
 import { getLocale } from '@/store/use-language-store';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -70,20 +71,25 @@ function Avatar({
   size?: number;
   online?: boolean;
 }) {
+  useTheme();
   return (
     <View className="relative" style={{ width: size, height: size }}>
       <View
         className="items-center justify-center rounded-full border border-primary/20 bg-primary/10"
         style={{ width: size, height: size }}
       >
-        <Text style={{ fontSize: size * 0.32, fontWeight: '800', color: '#01B5E5' }}>
+        <Text style={themeStyle({ fontSize: size * 0.32, fontWeight: '800', color: '#01B5E5' })}>
           {getInitials(name)}
         </Text>
       </View>
       {online ? (
         <View
           className="absolute bottom-0 right-0 rounded-full border-[2.5px] border-white bg-emerald-500"
-          style={{ width: size * 0.28, height: size * 0.28, backgroundColor: '#10B981' }}
+          style={themeStyle({
+            width: size * 0.28,
+            height: size * 0.28,
+            backgroundColor: '#10B981',
+          })}
         />
       ) : null}
     </View>
@@ -91,6 +97,7 @@ function Avatar({
 }
 
 export default function StaffMessagesScreen() {
+  useTheme();
   const { t } = useTranslation();
   const hasLoadedInbox = useChatStore(
     (state) => state.loadedRole === 'staff' && state.lastFetchedAt.staff !== undefined,
@@ -107,6 +114,7 @@ export default function StaffMessagesScreen() {
 }
 
 function StaffMessagesContent() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -203,7 +211,7 @@ function StaffMessagesContent() {
         style={{ width: 64 }}
       >
         <Avatar name={item.other_user?.name} size={56} online />
-        <Text className="mt-1 text-[11px] text-slate-500" numberOfLines={1}>
+        <Text className="mt-1 text-[11px] text-slate-500 dark:text-slate-400" numberOfLines={1}>
           {item.other_user?.name?.split(' ')[0] || t('User')}
         </Text>
       </TouchableOpacity>
@@ -232,7 +240,7 @@ function StaffMessagesContent() {
           <View className="ml-3 flex-1">
             <View className="flex-row items-center justify-between">
               <Text
-                className="flex-1 text-[15px] text-slate-900"
+                className="flex-1 text-[15px] text-slate-900 dark:text-slate-100"
                 style={{ fontWeight: isUnread ? '700' : '400' }}
                 numberOfLines={1}
               >
@@ -240,10 +248,10 @@ function StaffMessagesContent() {
               </Text>
               <Text
                 className="ml-2 text-[12px]"
-                style={{
+                style={themeStyle({
                   color: isUnread ? '#01B5E5' : '#94A3B8',
                   fontWeight: isUnread ? '700' : '400',
-                }}
+                })}
               >
                 {timeText}
               </Text>
@@ -252,10 +260,10 @@ function StaffMessagesContent() {
             <View className="mt-0.5 flex-row items-center justify-between">
               <Text
                 className="flex-1 text-[14px]"
-                style={{
+                style={themeStyle({
                   color: isUnread ? '#0F172A' : '#64748B',
                   fontWeight: isUnread ? '600' : '400',
-                }}
+                })}
                 numberOfLines={1}
               >
                 {snippet}
@@ -270,22 +278,22 @@ function StaffMessagesContent() {
   );
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </TouchableOpacity>
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {t('Inbox')}
           </Text>
-          <Text className="text-base font-black tracking-tight text-slate-900">
+          <Text className="text-base font-black tracking-tight text-slate-900 dark:text-slate-100">
             {t('Messages')}
           </Text>
         </View>
@@ -307,26 +315,27 @@ function StaffMessagesContent() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
         ListHeaderComponent={
           <>
             <View className="px-5 py-2">
-              <View className="flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5">
-                <Feather name="search" size={16} color="#94A3B8" />
+              <View className="flex-row items-center rounded-full border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <Feather name="search" size={16} color={themeColor('#94A3B8')} />
                 <TextInput
+                  keyboardAppearance={themeKeyboardAppearance()}
                   placeholder={t('Search')}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeColor('#94A3B8')}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  className="ml-2 flex-1 text-[15px] text-slate-900"
+                  className="ml-2 flex-1 text-[15px] text-slate-900 dark:text-slate-100"
                   style={{ padding: 0 }}
                 />
                 {searchQuery.length > 0 ? (
                   <TouchableOpacity onPress={() => setSearchQuery('')}>
-                    <Feather name="x-circle" size={16} color="#94A3B8" />
+                    <Feather name="x-circle" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -338,17 +347,17 @@ function StaffMessagesContent() {
               className="mx-5 mb-1 flex-row items-center rounded-2xl border border-primary/20 bg-primary/10 p-3"
             >
               <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
-                <Feather name="shield" size={19} color="#fff" />
+                <Feather name="shield" size={19} color={themeColor('#fff')} />
               </View>
               <View className="ml-3 flex-1">
-                <Text className="text-[14px] font-bold text-slate-900">
+                <Text className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
                   {t('Store Administration')}
                 </Text>
-                <Text className="text-[12px] text-slate-500" numberOfLines={1}>
+                <Text className="text-[12px] text-slate-500 dark:text-slate-400" numberOfLines={1}>
                   {t('Chat directly with your manager')}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={18} color="#01B5E5" />
+              <Feather name="chevron-right" size={18} color={themeColor('#01B5E5')} />
             </TouchableOpacity>
 
             {(isInitialLoading || activeNow.length > 0) && !searchQuery.trim() ? (
@@ -385,18 +394,22 @@ function StaffMessagesContent() {
             <TouchableOpacity
               onPress={() => handleRefresh().catch(() => undefined)}
               accessibilityRole="button"
-              className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+              className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
             >
-              <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
+              <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
+                {localizeSystemError(error)}
+              </Text>
               <Text className="mt-1 text-xs font-semibold text-rose-500">{t('Tap to retry')}</Text>
             </TouchableOpacity>
           ) : (
             <View className="flex-1 items-center justify-center px-8 py-16">
               <View className="h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-primary/10">
-                <Feather name="message-circle" size={32} color="#01B5E5" />
+                <Feather name="message-circle" size={32} color={themeColor('#01B5E5')} />
               </View>
-              <Text className="mt-4 text-[17px] font-bold text-slate-900">{t('No chats yet')}</Text>
-              <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500">
+              <Text className="mt-4 text-[17px] font-bold text-slate-900 dark:text-slate-100">
+                {t('No chats yet')}
+              </Text>
+              <Text className="mt-1 text-center text-[14px] leading-5 text-slate-500 dark:text-slate-400">
                 {searchQuery.trim()
                   ? t('No conversations match your search.')
                   : t('Customer chats and admin messages will show up here.')}
