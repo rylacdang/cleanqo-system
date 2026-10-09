@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { formatQueuePriority } from '@/features/shared/booking/utils/intake-display';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -24,6 +25,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
   onMessage,
   className,
 }: BookingHeroCardProps) {
+  useTheme();
   const { t } = useTranslation();
   const priorityLabel = formatQueuePriority(booking);
   const currentStatusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending;
@@ -108,65 +110,71 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
     <View
       className={
         className ??
-        'mx-5 mt-3.5 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100'
+        'mx-5 mt-3.5 overflow-hidden rounded-[26px] bg-white p-5 border border-slate-100 dark:bg-slate-900 dark:border-slate-800'
       }
-      style={shadows.card}
+      style={themeStyle(shadows.card)}
     >
       {/* Header bar: Status badge & Service Mode tag */}
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <View
           className="self-start rounded-full px-3 py-1 border flex-row items-center"
-          style={{
+          style={themeStyle({
             backgroundColor: currentStatusConfig.background,
             borderColor: currentStatusConfig.borderColor,
-          }}
+          })}
         >
-          <Feather name={currentStatusConfig.icon} size={12} color={currentStatusConfig.color} />
+          <Feather
+            name={currentStatusConfig.icon}
+            size={12}
+            color={themeColor(currentStatusConfig.color)}
+          />
           <Text
             numberOfLines={1}
             className="ml-1.5 text-[11px] font-black uppercase tracking-wider"
-            style={{
+            style={themeStyle({
               color: currentStatusConfig.color,
               includeFontPadding: false,
-            }}
+            })}
           >
             {getCustomerBookingStatusLabel(booking)}
           </Text>
         </View>
 
-        <View className="flex-row items-center rounded-full bg-slate-100 px-2.5 py-1">
+        <View className="flex-row items-center rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
           <Feather
             name={isSelfService ? 'disc' : 'package'}
             size={11}
-            color="#475569"
+            color={themeColor('#475569')}
             style={{ marginRight: 4 }}
           />
-          <Text className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+          <Text className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
             {isSelfService ? t('Self-Service') : t('Drop-off')}
           </Text>
         </View>
       </View>
 
       {priorityLabel ? (
-        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1">
-          <Feather name="award" size={12} color="#0284C7" />
-          <Text className="text-[10px] font-bold text-sky-700">{priorityLabel}</Text>
+        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 dark:border-sky-800 dark:bg-sky-950">
+          <Feather name="award" size={12} color={themeColor('#0284C7')} />
+          <Text className="text-[10px] font-bold text-sky-700 dark:text-sky-400">
+            {priorityLabel}
+          </Text>
         </View>
       ) : null}
 
       {/* Main Status heading & description with highlighted machine bay */}
       <View className="mt-3.5">
-        <Text className="text-2xl font-black text-slate-900 tracking-tight">
+        <Text className="text-2xl font-black text-slate-900 tracking-tight dark:text-slate-100">
           {getHeroHeadline()}
         </Text>
         {machineQueueLabel(booking) ? (
-          <Text className="mt-1 text-xs font-bold text-amber-700">
+          <Text className="mt-1 text-xs font-bold text-amber-700 dark:text-amber-400">
             {machineQueueLabel(booking)}
             {t('. Assignment is automatic.')}
           </Text>
         ) : null}
 
-        <Text className="mt-1 text-xs font-medium text-slate-500 leading-5">
+        <Text className="mt-1 text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
           {['in_progress', 'washing', 'drying', 'folding'].includes(booking.status) ? (
             isSelfService ? (
               booking.status === 'folding' ? (
@@ -174,7 +182,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               ) : (
                 <>
                   {t('Your DIY laundry cycle is active in')}{' '}
-                  <Text className="font-black text-slate-900">
+                  <Text className="font-black text-slate-900 dark:text-slate-100">
                     {getMachineDisplay() || t('assigned bay')}
                   </Text>
                   .
@@ -189,7 +197,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                       <>
                         {' '}
                         {t('in')}{' '}
-                        <Text className="font-black text-slate-900">
+                        <Text className="font-black text-slate-900 dark:text-slate-100">
                           {booking.assigned_washer.code}
                         </Text>
                       </>
@@ -203,7 +211,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                       <>
                         {' '}
                         {t('in')}{' '}
-                        <Text className="font-black text-slate-900">
+                        <Text className="font-black text-slate-900 dark:text-slate-100">
                           {booking.assigned_dryer.code}
                         </Text>
                       </>
@@ -223,7 +231,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
                       <>
                         {' '}
                         {t('in')}
-                        <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                        <Text className="font-black text-slate-900 dark:text-slate-100">
+                          {getMachineDisplay()}
+                        </Text>
                       </>
                     ) : null}
                     .
@@ -241,7 +251,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             ) : (
               <>
                 {t('Fresh, folded, and bagged! Present reference')}{' '}
-                <Text className="font-black text-slate-900">#{booking.booking_code}</Text>{' '}
+                <Text className="font-black text-slate-900 dark:text-slate-100">
+                  #{booking.booking_code}
+                </Text>{' '}
                 {t('at the counter to claim.')}
               </>
             )
@@ -249,7 +261,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             getMachineDisplay() ? (
               <>
                 {t('Queued for')}
-                <Text className="font-black text-slate-900">{getMachineDisplay()}</Text>
+                <Text className="font-black text-slate-900 dark:text-slate-100">
+                  {getMachineDisplay()}
+                </Text>
                 {t('. Ready to begin.')}
               </>
             ) : (
@@ -290,25 +304,29 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       </View>
 
       {/* Quick Communication Hub: Call & Message Buttons */}
-      <View className="mt-4 pt-3.5 border-t border-slate-100">
+      <View className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800">
         <View className="flex-row items-center justify-between mb-2.5">
           <View className="flex-row items-center">
-            <Feather name="help-circle" size={13} color="#64748B" />
-            <Text className="ml-1.5 text-xs font-semibold text-slate-500">
+            <Feather name="help-circle" size={13} color={themeColor('#64748B')} />
+            <Text className="ml-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t('Need assistance with this order?')}
             </Text>
           </View>
-          <Text className="text-[10px] font-bold text-slate-400">{t('CleanQo Counter')}</Text>
+          <Text className="text-[10px] font-bold text-slate-400 dark:text-slate-400">
+            {t('CleanQo Counter')}
+          </Text>
         </View>
 
         <View className="flex-row gap-2">
           <TouchableOpacity
             onPress={handleCallStore}
             activeOpacity={0.8}
-            className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3"
+            className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3 dark:bg-emerald-950 dark:border-emerald-800/80"
           >
-            <Feather name="phone" size={14} color="#059669" />
-            <Text className="ml-2 text-xs font-black text-emerald-800">{t('Call')}</Text>
+            <Feather name="phone" size={14} color={themeColor('#059669')} />
+            <Text className="ml-2 text-xs font-black text-emerald-800 dark:text-emerald-300">
+              {t('Call')}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -316,7 +334,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             activeOpacity={0.8}
             className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
           >
-            <Feather name="message-square" size={14} color="#FFFFFF" />
+            <Feather name="message-square" size={14} color={themeColor('#FFFFFF')} />
             <Text className="ml-2 text-xs font-black text-white">{t('Message')}</Text>
           </TouchableOpacity>
         </View>

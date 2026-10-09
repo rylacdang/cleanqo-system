@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { PickupDelayNotice } from '@/features/shared/booking/components/pickup-delay-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation, localizeSystemError } from '@/localization';
@@ -34,6 +35,7 @@ import { Booking } from '@/types/booking';
 import { getCustomerBookingStatusLabel } from '@/features/customer/laundry/utils/booking-labels';
 
 export default function CustomerLaundryDetailScreen() {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const router = useRouter();
@@ -189,14 +191,14 @@ export default function CustomerLaundryDetailScreen() {
 
   if ((isLoading || isRefreshing) && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC]">
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]">
         <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
           <View className="items-center" style={{ gap: 6 }}>
-            <View className="h-2.5 w-16 rounded-full bg-slate-100" />
-            <View className="h-4 w-28 rounded-full bg-slate-100" />
+            <View className="h-2.5 w-16 rounded-full bg-slate-100 dark:bg-slate-800" />
+            <View className="h-4 w-28 rounded-full bg-slate-100 dark:bg-slate-800" />
           </View>
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
         </View>
         <DetailSkeleton />
       </SafeAreaView>
@@ -205,12 +207,14 @@ export default function CustomerLaundryDetailScreen() {
 
   if (!booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6">
-        <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200">
-          <Feather name="alert-circle" size={32} color="#E11D48" />
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6 dark:bg-[#020617]">
+        <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200 dark:bg-rose-950 dark:border-rose-800">
+          <Feather name="alert-circle" size={32} color={themeColor('#E11D48')} />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">{t('Ticket Not Found')}</Text>
-        <Text className="mt-1 text-center text-sm font-medium text-slate-500">
+        <Text className="mt-4 text-xl font-black text-slate-900 dark:text-slate-100">
+          {t('Ticket Not Found')}
+        </Text>
+        <Text className="mt-1 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           {t('This laundry ticket could not be loaded or is not accessible.')}
         </Text>
         <Button
@@ -225,24 +229,27 @@ export default function CustomerLaundryDetailScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View
+      className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]"
+      style={{ flex: 1, paddingTop: insets.top }}
+    >
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       {/* Top app bar */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {t('Laundry Ticket')}
           </Text>
-          <Text className="text-base font-black text-slate-900 tracking-tight">
+          <Text className="text-base font-black text-slate-900 tracking-tight dark:text-slate-100">
             {booking.booking_code}
           </Text>
         </View>
@@ -250,9 +257,9 @@ export default function CustomerLaundryDetailScreen() {
         <TouchableOpacity
           onPress={handleRefresh}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
-          <Feather name="rotate-cw" size={18} color="#0F172A" />
+          <Feather name="rotate-cw" size={18} color={themeColor('#0F172A')} />
         </TouchableOpacity>
       </View>
 
@@ -266,7 +273,7 @@ export default function CustomerLaundryDetailScreen() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -275,12 +282,12 @@ export default function CustomerLaundryDetailScreen() {
         {error ? (
           <TouchableOpacity
             onPress={clearError}
-            className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
-            style={shadows.card}
+            className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
+            style={themeStyle(shadows.card)}
           >
             <View className="flex-row items-center">
-              <Feather name="alert-circle" size={16} color="#BE123C" />
-              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">
+              <Feather name="alert-circle" size={16} color={themeColor('#BE123C')} />
+              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800 dark:text-rose-300">
                 {localizeSystemError(error)}
               </Text>
               <Text className="text-[10px] font-bold text-rose-500">{t('Dismiss')}</Text>
@@ -306,7 +313,7 @@ export default function CustomerLaundryDetailScreen() {
       {/* Sticky Bottom Operational Action Bar (Same format as staff) */}
       {nextTransition ? (
         <View
-          style={[
+          style={themeStyle([
             shadows.modal,
             {
               backgroundColor: '#FFFFFF',
@@ -317,7 +324,7 @@ export default function CustomerLaundryDetailScreen() {
               paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
               flexShrink: 0,
             },
-          ]}
+          ])}
         >
           <Button
             disabled={operationClosed}
@@ -326,12 +333,14 @@ export default function CustomerLaundryDetailScreen() {
             loading={isMutating}
             onPress={() => setShowStatusModal(true)}
             className="w-full bg-primary"
-            leftIcon={<Feather name={nextTransition.icon} size={18} color="#FFFFFF" />}
+            leftIcon={
+              <Feather name={nextTransition.icon} size={18} color={themeColor('#FFFFFF')} />
+            }
           />
         </View>
       ) : booking && booking.status === 'pending' ? (
         <View
-          style={[
+          style={themeStyle([
             shadows.modal,
             {
               backgroundColor: '#FFFFFF',
@@ -342,7 +351,7 @@ export default function CustomerLaundryDetailScreen() {
               paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
               flexShrink: 0,
             },
-          ]}
+          ])}
         >
           <Button
             label={t('Cancel Booking Request')}
@@ -350,8 +359,8 @@ export default function CustomerLaundryDetailScreen() {
             size="lg"
             loading={isMutating}
             onPress={handleCancelBooking}
-            className="w-full border-rose-200 bg-rose-50"
-            leftIcon={<Feather name="x-circle" size={18} color="#BE123C" />}
+            className="w-full border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950"
+            leftIcon={<Feather name="x-circle" size={18} color={themeColor('#BE123C')} />}
           />
         </View>
       ) : null}
@@ -383,32 +392,36 @@ export default function CustomerLaundryDetailScreen() {
             </View>
           }
         >
-          <Text className="text-xs font-medium text-slate-500 leading-5">
+          <Text className="text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
             {t('Confirm moving booking')}{' '}
-            <Text className="font-bold text-slate-900">{booking.booking_code}</Text> {t('to')}{' '}
+            <Text className="font-bold text-slate-900 dark:text-slate-100">
+              {booking.booking_code}
+            </Text>{' '}
+            {t('to')}{' '}
             <Text className="font-bold text-primary">
               {getCustomerBookingStatusLabel(booking, nextTransition.nextStatus)}
             </Text>
             .
           </Text>
 
-          <Text className="mt-2 text-xs font-medium text-slate-500 leading-5">
+          <Text className="mt-2 text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
             {nextTransition.promptMessage}
           </Text>
 
           <View className="mt-4">
-            <Text className="mb-1.5 text-xs font-bold text-slate-700">
+            <Text className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
               {t('Customer Notes (Optional)')}
             </Text>
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               value={statusNotes}
               onChangeText={setStatusNotes}
               placeholder={t('e.g., Wash cycle finished, clothes unloaded from bay')}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={themeColor('#94A3B8')}
               multiline
               numberOfLines={3}
               textAlignVertical="top"
-              className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"
+              className="min-h-[80px] rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             />
           </View>
         </BaseModal>

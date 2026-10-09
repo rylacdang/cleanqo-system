@@ -1,3 +1,4 @@
+import { themeBarStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, Text, View } from 'react-native';
@@ -19,13 +20,14 @@ import {
 } from '@/features/staff/home';
 
 export default function StaffHomeScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const home = useStaffHomeData();
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <ScrollView
         className="flex-1"
@@ -37,7 +39,7 @@ export default function StaffHomeScreen() {
           <RefreshControl
             refreshing={home.isRefreshing}
             onRefresh={home.onRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -65,10 +67,10 @@ export default function StaffHomeScreen() {
             />
 
             <View className="px-5 pt-5 pb-2">
-              <Text className="text-xl font-black text-slate-900 tracking-tight">
+              <Text className="text-xl font-black text-slate-900 tracking-tight dark:text-slate-100">
                 {t('Operations Hub')}
               </Text>
-              <Text className="text-xs font-semibold text-slate-400 mt-0.5">
+              <Text className="text-xs font-semibold text-slate-400 mt-0.5 dark:text-slate-400">
                 {t('Next ticket, bay availability and quick station actions')}
               </Text>
             </View>

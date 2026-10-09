@@ -1,3 +1,4 @@
+import { useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import React, { useEffect, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ export function ReceiveLaundryModal({
   booking: Booking;
   onClose: () => void;
 }) {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const correction = booking.intake_status === 'confirmed';
@@ -115,9 +117,9 @@ export function ReceiveLaundryModal({
       title={correction ? t('Correct intake') : t('Receive laundry')}
       eyebrow={booking.booking_code}
       footer={
-        <View className="bg-white px-5 pb-6 pt-3">
+        <View className="bg-white px-5 pb-6 pt-3 dark:bg-slate-900">
           <OperationNotice />
-          <Text className="mb-2 text-lg font-black text-slate-900">
+          <Text className="mb-2 text-lg font-black text-slate-900 dark:text-slate-100">
             {t('Total')}:{' '}
             {measurement.validWeight ? `₱${total.toFixed(2)}` : t('Pending after weighing')}
           </Text>
@@ -130,25 +132,29 @@ export function ReceiveLaundryModal({
         </View>
       }
     >
-      <Text className="mb-1 text-base font-bold text-slate-900">{booking.customer_name}</Text>
-      <Text className="mb-4 text-sm text-slate-500">
+      <Text className="mb-1 text-base font-bold text-slate-900 dark:text-slate-100">
+        {booking.customer_name}
+      </Text>
+      <Text className="mb-4 text-sm text-slate-500 dark:text-slate-400">
         {getServiceTypeLabel(booking.service_type)} · {getServiceModeLabel(booking.service_mode)}
       </Text>
       <MeasuredLoadsFields measurement={measurement} disabled={busy} />
-      <Text className="mb-2 text-xs font-bold text-slate-500">{t('Requested add-ons')}</Text>
+      <Text className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+        {t('Requested add-ons')}
+      </Text>
       {Object.entries(items)
         .filter(
           ([id, qty]) =>
             qty > 0 && !(booking.items ?? []).some((item) => item.supply_id === Number(id)),
         )
         .map(([id, qty]) => (
-          <Text key={id} className="mb-1 text-sm text-slate-700">
+          <Text key={id} className="mb-1 text-sm text-slate-700 dark:text-slate-200">
             {supplies.find((item) => item.id === Number(id))?.name} × {qty}
           </Text>
         ))}
       {(booking.items ?? []).map((item) => (
         <View key={item.id} className="mb-1 flex-row flex-wrap items-center justify-between gap-2">
-          <Text className="shrink text-sm text-slate-700">
+          <Text className="shrink text-sm text-slate-700 dark:text-slate-200">
             {item.supply_name} × {items[item.supply_id] ?? 0}
           </Text>
           {editAddOns && (
@@ -162,7 +168,7 @@ export function ReceiveLaundryModal({
                   [item.supply_id]: Math.max(0, (current[item.supply_id] ?? 0) - 1),
                 }));
               }}
-              className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
+              className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800"
             >
               <Text>−</Text>
             </TouchableOpacity>
@@ -180,7 +186,7 @@ export function ReceiveLaundryModal({
           accessibilityRole="button"
           accessibilityState={{ expanded: editAddOns }}
         >
-          <Text className="font-bold text-sky-600">
+          <Text className="font-bold text-sky-600 dark:text-sky-400">
             {t('Edit add-ons')} {editAddOns ? '−' : '+'}
           </Text>
         </TouchableOpacity>
@@ -214,7 +220,10 @@ export function ReceiveLaundryModal({
         />
       )}
       {error ? (
-        <Text accessibilityLiveRegion="polite" className="my-3 text-sm text-rose-600">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="my-3 text-sm text-rose-600 dark:text-rose-400"
+        >
           {localizeSystemError(error)}
         </Text>
       ) : null}

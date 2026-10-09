@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation } from '@/localization';
@@ -39,6 +40,7 @@ import {
 } from '@/features/customer/laundry';
 
 export default function MyLaundryScreen() {
+  useTheme();
   const { t, language } = useTranslation();
   const ensureOperationOpen = useOperationGuard();
   const insets = useSafeAreaInsets();
@@ -228,8 +230,8 @@ export default function MyLaundryScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <ScrollView
         className="flex-1"
@@ -241,7 +243,7 @@ export default function MyLaundryScreen() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -250,7 +252,7 @@ export default function MyLaundryScreen() {
         <View className="px-5 pb-2 pt-3">
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2 gap-y-1 pr-3">
-              <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900">
+              <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
                 {t('My Laundry')}
               </Text>
               <OperationStatusBadge />
@@ -264,24 +266,25 @@ export default function MyLaundryScreen() {
               activeOpacity={0.8}
               className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
             >
-              <Feather name="plus" size={22} color="#FFFFFF" />
+              <Feather name="plus" size={22} color={themeColor('#FFFFFF')} />
             </TouchableOpacity>
           </View>
 
           {/* Search Bar */}
-          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <Feather name="search" size={16} color="#94A3B8" />
+          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+            <Feather name="search" size={16} color={themeColor('#94A3B8')} />
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               value={search}
               onChangeText={setSearch}
               placeholder={t('Search code, service, station...')}
-              placeholderTextColor="#94A3B8"
-              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+              placeholderTextColor={themeColor('#94A3B8')}
+              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
               clearButtonMode="while-editing"
             />
             {search ? (
               <TouchableOpacity onPress={() => setSearch('')} activeOpacity={0.7}>
-                <Feather name="x" size={16} color="#94A3B8" />
+                <Feather name="x" size={16} color={themeColor('#94A3B8')} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -303,7 +306,7 @@ export default function MyLaundryScreen() {
         <View className="px-5 pt-4">
           <View className="mb-3 flex-row items-end justify-between">
             <View>
-              <Text className="text-lg font-black text-slate-900">
+              <Text className="text-lg font-black text-slate-900 dark:text-slate-100">
                 {filter === 'all'
                   ? t('All Laundry')
                   : filter === 'in_progress'
@@ -316,7 +319,7 @@ export default function MyLaundryScreen() {
                         ? t('Waiting to Start')
                         : t('Pending Drop-offs')}
               </Text>
-              <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+              <Text className="mt-0.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
                 {filter === 'all'
                   ? t('Your active laundry tickets')
                   : t('Orders currently {value1}', { value1: filter.replace(/_/g, ' ') })}
@@ -348,14 +351,18 @@ export default function MyLaundryScreen() {
             ))
           ) : (
             /* Empty State */
-            <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12">
+            <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12 dark:border-slate-700 dark:bg-slate-900">
               <View className="h-16 w-16 items-center justify-center rounded-2xl bg-[#01B5E5]/10 border border-[#01B5E5]/20">
-                <Feather name={search ? 'search' : 'inbox'} size={30} color="#01B5E5" />
+                <Feather
+                  name={search ? 'search' : 'inbox'}
+                  size={30}
+                  color={themeColor('#01B5E5')}
+                />
               </View>
-              <Text className="mt-4 text-lg font-black text-slate-900">
+              <Text className="mt-4 text-lg font-black text-slate-900 dark:text-slate-100">
                 {search ? t('No matching bookings') : t('No laundry found')}
               </Text>
-              <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px]">
+              <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px] dark:text-slate-400">
                 {search
                   ? t('No bookings match "{value1}". Try searching with another keyword.', {
                       value1: search,
@@ -372,9 +379,9 @@ export default function MyLaundryScreen() {
                   }}
                   activeOpacity={0.85}
                   className="mt-6 flex-row items-center rounded-2xl bg-[#01B5E5] px-6 py-3.5"
-                  style={shadows.compact}
+                  style={themeStyle(shadows.compact)}
                 >
-                  <Feather name="plus-circle" size={18} color="#FFFFFF" />
+                  <Feather name="plus-circle" size={18} color={themeColor('#FFFFFF')} />
                   <Text className="ml-2 text-sm font-black text-white">
                     {t('Book Laundry Now')}
                   </Text>

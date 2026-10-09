@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeColor, themeStyle, useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { t, useTranslation } from '@/localization';
@@ -41,7 +42,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'check-circle',
     color: '#10B981',
-    activeBg: 'bg-emerald-50',
+    activeBg: 'bg-emerald-50 dark:bg-emerald-950',
     activeBorder: 'border-emerald-500',
   },
   {
@@ -54,7 +55,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'play',
     color: '#01B5E5',
-    activeBg: 'bg-sky-50',
+    activeBg: 'bg-sky-50 dark:bg-sky-950',
     activeBorder: 'border-sky-500',
   },
   {
@@ -67,7 +68,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'check',
     color: '#F59E0B',
-    activeBg: 'bg-amber-50',
+    activeBg: 'bg-amber-50 dark:bg-amber-950',
     activeBorder: 'border-amber-500',
   },
   {
@@ -80,7 +81,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'tool',
     color: '#A855F7',
-    activeBg: 'bg-purple-50',
+    activeBg: 'bg-purple-50 dark:bg-purple-950',
     activeBorder: 'border-purple-500',
   },
   {
@@ -93,7 +94,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'alert-triangle',
     color: '#EF4444',
-    activeBg: 'bg-rose-50',
+    activeBg: 'bg-rose-50 dark:bg-rose-950',
     activeBorder: 'border-rose-500',
   },
   {
@@ -106,7 +107,7 @@ const STATUS_OPTIONS: {
     },
     icon: 'bookmark',
     color: '#3B82F6',
-    activeBg: 'bg-blue-50',
+    activeBg: 'bg-blue-50 dark:bg-blue-950',
     activeBorder: 'border-blue-500',
   },
 ];
@@ -118,6 +119,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
   onSubmit,
   isMutating = false,
 }: MachineStatusModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const [selectedStatus, setSelectedStatus] = useState<MachineStatus>('available');
@@ -152,15 +154,17 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
         </View>
       }
       footer={
-        <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4">
+        <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
           <OperationNotice />
           <TouchableOpacity
             onPress={onClose}
             disabled={isMutating}
             activeOpacity={0.8}
-            className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5"
+            className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5 dark:border-slate-700"
           >
-            <Text className="text-xs font-bold text-slate-600">{t('Cancel')}</Text>
+            <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              {t('Cancel')}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -170,23 +174,21 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
             className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
           >
             {isMutating ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
             ) : (
               <View
                 className="flex-row items-center justify-center"
                 style={{ gap: 6, flexWrap: 'nowrap' }}
               >
-                <Feather name="save" size={15} color="#FFFFFF" />
+                <Feather name="save" size={15} color={themeColor('#FFFFFF')} />
                 <Text
                   numberOfLines={1}
                   className="text-center text-xs font-black leading-none text-white"
-                  style={
-                    {
-                      lineHeight: 15,
-                      textAlignVertical: 'center',
-                      includeFontPadding: false,
-                    } as any
-                  }
+                  style={themeStyle({
+                    lineHeight: 15,
+                    textAlignVertical: 'center',
+                    includeFontPadding: false,
+                  } as any)}
                 >
                   {t('Apply Status')}
                 </Text>
@@ -197,7 +199,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
       }
     >
       <ScrollView showsVerticalScrollIndicator={false} className="mt-4">
-        <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400">
+        <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
           {t('Select Operational State')}
         </Text>
 
@@ -213,26 +215,28 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
                 className={`rounded-2xl border p-3.5 transition-all ${
                   isSelected
                     ? t('{value1} {value2}', { value1: opt.activeBg, value2: opt.activeBorder })
-                    : 'border-slate-100 bg-slate-50/60'
+                    : 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/60'
                 }`}
               >
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center flex-1 pr-2">
                     <View
                       className="h-8 w-8 items-center justify-center rounded-xl mr-3"
-                      style={{ backgroundColor: `${opt.color}15` }}
+                      style={themeStyle({ backgroundColor: `${opt.color}15` })}
                     >
-                      <Feather name={opt.icon} size={16} color={opt.color} />
+                      <Feather name={opt.icon} size={16} color={themeColor(opt.color)} />
                     </View>
                     <View className="flex-1">
                       <Text
                         className={`text-xs font-black ${
-                          isSelected ? 'text-slate-900' : 'text-slate-700'
+                          isSelected
+                            ? 'text-slate-900 dark:text-slate-100'
+                            : 'text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {opt.label}
                       </Text>
-                      <Text className="text-[11px] font-medium text-slate-400 mt-0.5">
+                      <Text className="text-[11px] font-medium text-slate-400 mt-0.5 dark:text-slate-400">
                         {opt.description}
                       </Text>
                     </View>
@@ -240,10 +244,14 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
 
                   <View
                     className={`h-5 w-5 items-center justify-center rounded-full border ${
-                      isSelected ? 'border-primary bg-primary' : 'border-slate-300 bg-white'
+                      isSelected
+                        ? 'border-primary bg-primary'
+                        : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900'
                     }`}
                   >
-                    {isSelected ? <Feather name="check" size={11} color="#FFFFFF" /> : null}
+                    {isSelected ? (
+                      <Feather name="check" size={11} color={themeColor('#FFFFFF')} />
+                    ) : null}
                   </View>
                 </View>
               </TouchableOpacity>
@@ -253,18 +261,19 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
 
         {/* Notes Input */}
         <View className="mt-5">
-          <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400">
+          <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
             {t('Staff Notes / Reason (Optional)')}
           </Text>
           <TextInput
+            keyboardAppearance={themeKeyboardAppearance()}
             value={notes}
             onChangeText={setNotes}
             placeholder={t('e.g. Unloaded towels, lint trap cleaned, motor noise...')}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={themeColor('#94A3B8')}
             multiline
             numberOfLines={3}
             textAlignVertical="top"
-            className="min-h-[72px] rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 text-xs text-slate-800 font-medium"
+            className="min-h-[72px] rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 text-xs text-slate-800 font-medium dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-200"
           />
         </View>
       </ScrollView>

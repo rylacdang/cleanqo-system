@@ -1,3 +1,4 @@
+import { themeStyle, useTheme } from '@/theme';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -20,6 +21,7 @@ interface Props {
 const RATING_LABELS = ['Poor', 'Fair', 'Okay', 'Good', 'Excellent'] as const;
 
 function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { value: number }) {
+  useTheme();
   const { t } = useTranslation();
   const scale = useSharedValue(1);
   const reduceMotion = useReducedMotion();
@@ -29,7 +31,7 @@ function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { 
 
   const bubble = (
     <Animated.View
-      style={[
+      style={themeStyle([
         animatedStyle,
         {
           width: size,
@@ -39,10 +41,10 @@ function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { 
           borderColor: selected ? '#01B5E5' : '#CBD5E1',
           backgroundColor: selected ? '#01B5E5' : '#F8FAFC',
         },
-      ]}
+      ])}
     >
       <View
-        style={{
+        style={themeStyle({
           position: 'absolute',
           top: size * 0.18,
           left: size * 0.18,
@@ -52,7 +54,7 @@ function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { 
           transform: [{ rotate: '-40deg' }],
           backgroundColor: selected ? '#FFFFFF' : '#E2E8F0',
           opacity: 0.8,
-        }}
+        })}
       />
     </Animated.View>
   );
@@ -86,6 +88,7 @@ export function ReviewRating({
   compact = false,
   centered = false,
 }: Props) {
+  useTheme();
   const { t } = useTranslation();
 
   return (
@@ -104,11 +107,15 @@ export function ReviewRating({
             compact={compact}
           />
         ))}
-        {compact && <Text className="ml-1 text-xs font-semibold text-slate-500">{rating}/5</Text>}
+        {compact && (
+          <Text className="ml-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {rating}/5
+          </Text>
+        )}
       </View>
       {!compact && (
         <Text
-          className={`mt-2 text-xs font-semibold text-slate-500 ${centered ? 'text-center' : ''}`}
+          className={`mt-2 text-xs font-semibold text-slate-500  dark:text-slate-400 ${centered ? 'text-center' : ''}`}
         >
           {rating > 0 ? `${rating}/5 · ${t(RATING_LABELS[rating - 1])}` : t('Tap a bubble to rate')}
         </Text>

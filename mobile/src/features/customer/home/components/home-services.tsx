@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -23,14 +24,15 @@ interface CustomerHomeServicesProps {
 export const CustomerHomeServices = React.memo(function CustomerHomeServices({
   services,
 }: CustomerHomeServicesProps) {
+  useTheme();
   const { t } = useTranslation();
   const ensureOperationOpen = useOperationGuard();
   return (
     <View className="px-5 pt-6">
-      <Text className="text-xl font-black text-slate-900 tracking-tight">
+      <Text className="text-xl font-black text-slate-900 tracking-tight dark:text-slate-100">
         {t('Book a service')}
       </Text>
-      <Text className="text-xs font-medium text-slate-500 mt-1 mb-3">
+      <Text className="text-xs font-medium text-slate-500 mt-1 mb-3 dark:text-slate-400">
         {t('Choose what your laundry needs')}
       </Text>
 
@@ -42,14 +44,25 @@ export const CustomerHomeServices = React.memo(function CustomerHomeServices({
               if (ensureOperationOpen()) service.onPress();
             }}
             activeOpacity={0.84}
-            style={[styles.serviceCard, shadows.card]}
+            style={themeStyle([styles.serviceCard, shadows.card])}
           >
-            <View style={[styles.serviceIcon, { backgroundColor: service.backgroundColor }]}>
-              <Feather name={service.icon} size={16} color={service.color} />
+            <View
+              style={themeStyle([styles.serviceIcon, { backgroundColor: service.backgroundColor }])}
+            >
+              <Feather name={service.icon} size={16} color={themeColor(service.color)} />
             </View>
-            <Text className="text-xs font-extrabold text-slate-900 mt-2.5">{service.label}</Text>
-            <Text className="text-[11px] font-bold text-cyan-700 mt-1">{service.price}</Text>
-            <Feather name="arrow-up-right" size={13} color="#94A3B8" style={styles.serviceArrow} />
+            <Text className="text-xs font-extrabold text-slate-900 mt-2.5 dark:text-slate-100">
+              {service.label}
+            </Text>
+            <Text className="text-[11px] font-bold text-cyan-700 mt-1 dark:text-cyan-400">
+              {service.price}
+            </Text>
+            <Feather
+              name="arrow-up-right"
+              size={13}
+              color={themeColor('#94A3B8')}
+              style={themeStyle(styles.serviceArrow)}
+            />
           </TouchableOpacity>
         ))}
       </View>

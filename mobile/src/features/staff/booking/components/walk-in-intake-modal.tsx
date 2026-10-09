@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation } from '@/localization';
@@ -39,6 +40,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   visible,
   onClose,
 }: WalkInIntakeModalProps) {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const insets = useSafeAreaInsets();
@@ -105,10 +107,10 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       key: 'customer',
       content: (
         <View
-          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-          style={shadows.card}
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+          style={themeStyle(shadows.card)}
         >
-          <Text className="text-xs font-bold text-slate-700 mb-2.5">
+          <Text className="text-xs font-bold text-slate-700 mb-2.5 dark:text-slate-200">
             {t('Customer Information')}
           </Text>
           <Input
@@ -136,40 +138,42 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       key: 'mode',
       content: (
         <View
-          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-          style={shadows.card}
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+          style={themeStyle(shadows.card)}
         >
-          <Text className="text-xs font-bold text-slate-700 mb-2">{t('Service Mode')}</Text>
+          <Text className="text-xs font-bold text-slate-700 mb-2 dark:text-slate-200">
+            {t('Service Mode')}
+          </Text>
           <View className="flex-row gap-2">
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => setServiceMode('drop_off')}
               className={`flex-1 rounded-2xl p-3 border ${
                 serviceMode === 'drop_off'
-                  ? 'border-primary bg-sky-50/60'
-                  : 'border-slate-100 bg-slate-50/50'
+                  ? 'border-primary bg-sky-50/60 dark:bg-sky-950/60'
+                  : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/50'
               }`}
             >
               <View className="flex-row items-center justify-between">
                 <Feather
                   name="package"
                   size={16}
-                  color={serviceMode === 'drop_off' ? '#01B5E5' : '#64748B'}
+                  color={themeColor(serviceMode === 'drop_off' ? '#01B5E5' : '#64748B')}
                 />
                 {serviceMode === 'drop_off' && (
                   <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
-                    <Feather name="check" size={10} color="#FFFFFF" />
+                    <Feather name="check" size={10} color={themeColor('#FFFFFF')} />
                   </View>
                 )}
               </View>
               <Text
                 className={`mt-2 text-xs font-black ${
-                  serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800'
+                  serviceMode === 'drop_off' ? 'text-primary' : 'text-slate-800 dark:text-slate-200'
                 }`}
               >
                 {t('Drop-off Service')}
               </Text>
-              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3 dark:text-slate-400">
                 {t('Staff washes & folds')}
               </Text>
             </TouchableOpacity>
@@ -179,30 +183,32 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               onPress={() => setServiceMode('self_service')}
               className={`flex-1 rounded-2xl p-3 border ${
                 serviceMode === 'self_service'
-                  ? 'border-primary bg-sky-50/60'
-                  : 'border-slate-100 bg-slate-50/50'
+                  ? 'border-primary bg-sky-50/60 dark:bg-sky-950/60'
+                  : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/50'
               }`}
             >
               <View className="flex-row items-center justify-between">
                 <Feather
                   name="cpu"
                   size={16}
-                  color={serviceMode === 'self_service' ? '#01B5E5' : '#64748B'}
+                  color={themeColor(serviceMode === 'self_service' ? '#01B5E5' : '#64748B')}
                 />
                 {serviceMode === 'self_service' && (
                   <View className="h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
-                    <Feather name="check" size={10} color="#FFFFFF" />
+                    <Feather name="check" size={10} color={themeColor('#FFFFFF')} />
                   </View>
                 )}
               </View>
               <Text
                 className={`mt-2 text-xs font-black ${
-                  serviceMode === 'self_service' ? 'text-primary' : 'text-slate-800'
+                  serviceMode === 'self_service'
+                    ? 'text-primary'
+                    : 'text-slate-800 dark:text-slate-200'
                 }`}
               >
                 {t('Self-Service (DIY)')}
               </Text>
-              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3">
+              <Text className="text-[10px] text-slate-400 mt-0.5 leading-3 dark:text-slate-400">
                 {t('Customer operates bay')}
               </Text>
             </TouchableOpacity>
@@ -215,10 +221,12 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       key: 'service',
       content: (
         <View
-          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-          style={shadows.card}
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+          style={themeStyle(shadows.card)}
         >
-          <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Select Service')}</Text>
+          <Text className="text-xs font-bold text-slate-700 mb-2.5 dark:text-slate-200">
+            {t('Select Service')}
+          </Text>
           <View className="flex-row flex-wrap justify-between gap-y-2">
             {availableServiceOptions.map((opt) => {
               const isSelected = serviceType === opt.value;
@@ -229,34 +237,40 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                   onPress={() => setServiceType(opt.value)}
                   style={{ width: '48%' }}
                   className={`rounded-2xl border p-3 ${
-                    isSelected ? 'border-primary bg-sky-50/50' : 'border-slate-100 bg-slate-50/50'
+                    isSelected
+                      ? 'border-primary bg-sky-50/50 dark:bg-sky-950/50'
+                      : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/50'
                   }`}
                 >
                   <View className="flex-row items-start justify-between">
                     <View
-                      className={`h-9 w-9 items-center justify-center rounded-xl ${isSelected ? 'bg-primary' : 'bg-white'}`}
+                      className={`h-9 w-9 items-center justify-center rounded-xl ${isSelected ? 'bg-primary' : 'bg-white dark:bg-slate-900'}`}
                     >
                       <Feather
                         name={SERVICE_ICONS[opt.value]}
                         size={17}
-                        color={isSelected ? '#FFFFFF' : '#0284C7'}
+                        color={themeColor(isSelected ? '#FFFFFF' : '#0284C7')}
                       />
                     </View>
                     {isSelected ? (
                       <View className="h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
-                        <Feather name="check" size={12} color="#FFFFFF" />
+                        <Feather name="check" size={12} color={themeColor('#FFFFFF')} />
                       </View>
                     ) : null}
                   </View>
                   <Text
-                    className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700' : 'text-slate-800'}`}
+                    className={`mt-3 text-xs font-black ${isSelected ? 'text-primary-700 dark:text-primary-300' : 'text-slate-800 dark:text-slate-200'}`}
                     numberOfLines={2}
                   >
                     {opt.label}
                   </Text>
                   <View className="mt-1 flex-row items-baseline">
-                    <Text className="text-xs font-black text-slate-900">₱{opt.price}</Text>
-                    <Text className="text-[10px] text-slate-400 font-medium ml-0.5">/load</Text>
+                    <Text className="text-xs font-black text-slate-900 dark:text-slate-100">
+                      ₱{opt.price}
+                    </Text>
+                    <Text className="text-[10px] text-slate-400 font-medium ml-0.5 dark:text-slate-400">
+                      /load
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -301,10 +315,12 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       key: 'payment',
       content: (
         <View
-          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3"
-          style={shadows.card}
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+          style={themeStyle(shadows.card)}
         >
-          <Text className="text-xs font-bold text-slate-700 mb-2.5">{t('Payment Details')}</Text>
+          <Text className="text-xs font-bold text-slate-700 mb-2.5 dark:text-slate-200">
+            {t('Payment Details')}
+          </Text>
 
           {/* Payment Status Segmented Pills */}
           <View className="flex-row gap-2 mb-3">
@@ -313,18 +329,20 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               onPress={() => setPaymentStatus('paid')}
               className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
                 paymentStatus === 'paid'
-                  ? 'border-emerald-500 bg-emerald-50'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950'
+                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
               <Feather
                 name="check-circle"
                 size={13}
-                color={paymentStatus === 'paid' ? '#059669' : '#94A3B8'}
+                color={themeColor(paymentStatus === 'paid' ? '#059669' : '#94A3B8')}
               />
               <Text
                 className={`ml-1.5 text-xs font-bold ${
-                  paymentStatus === 'paid' ? 'text-emerald-800' : 'text-slate-600'
+                  paymentStatus === 'paid'
+                    ? 'text-emerald-800 dark:text-emerald-300'
+                    : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {t('Paid Now')}
@@ -336,18 +354,20 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               onPress={() => setPaymentStatus('unpaid')}
               className={`flex-1 flex-row items-center justify-center rounded-xl py-2 border ${
                 paymentStatus === 'unpaid'
-                  ? 'border-amber-500 bg-amber-50'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-950'
+                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
               <Feather
                 name="clock"
                 size={13}
-                color={paymentStatus === 'unpaid' ? '#D97706' : '#94A3B8'}
+                color={themeColor(paymentStatus === 'unpaid' ? '#D97706' : '#94A3B8')}
               />
               <Text
                 className={`ml-1.5 text-xs font-bold ${
-                  paymentStatus === 'unpaid' ? 'text-amber-800' : 'text-slate-600'
+                  paymentStatus === 'unpaid'
+                    ? 'text-amber-800 dark:text-amber-300'
+                    : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {t('Pay on Pickup')}
@@ -356,7 +376,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           </View>
 
           {/* Payment Method Selection: Cash vs GCash only */}
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 dark:text-slate-400">
             {t('Payment Channel')}
           </Text>
           <View className="flex-row gap-2">
@@ -365,18 +385,18 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               onPress={() => setPaymentMethod('cash')}
               className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
                 paymentMethod === 'cash'
-                  ? 'border-primary bg-sky-50/50'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-primary bg-sky-50/50 dark:bg-sky-950/50'
+                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
               <Text
-                className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500'}`}
+                className={`text-base font-black ${paymentMethod === 'cash' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
               >
                 ₱
               </Text>
               <Text
                 className={`ml-1.5 text-xs font-bold ${
-                  paymentMethod === 'cash' ? 'text-primary' : 'text-slate-700'
+                  paymentMethod === 'cash' ? 'text-primary' : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
                 Cash
@@ -388,18 +408,20 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               onPress={() => setPaymentMethod('gcash')}
               className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 border ${
                 paymentMethod === 'gcash'
-                  ? 'border-blue-500 bg-blue-50/50'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/50'
+                  : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
               <Feather
                 name="smartphone"
                 size={14}
-                color={paymentMethod === 'gcash' ? '#2563EB' : '#64748B'}
+                color={themeColor(paymentMethod === 'gcash' ? '#2563EB' : '#64748B')}
               />
               <Text
                 className={`ml-1.5 text-xs font-bold ${
-                  paymentMethod === 'gcash' ? 'text-blue-600' : 'text-slate-700'
+                  paymentMethod === 'gcash'
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
                 GCash
@@ -413,17 +435,20 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       key: 'notes',
       content: (
         <View
-          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2"
-          style={shadows.card}
+          className="rounded-[22px] bg-white p-4 border border-slate-100 mb-2 dark:bg-slate-900 dark:border-slate-800"
+          style={themeStyle(shadows.card)}
         >
-          <Text className="text-xs font-bold text-slate-700 mb-2">{t('Notes / Garment Care')}</Text>
+          <Text className="text-xs font-bold text-slate-700 mb-2 dark:text-slate-200">
+            {t('Notes / Garment Care')}
+          </Text>
           <TextInput
+            keyboardAppearance={themeKeyboardAppearance()}
             value={specialNotes}
             onChangeText={setSpecialNotes}
             placeholder={t('e.g. Delicates, extra detergent requested, separate colors')}
             multiline
             numberOfLines={2}
-            className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900"
+            className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
         </View>
       ),
@@ -442,7 +467,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       title={t('New Walk-in Ticket')}
       footer={
         <View
-          style={[
+          style={themeStyle([
             shadows.card,
             {
               backgroundColor: '#FFFFFF',
@@ -452,12 +477,12 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               paddingTop: 12,
               paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
             },
-          ]}
+          ])}
         >
           <OperationNotice />
           <View className="flex-row items-center justify-between mb-2.5">
             <View>
-              <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                 {t('Total Amount')}
               </Text>
               <View className="flex-row items-baseline">
@@ -466,7 +491,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
                 </Text>
               </View>
               {suppliesTotal > 0 && (
-                <Text className="text-[10px] font-semibold text-slate-400">
+                <Text className="text-[10px] font-semibold text-slate-400 dark:text-slate-400">
                   {t('Includes ₱')}
                   {suppliesTotal.toFixed(2)} {t('add-ons')}
                 </Text>
@@ -474,14 +499,14 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
             </View>
             <View className="items-end">
               <View className="flex-row items-center rounded-full bg-primary/10 px-2.5 py-0.5 border border-primary/20">
-                <Feather name="check" size={11} color="#01B5E5" />
+                <Feather name="check" size={11} color={themeColor('#01B5E5')} />
                 <Text className="ml-1 text-xs font-black text-primary">
                   {validWeight
                     ? `${parsedWeight} kg · ${loadsCount} ${t('Load')}`
                     : t('Pending after weighing')}
                 </Text>
               </View>
-              <Text className="text-[10px] font-semibold text-slate-400 mt-0.5">
+              <Text className="text-[10px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400">
                 {assignedMachineId
                   ? t('Preferred machine: {value1}', {
                       value1:
@@ -497,20 +522,20 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
             onPress={() => submitWalkIn(onClose)}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary"
-            style={[
+            style={themeStyle([
               {
                 height: 52,
                 backgroundColor: '#01B5E5',
                 borderRadius: 16,
               },
               shadows.compact,
-            ]}
+            ])}
           >
             {isMutating ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
             ) : (
               <View className="flex-row items-center gap-2">
-                <Feather name="plus-circle" size={17} color="#FFFFFF" />
+                <Feather name="plus-circle" size={17} color={themeColor('#FFFFFF')} />
                 <Text className="text-base font-black text-white tracking-wide">
                   {t('Create Walk-in Booking')}
                 </Text>

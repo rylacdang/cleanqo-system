@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useOperationStore } from '@/store/use-operation-store';
 import { getServiceTypeLabel } from '@/localization/labels';
@@ -33,6 +34,7 @@ export const MachineCard = React.memo(function MachineCard({
   onCycleFinished,
   isMutating = false,
 }: MachineCardProps) {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const ensureOperationOpen = useOperationGuard();
@@ -108,16 +110,16 @@ export const MachineCard = React.memo(function MachineCard({
   const getStatusBadge = () => {
     if (isPaused)
       return {
-        bg: 'bg-orange-50',
-        text: 'text-orange-700',
-        border: 'border-orange-200',
+        bg: 'bg-orange-50 dark:bg-orange-950',
+        text: 'text-orange-700 dark:text-orange-400',
+        border: 'border-orange-200 dark:border-orange-800',
         dot: 'bg-orange-500',
         label: t('Paused'),
       };
     if (isRunning) {
       return {
         bg: 'bg-sky-500/10',
-        text: 'text-sky-600',
+        text: 'text-sky-600 dark:text-sky-400',
         border: 'border-sky-500/25',
         dot: 'bg-sky-500',
         label: t('In Cycle'),
@@ -126,7 +128,7 @@ export const MachineCard = React.memo(function MachineCard({
     if (isCompleted) {
       return {
         bg: 'bg-amber-500/10',
-        text: 'text-amber-600',
+        text: 'text-amber-600 dark:text-amber-400',
         border: 'border-amber-500/25',
         dot: 'bg-amber-500',
         label: t('Completed'),
@@ -135,7 +137,7 @@ export const MachineCard = React.memo(function MachineCard({
     if (isAvailable) {
       return {
         bg: 'bg-emerald-500/10',
-        text: 'text-emerald-600',
+        text: 'text-emerald-600 dark:text-emerald-400',
         border: 'border-emerald-500/25',
         dot: 'bg-emerald-500',
         label: t('Available'),
@@ -144,7 +146,7 @@ export const MachineCard = React.memo(function MachineCard({
     if (isReserved) {
       return {
         bg: 'bg-blue-500/10',
-        text: 'text-blue-600',
+        text: 'text-blue-600 dark:text-blue-400',
         border: 'border-blue-500/25',
         dot: 'bg-blue-500',
         label: t('Reserved'),
@@ -153,7 +155,7 @@ export const MachineCard = React.memo(function MachineCard({
     if (isMaintenance) {
       return {
         bg: 'bg-purple-500/10',
-        text: 'text-purple-600',
+        text: 'text-purple-600 dark:text-purple-400',
         border: 'border-purple-500/25',
         dot: 'bg-purple-500',
         label: t('Maintenance'),
@@ -161,7 +163,7 @@ export const MachineCard = React.memo(function MachineCard({
     }
     return {
       bg: 'bg-rose-500/10',
-      text: 'text-rose-600',
+      text: 'text-rose-600 dark:text-rose-400',
       border: 'border-rose-500/25',
       dot: 'bg-rose-500',
       label: t('Out of Order'),
@@ -172,7 +174,7 @@ export const MachineCard = React.memo(function MachineCard({
 
   return (
     <View
-      className={`rounded-3xl border bg-white p-3 ${
+      className={`rounded-3xl border bg-white p-3  dark:bg-slate-900 ${
         isRunning
           ? 'border-sky-300/80'
           : isCompleted
@@ -181,9 +183,9 @@ export const MachineCard = React.memo(function MachineCard({
               ? 'border-purple-300/80'
               : isOutOfOrder
                 ? 'border-rose-300/80'
-                : 'border-slate-100'
+                : 'border-slate-100 dark:border-slate-800'
       }`}
-      style={shadows.card}
+      style={themeStyle(shadows.card)}
     >
       {/* Top Header: Code & Type on Row 1, Bay info & Status on Row 2 */}
       <View>
@@ -198,27 +200,31 @@ export const MachineCard = React.memo(function MachineCard({
 
           {isDryer ? (
             <View className="flex-row items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5">
-              <Feather name="wind" size={9} color="#D97706" />
-              <Text className="ml-1 text-[8.5px] font-black text-amber-700">{t('Dryer')}</Text>
+              <Feather name="wind" size={9} color={themeColor('#D97706')} />
+              <Text className="ml-1 text-[8.5px] font-black text-amber-700 dark:text-amber-400">
+                {t('Dryer')}
+              </Text>
             </View>
           ) : (
             <View className="flex-row items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5">
-              <Feather name="droplet" size={9} color="#0284C7" />
-              <Text className="ml-1 text-[8.5px] font-black text-sky-700">{t('Washer')}</Text>
+              <Feather name="droplet" size={9} color={themeColor('#0284C7')} />
+              <Text className="ml-1 text-[8.5px] font-black text-sky-700 dark:text-sky-400">
+                {t('Washer')}
+              </Text>
             </View>
           )}
         </View>
 
         {/* Sub Header: Bay Info & Live Status Badge */}
-        <View className="mt-2 flex-row items-center justify-between border-t border-slate-100 pt-1.5">
+        <View className="mt-2 flex-row items-center justify-between border-t border-slate-100 pt-1.5 dark:border-slate-800">
           <View className="flex-row items-center gap-1.5">
-            <View className="rounded-md bg-slate-100 px-1.5 py-0.5">
-              <Text className="text-[9px] font-extrabold text-slate-600">
+            <View className="rounded-md bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
+              <Text className="text-[9px] font-extrabold text-slate-600 dark:text-slate-300">
                 {t('Bay')}
                 {bayNumber}
               </Text>
             </View>
-            <Text className="text-[8.5px] font-bold text-slate-400">
+            <Text className="text-[8.5px] font-bold text-slate-400 dark:text-slate-400">
               {machine.capacity_formatted}
             </Text>
           </View>
@@ -236,25 +242,29 @@ export const MachineCard = React.memo(function MachineCard({
 
       {/* 3D Physical Machine Body (Distinguished for Washer & Dryer) */}
       <View className="my-2.5 items-center justify-center">
-        <View className="w-full rounded-2xl border-2 border-slate-200/90 bg-slate-100/90 p-2">
+        <View className="w-full rounded-2xl border-2 border-slate-200/90 bg-slate-100/90 p-2 dark:border-slate-700/90 dark:bg-slate-800/90">
           {/* Top Control Panel */}
-          <View className="flex-row items-center justify-between rounded-xl border border-slate-200/70 bg-white px-1.5 py-1">
+          <View className="flex-row items-center justify-between rounded-xl border border-slate-200/70 bg-white px-1.5 py-1 dark:border-slate-700/70 dark:bg-slate-900">
             {/* Detergent Tray (Washer) or Lint Filter (Dryer) */}
             {isDryer ? (
-              <View className="h-5 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-0.5">
+              <View className="h-5 w-7 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-0.5 dark:bg-amber-950">
                 <View className="h-0.5 w-full rounded-full bg-amber-400" />
-                <Text className="mt-0.5 text-[5px] font-black text-amber-700">{t('LINT')}</Text>
+                <Text className="mt-0.5 text-[5px] font-black text-amber-700 dark:text-amber-400">
+                  {t('LINT')}
+                </Text>
               </View>
             ) : (
-              <View className="h-5 w-7 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-0.5">
-                <View className="h-0.5 w-full rounded-full bg-slate-300" />
-                <Text className="mt-0.5 text-[5px] font-black text-slate-400">{t('TRAY')}</Text>
+              <View className="h-5 w-7 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-0.5 dark:border-slate-700 dark:bg-slate-800">
+                <View className="h-0.5 w-full rounded-full bg-slate-300 dark:bg-slate-600" />
+                <Text className="mt-0.5 text-[5px] font-black text-slate-400 dark:text-slate-400">
+                  {t('TRAY')}
+                </Text>
               </View>
             )}
 
             {/* Rotary Knob */}
-            <View className="h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-200">
-              <View className="h-2.5 w-2.5 rounded-full bg-slate-100" />
+            <View className="h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-700">
+              <View className="h-2.5 w-2.5 rounded-full bg-slate-100 dark:bg-slate-800" />
               <View
                 className={`absolute top-0.5 h-1 w-1 rounded-full ${
                   isRunning ? (isDryer ? 'bg-amber-500' : 'bg-primary') : 'bg-slate-400'
@@ -289,7 +299,7 @@ export const MachineCard = React.memo(function MachineCard({
           </View>
 
           {isPaused && (
-            <Text className="my-1 text-center text-xs font-semibold text-orange-700">
+            <Text className="my-1 text-center text-xs font-semibold text-orange-700 dark:text-orange-400">
               {t('Paused')} · {timer.formattedTime} · {timer.progressPercentage}%
             </Text>
           )}
@@ -305,7 +315,7 @@ export const MachineCard = React.memo(function MachineCard({
                   : isCompleted
                     ? 'border-amber-300 bg-amber-950/80'
                     : isAvailable
-                      ? 'border-slate-300 bg-slate-900'
+                      ? 'border-slate-300 bg-slate-900 dark:border-slate-700'
                       : isMaintenance
                         ? 'border-purple-300 bg-purple-950/90'
                         : isOutOfOrder
@@ -314,7 +324,7 @@ export const MachineCard = React.memo(function MachineCard({
               }`}
             >
               {/* Inner Drum Glass & Active Environment */}
-              <View className="relative h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-slate-400/60 bg-slate-900">
+              <View className="relative h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-slate-400/60 bg-slate-900 dark:border-slate-600/60">
                 {/* Water Fluid Waves for Wash */}
                 {isWash ? (
                   <View className="absolute inset-x-0 bottom-0 h-9 rounded-b-full bg-sky-500/60" />
@@ -326,17 +336,17 @@ export const MachineCard = React.memo(function MachineCard({
                 {/* Swirling Tumbling Laundry Clothes when In Cycle */}
                 {isRunning ? (
                   <Animated.View
-                    style={animatedDrumStyle}
+                    style={themeStyle(animatedDrumStyle)}
                     className="relative h-14 w-14 items-center justify-center"
                   >
                     {/* Laundry Garments */}
                     <View className="absolute -top-0.5 left-1 h-3.5 w-3.5 rounded-md bg-cyan-400" />
                     <View className="absolute top-2 right-1 h-3 w-3 rounded-full bg-rose-400" />
                     <View className="absolute -bottom-0.5 left-3 h-4 w-4 rounded-lg bg-indigo-500" />
-                    <View className="absolute bottom-2 -left-0.5 h-3 w-3 rounded-full bg-white" />
+                    <View className="absolute bottom-2 -left-0.5 h-3 w-3 rounded-full bg-white dark:bg-slate-900" />
 
                     {/* Central Spinner Fin */}
-                    <View className="h-2.5 w-2.5 rounded-full border border-white/40 bg-slate-300/60" />
+                    <View className="h-2.5 w-2.5 rounded-full border border-white/40 bg-slate-300/60 dark:bg-slate-600/60" />
                   </Animated.View>
                 ) : isCompleted ? (
                   /* Completed: Clean folded items & sparkles */
@@ -345,20 +355,20 @@ export const MachineCard = React.memo(function MachineCard({
                       <View className="h-3.5 w-3.5 rounded-md bg-cyan-400" />
                       <View className="h-4 w-4 rounded-lg bg-indigo-500" />
                     </View>
-                    <Feather name="check-circle" size={14} color="#F59E0B" />
+                    <Feather name="check-circle" size={14} color={themeColor('#F59E0B')} />
                   </View>
                 ) : isAvailable ? (
                   /* Available: Clean empty drum */
                   <View className="items-center justify-center opacity-70">
-                    <View className="h-6 w-6 rounded-full border border-dashed border-slate-400" />
-                    <Text className="mt-0.5 text-[6px] font-black tracking-wider text-slate-400">
+                    <View className="h-6 w-6 rounded-full border border-dashed border-slate-400 dark:border-slate-600" />
+                    <Text className="mt-0.5 text-[6px] font-black tracking-wider text-slate-400 dark:text-slate-400">
                       {t('READY')}
                     </Text>
                   </View>
                 ) : isReserved ? (
                   /* Reserved */
                   <View className="items-center justify-center">
-                    <Feather name="clock" size={15} color="#3B82F6" />
+                    <Feather name="clock" size={15} color={themeColor('#3B82F6')} />
                     <Text className="mt-0.5 text-[6.5px] font-black text-blue-400 uppercase">
                       {t('HOLD')}
                     </Text>
@@ -369,7 +379,7 @@ export const MachineCard = React.memo(function MachineCard({
                     <Feather
                       name={isMaintenance ? 'tool' : 'alert-triangle'}
                       size={16}
-                      color={isMaintenance ? '#C084FC' : '#FB7185'}
+                      color={themeColor(isMaintenance ? '#C084FC' : '#FB7185')}
                     />
                     <Text
                       className={`mt-0.5 text-[6px] font-black uppercase ${
@@ -385,17 +395,17 @@ export const MachineCard = React.memo(function MachineCard({
                 <View className="pointer-events-none absolute inset-0 rounded-full border-t border-white/20" />
 
                 {/* Chrome Door Handle */}
-                <View className="absolute top-1/2 right-0.5 h-2 w-2 -translate-y-1/2 rounded-full border border-slate-400 bg-slate-200" />
+                <View className="absolute top-1/2 right-0.5 h-2 w-2 -translate-y-1/2 rounded-full border border-slate-400 bg-slate-200 dark:border-slate-600 dark:bg-slate-700" />
               </View>
             </View>
           </View>
 
           {/* Bottom Base / Service Filter Hatch */}
           <View className="flex-row items-center justify-between px-1">
-            <Text className="text-[6.5px] font-extrabold text-slate-400">
+            <Text className="text-[6.5px] font-extrabold text-slate-400 dark:text-slate-400">
               {isDryer ? t('Dryer 8KG') : t('Washer 8KG')}
             </Text>
-            <View className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200" />
+            <View className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-700" />
           </View>
         </View>
 
@@ -407,7 +417,7 @@ export const MachineCard = React.memo(function MachineCard({
       </View>
 
       {/* Cycle Meta Box (Equal Height across all cards) */}
-      <View className="rounded-xl bg-slate-50 p-2 border border-slate-100 min-h-[58px] justify-between">
+      <View className="rounded-xl bg-slate-50 p-2 border border-slate-100 min-h-[58px] justify-between dark:bg-slate-950 dark:border-slate-800">
         {machine.current_cycle ? (
           <>
             <View className="flex-row items-center justify-between">
@@ -421,9 +431,12 @@ export const MachineCard = React.memo(function MachineCard({
                         : 'zap'
                   }
                   size={10}
-                  color="#01B5E5"
+                  color={themeColor('#01B5E5')}
                 />
-                <Text className="text-[9px] font-black text-slate-700 truncate" numberOfLines={1}>
+                <Text
+                  className="text-[9px] font-black text-slate-700 truncate dark:text-slate-200"
+                  numberOfLines={1}
+                >
                   {getServiceTypeLabel(
                     machine.current_cycle.mode,
                     machine.current_cycle.mode_label,
@@ -432,7 +445,7 @@ export const MachineCard = React.memo(function MachineCard({
               </View>
               <Text
                 className={`text-[9.5px] font-black ${
-                  isCompleted ? 'text-amber-600' : 'text-primary'
+                  isCompleted ? 'text-amber-600 dark:text-amber-400' : 'text-primary'
                 }`}
               >
                 {isPaused ? t('Paused') : isCompleted ? t('Finished') : timer.displayLabel}
@@ -440,7 +453,7 @@ export const MachineCard = React.memo(function MachineCard({
             </View>
 
             {/* Progress Bar */}
-            <View className="my-1 h-1 w-full overflow-hidden rounded-full bg-slate-200">
+            <View className="my-1 h-1 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
               <View
                 className={`h-full rounded-full ${isCompleted ? 'bg-amber-500' : 'bg-primary'}`}
                 style={{
@@ -450,24 +463,29 @@ export const MachineCard = React.memo(function MachineCard({
             </View>
 
             {/* Customer / Ticket */}
-            <Text className="text-[8px] font-bold text-slate-500 truncate" numberOfLines={1}>
+            <Text
+              className="text-[8px] font-bold text-slate-500 truncate dark:text-slate-400"
+              numberOfLines={1}
+            >
               {machine.current_customer_name || 'Walk-in'} •{' '}
               {machine.current_order_reference || 'In-store'}
             </Text>
           </>
         ) : isAvailable ? (
           <View className="items-center justify-center flex-1 py-1">
-            <Text className="text-[9px] font-black text-emerald-600">
+            <Text className="text-[9px] font-black text-emerald-600 dark:text-emerald-400">
               {t('Sanitized & Standby')}
             </Text>
-            <Text className="text-[7.5px] font-semibold text-slate-400">
+            <Text className="text-[7.5px] font-semibold text-slate-400 dark:text-slate-400">
               {t('Ready for next load')}
             </Text>
           </View>
         ) : isReserved ? (
           <View className="items-center justify-center flex-1 py-1">
-            <Text className="text-[9px] font-black text-blue-600">{t('Reserved Bay')}</Text>
-            <Text className="text-[7.5px] font-semibold text-slate-400">
+            <Text className="text-[9px] font-black text-blue-600 dark:text-blue-400">
+              {t('Reserved Bay')}
+            </Text>
+            <Text className="text-[7.5px] font-semibold text-slate-400 dark:text-slate-400">
               {machine.current_customer_name || t('Booking Secured')}
             </Text>
           </View>
@@ -475,13 +493,15 @@ export const MachineCard = React.memo(function MachineCard({
           <View className="items-center justify-center flex-1 py-1">
             <Text
               className={`text-[9px] font-black ${
-                isMaintenance ? 'text-purple-600' : 'text-rose-600'
+                isMaintenance
+                  ? 'text-purple-600 dark:text-purple-400'
+                  : 'text-rose-600 dark:text-rose-400'
               }`}
             >
               {isMaintenance ? t('Under Maintenance') : t('Out of Order')}
             </Text>
             <Text
-              className="text-[7.5px] font-semibold text-slate-400 truncate max-w-full"
+              className="text-[7.5px] font-semibold text-slate-400 truncate max-w-full dark:text-slate-400"
               numberOfLines={1}
             >
               {machine.notes || t('Service logged')}
@@ -499,7 +519,7 @@ export const MachineCard = React.memo(function MachineCard({
             activeOpacity={0.8}
             className="flex-row items-center justify-center rounded-xl bg-emerald-600 py-2"
           >
-            <Feather name="check" size={11} color="#FFFFFF" />
+            <Feather name="check" size={11} color={themeColor('#FFFFFF')} />
             <Text className="ml-1 text-[10px] font-black text-white">{t('Unload')}</Text>
           </TouchableOpacity>
         ) : null}
@@ -511,13 +531,19 @@ export const MachineCard = React.memo(function MachineCard({
           disabled={isMutating}
           activeOpacity={0.8}
           className={`flex-row items-center justify-center rounded-xl py-2 ${
-            isCompleted ? 'border border-slate-200 bg-white' : 'bg-slate-900'
+            isCompleted
+              ? 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+              : 'bg-slate-900'
           }`}
         >
-          <Feather name="sliders" size={11} color={isCompleted ? '#334155' : '#FFFFFF'} />
+          <Feather
+            name="sliders"
+            size={11}
+            color={themeColor(isCompleted ? '#334155' : '#FFFFFF')}
+          />
           <Text
             className={`ml-1 text-[10px] font-black ${
-              isCompleted ? 'text-slate-800' : 'text-white'
+              isCompleted ? 'text-slate-800 dark:text-slate-200' : 'text-white'
             }`}
           >
             {t('Adjust Status')}

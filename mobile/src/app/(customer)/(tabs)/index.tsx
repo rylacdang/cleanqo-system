@@ -1,3 +1,4 @@
+import { themeBarStyle, themeColor, useTheme } from '@/theme';
 import React from 'react';
 import { RefreshControl, ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,12 +16,13 @@ import {
 } from '@/features/customer/home';
 
 export default function CustomerHomeScreen() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <ScrollView
         className="flex-1"
@@ -32,7 +34,7 @@ export default function CustomerHomeScreen() {
           <RefreshControl
             refreshing={home.isRefreshing}
             onRefresh={home.onRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }

@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import { getServiceTypeLabel } from '@/localization/labels';
 import React from 'react';
@@ -28,6 +29,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
   onOpenLaundry,
   onOpenHistory,
 }: CustomerHomeNotificationsSheetProps) {
+  useTheme();
   const { t } = useTranslation();
   const total = inProgress.length + ready.length + recentDone.length;
 
@@ -52,12 +54,14 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
         style={{ maxHeight: 380 }}
       >
         {total === 0 ? (
-          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
+          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 dark:border-slate-700 dark:bg-slate-950">
             <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-              <Feather name="bell" size={22} color="#01B5E5" />
+              <Feather name="bell" size={22} color={themeColor('#01B5E5')} />
             </View>
-            <Text className="mt-3 text-sm font-black text-slate-900">{t('All caught up')}</Text>
-            <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+            <Text className="mt-3 text-sm font-black text-slate-900 dark:text-slate-100">
+              {t('All caught up')}
+            </Text>
+            <Text className="mt-1 text-center text-xs font-medium text-slate-400 dark:text-slate-400">
               {t('New updates on your laundry orders will appear here.')}
             </Text>
           </View>
@@ -65,7 +69,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
           <>
             {ready.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {ready.some((booking) => booking.service_mode === 'self_service')
                     ? t('Laundry ready')
                     : t('Ready for pickup')}{' '}
@@ -76,18 +80,21 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                     key={booking.id}
                     onPress={onOpenLaundry}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-violet-100">
-                      <Feather name="package" size={16} color="#7C3AED" />
+                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-violet-100 dark:bg-violet-900">
+                      <Feather name="package" size={16} color={themeColor('#7C3AED')} />
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {t('Order #')}
                         {booking.booking_code} {t('is ready')}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
@@ -96,7 +103,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                           : t('pick it up at the counter')}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -104,7 +111,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
 
             {inProgress.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {t('Being processed •')}
                   {inProgress.length}
                 </Text>
@@ -113,25 +120,28 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                     key={booking.id}
                     onPress={onOpenLaundry}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-sky-100">
-                      <Feather name="refresh-cw" size={16} color="#0284C7" />
+                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-sky-100 dark:bg-sky-900">
+                      <Feather name="refresh-cw" size={16} color={themeColor('#0284C7')} />
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {t('Order #')}
                         {booking.booking_code} • {getCustomerBookingStatusLabel(booking)}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)}{' '}
                         {t('• tap to track progress')}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -139,7 +149,7 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
 
             {recentDone.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {t('Recently completed •')}
                   {recentDone.length}
                 </Text>
@@ -148,25 +158,28 @@ const CustomerHomeNotificationsSheetContent = React.memo(function CustomerHomeNo
                     key={booking.id}
                     onPress={onOpenHistory}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-emerald-100">
-                      <Feather name="check-circle" size={16} color="#047857" />
+                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900">
+                      <Feather name="check-circle" size={16} color={themeColor('#047857')} />
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {t('Order #')}
                         {booking.booking_code} {t('completed')}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)}{' '}
                         {t('• view it in your history')}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>

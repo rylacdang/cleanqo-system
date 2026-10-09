@@ -1,9 +1,11 @@
+import { themeColor, useTheme } from '@/theme';
 import Feather from '@expo/vector-icons/Feather';
 import { Alert, Text, TouchableOpacity } from 'react-native';
 import { useTranslation } from '@/localization';
 import { useOperationStore } from '@/store/use-operation-store';
 
 export function OperationStatusBadge() {
+  useTheme();
   const { t } = useTranslation();
   const status = useOperationStore((state) => state.status);
 
@@ -28,10 +30,13 @@ export function OperationStatusBadge() {
       accessibilityLabel={t('Operation paused')}
       accessibilityHint={t('Show operation details')}
       hitSlop={8}
-      className="max-w-full shrink-0 flex-row items-center gap-1 rounded-full bg-amber-50 px-2 py-1"
+      className="max-w-full shrink-0 flex-row items-center gap-1 rounded-full bg-amber-50 px-2 py-1 dark:bg-amber-950"
     >
-      <Feather name="pause" size={11} color="#92400E" />
-      <Text numberOfLines={1} className="shrink text-[10px] font-semibold text-amber-800">
+      <Feather name="pause" size={11} color={themeColor('#92400E')} />
+      <Text
+        numberOfLines={1}
+        className="shrink text-[10px] font-semibold text-amber-800 dark:text-amber-300"
+      >
         {t('Paused')}
       </Text>
     </TouchableOpacity>

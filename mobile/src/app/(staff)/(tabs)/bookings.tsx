@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation, localizeSystemError } from '@/localization';
@@ -39,6 +40,7 @@ import {
 } from '@/features/shared/booking';
 
 export default function StaffBookingsScreen() {
+  useTheme();
   const { t } = useTranslation();
   return (
     <DeferredScreen title={t('Bookings')}>
@@ -48,6 +50,7 @@ export default function StaffBookingsScreen() {
 }
 
 function StaffBookingsContent() {
+  useTheme();
   const { t, language } = useTranslation();
   const ensureOperationOpen = useOperationGuard();
   const insets = useSafeAreaInsets();
@@ -256,8 +259,8 @@ function StaffBookingsContent() {
   };
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
       <FlatList
         data={isInitialLoading ? [] : filteredQueue}
         keyExtractor={(booking) => String(booking.id)}
@@ -291,7 +294,7 @@ function StaffBookingsContent() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -301,7 +304,7 @@ function StaffBookingsContent() {
             <View className="px-5 pb-2 pt-3">
               <View className="flex-row items-center justify-between">
                 <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2 gap-y-1 pr-3">
-                  <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900">
+                  <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
                     {t('Bookings')}
                   </Text>
                   <OperationStatusBadge />
@@ -315,24 +318,25 @@ function StaffBookingsContent() {
                   activeOpacity={0.8}
                   className="h-11 w-11 items-center justify-center rounded-2xl bg-[#01B5E5]"
                 >
-                  <Feather name="plus" size={22} color="#FFFFFF" />
+                  <Feather name="plus" size={22} color={themeColor('#FFFFFF')} />
                 </TouchableOpacity>
               </View>
 
               {/* Search Bar */}
-              <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <Feather name="search" size={16} color="#94A3B8" />
+              <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <Feather name="search" size={16} color={themeColor('#94A3B8')} />
                 <TextInput
+                  keyboardAppearance={themeKeyboardAppearance()}
                   value={search}
                   onChangeText={setSearch}
                   placeholder={t('Search code, customer, service...')}
-                  placeholderTextColor="#94A3B8"
-                  className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+                  placeholderTextColor={themeColor('#94A3B8')}
+                  className="ml-2.5 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
                   clearButtonMode="while-editing"
                 />
                 {search ? (
                   <TouchableOpacity onPress={() => setSearch('')} activeOpacity={0.7}>
-                    <Feather name="x" size={16} color="#94A3B8" />
+                    <Feather name="x" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -346,19 +350,19 @@ function StaffBookingsContent() {
                   label={t('Active')}
                   value={activeCount}
                   icon="layers"
-                  color="#01B5E5"
+                  color={themeColor('#01B5E5')}
                 />
                 <BookingMetricCard
                   label={t('Unassigned')}
                   value={unassignedCount}
                   icon="inbox"
-                  color="#F59E0B"
+                  color={themeColor('#F59E0B')}
                 />
                 <BookingMetricCard
                   label={t('Assigned')}
                   value={mineCount}
                   icon="user-check"
-                  color="#10B981"
+                  color={themeColor('#10B981')}
                 />
               </View>
             )}
@@ -368,8 +372,10 @@ function StaffBookingsContent() {
             <View className="px-5 pt-5">
               <View className="mb-3 flex-row items-end justify-between">
                 <View>
-                  <Text className="text-lg font-black text-slate-900">{t('Today’s work')}</Text>
-                  <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+                  <Text className="text-lg font-black text-slate-900 dark:text-slate-100">
+                    {t('Today’s work')}
+                  </Text>
+                  <Text className="mt-0.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
                     {t('Laundry bookings to process today')}
                   </Text>
                 </View>
@@ -381,9 +387,9 @@ function StaffBookingsContent() {
               {error ? (
                 <TouchableOpacity
                   onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
-                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
                 >
-                  <Text className="text-sm font-bold text-rose-700">
+                  <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
                     {localizeSystemError(error)}
                   </Text>
                   <Text className="mt-1 text-xs font-semibold text-rose-500">
@@ -399,18 +405,22 @@ function StaffBookingsContent() {
             {isInitialLoading ? (
               <ListSkeleton />
             ) : (
-              <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
+              <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12 dark:border-slate-700 dark:bg-slate-900">
                 <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-                  <Feather name={search ? 'search' : 'inbox'} size={25} color="#01B5E5" />
+                  <Feather
+                    name={search ? 'search' : 'inbox'}
+                    size={25}
+                    color={themeColor('#01B5E5')}
+                  />
                 </View>
                 <Text
-                  className="mt-4 text-base font-black text-slate-900"
+                  className="mt-4 text-base font-black text-slate-900 dark:text-slate-100"
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
                   {search ? t('No matching bookings') : t('This is clear')}
                 </Text>
-                <Text className="mt-1 text-center text-sm font-medium text-slate-400">
+                <Text className="mt-1 text-center text-sm font-medium text-slate-400 dark:text-slate-400">
                   {search
                     ? t('No bookings match "{value1}". Try another keyword.', { value1: search })
                     : t('New drop-offs will appear here when they are ready.')}
@@ -422,8 +432,8 @@ function StaffBookingsContent() {
         ListFooterComponent={
           isLoadingMore ? (
             <View className="items-center py-5">
-              <ActivityIndicator size="small" color="#01B5E5" />
-              <Text className="mt-2 text-xs font-semibold text-slate-400">
+              <ActivityIndicator size="small" color={themeColor('#01B5E5')} />
+              <Text className="mt-2 text-xs font-semibold text-slate-400 dark:text-slate-400">
                 {t('Loading more bookings…')}
               </Text>
             </View>

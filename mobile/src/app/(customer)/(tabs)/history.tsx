@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import {
   formatBookingTotal,
@@ -47,6 +48,7 @@ const groupDateOf = (booking: Booking): Date | null => {
 };
 
 export default function OrderHistoryScreen() {
+  useTheme();
   const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -162,8 +164,8 @@ export default function OrderHistoryScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
       <OperationNotice />
 
       <ScrollView
@@ -186,31 +188,32 @@ export default function OrderHistoryScreen() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
       >
         {/* Top Header (untouched) */}
         <View className="px-5 pb-2 pt-3">
-          <Text className="text-[28px] font-black tracking-tight text-slate-900">
+          <Text className="text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
             {t('Laundry History')}
           </Text>
 
           {/* Search Bar */}
-          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
-            <Feather name="search" size={16} color="#94A3B8" />
+          <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+            <Feather name="search" size={16} color={themeColor('#94A3B8')} />
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               value={query}
               onChangeText={setQuery}
               placeholder={t('Search code, service, status...')}
-              placeholderTextColor="#94A3B8"
-              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+              placeholderTextColor={themeColor('#94A3B8')}
+              className="ml-2.5 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
               clearButtonMode="while-editing"
             />
             {query ? (
               <TouchableOpacity onPress={() => setQuery('')} activeOpacity={0.7}>
-                <Feather name="x" size={16} color="#94A3B8" />
+                <Feather name="x" size={16} color={themeColor('#94A3B8')} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -223,46 +226,48 @@ export default function OrderHistoryScreen() {
           </View>
         ) : (
           <View
-            className="mx-5 mt-3 rounded-[26px] bg-white border border-slate-100 p-4 flex-row items-center"
-            style={shadows.card}
+            className="mx-5 mt-3 rounded-[26px] bg-white border border-slate-100 p-4 flex-row items-center dark:bg-slate-900 dark:border-slate-800"
+            style={themeStyle(shadows.card)}
           >
             <View className="flex-1 items-center">
               <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
-                <Feather name="credit-card" size={18} color="#01B5E5" />
+                <Feather name="credit-card" size={18} color={themeColor('#01B5E5')} />
               </View>
-              <Text className="mt-1.5 text-base font-black text-slate-900">
+              <Text className="mt-1.5 text-base font-black text-slate-900 dark:text-slate-100">
                 ₱{summary.spent.toFixed(2)}
               </Text>
               <Text
-                className="text-[10px] font-bold uppercase tracking-wide text-slate-400"
+                className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-400"
                 numberOfLines={1}
               >
                 {t('Total spent')}
               </Text>
             </View>
 
-            <View className="w-px self-stretch bg-slate-100" />
+            <View className="w-px self-stretch bg-slate-100 dark:bg-slate-800" />
 
             <View className="flex-1 items-center">
-              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50">
-                <Feather name="package" size={18} color="#10B981" />
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950">
+                <Feather name="package" size={18} color={themeColor('#10B981')} />
               </View>
-              <Text className="mt-1.5 text-base font-black text-slate-900">{summary.washes}</Text>
-              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <Text className="mt-1.5 text-base font-black text-slate-900 dark:text-slate-100">
+                {summary.washes}
+              </Text>
+              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-400">
                 {t('Washes done')}
               </Text>
             </View>
 
-            <View className="w-px self-stretch bg-slate-100" />
+            <View className="w-px self-stretch bg-slate-100 dark:bg-slate-800" />
 
             <View className="flex-1 items-center">
-              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber-50">
-                <Feather name="box" size={18} color="#F59E0B" />
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950">
+                <Feather name="box" size={18} color={themeColor('#F59E0B')} />
               </View>
-              <Text className="mt-1.5 text-base font-black text-slate-900">
+              <Text className="mt-1.5 text-base font-black text-slate-900 dark:text-slate-100">
                 {summary.kilos % 1 === 0 ? summary.kilos : summary.kilos.toFixed(1)} kg
               </Text>
-              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <Text className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-400">
                 {t('Cleaned')}
               </Text>
             </View>
@@ -273,8 +278,10 @@ export default function OrderHistoryScreen() {
         <View className="px-5 pt-5">
           <View className="mb-4 flex-row items-end justify-between">
             <View>
-              <Text className="text-lg font-black text-slate-900">{t('Timeline')}</Text>
-              <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+              <Text className="text-lg font-black text-slate-900 dark:text-slate-100">
+                {t('Timeline')}
+              </Text>
+              <Text className="mt-0.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
                 {t('Your past wash records')}
               </Text>
             </View>
@@ -287,9 +294,11 @@ export default function OrderHistoryScreen() {
             <TouchableOpacity
               onPress={() => handleRefresh().catch(() => undefined)}
               accessibilityRole="button"
-              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
             >
-              <Text className="text-sm font-bold text-rose-700">{localizeSystemError(error)}</Text>
+              <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
+                {localizeSystemError(error)}
+              </Text>
               <Text className="mt-1 text-xs font-semibold text-rose-500">{t('Tap to retry')}</Text>
             </TouchableOpacity>
           ) : null}
@@ -302,21 +311,24 @@ export default function OrderHistoryScreen() {
                 {/* Month marker */}
                 <View className="mb-3 flex-row items-center">
                   <View
-                    className={`h-3 w-3 rounded-full border-2 border-white ${
-                      groupIndex === 0 ? 'bg-primary' : 'bg-slate-300'
+                    className={`h-3 w-3 rounded-full border-2 border-white  dark:border-slate-800 ${
+                      groupIndex === 0 ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
-                    style={shadows.compact}
+                    style={themeStyle(shadows.compact)}
                   />
-                  <Text className="ml-2 text-sm font-black text-slate-900">
+                  <Text className="ml-2 text-sm font-black text-slate-900 dark:text-slate-100">
                     {group.label}{' '}
-                    <Text className="text-xs font-bold text-slate-400">
+                    <Text className="text-xs font-bold text-slate-400 dark:text-slate-400">
                       ({group.bookings.length} {t('laundry)')}
                     </Text>
                   </Text>
                 </View>
 
                 {/* Rail + slim record cards */}
-                <View className="ml-[5px] border-l-2 border-slate-200/70 pl-4" style={{ gap: 12 }}>
+                <View
+                  className="ml-[5px] border-l-2 border-slate-200/70 pl-4 dark:border-slate-700/70"
+                  style={{ gap: 12 }}
+                >
                   {group.bookings.map((booking) => {
                     const isCompleted = booking.status === 'completed';
 
@@ -330,8 +342,8 @@ export default function OrderHistoryScreen() {
                             params: { id: String(booking.id) },
                           })
                         }
-                        className="rounded-[22px] bg-white border border-slate-100 p-4"
-                        style={shadows.card}
+                        className="rounded-[22px] bg-white border border-slate-100 p-4 dark:bg-slate-900 dark:border-slate-800"
+                        style={themeStyle(shadows.card)}
                       >
                         <View className="flex-row items-start justify-between">
                           <View className="flex-1 pr-2">
@@ -341,14 +353,17 @@ export default function OrderHistoryScreen() {
                                   isCompleted ? 'bg-emerald-500' : 'bg-rose-500'
                                 }`}
                               />
-                              <Text className="text-sm font-black text-slate-900" numberOfLines={1}>
+                              <Text
+                                className="text-sm font-black text-slate-900 dark:text-slate-100"
+                                numberOfLines={1}
+                              >
                                 {getServiceTypeLabel(
                                   booking.service_type,
                                   booking.service_type_label,
                                 )}
                               </Text>
                             </View>
-                            <Text className="mt-1 text-xs font-semibold text-slate-400">
+                            <Text className="mt-1 text-xs font-semibold text-slate-400 dark:text-slate-400">
                               #{booking.booking_code} •{' '}
                               {formatDateOnly(
                                 booking.completed_at ||
@@ -360,29 +375,31 @@ export default function OrderHistoryScreen() {
                           </View>
 
                           <View className="items-end">
-                            <Text className="text-base font-black text-slate-900">
+                            <Text className="text-base font-black text-slate-900 dark:text-slate-100">
                               {formatBookingTotal(booking)}
                             </Text>
-                            <Text className="text-[10px] font-extrabold uppercase text-slate-400">
+                            <Text className="text-[10px] font-extrabold uppercase text-slate-400 dark:text-slate-400">
                               {booking.payment_method?.toUpperCase() || 'CASH'}
                             </Text>
                           </View>
                         </View>
 
                         <View className="mt-2 flex-row items-center justify-between">
-                          <Text className="text-xs font-semibold text-slate-500">
+                          <Text className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {formatMeasuredLoads(booking)}
                           </Text>
                           <Text
                             className={`text-[11px] font-black ${
-                              isCompleted ? 'text-emerald-600' : 'text-rose-500'
+                              isCompleted
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-500'
                             }`}
                           >
                             {getCustomerBookingStatusLabel(booking)}
                           </Text>
                         </View>
 
-                        <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-slate-200 pt-3">
+                        <View className="mt-3 flex-row items-center justify-between border-t border-dashed border-slate-200 pt-3 dark:border-slate-700">
                           <TouchableOpacity
                             onPress={() => {
                               setRebookService(booking.service_type);
@@ -390,17 +407,17 @@ export default function OrderHistoryScreen() {
                             activeOpacity={0.8}
                             className="flex-row items-center rounded-full bg-primary/10 px-3.5 py-2"
                           >
-                            <Feather name="rotate-ccw" size={12} color="#01B5E5" />
+                            <Feather name="rotate-ccw" size={12} color={themeColor('#01B5E5')} />
                             <Text className="ml-1.5 text-xs font-black text-primary">
                               {t('Book again')}
                             </Text>
                           </TouchableOpacity>
 
                           <View className="flex-row items-center gap-0.5">
-                            <Text className="text-[11px] font-bold text-slate-400">
+                            <Text className="text-[11px] font-bold text-slate-400 dark:text-slate-400">
                               {t('Receipt')}
                             </Text>
-                            <Feather name="chevron-right" size={14} color="#94A3B8" />
+                            <Feather name="chevron-right" size={14} color={themeColor('#94A3B8')} />
                           </View>
                         </View>
 
@@ -409,17 +426,21 @@ export default function OrderHistoryScreen() {
                             accessibilityRole="button"
                             onPress={() => reviewPrompt.open(booking)}
                             activeOpacity={0.8}
-                            className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3"
+                            className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800"
                           >
                             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-3">
                               <View className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary bg-primary">
-                                <View className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-white/80" />
+                                <View className="absolute left-0.5 top-0.5 h-1 w-1 rounded-full bg-white/80 dark:bg-slate-900/80" />
                               </View>
-                              <Text className="flex-1 text-xs font-bold text-slate-600">
+                              <Text className="flex-1 text-xs font-bold text-slate-600 dark:text-slate-300">
                                 {t(booking.review ? 'Your review' : 'Write a review')}
                               </Text>
                             </View>
-                            <Feather name="arrow-up-right" size={15} color="#94A3B8" />
+                            <Feather
+                              name="arrow-up-right"
+                              size={15}
+                              color={themeColor('#94A3B8')}
+                            />
                           </TouchableOpacity>
                         )}
                       </TouchableOpacity>
@@ -430,14 +451,18 @@ export default function OrderHistoryScreen() {
             ))
           ) : (
             /* Empty state */
-            <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12">
+            <View className="items-center rounded-[26px] border border-dashed border-slate-200 bg-white px-6 py-12 dark:border-slate-700 dark:bg-slate-900">
               <View className="h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20">
-                <Feather name={query ? 'search' : 'clock'} size={30} color="#01B5E5" />
+                <Feather
+                  name={query ? 'search' : 'clock'}
+                  size={30}
+                  color={themeColor('#01B5E5')}
+                />
               </View>
-              <Text className="mt-4 text-lg font-black text-slate-900">
+              <Text className="mt-4 text-lg font-black text-slate-900 dark:text-slate-100">
                 {query ? t('No matching orders') : t('No past orders yet')}
               </Text>
-              <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px]">
+              <Text className="mt-1.5 text-center text-sm font-medium text-slate-400 max-w-[260px] dark:text-slate-400">
                 {query
                   ? t('No orders match "{value1}". Try searching with another keyword.', {
                       value1: query,
@@ -451,7 +476,7 @@ export default function OrderHistoryScreen() {
 
           {isLoadingMore ? (
             <View className="items-center py-4">
-              <ActivityIndicator size="small" color="#01B5E5" />
+              <ActivityIndicator size="small" color={themeColor('#01B5E5')} />
             </View>
           ) : null}
         </View>

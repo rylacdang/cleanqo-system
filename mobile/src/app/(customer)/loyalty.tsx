@@ -1,3 +1,4 @@
+import { themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -27,6 +28,7 @@ import { useProfile } from '@/features/shared/profile/hooks/use-profile';
 import { getLoyaltyMedal } from '@/features/shared/profile/utils/profile';
 
 export default function LoyaltyCardScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -68,18 +70,18 @@ export default function LoyaltyCardScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <StatusBar barStyle="dark-content" />
+    <View style={themeStyle([styles.screen, { paddingTop: insets.top }])}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t('Go back')}
-          className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white"
+          className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </Pressable>
-        <Text className="flex-1 px-3 text-center text-lg font-black text-slate-900">
+        <Text className="flex-1 px-3 text-center text-lg font-black text-slate-900 dark:text-slate-100">
           {t('Loyalty card')}
         </Text>
         <View className="h-11 w-11 shrink-0" pointerEvents="none" />
@@ -97,17 +99,17 @@ export default function LoyaltyCardScreen() {
             refreshing={profile.isRefreshing}
             onRefresh={profile.refreshProfile}
             colors={['#01B5E5']}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
           />
         }
       >
         {profile.refreshError ? (
-          <Text className="mb-5 text-sm text-rose-700" accessibilityRole="alert">
+          <Text className="mb-5 text-sm text-rose-700 dark:text-rose-400" accessibilityRole="alert">
             {localizeSystemError(profile.refreshError)}
           </Text>
         ) : null}
 
-        <Text className="mb-6 text-center text-2xl font-black tracking-tight text-slate-900">
+        <Text className="mb-6 text-center text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
           {t('Your laundry, rewarded.')}
         </Text>
         <Pressable
@@ -119,18 +121,18 @@ export default function LoyaltyCardScreen() {
               : `${t('Loyalty card')}. ${t(medal?.name ?? 'Member')}. ${profile.user?.name ?? ''}. ${points == null ? t('Loading profile') : t('{value1} pts', { value1: points })}`
           }
           accessibilityHint={isBack ? t('Tap to see your card') : t('Tap to see benefits')}
-          style={[styles.card, { width: cardWidth, height: cardHeight }]}
+          style={themeStyle([styles.card, { width: cardWidth, height: cardHeight }])}
         >
           <Animated.View
             pointerEvents="none"
             accessibilityElementsHidden={isBack}
             importantForAccessibility={isBack ? 'no-hide-descendants' : 'auto'}
-            style={[styles.face, frontStyle]}
+            style={themeStyle([styles.face, frontStyle])}
           >
             <Svg
               width="100%"
               height="100%"
-              style={StyleSheet.absoluteFill}
+              style={themeStyle(StyleSheet.absoluteFill)}
               viewBox="0 0 420 294"
               preserveAspectRatio="xMidYMid slice"
             >
@@ -152,29 +154,29 @@ export default function LoyaltyCardScreen() {
                 opacity={0.1}
               />
             </Svg>
-            <View style={styles.faceContent}>
+            <View style={themeStyle(styles.faceContent)}>
               <View className="flex-row items-center justify-between gap-3">
-                <Text style={styles.tier}>{t(medal?.name ?? 'Member')}</Text>
+                <Text style={themeStyle(styles.tier)}>{t(medal?.name ?? 'Member')}</Text>
                 <View className="flex-row items-center gap-1.5">
                   <Image
                     source={require('../../../assets/images/cleanqo.avif')}
                     contentFit="contain"
-                    style={styles.logo}
+                    style={themeStyle(styles.logo)}
                   />
-                  <Text style={styles.wordmark}>CleanQo</Text>
+                  <Text style={themeStyle(styles.wordmark)}>CleanQo</Text>
                 </View>
               </View>
 
               <View>
-                <Text style={styles.cardCaption}>{t('Loyalty points')}</Text>
-                <Text style={styles.balance} adjustsFontSizeToFit numberOfLines={1}>
+                <Text style={themeStyle(styles.cardCaption)}>{t('Loyalty points')}</Text>
+                <Text style={themeStyle(styles.balance)} adjustsFontSizeToFit numberOfLines={1}>
                   {points?.toLocaleString() ?? '�'}
                 </Text>
               </View>
 
               <View>
-                <Text style={styles.cardCaption}>{t('Cardholder')}</Text>
-                <Text style={styles.cardholder} numberOfLines={1} adjustsFontSizeToFit>
+                <Text style={themeStyle(styles.cardCaption)}>{t('Cardholder')}</Text>
+                <Text style={themeStyle(styles.cardholder)} numberOfLines={1} adjustsFontSizeToFit>
                   {profile.user?.name ?? t('Customer')}
                 </Text>
               </View>
@@ -185,12 +187,12 @@ export default function LoyaltyCardScreen() {
             pointerEvents="none"
             accessibilityElementsHidden={!isBack}
             importantForAccessibility={!isBack ? 'no-hide-descendants' : 'auto'}
-            style={[styles.face, { backgroundColor: '#253747' }, backStyle]}
+            style={themeStyle([styles.face, { backgroundColor: '#253747' }, backStyle])}
           >
             <Svg
               width="100%"
               height="100%"
-              style={StyleSheet.absoluteFill}
+              style={themeStyle(StyleSheet.absoluteFill)}
               viewBox="0 0 420 294"
               preserveAspectRatio="xMidYMid slice"
             >
@@ -201,21 +203,21 @@ export default function LoyaltyCardScreen() {
                 opacity={0.06}
               />
             </Svg>
-            <View style={styles.faceContent}>
+            <View style={themeStyle(styles.faceContent)}>
               <View>
-                <Text style={styles.benefitsTitle}>{t('Card benefits')}</Text>
-                <Text style={styles.benefitsStatus}>{benefitsStatus}</Text>
+                <Text style={themeStyle(styles.benefitsTitle)}>{t('Card benefits')}</Text>
+                <Text style={themeStyle(styles.benefitsStatus)}>{benefitsStatus}</Text>
               </View>
 
-              <View style={styles.benefitList}>
+              <View style={themeStyle(styles.benefitList)}>
                 {benefits.map((benefit) => (
-                  <Text key={benefit} style={styles.benefitLabel}>
+                  <Text key={benefit} style={themeStyle(styles.benefitLabel)}>
                     {benefit}
                   </Text>
                 ))}
               </View>
 
-              <Text style={styles.benefitsNote}>
+              <Text style={themeStyle(styles.benefitsNote)}>
                 {t('Machines already reserved or running keep their place.')}
               </Text>
             </View>
@@ -223,14 +225,14 @@ export default function LoyaltyCardScreen() {
         </Pressable>
 
         <View className="mt-4 mb-7 flex-row items-center justify-center gap-2">
-          <Feather name="rotate-cw" size={14} color="#64748B" />
-          <Text className="text-xs font-semibold text-slate-500">
+          <Feather name="rotate-cw" size={14} color={themeColor('#64748B')} />
+          <Text className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             {isBack ? t('Tap to see your card') : t('Tap to see benefits')}
           </Text>
         </View>
 
         {points == null ? (
-          <Text className="mb-5 text-sm leading-5 text-slate-500">
+          <Text className="mb-5 text-sm leading-5 text-slate-500 dark:text-slate-400">
             {profile.isInitialLoading
               ? t('Loading profile')
               : t('Your balance is currently unavailable. Pull down to refresh.')}
@@ -238,51 +240,53 @@ export default function LoyaltyCardScreen() {
         ) : null}
 
         <View className="mt-8 w-full max-w-[420px] self-center px-3 py-2">
-          <Text className="text-sm font-semibold text-slate-500">{t('How to earn points')}</Text>
+          <Text className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+            {t('How to earn points')}
+          </Text>
 
-          <View className="mt-4 border-b border-slate-200/70 pb-4">
+          <View className="mt-4 border-b border-slate-200/70 pb-4 dark:border-slate-700/70">
             <View className="flex-row items-baseline justify-between gap-4">
-              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500">
+              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">
                 {t('Per laundry load')}
               </Text>
-              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400">
+              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400 dark:text-slate-400">
                 {t('{value1} pts', { value1: '+5' })}
               </Text>
             </View>
-            <Text className="mt-2 text-xs leading-5 text-slate-400">
+            <Text className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-400">
               {t('Completed and paid bookings only.')}
             </Text>
           </View>
 
-          <View className="border-b border-slate-200/70 py-4">
+          <View className="border-b border-slate-200/70 py-4 dark:border-slate-700/70">
             <View className="flex-row items-baseline justify-between gap-4">
-              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500">
+              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">
                 {t('Paid add-ons')}
               </Text>
-              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400">
+              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400 dark:text-slate-400">
                 {t('{value1} pts', { value1: '+2' })}
               </Text>
             </View>
-            <Text className="mt-2 text-xs leading-5 text-slate-400">
+            <Text className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-400">
               {t('One bonus per booking, even with multiple add-ons.')}
             </Text>
           </View>
 
-          <View className="border-b border-slate-200/70 py-4">
+          <View className="border-b border-slate-200/70 py-4 dark:border-slate-700/70">
             <View className="flex-row items-baseline justify-between gap-4">
-              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500">
+              <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">
                 {t('Booking review')}
               </Text>
-              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400">
+              <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400 dark:text-slate-400">
                 {t('{value1} pts', { value1: '+3' })}
               </Text>
             </View>
-            <Text className="mt-2 text-xs leading-5 text-slate-400">
+            <Text className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-400">
               {t('One reward per booking, regardless of rating.')}
             </Text>
           </View>
 
-          <Text className="mt-5 text-xs leading-5 text-slate-400">
+          <Text className="mt-5 text-xs leading-5 text-slate-400 dark:text-slate-400">
             {t('Points do not expire or get spent.')}
           </Text>
         </View>

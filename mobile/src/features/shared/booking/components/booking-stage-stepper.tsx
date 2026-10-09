@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -305,6 +306,7 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
   booking,
   className,
 }: BookingStageStepperProps) {
+  useTheme();
   const { t } = useTranslation();
   const steps = useMemo(() => getStepsForBooking(booking, t), [booking, t]);
   const isCancelled = booking.status === 'cancelled';
@@ -369,18 +371,21 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
 
   return (
     <View
-      className={className ?? 'mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100'}
-      style={shadows.card}
+      className={
+        className ??
+        'mx-5 mt-4 rounded-[26px] bg-white p-5 border border-slate-100 dark:bg-slate-900 dark:border-slate-800'
+      }
+      style={themeStyle(shadows.card)}
     >
       {/* Header bar with Live pulse badge */}
-      <View className="flex-row items-center justify-between pb-3.5 border-b border-slate-100">
+      <View className="flex-row items-center justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800">
         <View>
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {booking.service_mode === 'self_service'
               ? t('Self-Service Tracking')
               : t('Lifecycle Progression')}
           </Text>
-          <Text className="mt-0.5 text-base font-black text-slate-900">
+          <Text className="mt-0.5 text-base font-black text-slate-900 dark:text-slate-100">
             {t('Laundry Stage Tracking')}
           </Text>
         </View>
@@ -388,17 +393,19 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
         {!isCancelled && (
           <View
             className={`flex-row items-center rounded-full px-2.5 py-1 border ${
-              isCompleted ? 'bg-emerald-50 border-emerald-200' : 'bg-primary/10 border-primary/25'
+              isCompleted
+                ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800'
+                : 'bg-primary/10 border-primary/25'
             }`}
           >
             {!isCompleted ? (
-              <Animated.View style={[styles.liveDot, dotAnimatedStyle]} />
+              <Animated.View style={themeStyle([styles.liveDot, dotAnimatedStyle])} />
             ) : (
               <View className="h-2 w-2 rounded-full bg-emerald-500 mr-1.5" />
             )}
             <Text
               className={`text-[10px] font-black uppercase tracking-wider ${
-                isCompleted ? 'text-emerald-700' : 'text-primary'
+                isCompleted ? 'text-emerald-700 dark:text-emerald-400' : 'text-primary'
               }`}
             >
               {isCompleted ? t('Finalized') : t('Live Tracking')}
@@ -420,32 +427,34 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
               <View className="items-center" style={{ width: 40 }}>
                 {/* Node icon with halo if active */}
                 <View className="relative h-10 w-10 items-center justify-center">
-                  {isCurrent && <Animated.View style={[styles.activeHalo, haloAnimatedStyle]} />}
+                  {isCurrent && (
+                    <Animated.View style={themeStyle([styles.activeHalo, haloAnimatedStyle])} />
+                  )}
                   <View
                     className={`h-8 w-8 items-center justify-center rounded-full ${
                       isPast
                         ? 'bg-emerald-500'
                         : isCurrent
                           ? 'bg-primary'
-                          : 'bg-slate-100 border border-slate-200'
+                          : 'bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700'
                     }`}
                   >
                     {isPast ? (
-                      <Feather name="check" size={14} color="#FFFFFF" />
+                      <Feather name="check" size={14} color={themeColor('#FFFFFF')} />
                     ) : isCurrent ? (
                       stepItem.key === 'in_progress' || stepItem.key === 'washing' ? (
-                        <Animated.View style={spinAnimatedStyle}>
-                          <Feather name="refresh-cw" size={13} color="#FFFFFF" />
+                        <Animated.View style={themeStyle(spinAnimatedStyle)}>
+                          <Feather name="refresh-cw" size={13} color={themeColor('#FFFFFF')} />
                         </Animated.View>
                       ) : stepItem.key === 'drying' ? (
-                        <Animated.View style={spinAnimatedStyle}>
-                          <Feather name="wind" size={13} color="#FFFFFF" />
+                        <Animated.View style={themeStyle(spinAnimatedStyle)}>
+                          <Feather name="wind" size={13} color={themeColor('#FFFFFF')} />
                         </Animated.View>
                       ) : (
-                        <Feather name={stepItem.icon} size={13} color="#FFFFFF" />
+                        <Feather name={stepItem.icon} size={13} color={themeColor('#FFFFFF')} />
                       )
                     ) : (
-                      <Feather name={stepItem.icon} size={12} color="#94A3B8" />
+                      <Feather name={stepItem.icon} size={12} color={themeColor('#94A3B8')} />
                     )}
                   </View>
                 </View>
@@ -454,7 +463,11 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                 {!isLast && (
                   <View
                     className={`w-0.5 my-1 rounded-full ${
-                      isPast ? 'bg-emerald-500' : isCurrent ? 'bg-primary/40' : 'bg-slate-200'
+                      isPast
+                        ? 'bg-emerald-500'
+                        : isCurrent
+                          ? 'bg-primary/40'
+                          : 'bg-slate-200 dark:bg-slate-700'
                     }`}
                     style={{ minHeight: 28 }}
                   />
@@ -469,7 +482,11 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                     adjustsFontSizeToFit
                     minimumFontScale={0.82}
                     className={`flex-1 text-sm font-black tracking-tight ${
-                      isCurrent ? 'text-primary' : isPast ? 'text-slate-800' : 'text-slate-400'
+                      isCurrent
+                        ? 'text-primary'
+                        : isPast
+                          ? 'text-slate-800 dark:text-slate-200'
+                          : 'text-slate-400 dark:text-slate-400'
                     }`}
                   >
                     {stepItem.label}
@@ -478,7 +495,7 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                     <Feather
                       name="check-circle"
                       size={13}
-                      color="#10B981"
+                      color={themeColor('#10B981')}
                       style={{ marginLeft: 6 }}
                     />
                   )}
@@ -487,10 +504,10 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                 <Text
                   className={`mt-0.5 text-xs leading-4 ${
                     isCurrent
-                      ? 'text-slate-600 font-medium'
+                      ? 'text-slate-600 font-medium dark:text-slate-300'
                       : isPast
-                        ? 'text-slate-500'
-                        : 'text-slate-400'
+                        ? 'text-slate-500 dark:text-slate-400'
+                        : 'text-slate-400 dark:text-slate-400'
                   }`}
                 >
                   {stepItem.description}

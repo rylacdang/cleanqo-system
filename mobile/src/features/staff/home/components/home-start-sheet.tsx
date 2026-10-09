@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useOperationStore } from '@/store/use-operation-store';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
@@ -29,6 +30,7 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
   onStartBooking,
   onOpenBookings,
 }: StaffHomeStartSheetProps) {
+  useTheme();
   const { t } = useTranslation();
   const operationOpen = useOperationStore((state) => state.status?.is_open === true);
   return (
@@ -72,14 +74,17 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
             const buttonBg = isWashing ? '#0284C7' : '#D97706';
 
             return (
-              <View key={booking.id} style={styles.pickerRow}>
+              <View key={booking.id} style={themeStyle(styles.pickerRow)}>
                 <View className="flex-1 pr-2">
-                  <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                  <Text
+                    className="text-xs font-black text-slate-900 dark:text-slate-100"
+                    numberOfLines={1}
+                  >
                     {booking.booking_code} · {booking.customer_name}
                   </Text>
 
                   <Text
-                    className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                    className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                     numberOfLines={1}
                   >
                     {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
@@ -89,18 +94,18 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                   <View className="mt-1.5 flex-row items-center gap-1.5">
                     <View
                       className="flex-row items-center rounded-full px-2 py-0.5"
-                      style={{
+                      style={themeStyle({
                         backgroundColor: isWashing ? '#E0F2FE' : '#FEF3C7',
-                      }}
+                      })}
                     >
                       <Feather
                         name={isWashing ? 'droplet' : 'wind'}
                         size={10}
-                        color={isWashing ? '#0284C7' : '#D97706'}
+                        color={themeColor(isWashing ? '#0284C7' : '#D97706')}
                       />
                       <Text
                         className="ml-1 text-[10px] font-extrabold"
-                        style={{ color: isWashing ? '#0369A1' : '#B45309' }}
+                        style={themeStyle({ color: isWashing ? '#0369A1' : '#B45309' })}
                       >
                         {isWashing ? t('Washer Cycle') : t('Dryer Cycle')}
                       </Text>
@@ -116,21 +121,21 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
                   }}
                   onPress={() => onStartBooking(booking)}
                   activeOpacity={0.8}
-                  style={[
+                  style={themeStyle([
                     styles.releaseActionBtn,
                     { backgroundColor: buttonBg, opacity: machineBlockReason ? 0.5 : 1 },
-                  ]}
+                  ])}
                 >
                   {busy ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
                   ) : (
                     <>
                       <Feather
                         name={isWashing ? 'play' : isDrying ? 'wind' : 'play'}
                         size={13}
-                        color="#FFFFFF"
+                        color={themeColor('#FFFFFF')}
                       />
-                      <Text style={styles.releaseActionText}>{buttonLabel}</Text>
+                      <Text style={themeStyle(styles.releaseActionText)}>{buttonLabel}</Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -138,12 +143,12 @@ const StaffHomeStartSheetContent = React.memo(function StaffHomeStartSheet({
             );
           })
         ) : (
-          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
-            <Feather name="play-circle" size={26} color="#94A3B8" />
-            <Text className="mt-2 text-sm font-black text-slate-700">
+          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 dark:border-slate-700 dark:bg-slate-950">
+            <Feather name="play-circle" size={26} color={themeColor('#94A3B8')} />
+            <Text className="mt-2 text-sm font-black text-slate-700 dark:text-slate-200">
               {t('No tickets waiting to start')}
             </Text>
-            <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+            <Text className="mt-1 text-center text-xs font-medium text-slate-400 dark:text-slate-400">
               {t('All active tickets are either already running in bays or ready for pickup.')}
             </Text>
             <TouchableOpacity

@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ import {
 } from '@/features/staff/machines';
 
 export default function StaffMachinesScreen() {
+  useTheme();
   const { t } = useTranslation();
   return (
     <DeferredScreen title={t('Machines')} columns={2}>
@@ -36,6 +38,7 @@ export default function StaffMachinesScreen() {
 }
 
 function StaffMachinesContent() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
@@ -204,8 +207,8 @@ function StaffMachinesContent() {
   };
 
   return (
-    <View className="flex-1 bg-[#F4F6F9]" style={{ paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
       <FlatList
         data={isInitialLoading ? [] : filteredMachines}
         keyExtractor={(machine) => String(machine.id)}
@@ -239,7 +242,7 @@ function StaffMachinesContent() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -248,24 +251,25 @@ function StaffMachinesContent() {
             {/* Top Header */}
             <View className="px-5 pb-2 pt-3">
               <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-                <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900">
+                <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
                   {t('Machines')}
                 </Text>
                 <OperationStatusBadge />
               </View>
 
               {/* Search Bar */}
-              <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <Feather name="search" size={16} color="#94A3B8" />
+              <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                <Feather name="search" size={16} color={themeColor('#94A3B8')} />
                 <TextInput
+                  keyboardAppearance={themeKeyboardAppearance()}
                   value={localSearch}
                   onChangeText={(text) => {
                     setLocalSearch(text);
                     setSearchQuery(text);
                   }}
                   placeholder={t('Search bays, customers, orders...')}
-                  placeholderTextColor="#94A3B8"
-                  className="ml-2.5 flex-1 text-xs font-semibold text-slate-800"
+                  placeholderTextColor={themeColor('#94A3B8')}
+                  className="ml-2.5 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
                 />
                 {localSearch ? (
                   <TouchableOpacity
@@ -276,7 +280,7 @@ function StaffMachinesContent() {
                     activeOpacity={0.7}
                     className="p-1"
                   >
-                    <Feather name="x" size={14} color="#94A3B8" />
+                    <Feather name="x" size={14} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -291,26 +295,26 @@ function StaffMachinesContent() {
                   label={t('In Cycle')}
                   value={metrics.running}
                   icon="play"
-                  color="#01B5E5"
+                  color={themeColor('#01B5E5')}
                 />
                 <MachineMetricCard
                   label={t('Ready')}
                   value={metrics.available}
                   icon="check-circle"
-                  color="#10B981"
+                  color={themeColor('#10B981')}
                 />
                 <MachineMetricCard
                   label={t('Attention')}
                   value={attentionCount}
                   icon="alert-triangle"
-                  color="#F59E0B"
+                  color={themeColor('#F59E0B')}
                   subLabel={t('{value1} done', { value1: metrics.completed })}
                 />
                 <MachineMetricCard
                   label={t('Total')}
                   value={metrics.total}
                   icon="cpu"
-                  color="#64748B"
+                  color={themeColor('#64748B')}
                 />
               </View>
             )}
@@ -339,8 +343,10 @@ function StaffMachinesContent() {
             <View className="px-5 pt-5">
               <View className="mb-3 flex-row items-end justify-between">
                 <View>
-                  <Text className="text-lg font-black text-slate-900">{t('Commercial Bays')}</Text>
-                  <Text className="mt-0.5 text-xs font-semibold text-slate-400">
+                  <Text className="text-lg font-black text-slate-900 dark:text-slate-100">
+                    {t('Commercial Bays')}
+                  </Text>
+                  <Text className="mt-0.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
                     {t('5 Stacked Bays • 10 Units')}
                   </Text>
                 </View>
@@ -353,9 +359,9 @@ function StaffMachinesContent() {
               {error ? (
                 <TouchableOpacity
                   onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
-                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
+                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
                 >
-                  <Text className="text-sm font-bold text-rose-700">
+                  <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
                     {localizeSystemError(error)}
                   </Text>
                   <Text className="mt-1 text-xs font-semibold text-rose-500">
@@ -373,14 +379,14 @@ function StaffMachinesContent() {
             {isInitialLoading ? (
               <MachineGridSkeleton />
             ) : (
-              <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12">
+              <View className="items-center rounded-[24px] border border-dashed border-slate-200 bg-white px-6 py-12 dark:border-slate-700 dark:bg-slate-900">
                 <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-                  <Feather name="disc" size={25} color="#01B5E5" />
+                  <Feather name="disc" size={25} color={themeColor('#01B5E5')} />
                 </View>
-                <Text className="mt-4 text-base font-black text-slate-900">
+                <Text className="mt-4 text-base font-black text-slate-900 dark:text-slate-100">
                   {t('No machines match filter')}
                 </Text>
-                <Text className="mt-1 text-center text-sm font-medium text-slate-400">
+                <Text className="mt-1 text-center text-sm font-medium text-slate-400 dark:text-slate-400">
                   {t('Try selecting a different filter tab or clearing your search.')}
                 </Text>
               </View>

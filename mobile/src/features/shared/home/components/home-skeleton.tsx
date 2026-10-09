@@ -1,8 +1,10 @@
+import { useTheme } from '@/theme';
 import React from 'react';
 import { View } from 'react-native';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 
 export function HomeSkeleton({ role }: { role: 'customer' | 'staff' }) {
+  useTheme();
   return (
     <View
       pointerEvents="none"
@@ -16,7 +18,7 @@ export function HomeSkeleton({ role }: { role: 'customer' | 'staff' }) {
       {role === 'staff' ? (
         <View className="px-5 pt-4 flex-row gap-2.5">
           {[0, 1, 2].map((index) => (
-            <View key={index} className="flex-1 rounded-2xl bg-white p-3">
+            <View key={index} className="flex-1 rounded-2xl bg-white p-3 dark:bg-slate-900">
               <Skeleton width={32} height={32} rounded={12} />
               <View className="mt-3 gap-2">
                 <SkeletonText width="45%" height={22} />

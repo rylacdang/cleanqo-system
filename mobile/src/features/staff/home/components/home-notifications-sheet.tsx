@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { getServiceTypeLabel } from '@/localization/labels';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -28,6 +29,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
   onOpenBooking,
   onOpenMachines,
 }: StaffHomeNotificationsSheetProps) {
+  useTheme();
   const { t } = useTranslation();
   const total = unassigned.length + ready.length + finishedMachines.length;
 
@@ -52,12 +54,14 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
         style={{ maxHeight: 380 }}
       >
         {total === 0 ? (
-          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8">
+          <View className="items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 dark:border-slate-700 dark:bg-slate-950">
             <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-              <Feather name="bell" size={22} color="#01B5E5" />
+              <Feather name="bell" size={22} color={themeColor('#01B5E5')} />
             </View>
-            <Text className="mt-3 text-sm font-black text-slate-900">{t('All caught up')}</Text>
-            <Text className="mt-1 text-center text-xs font-medium text-slate-400">
+            <Text className="mt-3 text-sm font-black text-slate-900 dark:text-slate-100">
+              {t('All caught up')}
+            </Text>
+            <Text className="mt-1 text-center text-xs font-medium text-slate-400 dark:text-slate-400">
               {t('New intake requests, pickups, and finished loads will appear here.')}
             </Text>
           </View>
@@ -65,7 +69,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
           <>
             {unassigned.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {t('Needs intake •')}
                   {unassigned.length}
                 </Text>
@@ -74,17 +78,20 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                     key={booking.id}
                     onPress={() => onOpenBooking(booking.id)}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-amber-100">
-                      <Feather name="inbox" size={16} color="#D97706" />
+                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900">
+                      <Feather name="inbox" size={16} color={themeColor('#D97706')} />
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {booking.booking_code} · {booking.customer_name}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
@@ -93,7 +100,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                           : `${Number(booking.weight_kg).toFixed(1)} ${t('KG • waiting for claim')}`}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -101,7 +108,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
 
             {ready.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {t('Ready for pickup •')}
                   {ready.length}
                 </Text>
@@ -110,17 +117,20 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                     key={booking.id}
                     onPress={() => onOpenBooking(booking.id)}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-violet-100">
-                      <Feather name="package" size={16} color="#7C3AED" />
+                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-violet-100 dark:bg-violet-900">
+                      <Feather name="package" size={16} color={themeColor('#7C3AED')} />
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {booking.booking_code} · {booking.customer_name}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {getServiceTypeLabel(booking.service_type, booking.service_type_label)} •{' '}
@@ -128,7 +138,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                         {t('• hand over to complete')}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -136,7 +146,7 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
 
             {finishedMachines.length ? (
               <View className="gap-2">
-                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {t('Machines finished •')}
                   {finishedMachines.length}
                 </Text>
@@ -145,23 +155,26 @@ const StaffHomeNotificationsSheetContent = React.memo(function StaffHomeNotifica
                     key={machine.id}
                     onPress={onOpenMachines}
                     activeOpacity={0.8}
-                    style={styles.pickerRow}
+                    style={themeStyle(styles.pickerRow)}
                   >
-                    <View style={styles.pickerCodeBadge}>
-                      <Text style={styles.pickerCodeText}>{machine.code}</Text>
+                    <View style={themeStyle(styles.pickerCodeBadge)}>
+                      <Text style={themeStyle(styles.pickerCodeText)}>{machine.code}</Text>
                     </View>
                     <View className="flex-1 px-2.5">
-                      <Text className="text-xs font-black text-slate-900" numberOfLines={1}>
+                      <Text
+                        className="text-xs font-black text-slate-900 dark:text-slate-100"
+                        numberOfLines={1}
+                      >
                         {machine.name}
                       </Text>
                       <Text
-                        className="text-[11px] font-semibold text-slate-400 mt-0.5"
+                        className="text-[11px] font-semibold text-slate-400 mt-0.5 dark:text-slate-400"
                         numberOfLines={1}
                       >
                         {t('Cycle done • ready to unload')}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={16} color="#94A3B8" />
+                    <Feather name="chevron-right" size={16} color={themeColor('#94A3B8')} />
                   </TouchableOpacity>
                 ))}
               </View>

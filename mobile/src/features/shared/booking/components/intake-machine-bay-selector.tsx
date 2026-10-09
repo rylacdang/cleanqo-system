@@ -1,3 +1,4 @@
+import { themeColor, themeStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import { getMachineStatusLabel } from '@/localization/labels';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -22,6 +23,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
   onSelectMachine,
   isLoadingMachines,
 }: IntakeMachineBaySelectorProps) {
+  useTheme();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const machines = useMemo(
@@ -95,10 +97,10 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           onPress={() => handleSelect(m.id)}
           className={`flex-row items-center justify-between rounded-xl p-2.5 my-0.5 ${
             isSelected
-              ? 'bg-sky-50 border border-primary/30'
+              ? 'bg-sky-50 border border-primary/30 dark:bg-sky-950'
               : !isAvailable
-                ? 'opacity-40 bg-slate-50/50'
-                : 'bg-white'
+                ? 'opacity-40 bg-slate-50/50 dark:bg-slate-950/50'
+                : 'bg-white dark:bg-slate-900'
           }`}
         >
           <View className="flex-row items-center flex-1 mr-2">
@@ -108,45 +110,51 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                   ? 'bg-primary'
                   : isAvailable
                     ? isDryer
-                      ? 'bg-amber-50'
-                      : 'bg-sky-50'
-                    : 'bg-slate-100'
+                      ? 'bg-amber-50 dark:bg-amber-950'
+                      : 'bg-sky-50 dark:bg-sky-950'
+                    : 'bg-slate-100 dark:bg-slate-800'
               }`}
             >
               <Feather
                 name={isDryer ? 'wind' : 'droplet'}
                 size={14}
-                color={
+                color={themeColor(
                   isSelected
                     ? '#FFFFFF'
                     : isAvailable
                       ? isDryer
                         ? '#D97706'
                         : '#0284C7'
-                      : '#94A3B8'
-                }
+                      : '#94A3B8',
+                )}
               />
             </View>
             <View className="flex-1">
               <View className="flex-row items-center gap-1.5">
-                <Text className="text-xs font-black text-slate-900">{m.code}</Text>
-                <View className="rounded bg-slate-100 px-1 py-0.2">
-                  <Text className="text-[9px] font-extrabold text-slate-600">
+                <Text className="text-xs font-black text-slate-900 dark:text-slate-100">
+                  {m.code}
+                </Text>
+                <View className="rounded bg-slate-100 px-1 py-0.2 dark:bg-slate-800">
+                  <Text className="text-[9px] font-extrabold text-slate-600 dark:text-slate-300">
                     {t('Bay')}
                     {bayNumber}
                   </Text>
                 </View>
-                <View className={`rounded px-1 py-0.2 ${isDryer ? 'bg-amber-50' : 'bg-sky-50'}`}>
+                <View
+                  className={`rounded px-1 py-0.2 ${isDryer ? 'bg-amber-50 dark:bg-amber-950' : 'bg-sky-50 dark:bg-sky-950'}`}
+                >
                   <Text
                     className={`text-[8.5px] font-bold ${
-                      isDryer ? 'text-amber-700' : 'text-sky-700'
+                      isDryer
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-sky-700 dark:text-sky-400'
                     }`}
                   >
                     {isDryer ? t('Dryer') : t('Washer')}
                   </Text>
                 </View>
               </View>
-              <Text className="text-[10px] font-medium text-slate-400 mt-0.5">
+              <Text className="text-[10px] font-medium text-slate-400 mt-0.5 dark:text-slate-400">
                 {t('Capacity:')} {m.capacity_kg ? `${m.capacity_kg} kg` : '8.0 kg'}
               </Text>
             </View>
@@ -155,12 +163,16 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
           <View className="flex-row items-center gap-2">
             <View
               className={`rounded-full px-2 py-0.5 ${
-                isAvailable ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-100'
+                isAvailable
+                  ? 'bg-emerald-50 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800'
+                  : 'bg-slate-100 dark:bg-slate-800'
               }`}
             >
               <Text
                 className={`text-[9px] font-extrabold ${
-                  isAvailable ? 'text-emerald-700' : 'text-slate-500'
+                  isAvailable
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {isAvailable
@@ -170,7 +182,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
             </View>
             {isSelected ? (
               <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
-                <Feather name="check" size={12} color="#FFFFFF" />
+                <Feather name="check" size={12} color={themeColor('#FFFFFF')} />
               </View>
             ) : null}
           </View>
@@ -181,18 +193,25 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
   );
 
   return (
-    <View className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3" style={shadows.card}>
+    <View
+      className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+      style={themeStyle(shadows.card)}
+    >
       <View className="flex-row items-center justify-between mb-2.5">
         <View className="flex-row items-center">
-          <Text className="text-xs font-bold text-slate-700">{t('Assign Machine Bay')}</Text>
-          <Text className="text-[10px] text-slate-400 font-medium ml-1.5">{t('(Optional)')}</Text>
+          <Text className="text-xs font-bold text-slate-700 dark:text-slate-200">
+            {t('Assign Machine Bay')}
+          </Text>
+          <Text className="text-[10px] text-slate-400 font-medium ml-1.5 dark:text-slate-400">
+            {t('(Optional)')}
+          </Text>
         </View>
         {isLoadingMachines ? (
-          <ActivityIndicator size="small" color="#01B5E5" />
+          <ActivityIndicator size="small" color={themeColor('#01B5E5')} />
         ) : (
-          <View className="flex-row items-center rounded-full bg-emerald-50 px-2.5 py-0.5 border border-emerald-200">
+          <View className="flex-row items-center rounded-full bg-emerald-50 px-2.5 py-0.5 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800">
             <View className="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5" />
-            <Text className="text-[10px] font-black text-emerald-700">
+            <Text className="text-[10px] font-black text-emerald-700 dark:text-emerald-400">
               {availableMachineCount} {t('Available')}
             </Text>
           </View>
@@ -205,10 +224,10 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
         onPress={toggleDropdown}
         className={`rounded-2xl border p-3 ${
           isOpen
-            ? 'border-primary bg-sky-50/50'
+            ? 'border-primary bg-sky-50/50 dark:bg-sky-950/50'
             : selectedMachine
-              ? 'border-sky-300 bg-sky-50/30'
-              : 'border-slate-200 bg-slate-50/60'
+              ? 'border-sky-300 bg-sky-50/30 dark:bg-sky-950/30'
+              : 'border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-950/60'
         }`}
       >
         <View className="flex-row items-center justify-between">
@@ -219,20 +238,23 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                   ? selectedMachineIsDryer
                     ? 'bg-amber-600'
                     : 'bg-primary'
-                  : 'bg-white border border-slate-200'
+                  : 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700'
               }`}
             >
               <Feather
                 name={selectedMachine ? (selectedMachineIsDryer ? 'wind' : 'droplet') : 'inbox'}
                 size={17}
-                color={selectedMachine ? '#FFFFFF' : '#64748B'}
+                color={themeColor(selectedMachine ? '#FFFFFF' : '#64748B')}
               />
             </View>
             <View className="ml-3 flex-1">
-              <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <Text className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
                 {selectedMachine ? t('Preferred Machine') : t('Machine Allocation')}
               </Text>
-              <Text className="text-xs font-black text-slate-900 mt-0.5" numberOfLines={1}>
+              <Text
+                className="text-xs font-black text-slate-900 mt-0.5 dark:text-slate-100"
+                numberOfLines={1}
+              >
                 {selectedMachine
                   ? t('{value1} • Bay {value2} ({value3})', {
                       value1: selectedMachine.code,
@@ -246,19 +268,27 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
 
           <View className="flex-row items-center gap-2">
             {selectedMachine ? (
-              <View className="rounded-full bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                <Text className="text-[10px] font-black text-emerald-700">{t('Selected')}</Text>
+              <View className="rounded-full bg-emerald-50 px-2 py-0.5 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800">
+                <Text className="text-[10px] font-black text-emerald-700 dark:text-emerald-400">
+                  {t('Selected')}
+                </Text>
               </View>
             ) : (
-              <View className="rounded-full bg-slate-200/80 px-2 py-0.5">
-                <Text className="text-[10px] font-bold text-slate-600">{t('Auto')}</Text>
+              <View className="rounded-full bg-slate-200/80 px-2 py-0.5 dark:bg-slate-700/80">
+                <Text className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                  {t('Auto')}
+                </Text>
               </View>
             )}
             <View
-              className="h-7 w-7 items-center justify-center rounded-full bg-white border border-slate-200"
-              style={shadows.compact}
+              className="h-7 w-7 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
+              style={themeStyle(shadows.compact)}
             >
-              <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={14} color="#475569" />
+              <Feather
+                name={isOpen ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={themeColor('#475569')}
+              />
             </View>
           </View>
         </View>
@@ -267,8 +297,8 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
       {/* Mount machine options only when the dropdown is open. */}
       {isOpen && (
         <View
-          style={shadows.card}
-          className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2"
+          style={themeStyle(shadows.card)}
+          className="mt-2.5 rounded-2xl border border-slate-200/80 bg-white p-2 dark:border-slate-700/80 dark:bg-slate-900"
         >
           {/* Option: Queue / Assign Later */}
           <TouchableOpacity
@@ -276,36 +306,36 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
             onPress={() => handleSelect(null)}
             className={`flex-row items-center justify-between rounded-xl p-3 ${
               assignedMachineId === null
-                ? 'bg-sky-50/80 border border-primary/40'
+                ? 'bg-sky-50/80 border border-primary/40 dark:bg-sky-950/80'
                 : 'bg-transparent'
             }`}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="h-8 w-8 items-center justify-center rounded-lg bg-slate-100 mr-2.5">
-                <Feather name="inbox" size={15} color="#64748B" />
+              <View className="h-8 w-8 items-center justify-center rounded-lg bg-slate-100 mr-2.5 dark:bg-slate-800">
+                <Feather name="inbox" size={15} color={themeColor('#64748B')} />
               </View>
               <View className="flex-1">
-                <Text className="text-xs font-black text-slate-800">
+                <Text className="text-xs font-black text-slate-800 dark:text-slate-200">
                   {t('Automatic assignment')}
                 </Text>
-                <Text className="text-[10px] text-slate-400 font-medium mt-0.5">
+                <Text className="text-[10px] text-slate-400 font-medium mt-0.5 dark:text-slate-400">
                   {t('Assign available machines; queue any missing machine')}
                 </Text>
               </View>
             </View>
             {assignedMachineId === null && (
               <View className="h-5 w-5 items-center justify-center rounded-full bg-primary">
-                <Feather name="check" size={12} color="#FFFFFF" />
+                <Feather name="check" size={12} color={themeColor('#FFFFFF')} />
               </View>
             )}
           </TouchableOpacity>
 
-          <View className="h-px bg-slate-100 my-1.5 mx-2" />
+          <View className="h-px bg-slate-100 my-1.5 mx-2 dark:bg-slate-800" />
 
           {/* Machines List */}
           {machines.length === 0 ? (
             <View className="py-4 items-center">
-              <Text className="text-xs font-medium text-slate-400">
+              <Text className="text-xs font-medium text-slate-400 dark:text-slate-400">
                 {isLoadingMachines ? t('Loading machine bays…') : t('No machine bays registered.')}
               </Text>
             </View>
@@ -316,8 +346,8 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                 <View className="mb-2">
                   <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
                     <View className="flex-row items-center">
-                      <Feather name="wind" size={11} color="#D97706" />
-                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
+                      <Feather name="wind" size={11} color={themeColor('#D97706')} />
+                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
                         {t('Dryers (')}
                         {
                           dryers.filter((m) => m.status?.toLowerCase().trim() === 'available')
@@ -326,7 +356,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                         {t('Available)')}
                       </Text>
                     </View>
-                    <Text className="text-[9.5px] font-semibold text-slate-400">D-01 to D-05</Text>
+                    <Text className="text-[9.5px] font-semibold text-slate-400 dark:text-slate-400">
+                      D-01 to D-05
+                    </Text>
                   </View>
                   {dryers.map(renderMachineRow)}
                 </View>
@@ -334,7 +366,7 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
 
               {/* Separator between groups */}
               {dryers.length > 0 && washers.length > 0 && (
-                <View className="h-px bg-slate-100 my-1 mx-2" />
+                <View className="h-px bg-slate-100 my-1 mx-2 dark:bg-slate-800" />
               )}
 
               {/* Group 2: Washers */}
@@ -342,8 +374,8 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                 <View>
                   <View className="px-2 pt-1 pb-1.5 flex-row items-center justify-between">
                     <View className="flex-row items-center">
-                      <Feather name="droplet" size={11} color="#0284C7" />
-                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
+                      <Feather name="droplet" size={11} color={themeColor('#0284C7')} />
+                      <Text className="ml-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-400">
                         {t('Washers (')}
                         {
                           washers.filter((m) => m.status?.toLowerCase().trim() === 'available')
@@ -352,7 +384,9 @@ export const IntakeMachineBaySelector = React.memo(function IntakeMachineBaySele
                         {t('Available)')}
                       </Text>
                     </View>
-                    <Text className="text-[9.5px] font-semibold text-slate-400">W-01 to W-05</Text>
+                    <Text className="text-[9.5px] font-semibold text-slate-400 dark:text-slate-400">
+                      W-01 to W-05
+                    </Text>
                   </View>
                   {washers.map(renderMachineRow)}
                 </View>

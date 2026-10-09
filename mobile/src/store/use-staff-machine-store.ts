@@ -169,7 +169,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
       ...target,
       status: 'completed',
       status_label: 'Completed',
-      status_badge: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+      status_badge: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400',
       current_cycle: target.current_cycle
         ? {
             ...target.current_cycle,

@@ -1,3 +1,4 @@
+import { themeColor, useTheme } from '@/theme';
 import { useState } from 'react';
 import { ScrollView, TouchableOpacity, Text, View, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function BookingReviewSheet({ booking, onClose, onSaved }: Props) {
+  useTheme();
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const { height } = useWindowDimensions();
@@ -24,10 +26,10 @@ export function BookingReviewSheet({ booking, onClose, onSaved }: Props) {
       customHeader={
         <View className="mb-3 flex-row items-center gap-3">
           <View className="min-w-0 flex-1">
-            <Text className="text-lg font-black text-slate-900">
+            <Text className="text-lg font-black text-slate-900 dark:text-slate-100">
               {t(booking.review ? 'Your review' : 'How was your laundry?')}
             </Text>
-            <Text className="mt-1 text-[11px] font-semibold text-slate-400">
+            <Text className="mt-1 text-[11px] font-semibold text-slate-400 dark:text-slate-400">
               {booking.booking_code}
             </Text>
           </View>
@@ -36,9 +38,9 @@ export function BookingReviewSheet({ booking, onClose, onSaved }: Props) {
             accessibilityLabel={t('Close sheet')}
             disabled={saving}
             onPress={onClose}
-            className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-50"
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-50 dark:bg-slate-950"
           >
-            <Feather name="x" size={19} color={saving ? '#CBD5E1' : '#64748B'} />
+            <Feather name="x" size={19} color={themeColor(saving ? '#CBD5E1' : '#64748B')} />
           </TouchableOpacity>
         </View>
       }

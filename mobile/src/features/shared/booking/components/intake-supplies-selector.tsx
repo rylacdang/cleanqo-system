@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -32,22 +33,25 @@ interface SupplyItemRowProps {
 
 const SupplyItemRow = React.memo(
   function SupplyItemRow({ item, qty, onUpdateQty }: SupplyItemRowProps) {
+    useTheme();
     const { t } = useTranslation();
     const isMax = qty >= item.stock;
 
     return (
       <View
         className={`flex-row items-center justify-between rounded-xl p-2.5 border ${
-          qty > 0 ? 'border-primary/40 bg-sky-50/40' : 'border-slate-100 bg-slate-50/50'
+          qty > 0
+            ? 'border-primary/40 bg-sky-50/40 dark:bg-sky-950/40'
+            : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/50'
         }`}
       >
         <View className="flex-1 mr-2">
-          <Text className="text-xs font-bold text-slate-800" numberOfLines={1}>
+          <Text className="text-xs font-bold text-slate-800 dark:text-slate-200" numberOfLines={1}>
             {item.name}
           </Text>
           <View className="flex-row items-center mt-0.5">
             <Text className="text-xs font-black text-primary">₱{item.unit_price.toFixed(2)}</Text>
-            <Text className="text-[10px] text-slate-400 ml-1.5">
+            <Text className="text-[10px] text-slate-400 ml-1.5 dark:text-slate-400">
               • {item.stock} {t('in stock')}
             </Text>
           </View>
@@ -55,22 +59,24 @@ const SupplyItemRow = React.memo(
 
         {/* Stepper Controls */}
         <View
-          className="flex-row items-center rounded-xl bg-white border border-slate-200 p-0.5"
-          style={shadows.compact}
+          className="flex-row items-center rounded-xl bg-white border border-slate-200 p-0.5 dark:bg-slate-900 dark:border-slate-700"
+          style={themeStyle(shadows.compact)}
         >
           <TouchableOpacity
             activeOpacity={0.7}
             disabled={qty === 0}
             onPress={() => onUpdateQty(item.id, -1, item.stock)}
             className={`h-7 w-7 items-center justify-center rounded-lg ${
-              qty === 0 ? 'opacity-30' : 'bg-slate-100'
+              qty === 0 ? 'opacity-30' : 'bg-slate-100 dark:bg-slate-800'
             }`}
           >
-            <Feather name="minus" size={12} color="#334155" />
+            <Feather name="minus" size={12} color={themeColor('#334155')} />
           </TouchableOpacity>
 
           <View className="min-w-[26px] items-center justify-center px-1">
-            <Text className={`text-xs font-black ${qty > 0 ? 'text-primary' : 'text-slate-400'}`}>
+            <Text
+              className={`text-xs font-black ${qty > 0 ? 'text-primary' : 'text-slate-400 dark:text-slate-400'}`}
+            >
               {qty}
             </Text>
           </View>
@@ -83,13 +89,14 @@ const SupplyItemRow = React.memo(
               isMax ? 'opacity-30' : 'bg-primary'
             }`}
           >
-            <Feather name="plus" size={12} color={isMax ? '#334155' : '#FFFFFF'} />
+            <Feather name="plus" size={12} color={themeColor(isMax ? '#334155' : '#FFFFFF')} />
           </TouchableOpacity>
         </View>
       </View>
     );
   },
   (prev, next) => {
+    useTheme();
     return (
       prev.qty === next.qty &&
       prev.item.id === next.item.id &&
@@ -113,6 +120,7 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
   filteredSupplies,
   onUpdateSupplyQty,
 }: IntakeSuppliesSelectorProps) {
+  useTheme();
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -139,7 +147,10 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
   }, [searchedSupplies, isFiltered, showAll]);
 
   return (
-    <View className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3" style={shadows.card}>
+    <View
+      className="rounded-[22px] bg-white p-4 border border-slate-100 mb-3 dark:bg-slate-900 dark:border-slate-800"
+      style={themeStyle(shadows.card)}
+    >
       {/* Header / Drawer Toggle */}
       <TouchableOpacity
         activeOpacity={0.7}
@@ -147,26 +158,28 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
         className="flex-row items-center justify-between"
       >
         <View className="flex-row items-center flex-1 pr-2">
-          <View className="h-8 w-8 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 mr-2.5">
-            <Feather name="shopping-bag" size={15} color="#01B5E5" />
+          <View className="h-8 w-8 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 mr-2.5 dark:bg-sky-950 dark:border-sky-800">
+            <Feather name="shopping-bag" size={15} color={themeColor('#01B5E5')} />
           </View>
           <View className="flex-1">
             <View className="flex-row items-center">
-              <Text className="text-xs font-bold text-slate-700">{t('Detergents & Supplies')}</Text>
+              <Text className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                {t('Detergents & Supplies')}
+              </Text>
               {selectedSuppliesCount > 0 ? (
-                <View className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5">
-                  <Text className="text-[10px] font-black text-emerald-800">
+                <View className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 dark:bg-emerald-900">
+                  <Text className="text-[10px] font-black text-emerald-800 dark:text-emerald-300">
                     {selectedSuppliesCount} {t('added (+₱')}
                     {suppliesTotal.toFixed(2)})
                   </Text>
                 </View>
               ) : (
-                <Text className="text-[10px] text-slate-400 font-medium ml-1.5">
+                <Text className="text-[10px] text-slate-400 font-medium ml-1.5 dark:text-slate-400">
                   {t('(Optional)')}
                 </Text>
               )}
             </View>
-            <Text className="text-[11px] text-slate-400 mt-0.5">
+            <Text className="text-[11px] text-slate-400 mt-0.5 dark:text-slate-400">
               {selectedSuppliesCount > 0
                 ? t('{value1} retail item{value2} added to bill', {
                     value1: selectedSuppliesCount,
@@ -177,23 +190,28 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
           </View>
         </View>
 
-        <View className="h-7 w-7 items-center justify-center rounded-full bg-slate-50 border border-slate-200">
-          <Feather name={isExpanded ? 'chevron-up' : 'chevron-down'} size={14} color="#475569" />
+        <View className="h-7 w-7 items-center justify-center rounded-full bg-slate-50 border border-slate-200 dark:bg-slate-950 dark:border-slate-700">
+          <Feather
+            name={isExpanded ? 'chevron-up' : 'chevron-down'}
+            size={14}
+            color={themeColor('#475569')}
+          />
         </View>
       </TouchableOpacity>
 
       {/* Mount add-on controls only when the section is expanded. */}
       {isExpanded && (
-        <View className="mt-3.5 border-t border-slate-100 pt-3">
+        <View className="mt-3.5 border-t border-slate-100 pt-3 dark:border-slate-800">
           {/* Quick Search Input (Enlarged & Prominent) */}
-          <View className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 mb-3">
-            <Feather name="search" size={17} color="#01B5E5" />
+          <View className="flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 mb-3 dark:border-slate-700 dark:bg-slate-950">
+            <Feather name="search" size={17} color={themeColor('#01B5E5')} />
             <TextInput
+              keyboardAppearance={themeKeyboardAppearance()}
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder={t('Search detergent, softener, bleach...')}
-              placeholderTextColor="#94A3B8"
-              className="ml-2.5 flex-1 text-sm font-semibold text-slate-800 p-0"
+              placeholderTextColor={themeColor('#94A3B8')}
+              className="ml-2.5 flex-1 text-sm font-semibold text-slate-800 p-0 dark:text-slate-200"
               autoCorrect={false}
               clearButtonMode="while-editing"
             />
@@ -201,9 +219,9 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
               <TouchableOpacity
                 onPress={() => setSearchQuery('')}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                className="h-6 w-6 items-center justify-center rounded-full bg-slate-200"
+                className="h-6 w-6 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-700"
               >
-                <Feather name="x" size={13} color="#475569" />
+                <Feather name="x" size={13} color={themeColor('#475569')} />
               </TouchableOpacity>
             )}
           </View>
@@ -227,12 +245,14 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
                       setShowAll(false);
                     }}
                     className={`rounded-full px-3 py-1 border ${
-                      isCatSelected ? 'bg-primary border-primary' : 'bg-slate-50 border-slate-200'
+                      isCatSelected
+                        ? 'bg-primary border-primary'
+                        : 'bg-slate-50 border-slate-200 dark:bg-slate-950 dark:border-slate-700'
                     }`}
                   >
                     <Text
                       className={`text-[11px] font-bold ${
-                        isCatSelected ? 'text-white' : 'text-slate-600'
+                        isCatSelected ? 'text-white' : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {cat.label}
@@ -246,12 +266,14 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
           {/* Supplies List */}
           {isLoadingSupplies ? (
             <View className="py-4 items-center">
-              <ActivityIndicator size="small" color="#01B5E5" />
-              <Text className="text-xs text-slate-400 mt-2">{t('Loading inventory...')}</Text>
+              <ActivityIndicator size="small" color={themeColor('#01B5E5')} />
+              <Text className="text-xs text-slate-400 mt-2 dark:text-slate-400">
+                {t('Loading inventory...')}
+              </Text>
             </View>
           ) : displayedSupplies.length === 0 ? (
             <View className="py-4 items-center">
-              <Text className="text-xs text-slate-400">
+              <Text className="text-xs text-slate-400 dark:text-slate-400">
                 {searchQuery
                   ? t('No matching supplies found.')
                   : t('No supplies in this category.')}
@@ -273,7 +295,7 @@ export const IntakeSuppliesSelector = React.memo(function IntakeSuppliesSelector
                 <TouchableOpacity
                   activeOpacity={0.7}
                   onPress={() => setShowAll((prev) => !prev)}
-                  className="py-2.5 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 mt-1"
+                  className="py-2.5 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 mt-1 dark:bg-slate-950 dark:border-slate-700"
                 >
                   <Text className="text-xs font-black text-primary">
                     {showAll

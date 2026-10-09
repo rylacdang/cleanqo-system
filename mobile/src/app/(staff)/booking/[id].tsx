@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { PickupReview } from '@/features/shared/booking/components/pickup-delay-notice';
 import { BookingReviewCard } from '@/features/shared/review/components/booking-review-card';
@@ -37,6 +38,7 @@ import { ReceiveLaundryModal } from '@/features/staff/booking/components/receive
 import { useAuthStore } from '@/store/use-auth-store';
 
 export default function StaffBookingDetailScreen() {
+  useTheme();
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const ensureOperationOpen = useOperationGuard();
@@ -194,14 +196,14 @@ export default function StaffBookingDetailScreen() {
 
   if ((isLoading || isRefreshing) && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC]">
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]">
         <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
           <View className="items-center" style={{ gap: 6 }}>
-            <View className="h-2.5 w-16 rounded-full bg-slate-100" />
-            <View className="h-4 w-28 rounded-full bg-slate-100" />
+            <View className="h-2.5 w-16 rounded-full bg-slate-100 dark:bg-slate-800" />
+            <View className="h-4 w-28 rounded-full bg-slate-100 dark:bg-slate-800" />
           </View>
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
         </View>
         <DetailSkeleton />
       </SafeAreaView>
@@ -210,12 +212,14 @@ export default function StaffBookingDetailScreen() {
 
   if (!booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6">
-        <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200">
-          <Feather name="alert-circle" size={32} color="#E11D48" />
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6 dark:bg-[#020617]">
+        <View className="h-16 w-16 items-center justify-center rounded-3xl bg-rose-50 border border-rose-200 dark:bg-rose-950 dark:border-rose-800">
+          <Feather name="alert-circle" size={32} color={themeColor('#E11D48')} />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">{t('Booking Not Found')}</Text>
-        <Text className="mt-1 text-center text-sm font-medium text-slate-500">
+        <Text className="mt-4 text-xl font-black text-slate-900 dark:text-slate-100">
+          {t('Booking Not Found')}
+        </Text>
+        <Text className="mt-1 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           {t('This booking ticket could not be loaded or is not accessible.')}
         </Text>
         <Button
@@ -231,24 +235,27 @@ export default function StaffBookingDetailScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View
+      className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]"
+      style={{ flex: 1, paddingTop: insets.top }}
+    >
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       {/* Top app bar - completely transparent, floating controls */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {t('Booking Ticket')}
           </Text>
-          <Text className="text-base font-black text-slate-900 tracking-tight">
+          <Text className="text-base font-black text-slate-900 tracking-tight dark:text-slate-100">
             {booking.booking_code}
           </Text>
         </View>
@@ -256,9 +263,9 @@ export default function StaffBookingDetailScreen() {
         <TouchableOpacity
           onPress={handleRefresh}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
-          <Feather name="rotate-cw" size={18} color="#0F172A" />
+          <Feather name="rotate-cw" size={18} color={themeColor('#0F172A')} />
         </TouchableOpacity>
       </View>
 
@@ -271,7 +278,7 @@ export default function StaffBookingDetailScreen() {
           <RefreshControl
             refreshing={isManualRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -280,12 +287,12 @@ export default function StaffBookingDetailScreen() {
         {error ? (
           <TouchableOpacity
             onPress={clearError}
-            className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4"
-            style={shadows.card}
+            className="mx-5 mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
+            style={themeStyle(shadows.card)}
           >
             <View className="flex-row items-center">
-              <Feather name="alert-circle" size={16} color="#BE123C" />
-              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800">
+              <Feather name="alert-circle" size={16} color={themeColor('#BE123C')} />
+              <Text className="ml-2 flex-1 text-xs font-bold text-rose-800 dark:text-rose-300">
                 {localizeSystemError(error)}
               </Text>
               <Text className="text-[10px] font-bold text-rose-500">{t('Dismiss')}</Text>
@@ -331,7 +338,7 @@ export default function StaffBookingDetailScreen() {
       {/* Sticky bottom: Laundry intake and drop-off actions */}
       {awaitingIntake || (!isSelfService && (nextTransition || isUnassigned)) ? (
         <View
-          style={[
+          style={themeStyle([
             shadows.modal,
             {
               backgroundColor: '#FFFFFF',
@@ -342,7 +349,7 @@ export default function StaffBookingDetailScreen() {
               paddingBottom: Math.max(insets.bottom, 16) + (Platform.OS === 'android' ? 14 : 8),
               flexShrink: 0,
             },
-          ]}
+          ])}
         >
           <Button
             label={
@@ -378,7 +385,7 @@ export default function StaffBookingDetailScreen() {
               <Feather
                 name={awaitingIntake ? 'inbox' : isUnassigned ? 'check' : nextTransition!.icon}
                 size={18}
-                color="#FFFFFF"
+                color={themeColor('#FFFFFF')}
               />
             }
           />

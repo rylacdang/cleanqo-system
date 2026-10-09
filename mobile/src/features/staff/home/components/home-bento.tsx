@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { formatMeasuredLoads } from '@/features/shared/booking/utils/intake-display';
 import { useTranslation } from '@/localization';
@@ -44,15 +45,20 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
   onStartPress,
   onReleasePress,
 }: StaffHomeBentoProps) {
+  useTheme();
   const { t } = useTranslation();
   const ensureOperationOpen = useOperationGuard();
   return (
     <View className="px-5 pt-1.5">
       <View className="flex-row gap-3">
         {/* Left column: next-up ticket card (live) */}
-        <TouchableOpacity activeOpacity={0.9} onPress={onNextUpPress} style={styles.leftBentoCard}>
-          <View style={styles.badgePillMint}>
-            <Text style={styles.badgePillMintText}>{nextUpLabel}</Text>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={onNextUpPress}
+          style={themeStyle(styles.leftBentoCard)}
+        >
+          <View style={themeStyle(styles.badgePillMint)}>
+            <Text style={themeStyle(styles.badgePillMintText)}>{nextUpLabel}</Text>
           </View>
 
           <View className="mt-3.5">
@@ -90,8 +96,8 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
 
           <View className="flex-row items-center gap-2.5 mt-5 pt-3 border-t border-teal-900/10">
             <View
-              className="h-9 w-9 rounded-full bg-white items-center justify-center border border-teal-200"
-              style={shadows.compact}
+              className="h-9 w-9 rounded-full bg-white items-center justify-center border border-teal-200 dark:bg-slate-900"
+              style={themeStyle(shadows.compact)}
             >
               <Text className="text-xs font-black text-teal-800">{customerInitials}</Text>
             </View>
@@ -107,59 +113,71 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
         </TouchableOpacity>
 
         {/* Right column: live availability + quick actions */}
-        <View style={styles.rightColumnContainer}>
+        <View style={themeStyle(styles.rightColumnContainer)}>
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={onAvailabilityPress}
-            style={styles.topRightBentoCard}
+            style={themeStyle(styles.topRightBentoCard)}
           >
             <View className="flex-row items-center justify-between gap-2 mb-2">
-              <View style={[styles.badgePillCool, { flexShrink: 1, minWidth: 0 }]}>
-                <Text style={styles.badgePillCoolText} numberOfLines={1}>
+              <View style={themeStyle([styles.badgePillCool, { flexShrink: 1, minWidth: 0 }])}>
+                <Text style={themeStyle(styles.badgePillCoolText)} numberOfLines={1}>
                   {t('Machines')}
                 </Text>
               </View>
 
               <View
-                className="w-8 h-8 shrink-0 rounded-xl bg-sky-200/70 items-center justify-center"
-                style={shadows.compact}
+                className="w-8 h-8 shrink-0 rounded-xl bg-sky-200/70 items-center justify-center dark:bg-sky-900/70"
+                style={themeStyle(shadows.compact)}
               >
-                <Feather name="disc" size={16} color="#0284C7" />
+                <Feather name="disc" size={16} color={themeColor('#0284C7')} />
               </View>
             </View>
 
-            <Text className="text-2xl font-black text-slate-900" numberOfLines={1}>
+            <Text
+              className="text-2xl font-black text-slate-900 dark:text-slate-100"
+              numberOfLines={1}
+            >
               {availableBays}
-              <Text className="text-sm font-semibold text-slate-500"> / {totalBays || 10}</Text>
+              <Text className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                {' '}
+                / {totalBays || 10}
+              </Text>
             </Text>
-            <Text className="text-xs font-semibold text-slate-600">{t('Available')}</Text>
+            <Text className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {t('Available')}
+            </Text>
             <View className="mt-3 gap-1">
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="shrink text-[11px] font-medium text-slate-600">
+                <Text className="shrink text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {t('Running')}
                 </Text>
-                <Text className="text-xs font-bold text-slate-900">{runningBays}</Text>
+                <Text className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  {runningBays}
+                </Text>
               </View>
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="shrink text-[11px] font-medium text-slate-600">
+                <Text className="shrink text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {t('Finished')}
                 </Text>
-                <Text className="text-xs font-bold text-slate-900">{completedBays}</Text>
+                <Text className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  {completedBays}
+                </Text>
               </View>
             </View>
           </TouchableOpacity>
 
           {/* Quick actions: intake / start cycle / release */}
-          <View style={styles.bottomRightBentoCard}>
+          <View style={themeStyle(styles.bottomRightBentoCard)}>
             <TouchableOpacity
               accessibilityLabel={t('New walk-in booking')}
               onPress={() => {
                 if (ensureOperationOpen()) onIntakePress();
               }}
               activeOpacity={0.7}
-              style={styles.lavenderActionCircle}
+              style={themeStyle(styles.lavenderActionCircle)}
             >
-              <Feather name="plus" size={18} color="#6D28D9" />
+              <Feather name="plus" size={18} color={themeColor('#6D28D9')} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -168,9 +186,9 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
                 if (ensureOperationOpen()) onStartPress();
               }}
               activeOpacity={0.7}
-              style={styles.lavenderActionCircle}
+              style={themeStyle(styles.lavenderActionCircle)}
             >
-              <Feather name="play" size={17} color="#6D28D9" />
+              <Feather name="play" size={17} color={themeColor('#6D28D9')} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -179,9 +197,9 @@ export const StaffHomeBento = React.memo(function StaffHomeBento({
                 if (ensureOperationOpen()) onReleasePress();
               }}
               activeOpacity={0.7}
-              style={styles.lavenderActionCircle}
+              style={themeStyle(styles.lavenderActionCircle)}
             >
-              <Feather name="package" size={17} color="#6D28D9" />
+              <Feather name="package" size={17} color={themeColor('#6D28D9')} />
             </TouchableOpacity>
           </View>
         </View>

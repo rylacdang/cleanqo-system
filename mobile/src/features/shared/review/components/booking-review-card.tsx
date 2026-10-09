@@ -1,3 +1,4 @@
+import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/theme';
 import { useRef, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export function BookingReviewCard({
   onSavingChange,
   onDismiss,
 }: Props) {
+  useTheme();
   const { t } = useTranslation();
   const [savedReview, setSavedReview] = useState(booking.review ?? null);
   const review = savedReview ?? booking.review;
@@ -96,13 +98,13 @@ export function BookingReviewCard({
       className={
         embedded
           ? 'w-full min-w-0 pb-2'
-          : 'mx-5 mt-4 rounded-[24px] border border-slate-100 bg-white p-5'
+          : 'mx-5 mt-4 rounded-[24px] border border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900'
       }
-      style={embedded ? undefined : shadows.card}
+      style={themeStyle(embedded ? undefined : shadows.card)}
     >
       <View className="flex-row items-center justify-end gap-3">
         {!embedded && (
-          <Text className="flex-1 text-base font-black text-slate-900">
+          <Text className="flex-1 text-base font-black text-slate-900 dark:text-slate-100">
             {t(editable ? 'Your review' : 'Customer review')}
           </Text>
         )}
@@ -117,7 +119,7 @@ export function BookingReviewCard({
         )}
       </View>
       {!review && (
-        <Text className="mt-1 text-xs leading-5 text-slate-400">
+        <Text className="mt-1 text-xs leading-5 text-slate-400 dark:text-slate-400">
           {t('Share your laundry experience.')}
         </Text>
       )}
@@ -131,7 +133,9 @@ export function BookingReviewCard({
       </View>
       {editable && editing ? (
         <>
-          <Text className={`mb-2 text-xs font-semibold text-slate-500 ${embedded ? '' : 'mt-3'}`}>
+          <Text
+            className={`mb-2 text-xs font-semibold text-slate-500  dark:text-slate-400 ${embedded ? '' : 'mt-3'}`}
+          >
             {t('Comment (optional)')}
           </Text>
           <View className="mb-3 flex-row flex-wrap gap-2">
@@ -156,10 +160,10 @@ export function BookingReviewCard({
                       return next.length <= 1000 ? next : current;
                     });
                   }}
-                  className={`max-w-full shrink rounded-full border px-3 py-2 ${selected ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white'} ${disabled ? 'opacity-50' : ''}`}
+                  className={`max-w-full shrink rounded-full border px-3 py-2 ${selected ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'} ${disabled ? 'opacity-50' : ''}`}
                 >
                   <Text
-                    className={`text-xs font-medium ${selected ? 'text-primary' : 'text-slate-500'}`}
+                    className={`text-xs font-medium ${selected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
                   >
                     {label}
                   </Text>
@@ -168,6 +172,7 @@ export function BookingReviewCard({
             })}
           </View>
           <TextInput
+            keyboardAppearance={themeKeyboardAppearance()}
             value={comment}
             onChangeText={setComment}
             editable={!saving}
@@ -175,11 +180,11 @@ export function BookingReviewCard({
             maxLength={1000}
             textAlignVertical="top"
             placeholder={t('How was your laundry experience?')}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={themeColor('#94A3B8')}
             accessibilityLabel={t('Comment (optional)')}
-            className="min-h-[108px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-700"
+            className="min-h-[108px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           />
-          <Text className="mb-5 mt-2 text-right text-[10px] text-slate-400">
+          <Text className="mb-5 mt-2 text-right text-[10px] text-slate-400 dark:text-slate-400">
             {comment.length}/1000
           </Text>
           <View className="flex-row gap-2">
@@ -213,11 +218,11 @@ export function BookingReviewCard({
         </>
       ) : (
         <>
-          <Text className="mt-2 text-sm leading-6 text-slate-600">
+          <Text className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
             {review?.comment || t('Rating only')}
           </Text>
-          <View className="mt-4 flex-row items-center justify-between border-t border-slate-100 pt-3">
-            <Text className="text-[11px] text-slate-400">
+          <View className="mt-4 flex-row items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+            <Text className="text-[11px] text-slate-400 dark:text-slate-400">
               {review?.created_at ? new Date(review.created_at).toLocaleDateString() : ''}
             </Text>
           </View>

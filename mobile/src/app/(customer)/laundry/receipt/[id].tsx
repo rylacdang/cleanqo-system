@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -25,6 +26,7 @@ import { Booking } from '@/types/booking';
  * Standalone keepsake receipt for a completed or cancelled order.
  */
 export default function CustomerOrderReceiptScreen() {
+  useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -99,14 +101,14 @@ export default function CustomerOrderReceiptScreen() {
 
   if ((isLoading || isRefreshing) && !booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC]">
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]">
         <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
           <View className="items-center" style={{ gap: 6 }}>
-            <View className="h-2.5 w-16 rounded-full bg-slate-100" />
-            <View className="h-4 w-28 rounded-full bg-slate-100" />
+            <View className="h-2.5 w-16 rounded-full bg-slate-100 dark:bg-slate-800" />
+            <View className="h-4 w-28 rounded-full bg-slate-100 dark:bg-slate-800" />
           </View>
-          <View className="h-11 w-11 rounded-full bg-slate-100" />
+          <View className="h-11 w-11 rounded-full bg-slate-100 dark:bg-slate-800" />
         </View>
         <ReceiptSkeleton />
       </SafeAreaView>
@@ -115,12 +117,14 @@ export default function CustomerOrderReceiptScreen() {
 
   if (!booking) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6">
-        <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50">
-          <Feather name="alert-circle" size={32} color="#E11D48" />
+      <SafeAreaView className="flex-1 bg-[#F8FAFC] items-center justify-center px-6 dark:bg-[#020617]">
+        <View className="h-16 w-16 items-center justify-center rounded-3xl border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950">
+          <Feather name="alert-circle" size={32} color={themeColor('#E11D48')} />
         </View>
-        <Text className="mt-4 text-xl font-black text-slate-900">{t('Receipt Not Found')}</Text>
-        <Text className="mt-1 text-center text-sm font-medium text-slate-500">
+        <Text className="mt-4 text-xl font-black text-slate-900 dark:text-slate-100">
+          {t('Receipt Not Found')}
+        </Text>
+        <Text className="mt-1 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
           {t('This order receipt could not be loaded or is not accessible.')}
         </Text>
         <Button
@@ -135,24 +139,27 @@ export default function CustomerOrderReceiptScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#F8FAFC]" style={{ flex: 1, paddingTop: insets.top }}>
-      <StatusBar barStyle="dark-content" />
+    <View
+      className="flex-1 bg-[#F8FAFC] dark:bg-[#020617]"
+      style={{ flex: 1, paddingTop: insets.top }}
+    >
+      <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       {/* Top app bar */}
       <View className="flex-row items-center justify-between px-5 pt-2 pb-2">
         <TouchableOpacity
           onPress={() => router.back()}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
-          <Feather name="arrow-left" size={20} color="#0F172A" />
+          <Feather name="arrow-left" size={20} color={themeColor('#0F172A')} />
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400">
+          <Text className="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-400">
             {t('Order Receipt')}
           </Text>
-          <Text className="text-base font-black text-slate-900 tracking-tight">
+          <Text className="text-base font-black text-slate-900 tracking-tight dark:text-slate-100">
             {booking.booking_code}
           </Text>
         </View>
@@ -161,12 +168,12 @@ export default function CustomerOrderReceiptScreen() {
           onPress={handleExport}
           disabled={isExporting}
           activeOpacity={0.7}
-          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200"
+          className="h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
         >
           {isExporting ? (
-            <ActivityIndicator size="small" color="#0F172A" />
+            <ActivityIndicator size="small" color={themeColor('#0F172A')} />
           ) : (
-            <Feather name="download" size={18} color="#0F172A" />
+            <Feather name="download" size={18} color={themeColor('#0F172A')} />
           )}
         </TouchableOpacity>
       </View>
@@ -184,7 +191,7 @@ export default function CustomerOrderReceiptScreen() {
           <RefreshControl
             refreshing={isLoading || isRefreshing}
             onRefresh={handleRefresh}
-            tintColor="#01B5E5"
+            tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
           />
         }
@@ -193,7 +200,7 @@ export default function CustomerOrderReceiptScreen() {
         <ViewShot
           ref={shotRef}
           options={{ format: 'png', quality: 1 }}
-          style={{ backgroundColor: '#F8FAFC', paddingTop: 24, paddingBottom: 24 }}
+          style={themeStyle({ backgroundColor: '#F8FAFC', paddingTop: 24, paddingBottom: 24 })}
         >
           <ReceiptCard booking={booking} onDone={handleDone} onBookAgain={handleBookAgain} />
         </ViewShot>

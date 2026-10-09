@@ -1,3 +1,4 @@
+import { themeStyle, themeColor, useTheme } from '@/theme';
 import { useOperationGuard } from '@/hooks/use-operation-guard';
 import { useTranslation } from '@/localization';
 import React from 'react';
@@ -15,25 +16,26 @@ interface CustomerHomeHeroProps {
 export const CustomerHomeHero = React.memo(function CustomerHomeHero({
   onBookPress,
 }: CustomerHomeHeroProps) {
+  useTheme();
   const { t } = useTranslation();
   const ensureOperationOpen = useOperationGuard();
   return (
     <View className="px-5 pt-8">
-      <View style={styles.heroCard}>
+      <View style={themeStyle(styles.heroCard)}>
         {/* Right: Prominent 3D Mascot Illustration */}
-        <View style={styles.heroMascotPopout} pointerEvents="none">
-          <View style={styles.heroMascotBodyClip}>
+        <View style={themeStyle(styles.heroMascotPopout)} pointerEvents="none">
+          <View style={themeStyle(styles.heroMascotBodyClip)}>
             <Image
               source={CUSTOMER_MASCOT}
               accessibilityLabel={t('CleanQo mascot holding fresh laundry')}
-              style={[styles.heroMascotImage, styles.heroMascotBodyImage]}
+              style={themeStyle([styles.heroMascotImage, styles.heroMascotBodyImage])}
               contentFit="contain"
             />
           </View>
         </View>
 
         {/* Left: Customer booking details and primary action */}
-        <View style={styles.heroContentRight}>
+        <View style={themeStyle(styles.heroContentRight)}>
           <Text
             className="text-[17px] font-black text-white leading-tight"
             numberOfLines={1}
@@ -51,11 +53,11 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
               if (ensureOperationOpen()) onBookPress();
             }}
             activeOpacity={0.85}
-            style={styles.heroButton}
+            style={themeStyle(styles.heroButton)}
           >
-            <Text style={styles.heroButtonText}>{t('Book now')}</Text>
-            <View style={styles.heroButtonArrowCircle}>
-              <Feather name="arrow-right" size={11} color="#020617" />
+            <Text style={themeStyle(styles.heroButtonText)}>{t('Book now')}</Text>
+            <View style={themeStyle(styles.heroButtonArrowCircle)}>
+              <Feather name="arrow-right" size={11} color={themeColor('#020617')} />
             </View>
           </TouchableOpacity>
         </View>
