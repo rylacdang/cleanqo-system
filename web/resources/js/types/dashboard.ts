@@ -15,7 +15,7 @@ export interface EquipmentBay {
     progress: number;
     timeRemaining: string;
     temp: string;
-    status: 'Running' | 'Idle' | 'Completed';
+    status: 'Running' | 'Paused' | 'Idle' | 'Completed';
 }
 
 export interface LaundryQueueItem {

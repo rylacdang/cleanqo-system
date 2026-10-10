@@ -20,7 +20,6 @@ import {
     RefreshCw,
     Search,
     Sparkles,
-    Thermometer,
     UserCheck,
     Wind,
 } from 'lucide-react';
@@ -321,7 +320,7 @@ export default function Dashboard({
                             </div>
 
                             {/* 3 Visual Machine Cards with Animated Navigation */}
-                            <div className="overflow-hidden">
+                            <div className="-m-1 overflow-hidden p-1">
                                 {visibleBays.length === 0 ? (
                                     <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-400 dark:border-slate-800">
                                         No active machine bays found.
@@ -361,167 +360,180 @@ export default function Dashboard({
                                             }}
                                             className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                                         >
-                                            {visibleBays.map((bay, idx) => (
-                                                <motion.div
-                                                    key={bay.id}
-                                                    initial={{
-                                                        opacity: 0,
-                                                        y: 8,
-                                                    }}
-                                                    animate={{
-                                                        opacity: 1,
-                                                        y: 0,
-                                                        transition: {
-                                                            delay: idx * 0.04,
-                                                            duration: 0.22,
-                                                            ease: 'easeOut',
-                                                        },
-                                                    }}
-                                                    className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-xs transition-all hover:border-[#01B5E5]/30 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-                                                >
-                                                    {/* Machine Header */}
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="flex items-center gap-2">
-                                                            <div
-                                                                className={`flex size-9 items-center justify-center rounded-xl ${
-                                                                    bay.type ===
-                                                                    'dryer'
-                                                                        ? 'bg-amber-500/10 text-amber-500 dark:bg-amber-500/20'
-                                                                        : 'bg-[#01B5E5]/10 text-[#01B5E5] dark:bg-sky-500/20'
-                                                                }`}
-                                                            >
-                                                                {bay.type ===
-                                                                'washer' ? (
-                                                                    <RefreshCw className="size-4 animate-spin [animation-duration:8s]" />
-                                                                ) : (
-                                                                    <Wind className="size-4 animate-pulse" />
-                                                                )}
-                                                            </div>
-                                                            <div>
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                        {bay.id}
-                                                                    </h3>
-                                                                    {bay.stack_bay ? (
-                                                                        <span className="rounded bg-slate-100 px-1 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                                                            Bay{' '}
+                                            {visibleBays.map((bay, idx) => {
+                                                const hasCycle =
+                                                    bay.status === 'Running' ||
+                                                    bay.status === 'Paused';
+                                                const status =
+                                                    bay.status === 'Idle'
+                                                        ? bay.tag
+                                                              .toLowerCase()
+                                                              .replace(
+                                                                  /\b\w/g,
+                                                                  (letter) =>
+                                                                      letter.toUpperCase(),
+                                                              )
+                                                        : bay.status;
+                                                const description =
+                                                    bay.status === 'Completed'
+                                                        ? 'Ready to unload'
+                                                        : bay.title
+                                                              .replace(
+                                                                  /^Reserved for /i,
+                                                                  '',
+                                                              )
+                                                              .replace(
+                                                                  /^./,
+                                                                  (letter) =>
+                                                                      letter.toUpperCase(),
+                                                              );
+
+                                                return (
+                                                    <motion.div
+                                                        key={bay.id}
+                                                        initial={{
+                                                            opacity: 0,
+                                                            y: 8,
+                                                        }}
+                                                        animate={{
+                                                            opacity: 1,
+                                                            y: 0,
+                                                            transition: {
+                                                                delay:
+                                                                    idx * 0.04,
+                                                                duration: 0.22,
+                                                                ease: 'easeOut',
+                                                            },
+                                                        }}
+                                                        className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-xs transition-all hover:border-[#01B5E5]/30 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                                                    >
+                                                        {/* Machine Header */}
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <div
+                                                                    className={`flex size-9 items-center justify-center rounded-xl ${
+                                                                        bay.type ===
+                                                                        'dryer'
+                                                                            ? 'bg-amber-500/10 text-amber-500 dark:bg-amber-500/20'
+                                                                            : 'bg-[#01B5E5]/10 text-[#01B5E5] dark:bg-sky-500/20'
+                                                                    }`}
+                                                                >
+                                                                    {bay.type ===
+                                                                    'washer' ? (
+                                                                        <RefreshCw
+                                                                            className={`size-4 ${hasCycle && bay.status === 'Running' ? 'animate-spin [animation-duration:8s] motion-reduce:animate-none' : ''}`}
+                                                                        />
+                                                                    ) : (
+                                                                        <Wind
+                                                                            className={`size-4 ${hasCycle && bay.status === 'Running' ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+                                                                        />
+                                                                    )}
+                                                                </div>
+                                                                <div>
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <h3 className="text-xs font-bold text-slate-900 dark:text-white">
                                                                             {
-                                                                                bay.stack_bay
+                                                                                bay.id
                                                                             }
-                                                                        </span>
-                                                                    ) : null}
-                                                                    <span
-                                                                        className={`rounded px-1 py-0.5 text-[9px] font-bold ${
-                                                                            bay.type ===
-                                                                            'dryer'
-                                                                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                                                                : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                                                                        }`}
-                                                                    >
+                                                                        </h3>
+                                                                    </div>
+                                                                    <span className="text-[10px] text-slate-400">
                                                                         {bay.type ===
                                                                         'dryer'
                                                                             ? 'Dryer'
                                                                             : 'Washer'}
+                                                                        {bay.stack_bay
+                                                                            ? ` · Bay ${bay.stack_bay}`
+                                                                            : ''}{' '}
+                                                                        ·{' '}
+                                                                        {
+                                                                            bay.capacity
+                                                                        }
                                                                     </span>
                                                                 </div>
-                                                                <span className="text-[10px] text-slate-400">
-                                                                    Capacity:{' '}
-                                                                    {
-                                                                        bay.capacity
-                                                                    }
-                                                                </span>
                                                             </div>
-                                                        </div>
 
-                                                        <span
-                                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                                bay.status ===
-                                                                'Running'
-                                                                    ? 'bg-sky-500/10 text-[#01B5E5] dark:text-sky-300'
-                                                                    : bay.status ===
-                                                                        'Completed'
-                                                                      ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300'
-                                                                      : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                            }`}
-                                                        >
                                                             <span
-                                                                className={`size-1.5 rounded-full ${
+                                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                                                     bay.status ===
                                                                     'Running'
-                                                                        ? 'animate-pulse bg-[#01B5E5]'
+                                                                        ? 'bg-sky-500/10 text-[#01B5E5] dark:text-sky-300'
                                                                         : bay.status ===
                                                                             'Completed'
-                                                                          ? 'bg-purple-500'
-                                                                          : 'bg-emerald-500'
-                                                                }`}
-                                                            />
-                                                            {bay.status}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Cycle Description */}
-                                                    <div className="mt-3 space-y-1">
-                                                        <span
-                                                            className={`inline-block rounded-md px-2 py-0.5 text-[9px] font-extrabold tracking-wider uppercase ${bay.tagColor}`}
-                                                        >
-                                                            {bay.tag}
-                                                        </span>
-                                                        <p className="line-clamp-1 text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                            {bay.title}
-                                                        </p>
-                                                    </div>
-
-                                                    {/* Progress Bar & Timer */}
-                                                    <div className="mt-3 space-y-1.5">
-                                                        <div className="flex justify-between text-[11px]">
-                                                            <span className="font-semibold text-slate-500">
-                                                                Progress
-                                                            </span>
-                                                            <span
-                                                                className={`font-bold ${
-                                                                    bay.type ===
-                                                                    'dryer'
-                                                                        ? 'text-amber-500'
-                                                                        : 'text-[#01B5E5]'
+                                                                          ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300'
+                                                                          : status ===
+                                                                              'Available'
+                                                                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                                                                 }`}
                                                             >
-                                                                {bay.progress}%
+                                                                <span
+                                                                    className={`size-1.5 rounded-full ${
+                                                                        bay.status ===
+                                                                        'Running'
+                                                                            ? 'animate-pulse bg-[#01B5E5]'
+                                                                            : bay.status ===
+                                                                                'Completed'
+                                                                              ? 'bg-purple-500'
+                                                                              : status ===
+                                                                                  'Available'
+                                                                                ? 'bg-emerald-500'
+                                                                                : 'bg-amber-500'
+                                                                    }`}
+                                                                />
+                                                                {status}
                                                             </span>
                                                         </div>
-                                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                                                            <div
-                                                                className={`h-full rounded-full transition-all duration-500 ${
-                                                                    bay.type ===
-                                                                    'dryer'
-                                                                        ? 'bg-amber-500'
-                                                                        : 'bg-[#01B5E5]'
-                                                                }`}
-                                                                style={{
-                                                                    width: `${bay.progress}%`,
-                                                                }}
-                                                            />
-                                                        </div>
-                                                    </div>
 
-                                                    {/* Footer: Operator & Temp */}
-                                                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-slate-800">
-                                                        <div className="flex items-center gap-1.5 text-slate-500">
-                                                            <Clock className="size-3 text-slate-400" />
-                                                            <span>
-                                                                {
-                                                                    bay.timeRemaining
-                                                                }
-                                                            </span>
+                                                        {/* Cycle Description */}
+                                                        <div className="mt-3 space-y-1">
+                                                            <p className="line-clamp-2 text-xs leading-5 font-medium text-slate-600 dark:text-slate-300">
+                                                                {description}
+                                                            </p>
                                                         </div>
-                                                        <div className="flex items-center gap-1 text-slate-500">
-                                                            <Thermometer className="size-3 text-[#01B5E5]" />
-                                                            <span>
-                                                                {bay.temp}
-                                                            </span>
+
+                                                        {/* Progress Bar & Timer */}
+                                                        <div className="mt-3 space-y-1.5">
+                                                            <div className="flex justify-between text-[11px]">
+                                                                <span className="font-semibold text-slate-500">
+                                                                    <span className="inline-flex items-center gap-1.5">
+                                                                        <Clock className="size-3 text-slate-400" />
+                                                                        {
+                                                                            bay.timeRemaining
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                                <span
+                                                                    className={`font-bold ${
+                                                                        bay.type ===
+                                                                        'dryer'
+                                                                            ? 'text-amber-500'
+                                                                            : 'text-[#01B5E5]'
+                                                                    }`}
+                                                                >
+                                                                    {
+                                                                        bay.progress
+                                                                    }
+                                                                    %
+                                                                </span>
+                                                            </div>
+                                                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                                                <div
+                                                                    className={`h-full rounded-full transition-all duration-500 ${
+                                                                        bay.type ===
+                                                                        'dryer'
+                                                                            ? 'bg-amber-500'
+                                                                            : 'bg-[#01B5E5]'
+                                                                    }`}
+                                                                    style={{
+                                                                        width: `${bay.progress}%`,
+                                                                    }}
+                                                                />
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                </motion.div>
-                                            ))}
+                                                    </motion.div>
+                                                );
+                                            })}
                                         </motion.div>
                                     </AnimatePresence>
                                 )}
