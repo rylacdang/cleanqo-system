@@ -41,6 +41,7 @@ export default function StaffHomeScreen() {
             onRefresh={home.onRefresh}
             tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
+            progressBackgroundColor={themeColor('#FFFFFF', 'background')}
           />
         }
       >

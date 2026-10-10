@@ -108,6 +108,7 @@ export function ProfileScreen({ role }: { role: 'customer' | 'staff' }) {
               void operation.refresh();
             }}
             colors={['#01B5E5']}
+            progressBackgroundColor={themeColor('#FFFFFF', 'background')}
             enabled={!busy && !profile.isInitialLoading}
           />
         }

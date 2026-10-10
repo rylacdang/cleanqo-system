@@ -280,6 +280,7 @@ export default function StaffBookingDetailScreen() {
             onRefresh={handleRefresh}
             tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
+            progressBackgroundColor={themeColor('#FFFFFF', 'background')}
           />
         }
       >

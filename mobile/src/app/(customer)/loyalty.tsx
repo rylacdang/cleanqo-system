@@ -99,6 +99,7 @@ export default function LoyaltyCardScreen() {
             refreshing={profile.isRefreshing}
             onRefresh={profile.refreshProfile}
             colors={['#01B5E5']}
+            progressBackgroundColor={themeColor('#FFFFFF', 'background')}
             tintColor={themeColor('#01B5E5')}
           />
         }

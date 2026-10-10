@@ -244,6 +244,7 @@ function StaffMachinesContent() {
             onRefresh={handleRefresh}
             tintColor={themeColor('#01B5E5')}
             colors={['#01B5E5']}
+            progressBackgroundColor={themeColor('#FFFFFF', 'background')}
           />
         }
         ListHeaderComponent={
