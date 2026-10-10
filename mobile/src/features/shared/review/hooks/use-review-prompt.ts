@@ -13,38 +13,50 @@ export function useReviewPrompt() {
   useFocusEffect(
     useCallback(() => {
       const currentVisit = { active: true, shown: false };
+
       visit.current = currentVisit;
+
       let checking = false;
       let changed = false;
 
       const check = async () => {
         if (!userId || !currentVisit.active || currentVisit.shown) return;
+
         if (checking) {
           changed = true;
+
           return;
         }
+
         checking = true;
         changed = false;
 
         try {
           const state = useCustomerBookingStore.getState();
+
           if (state.loadedKey !== 'history' || state.isLoading || state.isRefreshing) return;
+
           const candidates = state.bookings.filter(
             (item) => item.customer_id === userId && item.can_review && !item.review,
           );
 
           for (const candidate of candidates) {
             const seen = await storage.hasSeenReviewPrompt(userId, candidate.id);
+
             if (!currentVisit.active || currentVisit.shown) return;
+
             if (seen) continue;
 
             const latest = useCustomerBookingStore
               .getState()
               .bookings.find((item) => item.id === candidate.id);
+
             if (!latest?.can_review || latest.review) continue;
 
             await storage.markReviewPromptSeen(userId, candidate.id);
+
             if (!currentVisit.active || currentVisit.shown) return;
+
             currentVisit.shown = true;
             setBooking(latest);
             break;
@@ -53,11 +65,13 @@ export function useReviewPrompt() {
           // Skip automatic prompts if their dismissal cannot be remembered.
         } finally {
           checking = false;
+
           if (changed && currentVisit.active && !currentVisit.shown) void check();
         }
       };
 
       const unsubscribe = useCustomerBookingStore.subscribe(() => void check());
+
       void check();
 
       return () => {
@@ -72,6 +86,7 @@ export function useReviewPrompt() {
     booking: booking?.customer_id === userId ? booking : null,
     open: (item: Booking) => {
       if (!userId || item.customer_id !== userId) return;
+
       visit.current.shown = true;
       void storage.markReviewPromptSeen(userId, item.id).catch(() => undefined);
       setBooking(item);

@@ -17,12 +17,15 @@ export const audioRecorderService = {
   async ensurePermissions(): Promise<boolean> {
     try {
       const current = await getRecordingPermissionsAsync();
+
       if (current.granted) return true;
 
       const requested = await requestRecordingPermissionsAsync();
+
       return requested.granted;
     } catch (err) {
       console.warn('Microphone permission check failed:', err);
+
       return false;
     }
   },

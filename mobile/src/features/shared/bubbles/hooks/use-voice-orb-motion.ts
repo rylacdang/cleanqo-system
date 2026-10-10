@@ -7,6 +7,7 @@ export function useVoiceOrbMotion(active: boolean, reduceMotion: boolean) {
   useEffect(() => {
     if (!active || reduceMotion) {
       pulse.setValue(0);
+
       return;
     }
 
@@ -26,7 +27,9 @@ export function useVoiceOrbMotion(active: boolean, reduceMotion: boolean) {
         }),
       ]),
     );
+
     animation.start();
+
     return () => animation.stop();
   }, [active, reduceMotion, pulse]);
 

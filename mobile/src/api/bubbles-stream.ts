@@ -19,17 +19,26 @@ export async function streamBubbles(
 ): Promise<BubblesVoiceResponse> {
   const controller = new AbortController();
   const abort = () => controller.abort();
+
   options.signal?.addEventListener('abort', abort);
+
   if (options.signal?.aborted) controller.abort();
+
   let timeout: ReturnType<typeof setTimeout>;
+
   const resetTimeout = () => {
     clearTimeout(timeout);
+
     timeout = setTimeout(abort, 90_000);
   };
+
   resetTimeout();
+
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+
   try {
     const token = await storage.getToken();
+
     const response = await fetch(`${ENV.API_URL}${path}`, {
       method: 'POST',
       signal: controller.signal,
@@ -40,40 +49,54 @@ export async function streamBubbles(
       },
       body,
     });
+
     if (!response.ok) {
       const error = await response.json().catch(() => null);
+
       throw {
         status: response.status,
         message: localizeSystemText(error?.message || t('Bubbles could not be reached right now.')),
       };
     }
+
     if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
       throw new Error(t('Bubbles could not be reached right now.'));
     }
+
     reader = response.body.getReader();
+
     const decoder = new TextDecoder();
     let buffer = '';
     let text = '';
     let transcription = '';
     let result: BubblesVoiceResponse | null = null;
+
     const consume = () => {
       let boundary: number;
+
       while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
         const frame = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + (buffer[boundary] === '\r' ? 4 : 2));
+
         const data = frame
           .split(/\r?\n/)
           .filter((line) => line.startsWith('data:'))
           .map((line) => line.slice(5).trimStart())
           .join('\n');
+
         if (!data) continue;
+
         const event = JSON.parse(data) as StreamEvent;
+
         if (controller.signal.aborted)
           throw new Error(t('Bubbles could not be reached right now.'));
+
         if (event.type === 'error') throw new Error(event.message);
+
         if (event.type === 'delta') {
           text += event.delta;
           options.onText?.(text);
+
           if (controller.signal.aborted)
             throw new Error(t('Bubbles could not be reached right now.'));
         } else if (event.type === 'transcription') {
@@ -84,21 +107,29 @@ export async function streamBubbles(
         }
       }
     };
+
     while (true) {
       const { done, value } = await reader.read();
+
       if (controller.signal.aborted) throw new Error(t('Bubbles could not be reached right now.'));
+
       if (done) break;
+
       resetTimeout();
       buffer += decoder.decode(value, { stream: true });
       consume();
     }
+
     buffer += decoder.decode();
     consume();
+
     if (!result) throw new Error(t('Bubbles could not be reached right now.'));
+
     return result;
   } finally {
     clearTimeout(timeout!);
     options.signal?.removeEventListener('abort', abort);
+
     await reader?.cancel().catch(() => {});
     reader?.releaseLock();
   }

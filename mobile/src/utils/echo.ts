@@ -34,6 +34,7 @@ export async function getEcho(): Promise<Echo<'reverb'>> {
   const authUrl = `${ENV.API_URL.replace(/\/v1\/?$/, '')}/broadcasting/auth`;
 
   (globalThis as any).Pusher = PusherClient;
+
   if (typeof window !== 'undefined') {
     (window as any).Pusher = PusherClient;
   }
@@ -70,6 +71,7 @@ export async function getEcho(): Promise<Echo<'reverb'>> {
             }
 
             const data = await response.json();
+
             callback(null, data);
           } catch (err) {
             callback(err instanceof Error ? err : new Error(String(err)), null);

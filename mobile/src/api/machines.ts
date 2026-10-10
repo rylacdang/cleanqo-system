@@ -8,6 +8,7 @@ export const machinesApi = {
    */
   async list(): Promise<MachineMonitorResponse> {
     const response = await apiClient.get<ApiResponse<MachineMonitorResponse>>('machines');
+
     return response.data.data;
   },
 
@@ -16,6 +17,7 @@ export const machinesApi = {
    */
   async get(id: number): Promise<MachineItem> {
     const response = await apiClient.get<ApiResponse<MachineItem>>(`staff/machines/${id}`);
+
     return response.data.data;
   },
 
@@ -27,6 +29,7 @@ export const machinesApi = {
       `staff/machines/${id}/status`,
       payload,
     );
+
     return response.data.data;
   },
 };

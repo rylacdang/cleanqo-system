@@ -62,6 +62,7 @@ export function selectLatestBookingReference(state: ChatState): string | null {
 
   for (const message of state.messages) {
     const match = message.body?.match(/^Booking: (BKG-[A-Z0-9-]+)(?:\r?\n\r?\n|$)/);
+
     if (match && message.id > latestId) {
       latestId = message.id;
       reference = match[1];
@@ -91,11 +92,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   loadConversations: async (role: ChatRole, opts) => {
     const state = get();
+
     if (state.isLoading || state.isRefreshing) return;
+
     if (!opts?.force && state.loadedRole === role && isFresh(state.lastFetchedAt[role])) return;
 
     const silent = state.loadedRole === role && state.conversations.length > 0;
+
     set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
+
     try {
       const data =
         role === 'staff'
@@ -126,6 +131,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   loadConversation: async (role: ChatRole, conversationId: number, opts) => {
     const state = get();
     const isSameConversation = state.activeConversation?.id === conversationId;
+
     if (
       !opts?.force &&
       isSameConversation &&
@@ -133,10 +139,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     ) {
       return;
     }
+
     if ((state.isLoading || state.isRefreshing) && isSameConversation) return;
 
     const silent = isSameConversation && state.messages.length > 0;
+
     set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
+
     try {
       const data =
         role === 'staff'
@@ -174,14 +183,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const existing = state.conversations.find(
       (conversation) => conversation.other_user?.id === peerId,
     );
+
     if (existing) {
       await get().loadConversation(role, existing.id);
+
       return (
         get().conversations.find((conversation) => conversation.id === existing.id) ?? existing
       );
     }
 
     set({ isLoading: true, error: null });
+
     try {
       const conversation =
         role === 'staff'
@@ -197,12 +209,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }));
 
       await get().loadConversation(role, conversation.id, { force: true });
+
       return conversation;
     } catch (err) {
       set({
         isLoading: false,
         error: err instanceof Error ? err.message : t('Could not open chat.'),
       });
+
       throw err;
     }
   },
@@ -213,6 +227,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     payload: SendMessagePayload,
   ) => {
     set({ isSending: true, error: null });
+
     try {
       const newMsg =
         role === 'staff'
@@ -228,6 +243,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         // so the sender never receives their own message event.
         const existing = state.conversations.find((c) => c.id === conversationId);
         let conversations = state.conversations;
+
         if (existing) {
           conversations = [
             {
@@ -258,6 +274,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         isSending: false,
         error: err instanceof Error ? err.message : t('Failed to send message.'),
       });
+
       throw err;
     }
   },
@@ -277,6 +294,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({
         error: err instanceof Error ? err.message : t('Failed to delete message.'),
       });
+
       throw err;
     }
   },
@@ -297,6 +315,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       if (isActive) {
         const exists = state.messages.some((m) => m.id === message.id);
+
         newMessages = exists ? state.messages : [...state.messages, message];
       }
 
@@ -334,15 +353,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
       (lastMessageId !== null
         ? message.id <= lastMessageId
         : Boolean(message.created_at && message.created_at <= readAt));
+
     set((state) => {
       let cleared = 0;
       const conversations = state.conversations.map((conversation) => {
         if (conversation.id !== conversationId) return conversation;
+
         const latest = conversation.latest_message;
         const clearUnread =
           readerId === useAuthStore.getState().user?.id &&
           (!latest || isIncluded(latest) || latest.sender.id === readerId);
+
         if (clearUnread) cleared = conversation.unread_count;
+
         return {
           ...conversation,
           unread_count: clearUnread ? 0 : conversation.unread_count,
@@ -352,6 +375,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               : latest,
         };
       });
+
       return {
         messages: state.messages.map((message) =>
           isIncluded(message)
@@ -367,6 +391,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   markConversationRead: async (role, conversationId, lastMessageId) => {
     const result = await chatService.markConversationRead(role, conversationId, lastMessageId);
     const readerId = useAuthStore.getState().user?.id;
+
     if (readerId) get().markMessagesRead(conversationId, readerId, result.read_at, lastMessageId);
   },
 

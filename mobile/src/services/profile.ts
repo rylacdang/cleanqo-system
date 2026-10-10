@@ -17,6 +17,7 @@ async function persistUser(
   themeRevision: number,
 ): Promise<User> {
   const session = useAuthStore.getState();
+
   if (
     !token ||
     session.token !== token ||
@@ -28,11 +29,13 @@ async function persistUser(
 
   user = themeService.acceptUser(languageService.acceptUser(user, revision), themeRevision);
   await storage.setUser(user);
+
   if (useAuthStore.getState().token === token) {
     useAuthStore
       .getState()
       .setUser(themeService.acceptUser(languageService.acceptUser(user, revision), themeRevision));
   }
+
   return user;
 }
 
@@ -42,6 +45,7 @@ export const profileService = {
     const revision = useLanguageStore.getState().revision;
     const themeRevision = useThemeStore.getState().revision;
     const response = await authApi.getMe();
+
     return persistUser(response.data.user, token, revision, themeRevision);
   },
 
@@ -50,6 +54,7 @@ export const profileService = {
     const revision = useLanguageStore.getState().revision;
     const themeRevision = useThemeStore.getState().revision;
     const user = await profileApi.update(payload);
+
     return persistUser(user, token, revision, themeRevision);
   },
 
@@ -59,10 +64,13 @@ export const profileService = {
 
   async deleteAccount(password: string): Promise<void> {
     const token = useAuthStore.getState().token;
+
     await profileApi.deleteAccount(password);
+
     if (useAuthStore.getState().token !== token) {
       throw new Error(t('Your session has changed. Please sign in again.'));
     }
+
     languageService.deactivate();
     themeService.deactivate();
     await storage.clearAll();

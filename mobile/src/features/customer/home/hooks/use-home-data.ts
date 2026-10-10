@@ -11,21 +11,27 @@ import { isWaitingForMachine, useMachineAssignmentRefresh } from '@/features/sha
 
 function getInitials(name?: string | null): string {
   if (!name) return 'JE';
+
   const parts = name.trim().split(/\s+/);
+
   if (parts.length >= 2) {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
+
   return name.slice(0, 2).toUpperCase();
 }
 
 function getGreeting(): string {
   const currentHour = new Date().getHours();
+
   if (currentHour < 12) {
     return t('Good morning');
   }
+
   if (currentHour < 18) {
     return t('Good afternoon');
   }
+
   return t('Good evening');
 }
 
@@ -67,6 +73,7 @@ export function useCustomerHomeData() {
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
+
     try {
       await Promise.all([
         loadBookings(undefined, undefined, { force: true, preservePages: true }),
@@ -94,6 +101,7 @@ export function useCustomerHomeData() {
   const greeting = getGreeting();
 
   const safeBookings = useMemo(() => (Array.isArray(bookings) ? bookings : []), [bookings]);
+
   useMachineAssignmentRefresh(safeBookings.some(isWaitingForMachine) && !isBookingModalOpen, () =>
     loadBookings(undefined, undefined, { force: true, preservePages: true }),
   );
@@ -115,6 +123,7 @@ export function useCustomerHomeData() {
         : b.created_at
           ? new Date(b.created_at).getTime()
           : 0;
+
     return safeBookings
       .filter((b) => b.status === 'completed')
       .sort((a, b) => toTime(b) - toTime(a))

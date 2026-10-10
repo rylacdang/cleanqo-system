@@ -6,10 +6,13 @@ import { getMachineStartBlockReason } from './machines';
 export function getSelfServiceTransition(booking: Booking): BookingTransition | null {
   if (booking.intake_status === 'awaiting_intake' || booking.service_mode !== 'self_service')
     return null;
+
   const transition = getNextBookingTransition(
     booking.status === 'pending' ? { ...booking, status: 'assigned' } : booking,
   );
+
   if (getMachineStartBlockReason(booking, transition?.nextStatus)) return null;
+
   if (!transition) return null;
 
   switch (transition.nextStatus) {

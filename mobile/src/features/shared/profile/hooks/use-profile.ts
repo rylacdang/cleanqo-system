@@ -42,9 +42,11 @@ export function useProfile() {
 
   const refreshProfile = useCallback(async () => {
     if (refreshInFlightRef.current) return;
+
     refreshInFlightRef.current = true;
     setIsRefreshing(true);
     setRefreshError(null);
+
     try {
       await profileService.getProfile();
     } catch (error) {
@@ -81,15 +83,18 @@ export function useProfile() {
 
   const saveProfile = async () => {
     if (mutationRef.current) return;
+
     mutationRef.current = true;
     setIsSaving(true);
     setErrors(undefined);
+
     try {
       await profileService.updateProfile(createProfilePayload(form));
       setIsEditOpen(false);
       toast.success(t('Profile updated'));
     } catch (error) {
       const failure = getProfileError(error);
+
       setErrors(failure.errors);
       Alert.alert(t('Unable to save profile'), failure.message);
     } finally {
@@ -115,15 +120,18 @@ export function useProfile() {
 
   const saveAddress = async () => {
     if (mutationRef.current) return;
+
     mutationRef.current = true;
     setIsSaving(true);
     setErrors(undefined);
+
     try {
       await profileService.updateProfile(createAddressPayload(addressForm));
       setIsAddressOpen(false);
       toast.success(t('Address updated'));
     } catch (error) {
       const failure = getProfileError(error);
+
       setErrors(failure.errors);
       Alert.alert(t('Unable to save address'), failure.message);
     } finally {
@@ -142,6 +150,7 @@ export function useProfile() {
 
   const closeSecurity = () => {
     if (mutationRef.current) return;
+
     setSecurityAction(null);
     setCurrentPassword('');
     setPassword('');
@@ -150,9 +159,11 @@ export function useProfile() {
 
   const submitSecurity = async () => {
     if (!securityAction || mutationRef.current) return;
+
     mutationRef.current = true;
     setIsSubmitting(true);
     setErrors(undefined);
+
     try {
       if (securityAction === 'delete') {
         await profileService.deleteAccount(currentPassword);
@@ -167,12 +178,14 @@ export function useProfile() {
           description: t('Other devices have been signed out.'),
         });
       }
+
       setSecurityAction(null);
       setCurrentPassword('');
       setPassword('');
       setConfirmation('');
     } catch (error) {
       const failure = getProfileError(error);
+
       setErrors(failure.errors);
       Alert.alert(
         securityAction === 'delete'
@@ -188,6 +201,7 @@ export function useProfile() {
 
   const logout = () => {
     if (mutationRef.current) return;
+
     Alert.alert(t('Log Out'), t('Are you sure you want to log out of CleanQo?'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Log Out'), style: 'destructive', onPress: () => void confirmLogout() },
@@ -196,8 +210,10 @@ export function useProfile() {
 
   const confirmLogout = async () => {
     if (mutationRef.current) return;
+
     mutationRef.current = true;
     setIsLoggingOut(true);
+
     try {
       await authService.logout();
       router.replace('/login');

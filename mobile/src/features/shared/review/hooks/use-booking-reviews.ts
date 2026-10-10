@@ -23,19 +23,28 @@ export function useBookingReviews(role: 'customer' | 'staff') {
   const load = useCallback(
     async (mode: 'replace' | 'refresh' | 'more', nextPage = 1) => {
       if (mode === 'more' && pending.current) return;
+
       const revision = ++requestRevision.current;
       const token = useAuthStore.getState().token;
+
       pending.current = true;
+
       if (mode === 'replace') {
         setIsLoading(true);
         setReviews([]);
       }
+
       if (mode === 'refresh') setRefreshing(true);
+
       if (mode === 'more') setLoadingMore(true);
+
       setFailed(false);
+
       try {
         const result = await reviewService.getReviews(role, nextPage, rating);
+
         if (revision !== requestRevision.current || useAuthStore.getState().token !== token) return;
+
         setReviews((previous) =>
           mode === 'more'
             ? [
@@ -64,23 +73,32 @@ export function useBookingReviews(role: 'customer' | 'staff') {
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
+
       let active = true;
       let release: (() => void) | undefined;
+
       const refresh = () => {
         if (active) void load('refresh');
       };
+
       void load('replace');
+
       const appState = AppState.addEventListener('change', (state) => {
         if (state === 'active') refresh();
       });
+
       void getEcho()
         .then((echo) => {
           if (!active) return;
+
           const channel = echo.private(
             role === 'staff' ? 'bookings.staff' : `App.Models.User.${userId}`,
           );
+
           channel.listen('.loyalty.points.updated', refresh);
+
           const connection = echo.connector.pusher.connection;
+
           connection.bind('connected', refresh);
           release = () => {
             channel.stopListening('.loyalty.points.updated', refresh);
@@ -88,6 +106,7 @@ export function useBookingReviews(role: 'customer' | 'staff') {
           };
         })
         .catch(() => undefined);
+
       return () => {
         active = false;
         requestRevision.current++;

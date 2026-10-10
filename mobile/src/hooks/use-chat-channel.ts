@@ -19,6 +19,7 @@ export function useChatChannel(conversationId: number | null) {
       })
       .catch((err: unknown) => {
         console.warn('Failed to subscribe to conversation:', err);
+
         if (isMounted) {
           setIsConnected(false);
         }

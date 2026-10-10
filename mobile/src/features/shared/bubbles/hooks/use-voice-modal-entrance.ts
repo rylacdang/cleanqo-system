@@ -12,7 +12,9 @@ export function useVoiceModalEntrance(visible: boolean, reduceMotion: boolean) {
     if (!visible) return;
 
     const values = [progress.header, progress.content, progress.controls];
+
     values.forEach((value) => value.setValue(reduceMotion ? 1 : 0));
+
     if (reduceMotion) return;
 
     // Overlap with the shared modal slide instead of delaying voice interaction.
@@ -28,7 +30,9 @@ export function useVoiceModalEntrance(visible: boolean, reduceMotion: boolean) {
         }),
       ),
     );
+
     animation.start();
+
     return () => animation.stop();
   }, [visible, reduceMotion, progress]);
 

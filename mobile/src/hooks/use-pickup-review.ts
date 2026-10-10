@@ -15,17 +15,22 @@ export function usePickupReview(booking: Booking) {
     const original = booking.estimated_pickup_at
       ? new Date(booking.estimated_pickup_at)
       : new Date();
+
     return original.getTime() > Date.now() ? original : new Date();
   });
   const enabled = useOperationStore((state) => state.status?.is_open === true);
+
   const save = async (revise: boolean) => {
     if (!enabled || isSaving) return;
+
     setIsSaving(true);
+
     try {
       const updated = await operationService.reviewPickup(
         booking.id,
         revise ? date.toISOString() : undefined,
       );
+
       useStaffBookingStore.setState((state) => ({
         selectedBooking: state.selectedBooking?.id === updated.id ? updated : state.selectedBooking,
         queue: state.queue.map((item) => (item.id === updated.id ? updated : item)),
@@ -43,5 +48,6 @@ export function usePickupReview(booking: Booking) {
       setIsSaving(false);
     }
   };
+
   return { isSaving, editing, setEditing, date, setDate, enabled, save };
 }

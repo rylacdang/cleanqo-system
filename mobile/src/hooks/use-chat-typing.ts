@@ -18,12 +18,14 @@ export function useChatTyping(
     typing: boolean;
   } | null>(null);
   const isTyping = typingState?.conversationId === conversationId && typingState.typing;
+
   const setIsTyping = useCallback(
     (typing: boolean) => {
       setTypingState({ conversationId, typing });
     },
     [conversationId],
   );
+
   const channel = useRef<ChatChannel | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expiryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,7 +45,9 @@ export function useChatTyping(
 
   const stopTyping = useCallback(() => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
+
     if (sending.current) whisperTyping(false);
+
     sending.current = false;
     lastSent.current = 0;
   }, [whisperTyping]);
@@ -51,13 +55,17 @@ export function useChatTyping(
   const updateTyping = useCallback(
     (text: string) => {
       if (!text.trim()) return stopTyping();
+
       if (!channel.current || !currentUserId) return;
+
       if (idleTimer.current) clearTimeout(idleTimer.current);
+
       if (Date.now() - lastSent.current >= 1500) {
         whisperTyping(true);
         lastSent.current = Date.now();
         sending.current = true;
       }
+
       idleTimer.current = setTimeout(stopTyping, 2500);
     },
     [currentUserId, stopTyping, whisperTyping],
@@ -66,17 +74,24 @@ export function useChatTyping(
   useEffect(() => {
     let mounted = true;
     let chatChannel: ChatChannel | null = null;
+
     const receiveTyping = (event: TypingEvent) => {
       if (Number(event.user_id) !== peerId || Number(event.user_id) === currentUserId) return;
+
       if (expiryTimer.current) clearTimeout(expiryTimer.current);
+
       setIsTyping(event.typing === true);
+
       if (event.typing === true) expiryTimer.current = setTimeout(() => setIsTyping(false), 5000);
     };
+
     const receiveMessage = () => setIsTyping(false);
+
     if (conversationId && currentUserId) {
       void getEcho()
         .then((echo) => {
           if (!mounted) return;
+
           chatChannel = echo.private(`chat.${conversationId}`);
           channel.current = chatChannel;
           chatChannel
@@ -85,16 +100,20 @@ export function useChatTyping(
         })
         .catch(() => undefined);
     }
+
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         stopTyping();
         setIsTyping(false);
       }
     });
+
     return () => {
       mounted = false;
       stopTyping();
+
       if (expiryTimer.current) clearTimeout(expiryTimer.current);
+
       chatChannel?.stopListeningForWhisper('typing', receiveTyping);
       chatChannel?.stopListening('.message.sent', receiveMessage);
       channel.current = null;

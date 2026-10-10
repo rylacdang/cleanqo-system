@@ -6,9 +6,12 @@ import { useOperationStore } from '@/store/use-operation-store';
 export function useOperationControl() {
   const { t } = useTranslation();
   const { status, isSubmitting, change, refresh } = useOperationStore();
+
   const confirm = () => {
     if (!status || isSubmitting) return;
+
     const isOpen = !status.is_open;
+
     Alert.alert(
       t(isOpen ? 'Reopen operation' : 'Temporarily close operation'),
       t(
@@ -39,5 +42,6 @@ export function useOperationControl() {
       ],
     );
   };
+
   return { status, isSubmitting, confirm, refresh };
 }

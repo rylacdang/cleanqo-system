@@ -53,8 +53,11 @@ export async function retainConversation(conversationId: number): Promise<void> 
   }
 
   const echo = await getEcho();
+
   if (!retainCounts.has(conversationId) || activeChannels.has(conversationId)) return;
+
   const channel = echo.private(`chat.${conversationId}`);
+
   activeChannels.set(conversationId, channel);
   bindConversationChannel(channel);
 }
@@ -64,6 +67,7 @@ export async function releaseConversation(conversationId: number): Promise<void>
 
   if (remaining > 0) {
     retainCounts.set(conversationId, remaining);
+
     return;
   }
 
@@ -72,7 +76,9 @@ export async function releaseConversation(conversationId: number): Promise<void>
 
   try {
     const echo = await getEcho();
+
     if (retainCounts.has(conversationId)) return;
+
     echo.leave(`chat.${conversationId}`);
   } catch {
     // Connection may already be torn down; nothing to clean up.

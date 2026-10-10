@@ -57,6 +57,7 @@ export function useInboxChannel(role: 'staff' | 'customer') {
         channelRef = echo.private(channelName);
         channelRef.listen('.message.sent', (payload: { message: ChatMessage }) => {
           const message = payload?.message;
+
           if (!message) {
             return;
           }
@@ -89,6 +90,7 @@ export function useInboxChannel(role: 'staff' | 'customer') {
 
     return () => {
       isMounted = false;
+
       if (channelRef) {
         channelRef.stopListening('.message.sent');
         channelRef.stopListening('.messages.read');

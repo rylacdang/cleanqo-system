@@ -18,7 +18,9 @@ export const bubblesApi = {
     options?: BubblesStreamOptions,
   ): Promise<BubblesChatResponse> {
     if (options) return streamBubbles('bubbles', JSON.stringify(payload), options);
+
     const response = await apiClient.post<ApiResponse<BubblesChatResponse>>('bubbles', payload);
+
     return response.data.data;
   },
 
@@ -32,6 +34,7 @@ export const bubblesApi = {
     if (options) {
       // Expo's streaming fetch needs file bytes rather than React Native URI parts.
       const upload = new FormData();
+
       for (const [name, value] of formData.entries()) {
         upload.append(
           name,
@@ -40,8 +43,10 @@ export const bubblesApi = {
             : value,
         );
       }
+
       return streamBubbles('bubbles/voice', upload, options);
     }
+
     const response = await apiClient.post<ApiResponse<BubblesVoiceResponse>>(
       'bubbles/voice',
       formData,
@@ -51,6 +56,7 @@ export const bubblesApi = {
         },
       },
     );
+
     return response.data.data;
   },
 };

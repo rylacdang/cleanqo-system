@@ -21,9 +21,11 @@ export function localizeSystemError(text: string): string {
 
 export function useTranslation() {
   const language = useLanguageStore((state) => state.language);
+
   const translateKey = useCallback(
     (key: TranslationKey, params?: TranslationParams) => translate(language, key, params),
     [language],
   );
+
   return { t: translateKey, language, locale: getLocale(language) };
 }

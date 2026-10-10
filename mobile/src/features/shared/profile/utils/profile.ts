@@ -55,6 +55,7 @@ export function getProfileError(error: unknown): ApiError {
   if (error && typeof error === 'object' && 'message' in error) {
     return error as ApiError;
   }
+
   return { message: t('Unable to complete this request. Please try again.') };
 }
 
@@ -77,7 +78,9 @@ export function getProfileInitials(name?: string): string {
 
 export function getMemberSince(createdAt?: string | null): string | null {
   if (!createdAt) return null;
+
   const date = new Date(createdAt);
+
   return Number.isNaN(date.getTime())
     ? null
     : date.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });

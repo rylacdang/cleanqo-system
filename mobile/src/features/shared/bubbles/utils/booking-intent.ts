@@ -19,6 +19,7 @@ const BOOKING_INTENT_REGEX = /\b(?:book(?:ing)?|mag[- ]?book|magpa[- ]?laba|pabu
  */
 export function isAskingForCustomerIdentity(aiText: string): boolean {
   if (!aiText) return false;
+
   const text = aiText.toLowerCase();
 
   const mentionsName = /\b(name|guest\s*name|customer\s*name|full\s*name)\b/.test(text);
@@ -26,6 +27,7 @@ export function isAskingForCustomerIdentity(aiText: string): boolean {
     /\b(phone|mobile|cellphone|contact|phone\s*number|mobile\s*number|contact\s*number)\b/.test(
       text,
     );
+
   if (!mentionsName && !mentionsPhone) return false;
 
   // Skip confirmations like "Customer Name: John, Phone: 0917..."
@@ -49,6 +51,7 @@ export function isBareBookingIntent(
     .toLowerCase()
     .replace(/[.,!?;:]+$/g, '')
     .trim();
+
   if (!normalized) return false;
 
   // Skip info questions
@@ -113,16 +116,19 @@ export function detectMissingBookingSteps(
   // Skip if booking already created
   const hasCompletedBooking = messages.some((m) => {
     if (m.sender !== 'bubbles') return false;
+
     return (
       /\bBKG-\d{8}-[A-Z0-9]+\b/i.test(m.text) ||
       /booking (?:code|reference|has been created|is confirmed)/i.test(m.text) ||
       /successfully (?:created|booked)/i.test(m.text)
     );
   });
+
   if (hasCompletedBooking) return null;
 
   // Skip if no booking intent
   const userMessages = messages.filter((m) => m.sender === 'user');
+
   if (userMessages.length === 0) return null;
 
   const fullUserText = userMessages
@@ -132,10 +138,12 @@ export function detectMissingBookingSteps(
   const hasBookingIntent = /\b(?:book(?:ing)?|mag[- ]?book|magpa[- ]?laba|pabuking|intake)\b/i.test(
     fullUserText,
   );
+
   if (!hasBookingIntent) return null;
 
   // Only after AI replied
   const lastMessage = messages[messages.length - 1];
+
   if (!lastMessage || lastMessage.sender !== 'bubbles') return null;
 
   const hasServiceType =
@@ -164,11 +172,15 @@ export function detectMissingBookingSteps(
 
   const missingSteps = baseSteps.filter((step) => {
     if (step.id === 'service_type' && hasServiceType) return false;
+
     if (step.id === 'service_mode' && hasServiceMode) return false;
+
     if (step.id === 'weight_loads' && hasWeightOrLoad) return false;
+
     if ((step.id === 'payment_method' || step.id === 'payment_status') && hasPaymentMethod) {
       return false;
     }
+
     return true;
   });
 

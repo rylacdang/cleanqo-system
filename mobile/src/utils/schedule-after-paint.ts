@@ -6,6 +6,7 @@ export function scheduleAfterPaint(effect: () => void | (() => void)): () => voi
   // Yield one painted frame to navigation before starting store updates or fetches.
   const firstFrame = requestAnimationFrame(() => {
     if (!active) return;
+
     secondFrame = requestAnimationFrame(() => {
       if (active) cleanup = effect();
     });
@@ -13,9 +14,12 @@ export function scheduleAfterPaint(effect: () => void | (() => void)): () => voi
 
   return () => {
     if (!active) return;
+
     active = false;
     cancelAnimationFrame(firstFrame);
+
     if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
+
     cleanup?.();
   };
 }

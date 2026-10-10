@@ -8,8 +8,11 @@ export type DateValue = string | Date | number | null | undefined;
 
 function toDate(value: DateValue): Date | null {
   if (value === null || value === undefined || value === '') return null;
+
   const parsed = value instanceof Date ? value : new Date(value);
+
   if (isNaN(parsed.getTime())) return null;
+
   return parsed;
 }
 
@@ -22,10 +25,13 @@ export function formatPickupDate(
   locale = getLocale(),
 ): string {
   const parsed = toDate(value);
+
   if (!parsed) {
     // Preserve legacy behavior for non-empty invalid values.
     const hasValue = value !== null && value !== undefined && value !== '';
+
     if (hasValue && fallback === t('No pickup time set')) return t('Invalid date');
+
     return fallback;
   }
 
@@ -42,6 +48,7 @@ export function formatPickupDate(
  */
 export function formatDateOnly(value: DateValue, fallback = 'N/A', locale = getLocale()): string {
   const parsed = toDate(value);
+
   if (!parsed) return fallback;
 
   return parsed.toLocaleDateString(locale, {
@@ -56,6 +63,7 @@ export function formatDateOnly(value: DateValue, fallback = 'N/A', locale = getL
  */
 export function formatTimeOnly(value: DateValue, fallback = '--:--', locale = getLocale()): string {
   const parsed = toDate(value);
+
   if (!parsed) return fallback;
 
   return parsed.toLocaleTimeString(locale, {
@@ -73,6 +81,7 @@ export function formatFullDateTime(
   locale = getLocale(),
 ): string {
   const parsed = toDate(value);
+
   if (!parsed) return fallback;
 
   return parsed.toLocaleString(locale, {
@@ -90,6 +99,7 @@ export function formatFullDateTime(
  */
 export function formatRelativeTime(value: DateValue, fallback = '', locale = getLocale()): string {
   const parsed = toDate(value);
+
   if (!parsed) return fallback;
 
   return parsed.toLocaleTimeString(locale, {

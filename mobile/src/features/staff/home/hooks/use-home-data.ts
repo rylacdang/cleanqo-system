@@ -34,21 +34,27 @@ const TURNOVER_PRIORITY: Record<BookingStatus, number> = {
 
 export function getInitials(name?: string | null): string {
   if (!name) return 'SA';
+
   const parts = name.trim().split(/\s+/);
+
   if (parts.length >= 2) {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
+
   return name.slice(0, 2).toUpperCase();
 }
 
 function getGreeting(): string {
   const currentHour = new Date().getHours();
+
   if (currentHour < 12) {
     return t('Good morning');
   }
+
   if (currentHour < 18) {
     return t('Good afternoon');
   }
+
   return t('Good evening');
 }
 
@@ -140,6 +146,7 @@ export function useStaffHomeData() {
   );
 
   const safeQueue = useMemo(() => (Array.isArray(queue) ? queue : []), [queue]);
+
   useMachineAssignmentRefresh(
     safeQueue.some(isWaitingForMachine) &&
       !showIntake &&
@@ -154,6 +161,7 @@ export function useStaffHomeData() {
         loadMachines({ silent: true, force: true }),
       ]),
   );
+
   const safeMachines = useMemo(() => (Array.isArray(machines) ? machines : []), [machines]);
 
   const displayTotal = pagination?.total ?? safeQueue.length;
@@ -175,13 +183,17 @@ export function useStaffHomeData() {
 
   const turnoverList = useMemo(() => {
     const active = safeQueue.filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
+
     return [...active]
       .sort((a, b) => {
         const pa = TURNOVER_PRIORITY[a.status] ?? 9;
         const pb = TURNOVER_PRIORITY[b.status] ?? 9;
+
         if (pa !== pb) return pa - pb;
+
         const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
         const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+
         return ta - tb;
       })
       .slice(0, 5);
@@ -192,9 +204,11 @@ export function useStaffHomeData() {
       return [...unassignedBookings].sort((a, b) => {
         const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
         const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+
         return ta - tb;
       })[0];
     }
+
     return turnoverList[0] ?? null;
   }, [unassignedBookings, turnoverList]);
 
@@ -207,17 +221,20 @@ export function useStaffHomeData() {
     return safeQueue
       .filter((b) => {
         if (b.status === 'assigned') return true;
+
         if (
           (b.status === 'washing' || b.status === 'in_progress') &&
           (b.service_type === 'wash_and_dry' || b.service_type === 'wash_and_dry_and_fold')
         ) {
           return true;
         }
+
         return false;
       })
       .sort((a, b) => {
         const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
         const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+
         return ta - tb;
       });
   }, [safeQueue]);
@@ -228,9 +245,12 @@ export function useStaffHomeData() {
       .sort((a, b) => {
         const isAProcessing = a.status !== 'ready_for_pickup';
         const isBProcessing = b.status !== 'ready_for_pickup';
+
         if (isAProcessing !== isBProcessing) return isAProcessing ? -1 : 1;
+
         const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
         const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+
         return ta - tb;
       });
   }, [safeQueue]);
@@ -280,6 +300,7 @@ export function useStaffHomeData() {
 
   const onRefresh = useCallback(async () => {
     setIsManualRefreshing(true);
+
     try {
       await Promise.all([
         loadQueue(15, { force: true }).catch(() => undefined),
@@ -320,6 +341,7 @@ export function useStaffHomeData() {
       if (filter) {
         setMachineFilter(filter);
       }
+
       router.push('/(staff)/(tabs)/machines');
     },
     [router, setMachineFilter],
@@ -364,23 +386,31 @@ export function useStaffHomeData() {
   const handleReleaseBooking = useCallback(
     async (booking: Booking) => {
       const transition = getNextBookingTransition(booking);
+
       if (transition?.requiresDryerSelection) {
         goToBookingDetail(booking.id);
+
         return;
       }
+
       const target: BookingStatus | undefined =
         transition?.nextStatus ??
         (booking.status === 'ready_for_pickup' ? 'completed' : nextStatus[booking.status]);
+
       if (!target) return;
+
       setReleaseActingId(booking.id);
+
       try {
         await updateBookingStatus(booking.id, { status: target });
+
         const successTitle =
           target === 'ready_for_pickup'
             ? t('Marked ready for pickup')
             : target === 'completed'
               ? t('Handover completed')
               : t('Status advanced');
+
         toast.success(successTitle, {
           description: t('{value1} • {value2} moved to {value3}.', {
             value1: booking.booking_code,
@@ -403,11 +433,13 @@ export function useStaffHomeData() {
   const handleStartBooking = useCallback(
     async (booking: Booking) => {
       const transition = getNextBookingTransition(booking);
+
       if (!transition || getMachineStartBlockReason(booking, transition.nextStatus)) return;
 
       if (transition.requiresDryerSelection) {
         setShowStartPicker(false);
         setTimeout(() => goToBookingDetail(booking.id), 150);
+
         return;
       }
 
@@ -419,6 +451,7 @@ export function useStaffHomeData() {
             : undefined;
 
       setStartActingId(booking.id);
+
       try {
         await updateBookingStatus(booking.id, {
           status: transition.nextStatus,
@@ -490,19 +523,25 @@ export function useStaffHomeData() {
   );
 
   const nextUpConfig = nextUp ? STATUS_CONFIG[nextUp.status] : null;
+
   const nextUpBay = useMemo(() => {
     if (!nextUp) return t('Unassigned bay');
+
     if (nextUp.assigned_washer && nextUp.assigned_dryer) {
       return `${nextUp.assigned_washer.code} & ${nextUp.assigned_dryer.code}`;
     }
+
     if (nextUp.assigned_washer) {
       return nextUp.assigned_washer.code;
     }
+
     if (nextUp.assigned_dryer) {
       return nextUp.assigned_dryer.code;
     }
+
     return nextUp.assigned_machine?.code ?? t('Unassigned bay');
   }, [nextUp, t]);
+
   const nextUpWhen = formatPickupDate(
     nextUp?.estimated_pickup_at ?? nextUp?.created_at,
     t('Today'),

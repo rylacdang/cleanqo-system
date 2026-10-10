@@ -39,9 +39,11 @@ export function useWelcomeTransition(pageCount: number) {
       timing(progress.offset, 0, 460),
       Animated.stagger(75, [timing(progress.text, 1, 340), timing(progress.image, 1, 420)]),
     ]);
+
     animationRef.current = animation;
     animation.start(({ finished }) => {
       if (!finished) return;
+
       transitioningRef.current = false;
       setIsTransitioning(false);
     });
@@ -51,15 +53,18 @@ export function useWelcomeTransition(pageCount: number) {
 
   const changePage = (index: number) => {
     if (index === pageIndex || index < 0 || index >= pageCount || transitioningRef.current) return;
+
     directionRef.current = index > pageIndex ? 1 : -1;
 
     if (reduceMotion) {
       setPageIndex(index);
+
       return;
     }
 
     transitioningRef.current = true;
     setIsTransitioning(true);
+
     const animation = Animated.parallel([
       Animated.timing(progress.page, {
         toValue: 0,
@@ -73,6 +78,7 @@ export function useWelcomeTransition(pageCount: number) {
         useNativeDriver: true,
       }),
     ]);
+
     animationRef.current = animation;
     animation.start(({ finished }) => {
       if (finished) setPageIndex(index);

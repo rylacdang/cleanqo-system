@@ -32,12 +32,15 @@ export function useWalkInIntake() {
   const { weight, setWeight, parsedWeight, validWeight, loadsCount, resetMeasurement } =
     measurement;
   const [serviceType, setServiceType] = useState<BookingServiceType>('wash_and_dry_and_fold');
+
   const handleModeChange = useCallback((mode: BookingServiceMode) => {
     setServiceMode(mode);
+
     if (mode === 'self_service') {
       setServiceType((type) => (type === 'wash_and_dry_and_fold' ? 'wash_and_dry' : type));
     }
   }, []);
+
   const availableServiceOptions = useMemo(
     () =>
       SERVICE_OPTIONS.filter(
@@ -45,6 +48,7 @@ export function useWalkInIntake() {
       ),
     [serviceMode],
   );
+
   const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'gcash'>('cash');
   const [specialNotes, setSpecialNotes] = useState('');
@@ -70,9 +74,12 @@ export function useWalkInIntake() {
       const silent = opts?.silent ?? false;
       // Don't flash loading spinner on silent background refresh when we already have data (keep open animation smooth).
       const shouldShowLoading = !silent || machines.length === 0;
+
       if (shouldShowLoading) setIsLoadingMachines(true);
+
       try {
         const list = await machineService.getMachineList();
+
         setMachines(list);
 
         // Preserve user selection if still available; otherwise prioritize first available washer, fallback to any available machine.
@@ -80,6 +87,7 @@ export function useWalkInIntake() {
           if (prev !== null && list.some((m) => m.id === prev && isAvailableStatus(m.status))) {
             return prev;
           }
+
           return null;
         });
       } catch {
@@ -95,9 +103,12 @@ export function useWalkInIntake() {
     async (opts?: { silent?: boolean }) => {
       const silent = opts?.silent ?? false;
       const shouldShowLoading = !silent || supplies.length === 0;
+
       if (shouldShowLoading) setIsLoadingSupplies(true);
+
       try {
         const data = await supplyService.getSupplies();
+
         setSupplies(Array.isArray(data) ? data : []);
       } catch {
         // Fallback gracefully
@@ -112,6 +123,7 @@ export function useWalkInIntake() {
   // If hook is used outside modal context, first call will still trigger load via refresh* below.
   const ensureInitialLoad = useCallback(async () => {
     if (hasFetchedRef.current) return;
+
     hasFetchedRef.current = true;
     await Promise.all([refreshMachines({ silent: false }), refreshSupplies({ silent: false })]);
   }, [refreshMachines, refreshSupplies]);
@@ -131,17 +143,20 @@ export function useWalkInIntake() {
 
   const categories = useMemo(() => {
     const catMap = new Map<string, string>();
+
     catMap.set('all', t('All'));
     supplies.forEach((s) => {
       if (s.category && s.category_label) {
         catMap.set(s.category, localizeSystemText(s.category_label));
       }
     });
+
     return Array.from(catMap.entries()).map(([key, label]) => ({ key, label }));
   }, [supplies, t]);
 
   const filteredSupplies = useMemo(() => {
     if (selectedCategory === 'all') return supplies;
+
     return supplies.filter((s) => s.category === selectedCategory);
   }, [supplies, selectedCategory]);
 
@@ -149,11 +164,15 @@ export function useWalkInIntake() {
     setSelectedSupplies((prev) => {
       const current = prev[supplyId] || 0;
       const next = Math.max(0, Math.min(maxStock, current + delta));
+
       if (next === 0) {
         const updated = { ...prev };
+
         delete updated[supplyId];
+
         return updated;
       }
+
       return { ...prev, [supplyId]: next };
     });
   }, []);
@@ -161,7 +180,9 @@ export function useWalkInIntake() {
   const suppliesTotal = useMemo(() => {
     return Object.entries(selectedSupplies).reduce((sum, [idStr, qty]) => {
       if (qty <= 0) return sum;
+
       const item = supplies.find((s) => s.id === Number(idStr));
+
       return sum + (item ? item.unit_price * qty : 0);
     }, 0);
   }, [selectedSupplies, supplies]);
@@ -189,13 +210,17 @@ export function useWalkInIntake() {
   }, [resetMeasurement]);
 
   const submitting = useRef(false);
+
   const submitWalkIn = async (onSuccess: () => void) => {
     if (submitting.current || isMutating) return;
+
     const trimmedName = customerName.trim();
+
     if (!trimmedName) {
       toast.error(t('Missing customer name'), {
         description: t('Please enter the customer name.'),
       });
+
       return;
     }
 
@@ -203,6 +228,7 @@ export function useWalkInIntake() {
       toast.error(t('Invalid weight'), {
         description: t('Weight must be between 0.5 and 100 kg.'),
       });
+
       return;
     }
 
@@ -214,6 +240,7 @@ export function useWalkInIntake() {
       }));
 
     submitting.current = true;
+
     try {
       const booking = await createWalkIn({
         customer_name: trimmedName,

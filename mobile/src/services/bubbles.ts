@@ -27,11 +27,13 @@ export const bubblesService = {
       );
     } catch (error) {
       const apiErr = error as ApiError;
+
       if (apiErr?.status === 429) {
         throw new Error(
           t('Bubbles is catching its breath! Please wait a few seconds before asking again.'),
         );
       }
+
       throw new Error(apiErr?.message || t('Bubbles could not be reached right now.'));
     }
   },
@@ -44,15 +46,18 @@ export const bubblesService = {
     options?: BubblesStreamOptions,
   ): Promise<BubblesVoiceResponse> {
     formData.append('language', useLanguageStore.getState().language);
+
     try {
       return await bubblesApi.sendVoiceMessage(formData, options);
     } catch (error) {
       const apiErr = error as ApiError;
+
       if (apiErr?.status === 429) {
         throw new Error(
           t('Bubbles is catching its breath! Please wait a few seconds before asking again.'),
         );
       }
+
       throw new Error(
         apiErr?.message || t('Bubbles could not process your voice command right now.'),
       );

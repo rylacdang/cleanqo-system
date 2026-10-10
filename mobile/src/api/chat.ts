@@ -23,13 +23,16 @@ export const chatApi = {
       `${role}/chat/${conversationId}/read`,
       { last_message_id: lastMessageId },
     );
+
     return response.data.data;
   },
+
   // Staff Endpoints
   async listStaffConversations(perPage = 15, page = 1): Promise<PaginatedConversations> {
     const res = await apiClient.get<{ data: PaginatedConversations }>(
       `staff/chat?per_page=${perPage}&page=${page}`,
     );
+
     return res.data.data;
   },
 
@@ -37,6 +40,7 @@ export const chatApi = {
     const res = await apiClient.post<{ data: Conversation }>('staff/chat', {
       user_id: userId,
     });
+
     return res.data.data;
   },
 
@@ -44,6 +48,7 @@ export const chatApi = {
     const res = await apiClient.get<{ data: PaginatedChatMessages }>(
       `staff/chat/${conversationId}`,
     );
+
     return res.data.data;
   },
 
@@ -52,9 +57,11 @@ export const chatApi = {
     payload: SendMessagePayload,
   ): Promise<ChatMessage> {
     const formData = new FormData();
+
     if (payload.body) {
       formData.append('body', payload.body);
     }
+
     if (payload.attachmentUri) {
       const filename =
         payload.attachmentName || payload.attachmentUri.split('/').pop() || 'upload.jpg';
@@ -77,6 +84,7 @@ export const chatApi = {
         },
       },
     );
+
     return res.data.data;
   },
 
@@ -86,6 +94,7 @@ export const chatApi = {
 
   async getStaffUnreadCount(): Promise<number> {
     const res = await apiClient.get<{ data: { unread_count: number } }>('staff/chat/unread-count');
+
     return res.data.data.unread_count;
   },
 
@@ -93,6 +102,7 @@ export const chatApi = {
     const res = await apiClient.get<{
       data: { id: number; name: string; email: string; role: string }[];
     }>('staff/chat/admins');
+
     return res.data.data;
   },
 
@@ -101,6 +111,7 @@ export const chatApi = {
     const res = await apiClient.get<{ data: PaginatedConversations }>(
       `customer/chat?per_page=${perPage}&page=${page}`,
     );
+
     return res.data.data;
   },
 
@@ -108,6 +119,7 @@ export const chatApi = {
     const res = await apiClient.post<{ data: Conversation }>('customer/chat', {
       user_id: userId,
     });
+
     return res.data.data;
   },
 
@@ -115,6 +127,7 @@ export const chatApi = {
     const res = await apiClient.get<{ data: PaginatedChatMessages }>(
       `customer/chat/${conversationId}`,
     );
+
     return res.data.data;
   },
 
@@ -123,9 +136,11 @@ export const chatApi = {
     payload: SendMessagePayload,
   ): Promise<ChatMessage> {
     const formData = new FormData();
+
     if (payload.body) {
       formData.append('body', payload.body);
     }
+
     if (payload.attachmentUri) {
       const filename =
         payload.attachmentName || payload.attachmentUri.split('/').pop() || 'upload.jpg';
@@ -148,6 +163,7 @@ export const chatApi = {
         },
       },
     );
+
     return res.data.data;
   },
 
@@ -159,6 +175,7 @@ export const chatApi = {
     const res = await apiClient.get<{ data: { unread_count: number } }>(
       'customer/chat/unread-count',
     );
+
     return res.data.data.unread_count;
   },
 };

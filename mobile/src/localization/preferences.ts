@@ -12,13 +12,18 @@ export function isLanguage(value: unknown): value is Language {
 
 export function parsePreferences(raw: string | null): LanguagePreferences {
   const defaults: LanguagePreferences = { language: 'en', welcomeLanguage: null, pending: {} };
+
   try {
     const data = JSON.parse(raw ?? 'null');
+
     if (!data || typeof data !== 'object') return defaults;
+
     const pending: Record<string, Language> = {};
+
     for (const [id, language] of Object.entries(data.pending ?? {})) {
       if (/^\d+$/.test(id) && isLanguage(language)) pending[id] = language;
     }
+
     return {
       language: isLanguage(data.language) ? data.language : 'en',
       welcomeLanguage: isLanguage(data.welcomeLanguage) ? data.welcomeLanguage : null,

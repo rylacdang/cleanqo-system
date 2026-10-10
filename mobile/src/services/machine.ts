@@ -14,6 +14,7 @@ export const machineService = {
    */
   async getMachineList(): Promise<MachineItem[]> {
     const response = await machinesApi.list();
+
     return Array.isArray(response) ? response : (response?.machines ?? []);
   },
 

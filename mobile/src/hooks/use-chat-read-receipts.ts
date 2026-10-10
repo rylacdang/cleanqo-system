@@ -8,13 +8,18 @@ export function useChatReadReceipts(role: ChatRole, conversationId: number | nul
   useFocusEffect(
     useCallback(() => {
       if (!conversationId) return;
+
       let cancelled = false;
       let pending = false;
       let timer: ReturnType<typeof setTimeout> | null = null;
+
       const acknowledge = async () => {
         if (cancelled || pending || AppState.currentState !== 'active') return;
+
         const state = useChatStore.getState();
+
         if (state.activeConversation?.id !== conversationId) return;
+
         const userId = useAuthStore.getState().user?.id;
         const unread = state.messages.filter(
           (message) =>
@@ -22,8 +27,11 @@ export function useChatReadReceipts(role: ChatRole, conversationId: number | nul
             message.sender.id !== userId &&
             !message.is_read,
         );
+
         if (!unread.length) return;
+
         pending = true;
+
         try {
           await state.markConversationRead(
             role,
@@ -36,16 +44,23 @@ export function useChatReadReceipts(role: ChatRole, conversationId: number | nul
           pending = false;
         }
       };
+
       const schedule = () => {
         if (timer) clearTimeout(timer);
+
         timer = setTimeout(() => void acknowledge(), 150);
       };
+
       const unsubscribe = useChatStore.subscribe(schedule);
       const subscription = AppState.addEventListener('change', schedule);
+
       schedule();
+
       return () => {
         cancelled = true;
+
         if (timer) clearTimeout(timer);
+
         unsubscribe();
         subscription.remove();
       };

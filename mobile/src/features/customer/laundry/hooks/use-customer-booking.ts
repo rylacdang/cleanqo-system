@@ -28,12 +28,15 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     props?.initialServiceType ?? 'wash_and_dry_and_fold',
   );
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
+
   const handleModeChange = useCallback((mode: BookingServiceMode) => {
     setServiceMode(mode);
+
     if (mode === 'self_service') {
       setServiceType((type) => (type === 'wash_and_dry_and_fold' ? 'wash_and_dry' : type));
     }
   }, []);
+
   const availableServiceOptions = useMemo(
     () =>
       SERVICE_OPTIONS.filter(
@@ -41,6 +44,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       ),
     [serviceMode],
   );
+
   const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
   const customerPhone = phoneDraft ?? user?.phone ?? '';
   const isDefaultPhone =
@@ -59,13 +63,16 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   const hasFetchedSuppliesRef = useRef(false);
 
   const [previousVisibility, setPreviousVisibility] = useState(props?.visible);
+
   if (props?.visible !== previousVisibility) {
     setPreviousVisibility(props?.visible);
+
     if (props?.visible) setCustomerPhone(null);
   }
 
   useEffect(() => {
     if (!props?.visible) return;
+
     let active = true;
 
     profileRequest.current = profileService.getProfile().catch(() => {
@@ -75,6 +82,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
         });
       }
     });
+
     return () => {
       active = false;
     };
@@ -82,14 +90,19 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const saveDefaultPhone = useCallback(async () => {
     const phone = customerPhone.trim();
+
     if (!phone || isDefaultPhone || savingPhone.current || isMutating) return;
 
     savingPhone.current = true;
     setIsSavingPhone(true);
+
     const session = useAuthStore.getState();
+
     try {
       await profileRequest.current;
+
       const currentSession = useAuthStore.getState();
+
       if (currentSession.token !== session.token || currentSession.user?.id !== session.user?.id) {
         throw new Error(t('Your session has changed. Please sign in again.'));
       }
@@ -108,6 +121,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   // Sync if initialServiceType changes when reopening modal with a different card
   const [prevInitialServiceType, setPrevInitialServiceType] = useState(props?.initialServiceType);
+
   if (props?.initialServiceType && props.initialServiceType !== prevInitialServiceType) {
     setPrevInitialServiceType(props.initialServiceType);
     setServiceType(
@@ -119,9 +133,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const refreshSupplies = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent ?? false;
+
     if (!silent) setIsLoadingSupplies(true);
+
     try {
       const data = await supplyService.getSupplies();
+
       setSupplies(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Failed to load supplies:', err);
@@ -132,10 +149,12 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const ensureInitialDataLoaded = useCallback(async () => {
     const promises: Promise<unknown>[] = [];
+
     if (!hasFetchedSuppliesRef.current) {
       hasFetchedSuppliesRef.current = true;
       promises.push(refreshSupplies({ silent: false }));
     }
+
     await Promise.all(promises);
   }, [refreshSupplies]);
 
@@ -146,17 +165,20 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const categories = useMemo(() => {
     const catMap = new Map<string, string>();
+
     catMap.set('all', t('All'));
     supplies.forEach((s) => {
       if (s.category && s.category_label) {
         catMap.set(s.category, localizeSystemText(s.category_label));
       }
     });
+
     return Array.from(catMap.entries()).map(([key, label]) => ({ key, label }));
   }, [supplies, t]);
 
   const filteredSupplies = useMemo(() => {
     if (selectedCategory === 'all') return supplies;
+
     return supplies.filter((s) => s.category === selectedCategory);
   }, [supplies, selectedCategory]);
 
@@ -164,11 +186,15 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     setSelectedSupplies((prev) => {
       const current = prev[supplyId] || 0;
       const next = Math.max(0, Math.min(maxStock, current + delta));
+
       if (next === 0) {
         const updated = { ...prev };
+
         delete updated[supplyId];
+
         return updated;
       }
+
       return { ...prev, [supplyId]: next };
     });
   }, []);
@@ -176,7 +202,9 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   const suppliesTotal = useMemo(() => {
     return Object.entries(selectedSupplies).reduce((sum, [idStr, qty]) => {
       if (qty <= 0) return sum;
+
       const item = supplies.find((s) => s.id === Number(idStr));
+
       return sum + (item ? item.unit_price * qty : 0);
     }, 0);
   }, [selectedSupplies, supplies]);
@@ -196,6 +224,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   }, [props?.initialServiceType]);
 
   const submitting = useRef(false);
+
   const submitBooking = async (onSuccess: () => void) => {
     if (submitting.current || isMutating || savingPhone.current) return;
 
@@ -207,6 +236,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       }));
 
     submitting.current = true;
+
     try {
       const newBooking = await createBooking({
         service_type: serviceType,

@@ -15,6 +15,7 @@ import type { DateValue } from '@/utils/date';
  */
 export function useFormatDate() {
   const { language } = useTranslation();
+
   const formatPickup = useCallback(
     (value: DateValue, fallback?: string) => {
       return formatPickupDate(value, fallback, getLocale(language));

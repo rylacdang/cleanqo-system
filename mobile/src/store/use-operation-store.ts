@@ -28,7 +28,9 @@ export const useOperationStore = create<OperationState>((set, get) => ({
   },
   change: async (isOpen) => {
     if (get().isSubmitting) return;
+
     set({ isSubmitting: true });
+
     try {
       get().receive(await operationService.change(isOpen));
     } finally {

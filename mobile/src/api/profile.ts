@@ -9,6 +9,7 @@ export const profileApi = {
       { theme },
       { headers: { Authorization: `Bearer ${token}` } },
     );
+
     return response.data.data.user;
   },
 
@@ -20,11 +21,13 @@ export const profileApi = {
       },
       { headers: { Authorization: `Bearer ${token}` } },
     );
+
     return response.data.data.user;
   },
 
   async update(payload: Partial<ProfileUpdatePayload>): Promise<User> {
     const response = await apiClient.patch<ApiResponse<{ user: User }>>('profile', payload);
+
     return response.data.data.user;
   },
 

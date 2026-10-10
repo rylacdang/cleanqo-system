@@ -24,6 +24,7 @@ function formatSeconds(totalSecs: number): {
   const secs = clampedSecs % 60;
 
   let formattedTime: string;
+
   if (hours > 0) {
     formattedTime = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   } else {
@@ -31,6 +32,7 @@ function formatSeconds(totalSecs: number): {
   }
 
   let displayLabel: string;
+
   if (clampedSecs <= 0) {
     displayLabel = t('Finished');
   } else if (hours > 0) {
@@ -57,6 +59,7 @@ export function useMachineTimer(
   const [now, setNow] = useState<number>(() => Date.now());
 
   const onFinishedRef = useRef(onFinished);
+
   useEffect(() => {
     onFinishedRef.current = onFinished;
   }, [onFinished]);
@@ -74,16 +77,22 @@ export function useMachineTimer(
       }
 
       let active = true;
+
       const updateTimer = () => {
         if (!active) return;
+
         const currentTime = Date.now();
+
         setNow(currentTime);
+
         if (currentTime >= new Date(endsAt).getTime() && !hasTriggeredRef.current) {
           hasTriggeredRef.current = true;
           onFinishedRef.current?.();
         }
       };
+
       const interval = setInterval(updateTimer, 1000);
+
       updateTimer();
 
       return () => {
@@ -107,6 +116,7 @@ export function useMachineTimer(
 
   if (!isRunning) {
     const fallbackFormatted = formatSeconds(initialRemainingSeconds ?? 0);
+
     return {
       remainingSeconds: initialRemainingSeconds ?? 0,
       remainingMinutes: Math.ceil((initialRemainingSeconds ?? 0) / 60),

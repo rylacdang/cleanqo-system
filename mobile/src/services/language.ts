@@ -14,6 +14,7 @@ let inFlight: Promise<void> | undefined;
 function persist(): Promise<void> {
   const { language, welcomeLanguage, pending } = useLanguageStore.getState();
   const snapshot = JSON.stringify({ language, welcomeLanguage, pending });
+
   writes = writes
     .catch(() => undefined)
     .then(async () => {
@@ -24,6 +25,7 @@ function persist(): Promise<void> {
         useLanguageStore.setState({ storageError: true });
       }
     });
+
   return writes;
 }
 
@@ -32,11 +34,13 @@ export const languageService = {
     hydration ??= (async () => {
       try {
         const preferences = parsePreferences(await storage.getLanguagePreferences());
+
         useLanguageStore.setState({ ...preferences, hydrated: true });
       } catch {
         useLanguageStore.setState({ hydrated: true, storageError: true });
       }
     })();
+
     return hydration;
   },
 
@@ -53,7 +57,9 @@ export const languageService = {
     const state = useLanguageStore.getState();
     const language = resolveLanguage(state, user);
     const pending = { ...state.pending };
+
     if (state.welcomeLanguage) pending[String(user.id)] = language;
+
     useLanguageStore.setState({
       language,
       pending,
@@ -63,25 +69,33 @@ export const languageService = {
       syncError: false,
     });
     void persist();
+
     return { ...user, preferred_language: language };
   },
 
   // Refreshes may update account data, but cannot undo an unsaved/newer choice.
   acceptUser(user: User, requestedRevision: number): User {
     const state = useLanguageStore.getState();
+
     if (state.activeUserId !== user.id) return user;
+
     if (state.pending[String(user.id)] || state.revision !== requestedRevision) {
       return { ...user, preferred_language: state.language };
     }
+
     const language = isLanguage(user.preferred_language) ? user.preferred_language : 'en';
+
     useLanguageStore.setState({ language });
     void persist();
+
     return user;
   },
 
   async selectAccount(language: Language): Promise<void> {
     const user = useAuthStore.getState().user;
+
     if (!user) return;
+
     useLanguageStore.setState((state) => ({
       language,
       pending: { ...state.pending, [String(user.id)]: language },
@@ -95,20 +109,30 @@ export const languageService = {
 
   syncPending(): Promise<void> {
     if (inFlight) return inFlight;
+
     inFlight = Promise.resolve().then(async () => {
       useLanguageStore.setState({ saving: true });
+
       try {
         while (true) {
           const session = useAuthStore.getState();
           const state = useLanguageStore.getState();
           const user = session.user;
+
           if (!user || !session.token || state.activeUserId !== user.id) break;
+
           const language = state.pending[String(user.id)];
+
           if (!language) break;
+
           const revision = state.revision;
+
           await persist();
+
           if (useAuthStore.getState().token !== session.token) continue;
+
           let savedUser: User | undefined;
+
           try {
             savedUser = await profileApi.updateLanguage(language, session.token);
           } catch {
@@ -118,20 +142,28 @@ export const languageService = {
             ) {
               useLanguageStore.setState({ syncError: true });
             }
+
             if (
               useAuthStore.getState().token !== session.token ||
               useLanguageStore.getState().revision !== revision
             )
               continue;
+
             break;
           }
+
           const current = useAuthStore.getState();
           const latest = useLanguageStore.getState();
+
           if (current.token !== session.token || current.user?.id !== user.id) continue;
+
           if (latest.revision !== revision) continue;
+
           const pending = { ...latest.pending };
+
           delete pending[String(user.id)];
           useLanguageStore.setState({ pending, syncError: false, revision: latest.revision + 1 });
+
           // Merge only the preference: other profile requests may have newer fields.
           const updatedUser = {
             ...current.user,
@@ -139,6 +171,7 @@ export const languageService = {
               ? savedUser.preferred_language
               : language,
           };
+
           useAuthStore.getState().setUser(updatedUser);
           await storage.setUser(updatedUser);
           await persist();
@@ -148,6 +181,7 @@ export const languageService = {
         inFlight = undefined;
       }
     });
+
     return inFlight;
   },
 

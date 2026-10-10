@@ -80,7 +80,9 @@ export const authService = {
    */
   async restoreSession(): Promise<boolean> {
     await Promise.all([languageService.hydrate(), themeService.hydrate()]);
+
     const store = useAuthStore.getState();
+
     store.setLoading(true);
 
     try {
@@ -89,15 +91,19 @@ export const authService = {
 
       if (!token) {
         store.clearAuth();
+
         return false;
       }
 
       if (cachedUser) {
         // Fast path: cached session restored instantly (~30ms) without blocking on network.
         const localizedUser = themeService.activateUser(languageService.activateUser(cachedUser));
+
         store.setAuth(localizedUser, token);
+
         const requestedRevision = useLanguageStore.getState().revision;
         const themeRevision = useThemeStore.getState().revision;
+
         void languageService.syncPending();
         void themeService.syncPending();
 
@@ -110,11 +116,14 @@ export const authService = {
               useLanguageStore.getState().activeUserId !== cachedUser.id
             )
               return;
+
             const freshUser = themeService.acceptUser(
               languageService.acceptUser(response.data.user, requestedRevision),
               themeRevision,
             );
+
             await storage.setUser(freshUser);
+
             if (useAuthStore.getState().token === token) {
               useAuthStore
                 .getState()
@@ -130,6 +139,7 @@ export const authService = {
             // Only invalidate if the server explicitly rejected credentials (401/403)
             const status =
               error && typeof error === 'object' && 'status' in error ? error.status : null;
+
             if ((status === 401 || status === 403) && useAuthStore.getState().token === token) {
               languageService.deactivate();
               themeService.deactivate();
@@ -149,11 +159,13 @@ export const authService = {
       store.setAuth(freshUser, token);
       void languageService.syncPending();
       void themeService.syncPending();
+
       return true;
     } catch {
       themeService.deactivate();
       await storage.clearAll();
       store.clearAuth();
+
       return false;
     } finally {
       store.setLoading(false);

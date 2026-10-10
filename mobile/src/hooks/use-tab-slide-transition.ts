@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 export function useTabSlideTransition() {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
+
   const sceneStyleInterpolator = useCallback(
     ({ current }: { current: { progress: Animated.Value } }) => ({
       sceneStyle: {

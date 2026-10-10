@@ -12,8 +12,10 @@ export function LanguageSync() {
   const token = useAuthStore((state) => state.token);
   const syncError = useLanguageStore((state) => state.syncError);
   const storageError = useLanguageStore((state) => state.storageError);
+
   useEffect(() => {
     if (!syncError && !storageError) return;
+
     toast.error(t('Language save failed'), {
       description: storageError
         ? t('We could not save your language on this device. Tap to retry.')
@@ -24,6 +26,7 @@ export function LanguageSync() {
         label: t('Try again'),
         onClick: () => {
           const language = useLanguageStore.getState().language;
+
           if (useAuthStore.getState().user) void languageService.selectAccount(language);
           else languageService.selectWelcome(language);
         },
@@ -32,7 +35,9 @@ export function LanguageSync() {
   }, [syncError, storageError, t]);
   useEffect(() => {
     if (!token) return;
+
     void languageService.syncPending();
+
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void languageService.syncPending();
     });
@@ -40,10 +45,12 @@ export function LanguageSync() {
       if (state.isConnected && state.isInternetReachable !== false)
         void languageService.syncPending();
     });
+
     return () => {
       appState.remove();
       unsubscribe();
     };
   }, [token]);
+
   return null;
 }

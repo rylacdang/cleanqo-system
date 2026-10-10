@@ -17,10 +17,13 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(
   async (config) => {
     if (config.headers?.Authorization) return config;
+
     const token = await storage.getToken();
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error),
@@ -41,6 +44,7 @@ apiClient.interceptors.response.use(
         fieldErrors = Object.entries(responseData.errors).reduce(
           (acc, [key, value]) => {
             acc[key] = (Array.isArray(value) ? value : [value as string]).map(localizeSystemText);
+
             return acc;
           },
           {} as Record<string, string[]>,

@@ -42,12 +42,17 @@ export function useCustomerBookingNotifications() {
         return;
 
       const key = `${userId}:${payload.booking_id}:${payload.status}`;
+
       if (seen.has(key)) return;
+
       seen.add(key);
+
       const oldest = seen.values().next().value;
+
       if (seen.size > 200 && oldest) seen.delete(oldest);
 
       const bookings = useCustomerBookingStore.getState();
+
       useCustomerBookingStore.setState({ lastFetchedAt: {}, detailFetchedAt: {} });
       void bookings
         .loadBookings(
@@ -58,6 +63,7 @@ export function useCustomerBookingNotifications() {
         .catch(() => undefined)
         .then(() => {
           if (!active || useAuthStore.getState().token !== token) return;
+
           if (useCustomerBookingStore.getState().selectedBooking?.id === payload.booking_id)
             return bookings.loadBooking(payload.booking_id, { force: true });
         })
@@ -68,6 +74,7 @@ export function useCustomerBookingNotifications() {
       const completed = payload.status === 'completed';
       const selfService = payload.service_mode === 'self_service';
       const id = `booking-notification:${key}`;
+
       toastIds.add(id);
       toast.success(
         completed
@@ -89,6 +96,7 @@ export function useCustomerBookingNotifications() {
           duration: 6000,
           onPress: () => {
             if (useAuthStore.getState().user?.id !== userId) return;
+
             toast.dismiss(id);
             router.push({
               pathname: '/(customer)/laundry/[id]',
@@ -104,7 +112,9 @@ export function useCustomerBookingNotifications() {
     void getEcho()
       .then((echo) => {
         if (!active) return;
+
         const channel = echo.private(`App.Models.User.${userId}`);
+
         channel.listen('.customer.booking.status.updated', receive);
         release = () => channel.stopListening('.customer.booking.status.updated', receive);
       })

@@ -17,6 +17,7 @@ export const bookingsApi = {
     const response = await apiClient.get<ApiResponse<PaginatedBookings>>('staff/bookings', {
       params: { per_page: perPage, page },
     });
+
     return response.data.data;
   },
 
@@ -25,6 +26,7 @@ export const bookingsApi = {
    */
   async getStaff(id: number): Promise<Booking> {
     const response = await apiClient.get<ApiResponse<Booking>>(`staff/bookings/${id}`);
+
     return response.data.data;
   },
 
@@ -35,6 +37,7 @@ export const bookingsApi = {
     const response = await apiClient.get<ApiResponse<Booking>>(
       `staff/bookings/code/${encodeURIComponent(code)}`,
     );
+
     return response.data.data;
   },
 
@@ -43,6 +46,7 @@ export const bookingsApi = {
    */
   async createStaff(payload: StaffBookingCreatePayload): Promise<Booking> {
     const response = await apiClient.post<ApiResponse<Booking>>('staff/bookings', payload);
+
     return response.data.data;
   },
 
@@ -54,11 +58,13 @@ export const bookingsApi = {
       `staff/bookings/${id}/intake`,
       payload,
     );
+
     return response.data.data;
   },
 
   async claimStaff(id: number): Promise<Booking> {
     const response = await apiClient.post<ApiResponse<Booking>>(`staff/bookings/${id}/claim`);
+
     return response.data.data;
   },
 
@@ -70,6 +76,7 @@ export const bookingsApi = {
       `staff/bookings/${id}/status`,
       payload,
     );
+
     return response.data.data;
   },
 
@@ -80,6 +87,7 @@ export const bookingsApi = {
     const response = await apiClient.get<ApiResponse<PaginatedBookings>>('customer/bookings', {
       params: { per_page: perPage, page, status },
     });
+
     return response.data.data;
   },
 
@@ -88,6 +96,7 @@ export const bookingsApi = {
    */
   async getCustomer(id: number): Promise<Booking> {
     const response = await apiClient.get<ApiResponse<Booking>>(`customer/bookings/${id}`);
+
     return response.data.data;
   },
 
@@ -96,6 +105,7 @@ export const bookingsApi = {
    */
   async createCustomer(payload: CustomerBookingCreatePayload): Promise<Booking> {
     const response = await apiClient.post<ApiResponse<Booking>>('customer/bookings', payload);
+
     return response.data.data;
   },
 
@@ -104,6 +114,7 @@ export const bookingsApi = {
    */
   async cancelCustomer(id: number): Promise<Booking> {
     const response = await apiClient.post<ApiResponse<Booking>>(`customer/bookings/${id}/cancel`);
+
     return response.data.data;
   },
 
@@ -118,6 +129,7 @@ export const bookingsApi = {
       `customer/bookings/${id}/status`,
       payload,
     );
+
     return response.data.data;
   },
 };

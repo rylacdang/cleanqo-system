@@ -8,6 +8,7 @@ export const suppliesApi = {
    */
   async list(): Promise<SupplyItem[]> {
     const response = await apiClient.get<ApiResponse<SupplyItem[]>>('supplies');
+
     return response.data.data;
   },
 };

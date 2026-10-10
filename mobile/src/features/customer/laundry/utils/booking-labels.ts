@@ -10,6 +10,7 @@ export function getCustomerBookingStatusLabel(
 ): string {
   if (booking.intake_status === 'awaiting_intake' && status === 'pending')
     return t('Awaiting weighing');
+
   if (booking.service_mode !== 'self_service') {
     return (
       (status === booking.status && getBookingStatusLabel(booking.status, booking.status_label)) ||

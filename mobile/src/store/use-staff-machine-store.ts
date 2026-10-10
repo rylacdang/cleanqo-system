@@ -54,6 +54,7 @@ const getErrorMessage = (error: unknown): string => {
   if (error && typeof error === 'object' && 'message' in error) {
     return String(error.message);
   }
+
   return t('Unable to complete the machine operation.');
 };
 
@@ -80,11 +81,15 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
    */
   loadMachines: async (opts) => {
     const state = get();
+
     if (state.isLoading || state.isRefreshing) return;
+
     if (!opts?.force && state.machines.length > 0 && isFresh(state.lastFetchedAt)) return;
 
     const silent = opts?.silent ?? state.machines.length > 0;
+
     set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
+
     try {
       const result = await machineService.getMachines();
       const machinesList = Array.isArray(result?.machines)
@@ -106,6 +111,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
       });
     } catch (error) {
       set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -115,6 +121,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
    */
   updateStatus: async (id: number, payload: UpdateMachineStatusPayload) => {
     set({ isMutating: true, error: null });
+
     try {
       const updated = await machineService.updateMachineStatus(id, payload);
 
@@ -137,6 +144,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
       return updated;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -163,6 +171,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
   markCycleFinished: (id: number) => {
     const list = get().machines;
     const target = list.find((m) => m.id === id);
+
     if (!target || target.status !== 'running') return;
 
     const updated: MachineItem = {

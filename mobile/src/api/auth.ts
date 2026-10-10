@@ -14,6 +14,7 @@ export const authApi = {
    */
   async login(payload: LoginPayload): Promise<ApiResponse<AuthData>> {
     const response = await apiClient.post<ApiResponse<AuthData>>('auth/login', payload);
+
     return response.data;
   },
 
@@ -22,6 +23,7 @@ export const authApi = {
    */
   async register(payload: RegisterPayload): Promise<ApiResponse<AuthData>> {
     const response = await apiClient.post<ApiResponse<AuthData>>('auth/register', payload);
+
     return response.data;
   },
 
@@ -36,6 +38,7 @@ export const authApi = {
         device_name: payload.device_name,
       },
     );
+
     return response.data;
   },
 
@@ -44,6 +47,7 @@ export const authApi = {
    */
   async logout(): Promise<ApiResponse<null>> {
     const response = await apiClient.post<ApiResponse<null>>('auth/logout');
+
     return response.data;
   },
 
@@ -52,6 +56,7 @@ export const authApi = {
    */
   async getMe(): Promise<ApiResponse<{ user: User }>> {
     const response = await apiClient.get<ApiResponse<{ user: User }>>('auth/me');
+
     return response.data;
   },
 };

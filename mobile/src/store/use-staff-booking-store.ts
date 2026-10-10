@@ -40,12 +40,15 @@ interface StaffBookingState {
 const replaceBooking = (bookings: Booking[] = [], updated: Booking): Booking[] => {
   const list = bookings ?? [];
   const index = list.findIndex((booking) => booking.id === updated.id);
+
   if (index === -1) {
     return [updated, ...list];
   }
 
   const next = [...list];
+
   next[index] = updated;
+
   return next;
 };
 
@@ -60,8 +63,10 @@ const getErrorMessage = (error: unknown): string => {
     const messages = Object.values(error.errors as Record<string, string[]>)
       .flat()
       .join(' ');
+
     if (messages) return messages;
   }
+
   if (error && typeof error === 'object' && 'message' in error) {
     return String(error.message);
   }
@@ -91,11 +96,15 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
    */
   loadQueue: async (perPage = 15, opts) => {
     const state = get();
+
     if (state.isLoading || state.isRefreshing || state.isLoadingMore) return;
+
     if (!opts?.force && state.queue.length > 0 && isFresh(state.lastQueueFetchedAt)) return;
 
     const silent = state.queue.length > 0;
+
     set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
+
     try {
       const result = await bookingService.getStaffQueue(perPage, 1);
       const queueData = Array.isArray(result)
@@ -111,15 +120,20 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
             per_page: result?.per_page ?? perPage,
             total: result?.total ?? queueData.length,
           };
+
       if (opts?.preservePages && pagination) {
         const lastPage = Math.min(state.pagination?.current_page ?? 1, pagination.last_page);
+
         for (let page = 2; page <= lastPage; page++) {
           const next = await bookingService.getStaffQueue(perPage, page);
+
           queueData.push(...next.data);
           pagination.current_page = page;
         }
       }
+
       const hasMore = pagination ? pagination.current_page < pagination.last_page : false;
+
       set({
         queue: queueData,
         pagination,
@@ -131,6 +145,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
       });
     } catch (error) {
       set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -141,13 +156,16 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
   loadMoreQueue: async () => {
     const { isLoading, isRefreshing, isLoadingMore, pagination, queue } =
       useStaffBookingStore.getState();
+
     if (isLoading || isRefreshing || isLoadingMore) return;
+
     if (pagination && pagination.current_page >= pagination.last_page) return;
 
     const nextPage = (pagination?.current_page ?? 1) + 1;
     const perPage = pagination?.per_page ?? 15;
 
     set({ isLoadingMore: true, error: null });
+
     try {
       const result = await bookingService.getStaffQueue(perPage, nextPage);
       const newBookings = Array.isArray(result)
@@ -180,6 +198,7 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
       });
     } catch (error) {
       set({ isLoadingMore: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -199,12 +218,16 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         : (state.queue.find((booking) => booking.id === id) ?? null);
 
     if (!opts?.force && cached && isFresh(state.detailFetchedAt[id])) return cached;
+
     if ((state.isLoading || state.isRefreshing) && cached) return cached;
 
     const silent = cached !== null;
+
     set(silent ? { isRefreshing: true, error: null } : { isLoading: true, error: null });
+
     try {
       const booking = await bookingService.getStaffBooking(id);
+
       set((prev) => ({
         selectedBooking: booking,
         queue: replaceBooking(prev.queue, booking),
@@ -212,9 +235,11 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         isRefreshing: false,
         detailFetchedAt: { ...prev.detailFetchedAt, [id]: Date.now() },
       }));
+
       return booking;
     } catch (error) {
       set({ isLoading: false, isRefreshing: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -224,9 +249,11 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
    */
   createWalkIn: async (payload) => {
     set({ isMutating: true, error: null });
+
     try {
       const booking = await bookingService.createStaffBooking(payload);
       const now = Date.now();
+
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -234,9 +261,11 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         lastQueueFetchedAt: now,
         detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
+
       return booking;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -246,10 +275,13 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
    */
   confirmIntake: async (id, payload) => {
     if (get().isMutating) throw new Error(t('Unable to complete the booking operation.'));
+
     set({ isMutating: true, error: null });
+
     try {
       const booking = await bookingService.confirmStaffIntake(id, payload);
       const now = Date.now();
+
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -257,18 +289,22 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         lastQueueFetchedAt: now,
         detailFetchedAt: { ...state.detailFetchedAt, [id]: now },
       }));
+
       return booking;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
 
   claimBooking: async (id) => {
     set({ isMutating: true, error: null });
+
     try {
       const booking = await bookingService.claimStaffBooking(id);
       const now = Date.now();
+
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -276,9 +312,11 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         lastQueueFetchedAt: now,
         detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
+
       return booking;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
@@ -293,14 +331,19 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         ? state.selectedBooking
         : state.queue.find((item) => item.id === id);
     const blockReason = booking ? getMachineStartBlockReason(booking, payload.status) : null;
+
     if (blockReason) {
       set({ error: blockReason });
+
       throw new Error(blockReason);
     }
+
     set({ isMutating: true, error: null });
+
     try {
       const booking = await bookingService.updateStaffBookingStatus(id, payload);
       const now = Date.now();
+
       set((state) => ({
         queue: replaceBooking(state.queue, booking),
         selectedBooking: booking,
@@ -308,9 +351,11 @@ export const useStaffBookingStore = create<StaffBookingState>((set, get) => ({
         lastQueueFetchedAt: now,
         detailFetchedAt: { ...state.detailFetchedAt, [booking.id]: now },
       }));
+
       return booking;
     } catch (error) {
       set({ isMutating: false, error: getErrorMessage(error) });
+
       throw error;
     }
   },
