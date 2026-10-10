@@ -24,8 +24,13 @@ export function ThemeSelector({ visible, onClose }: { visible: boolean; onClose:
           <TouchableOpacity
             key={option}
             accessibilityRole="radio"
-            accessibilityState={{ checked: preference === option }}
-            onPress={() => void themeService.selectAccount(option)}
+            accessibilityState={{ checked: preference === option, disabled: preference === option }}
+            disabled={preference === option}
+            onPress={() => {
+              if (useThemeStore.getState().preference === option) return;
+
+              void themeService.selectAccount(option);
+            }}
             className="flex-row items-center justify-between rounded-2xl border border-slate-200 p-4 dark:border-slate-700"
           >
             <View className="flex-1">

@@ -25,8 +25,13 @@ export function LanguageSelector({ visible, onClose }: { visible: boolean; onClo
           <TouchableOpacity
             key={option}
             accessibilityRole="radio"
-            accessibilityState={{ checked: language === option }}
-            onPress={() => void languageService.selectAccount(option)}
+            accessibilityState={{ checked: language === option, disabled: language === option }}
+            disabled={language === option}
+            onPress={() => {
+              if (useLanguageStore.getState().language === option) return;
+
+              void languageService.selectAccount(option);
+            }}
             className="flex-row items-center justify-between rounded-2xl border border-slate-200 p-4 dark:border-slate-700"
           >
             <Text className="text-base font-bold text-slate-900 dark:text-slate-100">
