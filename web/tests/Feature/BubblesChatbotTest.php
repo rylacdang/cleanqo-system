@@ -194,7 +194,7 @@ test('get customer bookings tool only returns bookings for authenticated custome
         'status' => BookingStatus::PENDING,
     ]);
 
-    $tool = new GetCustomerBookingsTool($customer1);
+    $tool = app(GetCustomerBookingsTool::class, ['user' => $customer1]);
     $result = json_decode((string) $tool->handle(new ToolRequest(['filter' => 'active'])), true);
 
     expect($result['count'])->toBe(1)

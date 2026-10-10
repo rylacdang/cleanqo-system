@@ -2,8 +2,10 @@
 
 namespace App\Ai\Tools;
 
+use App\Http\Resources\CustomerBookingAssistantResource;
 use App\Models\Booking;
 use App\Models\User;
+use App\Services\BookingQueueService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -13,6 +15,7 @@ class GetCustomerBookingsTool implements Tool
 {
     public function __construct(
         private readonly User $user,
+        private readonly BookingQueueService $queueService,
     ) {}
 
     /**
@@ -20,7 +23,7 @@ class GetCustomerBookingsTool implements Tool
      */
     public function description(): Stringable|string
     {
-        return 'Get the current customer\'s laundry bookings and order status. Use this when a customer asks about their orders, laundry status, or booking history.';
+        return 'Get the authenticated customer\'s laundry bookings, live overall queue positions, machines still needed, and order status. Call fresh for every queue, order, laundry status, or history question, including follow-ups. Use booking_code only for an exact reference provided by the customer; never request another customer\'s details.';
     }
 
     /**
@@ -28,38 +31,36 @@ class GetCustomerBookingsTool implements Tool
      */
     public function handle(Request $request): Stringable|string
     {
-        $filter = (string) ($request['filter'] ?? 'active');
-
-        $query = Booking::query()
-            ->where('customer_id', $this->user->id)
-            ->with(['assignedStaff:id,name', 'assignedWasher:id,code', 'assignedDryer:id,code']);
-
-        $bookings = match ($filter) {
-            'recent' => $query->latest('id')->limit(10)->get(),
-            default => $query->whereNotIn('status', ['completed', 'cancelled'])->latest('id')->limit(5)->get(),
-        };
-
-        if ($bookings->isEmpty()) {
-            return (string) json_encode(['message' => 'No bookings found for your account.', 'bookings' => []]);
+        if (! $this->user->isCustomer()) {
+            return (string) json_encode(['error' => 'Only customers can look up their own bookings.']);
         }
 
-        return (string) json_encode([
+        $filter = (string) ($request['filter'] ?? 'active');
+        $bookingCode = trim((string) ($request['booking_code'] ?? ''));
+
+        if (! in_array($filter, ['active', 'recent'], true) || mb_strlen($bookingCode) > 128) {
+            return (string) json_encode(['error' => 'Use an active or recent filter and a booking code of at most 128 characters.']);
+        }
+
+        $snapshot = $this->queueService->snapshot($this->user->id, $filter, $bookingCode !== '' ? $bookingCode : null);
+        $bookings = $snapshot['bookings'];
+
+        $result = [
             'count' => $bookings->count(),
-            'bookings' => $bookings->map(fn (Booking $b) => [
-                'booking_code' => $b->booking_code,
-                'status' => $b->status->label(),
-                'service_type' => $b->service_type->label(),
-                'service_mode' => $b->service_mode->label(),
-                'intake_status' => $b->intake_status->value,
-                'estimated_pickup_at' => $b->estimated_pickup_at?->toIso8601String(),
-                'weight_kg' => $b->weight_kg === null ? null : (float) $b->weight_kg,
-                'total_amount' => $b->total_amount === null ? null : 'P'.number_format((float) $b->total_amount, 2),
-                'staff' => $b->assignedStaff?->name ?? 'Not yet assigned',
-                'washer' => $b->assignedWasher?->code,
-                'dryer' => $b->assignedDryer?->code,
-                'created_at' => $b->created_at?->diffForHumans(),
-            ])->all(),
-        ]);
+            'operation_is_open' => $snapshot['operation_is_open'],
+            'observed_at' => $snapshot['observed_at'],
+            'bookings' => $bookings->map(fn (Booking $booking): array => (
+                new CustomerBookingAssistantResource($booking, $snapshot['queue'][$booking->id] ?? null)
+            )->resolve())->all(),
+        ];
+
+        if ($bookings->isEmpty()) {
+            $result['message'] = $bookingCode !== ''
+                ? 'No matching booking found for your account'
+                : 'No bookings found for your account.';
+        }
+
+        return (string) json_encode($result);
     }
 
     /**
@@ -71,6 +72,8 @@ class GetCustomerBookingsTool implements Tool
             'filter' => $schema->string()
                 ->enum(['active', 'recent'])
                 ->description('Filter bookings: "active" for current orders, "recent" for last 10 orders'),
+            'booking_code' => $schema->string()
+                ->description('Optional exact booking reference supplied by the customer. Finds only their own order, including older or completed orders.'),
         ];
     }
 }

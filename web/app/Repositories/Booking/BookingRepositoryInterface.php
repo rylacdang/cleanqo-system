@@ -82,6 +82,16 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
     public function getQueuedBookings(int $limit = 50, ?array $cursor = null): Collection;
 
     /**
+     * Read a customer's bounded assistant results, or one exact booking code.
+     */
+    public function getForCustomerAssistant(int $customerId, string $filter = 'active', ?string $bookingCode = null): Collection;
+
+    /**
+     * Count earlier machine waiters in one batch for the supplied bookings.
+     */
+    public function getQueuePositions(Collection $bookings): array;
+
+    /**
      * Check and lock waiters ahead by priority, loyalty points, or intake time.
      */
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool;

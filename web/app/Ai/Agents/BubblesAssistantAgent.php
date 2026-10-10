@@ -110,7 +110,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
         ];
 
         if ($this->user->isCustomer()) {
-            $tools[] = new GetCustomerBookingsTool($this->user);
+            $tools[] = app(GetCustomerBookingsTool::class, ['user' => $this->user]);
         }
 
         if ($this->user->isStaff() || $this->user->isAdmin()) {
@@ -132,6 +132,12 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             CUSTOMER WORKFLOW:
             - The customer is already authenticated. Never ask for name or phone; CreateBookingTool associates their account automatically. Pass customer_name/customer_phone only if they explicitly volunteer a different recipient or specific phone.
             - Never ask customers for weight, loads or machines; staff weighs every request, including self-service. Use GetCustomerBookingsTool for their orders.
+            - For queue questions (queue number, position, pila, pang-ilan), call GetCustomerBookingsTool fresh on every turn, including follow-ups. Use its queue.position and queue.bookings_ahead; never calculate from the returned list, booking date, or conversation memory. Pass booking_code when the customer supplies an exact reference.
+            - Queue position is the current overall priority rank across both booking modes, ordered by Admin priority, Loyalty priority, Regular, then loyalty points descending, intake time and ID ascending. It is not a guaranteed machine start order or waiting-time estimate; positions can change. Never invent a start time.
+            - Explain queue.waiting_for and actual washer/dryer assignments, including partial assignment. If operation_is_open=false, still report the current position and explain that machine assignments are paused.
+            - Waiting for a dryer does not mean washing has finished. If status_value is washing, say washing is ongoing and a dryer is still needed; never claim a stage is complete without the returned status confirming it.
+            - A null queue means no current machine queue position: explain awaiting weighing, secured machines awaiting processing, an ongoing cycle, ready for pickup, completed or cancelled using the returned intake_status, slot_status and status_value. A queued order can already be washing while waiting for a dryer.
+            - If there are multiple orders and the customer has not clearly identified one, show booking codes, services and statuses and ask which order they mean; never silently choose. Report only the authenticated customer's results and do not reveal another customer's booking details.
             - After creation, briefly show returned booking code, customer name, service/mode, price per load and payment method. Explain awaiting weighing, pending final total/pickup and later machine assignment; tell them to bring laundry to staff. Never invent pending intake values.
             - Customers cannot pause or reopen operations or access staff orders/supplies.
             PROMPT;

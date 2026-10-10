@@ -293,21 +293,72 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
 
     public function getQueuedBookings(int $limit = 50, ?array $cursor = null): Collection
     {
-        return Booking::query()
-            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
-            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
-            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
+        $query = $this->queuedBookingsQuery()
             ->select('bookings.*')
             ->selectRaw($this->queuePointsExpression().' AS queue_loyalty_points')
             ->when($cursor !== null && array_key_exists('points', $cursor), function (Builder $query) use ($cursor) {
                 $this->constrainQueuePosition($query, $cursor, before: false);
-            })
-            ->orderBy('queue_priority')
-            ->orderByRaw($this->queuePointsExpression().' DESC')
-            ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
-            ->orderBy('id')
+            });
+
+        return $this->orderQueue($query)
             ->limit(max(1, min($limit, 100)))
             ->get();
+    }
+
+    public function getForCustomerAssistant(int $customerId, string $filter = 'active', ?string $bookingCode = null): Collection
+    {
+        $query = $this->query()
+            ->where('customer_id', $customerId)
+            ->with(['assignedStaff:id,name', 'assignedWasher:id,code', 'assignedDryer:id,code']);
+
+        if ($bookingCode !== null) {
+            return $query->where('booking_code', $bookingCode)->limit(1)->get();
+        }
+
+        return match ($filter) {
+            'recent' => $query->latest('id')->limit(10)->get(),
+            default => $query->whereNotIn('status', [BookingStatus::COMPLETED, BookingStatus::CANCELLED])->latest('id')->limit(5)->get(),
+        };
+    }
+
+    public function getQueuePositions(Collection $bookings): array
+    {
+        if ($bookings->isEmpty()) {
+            return [];
+        }
+
+        $targets = $this->queuedBookingsQuery()
+            ->whereKey($bookings->modelKeys())
+            ->select(['id', 'queue_priority', 'intake_confirmed_at', 'created_at'])
+            ->selectRaw($this->queuePointsExpression().' AS queue_loyalty_points')
+            ->get();
+
+        $counts = null;
+
+        foreach ($targets as $booking) {
+            $earlier = $this->queuedBookingsQuery();
+
+            $this->constrainQueuePosition($earlier, [
+                'priority' => $booking->queue_priority->value,
+                'points' => (int) $booking->queue_loyalty_points,
+                'intake_at' => ($booking->intake_confirmed_at ?? $booking->created_at)->toDateTimeString(),
+                'id' => $booking->id,
+            ], before: true);
+
+            $aggregate = $earlier
+                ->selectRaw('? AS booking_id, COUNT(*) AS bookings_ahead', [$booking->id])
+                ->toBase();
+
+            $counts = $counts === null ? $aggregate : $counts->unionAll($aggregate);
+        }
+
+        if ($counts === null) {
+            return [];
+        }
+
+        return $counts->get()->mapWithKeys(fn (object $row): array => [
+            (int) $row->booking_id => (int) $row->bookings_ahead + 1,
+        ])->all();
     }
 
     public function hasEarlierMachineWaiter(MachineType $type, ?int $bookingId = null): bool
@@ -315,12 +366,8 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $isWasher = $type === MachineType::WASHER;
         $booking = $bookingId !== null ? $this->find($bookingId) : null;
 
-        return $this->query()
-            ->whereIn('status', $isWasher
-                ? [BookingStatus::PENDING, BookingStatus::ASSIGNED]
-                : [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
-            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
-            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
+        $query = $this->queuedBookingsQuery()
+            ->when($isWasher, fn (Builder $query) => $query->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED]))
             ->whereNull($isWasher ? 'assigned_washer_id' : 'assigned_dryer_id')
             ->whereIn('service_type', $isWasher
                 ? [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD]
@@ -338,11 +385,9 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
                     'intake_at' => ($booking->intake_confirmed_at ?? $booking->created_at)->toDateTimeString(),
                     'id' => $booking->id,
                 ], before: true);
-            })
-            ->orderBy('queue_priority')
-            ->orderByRaw($this->queuePointsExpression().' DESC')
-            ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
-            ->orderBy('id')
+            });
+
+        return $this->orderQueue($query)
             ->lockForUpdate()
             ->first(['id']) !== null;
     }
@@ -413,6 +458,33 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $loyaltyPriority = BookingQueuePriority::LOYALTY->value;
 
         return "CASE WHEN bookings.queue_priority = {$loyaltyPriority} THEN COALESCE((SELECT users.loyalty_points FROM users WHERE users.id = bookings.customer_id), 0) ELSE 0 END";
+    }
+
+    /**
+     * Share the machine assignment queue's eligibility with read-only lookups.
+     *
+     * @return Builder<Booking>
+     */
+    private function queuedBookingsQuery(): Builder
+    {
+        return $this->query()
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->where('intake_status', BookingIntakeStatus::CONFIRMED)
+            ->where('slot_status', BookingSlotStatus::QUEUED_WAITING);
+    }
+
+    /**
+     * Keep queue reads in the same priority, points and intake order.
+     *
+     * @param  Builder<Booking>  $query
+     * @return Builder<Booking>
+     */
+    private function orderQueue(Builder $query): Builder
+    {
+        return $query->orderBy('queue_priority')
+            ->orderByRaw($this->queuePointsExpression().' DESC')
+            ->orderByRaw('COALESCE(intake_confirmed_at, created_at)')
+            ->orderBy('id');
     }
 
     /**
