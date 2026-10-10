@@ -104,6 +104,7 @@ export interface BaseModalProps {
    */
   animationType?: ModalProps['animationType'];
   statusBarTranslucent?: boolean;
+  navigationBarTranslucent?: ModalProps['navigationBarTranslucent'];
   /** Called after the entrance finishes, for work that can wait until the form is visible. */
   onOpened?: () => void;
 }
@@ -129,6 +130,7 @@ export function BaseModal({
   children,
   animationType,
   statusBarTranslucent = true,
+  navigationBarTranslucent = false,
   onOpened,
 }: BaseModalProps) {
   useTheme();
@@ -443,6 +445,7 @@ export function BaseModal({
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent={statusBarTranslucent}
+      navigationBarTranslucent={navigationBarTranslucent}
       onShow={() => {
         if (visible) {
           setPresented(true);

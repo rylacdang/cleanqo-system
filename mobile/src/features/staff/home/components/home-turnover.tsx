@@ -58,9 +58,11 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
         ) : items.length ? (
           items.map((booking) => {
             const config = STATUS_CONFIG[booking.status];
+            const awaitingIntake = booking.intake_status === 'awaiting_intake';
+
             return (
               <View key={booking.id} style={themeStyle(styles.taskCard)}>
-                <View className="flex-1 pr-2">
+                <View className="flex-1 min-w-0 pr-3">
                   <Text
                     className="text-sm font-extrabold text-slate-900 dark:text-slate-100"
                     numberOfLines={1}
@@ -68,27 +70,31 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                     {booking.booking_code} ·{' '}
                     {getServiceTypeLabel(booking.service_type, booking.service_type_label)}
                   </Text>
-                  <View className="flex-row items-center gap-1.5 mt-1">
-                    <Text
-                      className="text-xs font-semibold text-slate-600 dark:text-slate-300"
-                      numberOfLines={1}
-                    >
+                  <Text
+                    className="mt-1 text-xs text-slate-400 dark:text-slate-400"
+                    numberOfLines={1}
+                  >
+                    <Text className="font-semibold text-slate-600 dark:text-slate-300">
                       {booking.customer_name}
                     </Text>
-                    <Text className="text-xs text-slate-400 dark:text-slate-400">•</Text>
-                    <Text className="text-xs text-slate-400 dark:text-slate-400">
-                      {booking.weight_kg == null
-                        ? t('Pending after weighing')
-                        : `${Number(booking.weight_kg).toFixed(1)} KG`}
-                    </Text>
-                    <Text className="text-xs text-slate-400 dark:text-slate-400">•</Text>
-                    <Text className="text-xs text-slate-400 dark:text-slate-400" numberOfLines={1}>
-                      {booking.assigned_machine?.code ?? t('Unassigned')}
-                    </Text>
-                  </View>
+                    {!awaitingIntake ? (
+                      <>
+                        {' • '}
+                        <Text className="text-xs text-slate-400 dark:text-slate-400">
+                          {booking.weight_kg == null
+                            ? t('Pending after weighing')
+                            : `${Number(booking.weight_kg).toFixed(1)} KG`}
+                        </Text>
+                        {' • '}
+                        <Text className="text-xs text-slate-400 dark:text-slate-400">
+                          {booking.assigned_machine?.code ?? t('Unassigned')}
+                        </Text>
+                      </>
+                    ) : null}
+                  </Text>
                 </View>
 
-                <View className="flex-row items-center gap-2">
+                <View className="flex-row items-center gap-2 shrink-0">
                   <View
                     className="rounded-full px-2.5 py-1"
                     style={themeStyle({
@@ -101,10 +107,12 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                       style={themeStyle({ color: config?.color ?? '#475569' })}
                       numberOfLines={1}
                     >
-                      {booking.intake_status === 'awaiting_intake'
+                      {awaitingIntake
                         ? t('Awaiting weighing')
-                        : (config?.label ??
-                          getBookingStatusLabel(booking.status, booking.status_label))}
+                        : getBookingStatusLabel(
+                            booking.status,
+                            config?.label ?? booking.status_label,
+                          )}
                     </Text>
                   </View>
 
@@ -112,6 +120,7 @@ export const StaffHomeTurnover = React.memo(function StaffHomeTurnover({
                     onPress={() => onOpenBooking(booking.id)}
                     activeOpacity={0.7}
                     style={themeStyle(styles.taskActionBtn)}
+                    accessibilityLabel={booking.booking_code}
                   >
                     <Feather name="arrow-right" size={14} color={themeColor('#334155')} />
                   </TouchableOpacity>
