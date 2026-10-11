@@ -1,5 +1,9 @@
 /** Everyday Tagalog: bubbles-chat interface copy. Keep API identifiers unchanged. */
 export const bubblesChatTagalog = {
+  Yes: 'Oo',
+  No: 'Hindi',
+  'Yes, confirm': 'Oo, ituloy',
+  'No, cancel this action': 'Hindi, huwag ituloy',
   'Open booking {value1}': 'Buksan ang booking {value1}',
   'Could not open booking': 'Hindi mabuksan ang booking',
   'The booking is unavailable or you do not have access to it.':

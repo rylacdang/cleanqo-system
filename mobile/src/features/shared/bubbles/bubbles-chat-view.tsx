@@ -1,6 +1,6 @@
 import { themeBarStyle, themeColor, useTheme } from '@/theme';
 import { useTranslation, localizeSystemError } from '@/localization';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -32,6 +32,7 @@ import {
 import { BubblesMessage, BubblesQuestionStep } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { useLanguageStore } from '@/store/use-language-store';
+import { detectBubblesConfirmation } from './utils/confirmation-intent';
 
 interface BubblesChatViewProps {
   role: 'customer' | 'staff';
@@ -60,6 +61,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
   const session = useBubblesStore((state) => state.sessions[role]);
   const messages = session.messages;
   const lastMessage = messages[messages.length - 1];
+  const confirmation = useMemo(() => detectBubblesConfirmation(messages, role), [messages, role]);
   const showAddonsCard =
     lastMessage?.sender === 'bubbles' &&
     lastMessage.status !== 'streaming' &&
@@ -129,7 +131,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
 
   // Automatically show the multi-step form for any missing booking fields after AI responds
   useEffect(() => {
-    if (isLoading || isViewingHub || messages.length === 0) return;
+    if (isLoading || isViewingHub || messages.length === 0 || confirmation) return;
 
     const lastMsg = messages[messages.length - 1];
     if (!lastMsg || lastMsg.sender !== 'bubbles') return;
@@ -149,7 +151,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [messages, isLoading, isViewingHub, role, dismissedAiMessageId]);
+  }, [messages, isLoading, isViewingHub, role, dismissedAiMessageId, confirmation]);
 
   const handleReset = useCallback(() => {
     Alert.alert(
@@ -369,7 +371,16 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               ref={flatListRef}
               data={messages}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <BubblesBubble message={item} onRetry={handleSend} />}
+              extraData={isLoading}
+              renderItem={({ item }) => (
+                <BubblesBubble
+                  message={item}
+                  onRetry={handleSend}
+                  confirmation={item.id === lastMessage?.id ? confirmation : null}
+                  onConfirm={handleSend}
+                  disabled={isLoading}
+                />
+              )}
               contentContainerStyle={{ paddingTop: 12, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
@@ -390,13 +401,13 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             ) : null}
 
             {/* Interactive Question Card */}
-            {showAddonsCard && !isLoading ? (
+            {showAddonsCard && !isLoading && !confirmation ? (
               <BubblesAddonsCard
                 key={lastMessage.id}
                 onClose={handleQuestionClose}
                 onSubmit={handleQuestionSubmit}
               />
-            ) : showQuestionCard ? (
+            ) : showQuestionCard && !confirmation ? (
               <BubblesQuestionCard
                 role={role}
                 steps={customSteps}

@@ -7,17 +7,25 @@ import { BubblesMessage } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { BubblesMarkdown } from './bubbles-markdown';
 import { BubblesResponseHeader } from './bubbles-response-header';
+import { BubblesConfirmationActions } from './bubbles-confirmation-actions';
+import type { BubblesConfirmation } from '../utils/confirmation-intent';
 
 interface BubblesBubbleProps {
   message: BubblesMessage;
   onRetry?: (text: string) => void;
   onCopy?: (text: string) => void;
+  confirmation?: BubblesConfirmation | null;
+  onConfirm?: (text: string) => void;
+  disabled?: boolean;
 }
 
 export const BubblesBubble = React.memo(function BubblesBubble({
   message,
   onRetry,
   onCopy,
+  confirmation,
+  onConfirm,
+  disabled = false,
 }: BubblesBubbleProps) {
   useTheme();
   const { t } = useTranslation();
@@ -77,6 +85,15 @@ export const BubblesBubble = React.memo(function BubblesBubble({
         <View className="px-4 pt-1 pb-0">
           <BubblesMarkdown content={message.text} streaming={message.status === 'streaming'} />
         </View>
+
+        {confirmation && onConfirm ? (
+          <BubblesConfirmationActions
+            key={message.id}
+            confirmation={confirmation}
+            disabled={disabled}
+            onReply={onConfirm}
+          />
+        ) : null}
 
         {/* Action icons row under bot response */}
         {message.status === 'sent' ? (
