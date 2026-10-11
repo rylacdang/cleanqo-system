@@ -101,6 +101,8 @@ class BookingController extends Controller
      */
     public function updateStatus(StaffUpdateBookingStatusRequest $request, Booking $booking): JsonResponse
     {
+        Gate::authorize('operate', $booking);
+
         $machineId = $request->filled('machine_id') ? (int) $request->input('machine_id') : null;
         $updated = $this->bookingService->updateStatus(
             $booking,

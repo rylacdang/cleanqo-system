@@ -2,9 +2,12 @@
 
 use App\Ai\Agents\BubblesAssistantAgent;
 use App\Ai\Tools\ChangeOperationStatusTool;
+use App\Enums\BookingStatus;
+use App\Models\Booking;
 use App\Models\User;
 use App\Models\UserSetting;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Transcription;
 
 test('staff voice exposes operation controls while customer voice does not', function (string $role) {
@@ -248,3 +251,39 @@ test('bubbles voice streams a translated transcription error without running the
     Transcription::assertGenerated(fn () => true);
     BubblesAssistantAgent::assertNeverPrompted();
 });
+
+test('voice status confirmations obey the selected language and reject ambiguous transcripts', function (string $language, string $question) {
+    $user = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $user->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()->push([
+        'id' => 'voice-status', 'object' => 'chat.completion', 'created' => 1, 'model' => 'openai/gpt-oss-120b',
+        'choices' => [['index' => 0, 'finish_reason' => 'tool_calls', 'message' => [
+            'role' => 'assistant', 'content' => null, 'tool_calls' => [[
+                'id' => 'voice_action', 'type' => 'function', 'function' => [
+                    'name' => 'ChangeBookingStatusTool',
+                    'arguments' => json_encode(['code' => $booking->booking_code, 'status' => 'cancelled']),
+                ],
+            ]],
+        ]]],
+        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+    ])->push([
+        'id' => 'voice-confirmed', 'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'Done.']]],
+        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+    ])]);
+    Transcription::fake(['Cancel '.$booking->booking_code, 'Maybe yes, is it finished?', 'Oo, ituloy.'])->preventStrayTranscriptions();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $first = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language])->assertOk();
+    expect($first->json('data.response'))->toContain($question);
+    $conversation = $first->json('data.conversation_id');
+
+    $this->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language, 'conversation_id' => $conversation])
+        ->assertOk()->assertJsonPath('data.response', $first->json('data.response'));
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+
+    $last = $this->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language, 'conversation_id' => $conversation])->assertOk();
+    expect($last->json('data.response'))->toContain($language === 'tl' ? 'Nabago na' : 'Updated');
+    expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
+    Http::assertSentCount(2);
+})->with([['en', 'Confirm?'], ['tl', 'Itutuloy?']]);

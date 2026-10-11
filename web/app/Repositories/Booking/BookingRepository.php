@@ -433,6 +433,13 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->first(['id']) !== null;
     }
 
+    public function findForStatusAssistant(string $code, ?int $customerId = null): ?Booking
+    {
+        return $this->query()->where('booking_code', $code)
+            ->when($customerId !== null, fn (Builder $query) => $query->where('customer_id', $customerId))
+            ->first();
+    }
+
     /**
      * Keep assistant relation queries bounded and avoid lazy loading.
      *

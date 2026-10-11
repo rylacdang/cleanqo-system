@@ -2,6 +2,8 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\ChangeBookingStatusTool;
+use App\Ai\Tools\ChangeMachineStatusTool;
 use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
@@ -41,12 +43,16 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
 {
     use Promptable, RemembersConversations;
 
+    /**
+     * @param  array<string, mixed>|null  $statusApproval
+     */
     public function __construct(
         private readonly User $user,
         private readonly BookingRepositoryInterface $bookings,
         private readonly GetServiceInfoTool $serviceInfo,
         private readonly OperationService $operationServices,
         private readonly ?Language $language = null,
+        private readonly ?array $statusApproval = null,
     ) {}
 
     /**
@@ -71,7 +77,10 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Preserve names, phones, addresses, codes, quantities, prices, dates and notes exactly. Never translate tool names, JSON keys or enum values.
             - Service values: laba=wash; patuyo=dry; laba at patuyo=wash_and_dry; laba, patuyo at tupi=wash_and_dry_and_fold. Drop-off is service_mode=drop_off, not a service_type.
             - Help only with CleanQo services, operations and laundry care. Politely redirect other topics. Never invent facts or data. Fetch fresh tool data for each order, machine or stock question; report empty results honestly.
-            - Never modify or cancel an existing booking. Customers can cancel pending bookings in the app. Never expose another customer's private data to a customer.
+            - Use ChangeBookingStatusTool only for explicit status commands. Resolve ambiguous references with fresh lookup data, then propose exactly one action using its exact code. Every change pauses for human confirmation; never claim success until the tool returns success.
+            - Customers may cancel their own pending bookings or advance their own self-service stages. Drop-off processing belongs to staff. Staff may operate only authorized, already claimed bookings. Intake, claiming, assignment and machine selection still use the existing app workflow.
+            - ChangeMachineStatusTool is staff/admin-only for unused machines: available, maintenance or out_of_order. Never start, pause, complete, unload or reserve machines through this tool.
+            - Never expose another customer's private data. Never infer confirmation from history, a question, an ambiguous transcript or model arguments. Physical loading, transfers, unloading and repairs remain the user's responsibility.
 
             SHOP FACTS:
             - 56 Sampaguita Ave, MAPAYAPA VILLAGE, Quezon City, 1127 Metro Manila; daily 8:00 AM-10:00 PM.
@@ -109,6 +118,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
     {
         $tools = [
             new CreateBookingTool($this->user),
+            app(ChangeBookingStatusTool::class, ['user' => $this->user, 'approval' => $this->statusApproval]),
             $this->serviceInfo,
             new GetMachineStatusTool,
         ];
@@ -118,6 +128,7 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
         }
 
         if ($this->user->isStaff() || $this->user->isAdmin()) {
+            $tools[] = app(ChangeMachineStatusTool::class, ['user' => $this->user, 'approval' => $this->statusApproval]);
             $tools[] = new LookupBookingTool($this->user, $this->bookings);
             $tools[] = new GetStaffBookingsTool($this->user, $this->bookings);
             $tools[] = new GetSupplyLevelsTool;

@@ -13,7 +13,21 @@ class BookingTransitionValidator
      */
     public function assertSelfServiceValid(Booking $booking, BookingStatus $new): void
     {
-        $allowed = match ($booking->status) {
+        $allowed = $this->allowedSelfServiceTransitions($booking);
+
+        if (! in_array($new, $allowed, true)) {
+            abort(422, 'Complete the current self-service stage before continuing to the next stage.');
+        }
+    }
+
+    /**
+     * List the next stages permitted by the self-service workflow.
+     *
+     * @return list<BookingStatus>
+     */
+    public function allowedSelfServiceTransitions(Booking $booking): array
+    {
+        return match ($booking->status) {
             BookingStatus::PENDING, BookingStatus::ASSIGNED => $booking->service_type === BookingServiceType::DRY
                 ? [BookingStatus::DRYING, BookingStatus::IN_PROGRESS]
                 : [BookingStatus::WASHING, BookingStatus::IN_PROGRESS],
@@ -27,10 +41,6 @@ class BookingTransitionValidator
             BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED],
             default => [],
         };
-
-        if (! in_array($new, $allowed, true)) {
-            abort(422, 'Complete the current self-service stage before continuing to the next stage.');
-        }
     }
 
     /**
@@ -43,10 +53,26 @@ class BookingTransitionValidator
             abort(422, 'The booking is already in this status.');
         }
 
+        $allowed = $this->allowedTransitions($booking);
+
+        if (! in_array($new, $allowed, true)) {
+            abort(422, "Cannot transition booking from {$current->value} to {$new->value}.");
+        }
+    }
+
+    /**
+     * List the lifecycle transitions allowed from the current booking status.
+     *
+     * @return list<BookingStatus>
+     */
+    public function allowedTransitions(Booking $booking): array
+    {
+        $current = $booking->status;
+
         $isSelfService = $booking->service_mode->isSelfService();
         $serviceType = $booking->service_type;
 
-        $allowed = match ($current) {
+        return match ($current) {
             BookingStatus::PENDING => $isSelfService && $booking->assigned_machine_id
                 ? [BookingStatus::ASSIGNED, BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::CANCELLED]
                 : [BookingStatus::ASSIGNED, BookingStatus::CANCELLED],
@@ -68,9 +94,5 @@ class BookingTransitionValidator
             BookingStatus::READY_FOR_PICKUP => [BookingStatus::COMPLETED],
             BookingStatus::COMPLETED, BookingStatus::CANCELLED => [],
         };
-
-        if (! in_array($new, $allowed, true)) {
-            abort(422, "Cannot transition booking from {$current->value} to {$new->value}.");
-        }
     }
 }

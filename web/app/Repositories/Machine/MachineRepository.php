@@ -162,4 +162,9 @@ class MachineRepository extends BaseRepository implements MachineRepositoryInter
             ->lockForUpdate()
             ->first();
     }
+
+    public function findByCode(string $code): ?Machine
+    {
+        return $this->query()->where('code', $code)->first();
+    }
 }

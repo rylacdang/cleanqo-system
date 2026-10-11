@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\BubblesAssistantAgent;
+use App\Ai\Tools\ChangeBookingStatusTool;
 use App\Ai\Tools\ChangeOperationStatusTool;
 use App\Ai\Tools\CreateBookingTool;
 use App\Ai\Tools\GetCustomerBookingsTool;
@@ -15,6 +16,8 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Enums\SupplyCategory;
+use App\Events\CustomerBookingStatusUpdated;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\Supply;
@@ -22,10 +25,17 @@ use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\BubblesConfirmationService;
+use App\Services\BubblesStatusService;
 use App\Services\OperationService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 test('bubbles uses the selected language without changing the user message or saved preference', function (string $role, ?string $saved, ?string $selected, string $expected) {
     $user = User::factory()->create(['role' => $role]);
@@ -879,4 +889,314 @@ test('streamed booking tools execute once and keep their payloads out of the rep
         'loads_count' => null, 'total_amount' => null,
     ]);
     BubblesAssistantAgent::assertPrompted('Book wash and pay cash.');
+});
+
+function bubblesStatusProviderReply(?array $arguments = null, string $tool = 'ChangeBookingStatusTool'): array
+{
+    return [
+        'id' => 'chatcmpl-status',
+        'object' => 'chat.completion',
+        'created' => 1,
+        'model' => 'openai/gpt-oss-120b',
+        'choices' => [[
+            'index' => 0,
+            'message' => $arguments === null
+                ? ['role' => 'assistant', 'content' => 'Action handled.']
+                : ['role' => 'assistant', 'content' => null, 'tool_calls' => [[
+                    'id' => 'call_status_'.($arguments['status'] ?? 'reply'),
+                    'type' => 'function',
+                    'function' => ['name' => $tool, 'arguments' => json_encode($arguments)],
+                ]]],
+            'finish_reason' => $arguments === null ? 'stop' : 'tool_calls',
+        ]],
+        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+    ];
+}
+
+test('bubbles confirms a customer cancellation once and recovers a committed result after provider failure', function (bool $providerFailure) {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::preventStrayRequests();
+    $sequence = Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']));
+
+    if ($providerFailure) {
+        $sequence->push(['error' => ['message' => 'Private provider failure']], 500);
+    } else {
+        $sequence->push(bubblesStatusProviderReply());
+    }
+
+    Http::fake(['*' => $sequence]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code]);
+    $first->assertOk();
+    expect($first->json('data.response'))->toContain('Confirm?', $booking->booking_code);
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+
+    $conversation = $first->json('data.conversation_id');
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes, confirm', 'conversation_id' => $conversation])
+        ->assertOk()->assertJsonPath('data.response', 'Updated '.$booking->booking_code.' to cancelled.');
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes, confirm', 'conversation_id' => $conversation])->assertOk();
+    $this->assertDatabaseCount('booking_status_histories', 1);
+    Http::assertSentCount(2);
+})->with([false, true]);
+
+test('bubbles does not execute rejected expired or changed approvals', function (string $scenario) {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
+    $conversation = $first->json('data.conversation_id');
+
+    if ($scenario === 'expired') {
+        $this->travel(6)->minutes();
+    } elseif ($scenario === 'changed') {
+        $booking->update(['special_notes' => 'Changed after preview']);
+    }
+
+    $this->postJson('/api/v1/bubbles', ['message' => $scenario === 'rejected' ? 'No' : 'Yes', 'conversation_id' => $conversation])->assertOk();
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+    $this->assertDatabaseCount('booking_status_histories', 0);
+})->with(['rejected', 'expired', 'changed']);
+
+test('bubbles repeats confirmation for an ambiguous reply and isolates conversations', function () {
+    $customer = User::factory()->customer()->create();
+    $other = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
+    $conversation = $first->json('data.conversation_id');
+    $this->postJson('/api/v1/bubbles', ['message' => 'Maybe, is it ready?', 'conversation_id' => $conversation])
+        ->assertOk()->assertJsonPath('data.response', $first->json('data.response'));
+
+    $this->actingAs($other)->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $conversation])->assertNotFound();
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+    Http::assertSentCount(1);
+});
+
+test('status preview protects customers from unowned bookings and drop off processing', function (string $scenario) {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $scenario === 'unowned' ? User::factory()->customer()->create()->id : $customer->id,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::ASSIGNED,
+    ]);
+
+    expect(fn () => app(BubblesStatusService::class)->preview($customer, 'booking', ['code' => $booking->booking_code, 'status' => 'washing']))
+        ->toThrow($scenario === 'unowned' ? HttpException::class : AuthorizationException::class);
+})->with(['unowned', 'drop off']);
+
+test('machine status commands refuse cycle controls and occupied machines', function (string $scenario) {
+    $staff = User::factory()->staff()->create();
+    $machine = Machine::factory()->washer(1)->available()->create();
+
+    if ($scenario === 'assigned') {
+        Booking::factory()->create(['assigned_washer_id' => $machine->id, 'status' => BookingStatus::PENDING]);
+    } elseif ($scenario !== 'cycle command') {
+        $machine->update(['status' => $scenario]);
+    }
+
+    expect(fn () => app(BubblesStatusService::class)->preview($staff, 'machine', [
+        'code' => $machine->code, 'status' => $scenario === 'cycle command' ? 'running' : 'maintenance',
+    ]))->toThrow(HttpException::class);
+})->with(['assigned', 'reserved', 'running', 'paused', 'completed', 'cycle command']);
+
+test('status tools cannot execute a model supplied confirmation', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    $tool = app(ChangeBookingStatusTool::class, ['user' => $customer]);
+
+    expect(fn () => $tool->handle(new ToolRequest(['code' => $booking->booking_code, 'status' => 'cancelled', 'confirmed' => true])))
+        ->toThrow(HttpException::class);
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+});
+
+test('staff machine maintenance confirms before writing and restoring dispatches the existing queue', function () {
+    Queue::fake();
+    $staff = User::factory()->staff()->create();
+    $machine = Machine::factory()->washer(1)->available()->create();
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'maintenance'], 'ChangeMachineStatusTool'))
+        ->push(bubblesStatusProviderReply())
+        ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'available'], 'ChangeMachineStatusTool'))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($staff)->postJson('/api/v1/bubbles', ['message' => 'Mark '.$machine->code.' under maintenance'])->assertOk();
+    expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
+    $conversation = $first->json('data.conversation_id');
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $conversation])->assertOk();
+    expect($machine->fresh()->status)->toBe(MachineStatus::MAINTENANCE);
+
+    $this->postJson('/api/v1/bubbles', ['message' => 'Restore '.$machine->code, 'conversation_id' => $conversation])->assertOk();
+    expect($machine->fresh()->status)->toBe(MachineStatus::MAINTENANCE);
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $conversation])->assertOk();
+    expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
+    Queue::assertPushed(AssignQueuedBookings::class);
+    $this->assertDatabaseCount('machine_logs', 2);
+});
+
+test('booking previews enforce intake machines ordered customer stages and staff ownership', function (string $scenario) {
+    $customer = User::factory()->customer()->create();
+    $staff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $customer->id,
+        'assigned_staff_id' => $scenario === 'other staff' ? User::factory()->staff()->create()->id : $staff->id,
+        'service_mode' => BookingServiceMode::SELF_SERVICE,
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'status' => BookingStatus::ASSIGNED,
+        'intake_status' => $scenario === 'intake' ? BookingIntakeStatus::AWAITING_INTAKE : BookingIntakeStatus::CONFIRMED,
+    ]);
+    $target = $scenario === 'skip' ? 'completed' : 'washing';
+    $actor = $scenario === 'other staff' ? $staff : $customer;
+
+    expect(fn () => app(BubblesStatusService::class)->preview($actor, 'booking', ['code' => $booking->booking_code, 'status' => $target]))
+        ->toThrow($scenario === 'other staff' ? AuthorizationException::class : HttpException::class);
+})->with(['intake', 'machine', 'skip', 'other staff']);
+
+test('operation closure blocks confirmed status execution', function () {
+    $customer = User::factory()->customer()->create();
+    $staff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
+    app(OperationService::class)->close($staff->id);
+
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $first->json('data.conversation_id')])->assertOk();
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+    $this->assertDatabaseCount('booking_status_histories', 0);
+});
+
+test('staff status endpoint checks booking operation permission', function () {
+    $staff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create(['assigned_staff_id' => User::factory()->staff()->create()->id, 'status' => BookingStatus::ASSIGNED]);
+
+    $this->actingAs($staff)->patchJson('/api/v1/staff/bookings/'.$booking->id.'/status', ['status' => 'cancelled'])->assertForbidden();
+    expect($booking->fresh()->status)->toBe(BookingStatus::ASSIGNED);
+});
+
+test('streamed status confirmation keeps tool payloads private and executes once', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    $chunk = bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']);
+    $chunk['choices'][0]['delta'] = $chunk['choices'][0]['message'];
+    $chunk['choices'][0]['delta']['tool_calls'][0]['index'] = 0;
+    unset($chunk['choices'][0]['message']);
+    $reply = bubblesStatusProviderReply();
+    $reply['choices'][0]['delta'] = $reply['choices'][0]['message'];
+    unset($reply['choices'][0]['message']);
+    Http::fake(['*' => Http::sequence()
+        ->push('data: '.json_encode($chunk)."\n\ndata: [DONE]\n\n", 200, ['Content-Type' => 'text/event-stream'])
+        ->push('data: '.json_encode($reply)."\n\ndata: [DONE]\n\n", 200, ['Content-Type' => 'text/event-stream'])]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code], ['Accept' => 'text/event-stream']);
+    $frames = collect(explode("\n\n", trim($first->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true));
+    expect($frames->last()['response'])->toContain('Confirm?');
+    expect($first->streamedContent())->not->toContain('snapshot', 'call_status', 'tool_approval_request');
+    expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+
+    $last = $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $frames->last()['conversation_id']], ['Accept' => 'text/event-stream']);
+    expect($last->streamedContent())->toContain('Updated '.$booking->booking_code.' to cancelled.');
+    expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
+});
+
+test('simultaneous confirmation requests wait without consuming or executing the action', function () {
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
+    $conversation = $first->json('data.conversation_id');
+    $key = app(BubblesConfirmationService::class)->key($customer, $conversation);
+    $lock = Cache::lock($key.':lock', 120);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        $blocked = $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $conversation])->assertOk();
+        expect($blocked->json('data.response'))->toContain('Another request');
+        expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
+        Http::assertSentCount(1);
+    } finally {
+        $lock->release();
+    }
+
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $conversation])->assertOk();
+    expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
+    $this->assertDatabaseCount('booking_status_histories', 1);
+});
+
+test('confirmed staff completion keeps payment loyalty and customer notification effects', function () {
+    Queue::fake();
+    Event::fake([CustomerBookingStatusUpdated::class]);
+    $staff = User::factory()->staff()->create();
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $customer->id, 'assigned_staff_id' => $staff->id,
+        'service_mode' => BookingServiceMode::DROP_OFF, 'status' => BookingStatus::READY_FOR_PICKUP,
+        'payment_status' => 'unpaid',
+    ]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'completed']))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($staff)->postJson('/api/v1/bubbles', ['message' => 'Complete '.$booking->booking_code])->assertOk();
+    expect($first->json('data.response'))->toContain('Records payment as paid.', 'Releases its machines.');
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $first->json('data.conversation_id')])->assertOk();
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::COMPLETED);
+    expect($booking->fresh()->payment_status)->toBe('paid');
+    Event::assertDispatched(CustomerBookingStatusUpdated::class,
+        fn ($event) => $event->payload['customer_id'] === $customer->id && $event->payload['status'] === 'completed');
+    $this->assertDatabaseCount('booking_status_histories', 1);
+    expect($customer->fresh()->loyalty_points)->toBeGreaterThan(0);
+});
+
+test('customer AI starts only the assigned self service cycle after confirmation', function () {
+    Queue::fake();
+    $customer = User::factory()->customer()->create();
+    $machine = Machine::factory()->washer(1)->available()->create();
+    $booking = Booking::factory()->create([
+        'customer_id' => $customer->id, 'status' => BookingStatus::ASSIGNED,
+        'service_mode' => BookingServiceMode::SELF_SERVICE, 'service_type' => BookingServiceType::WASH,
+        'assigned_machine_id' => $machine->id, 'assigned_washer_id' => $machine->id,
+    ]);
+    $machine->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => $booking->booking_code]);
+    config(['ai.providers.groq.key' => 'test-key']);
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'washing']))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Start washing '.$booking->booking_code])->assertOk();
+    expect($machine->fresh()->status)->toBe(MachineStatus::RESERVED);
+    $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $first->json('data.conversation_id')])->assertOk();
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::WASHING);
+    expect($machine->fresh()->status)->toBe(MachineStatus::RUNNING);
+    expect($machine->fresh()->current_cycle_ends_at)->not->toBeNull();
+    $this->assertDatabaseCount('booking_status_histories', 1);
+});
+
+test('customers cannot change machine maintenance status directly', function () {
+    $customer = User::factory()->customer()->create();
+    $machine = Machine::factory()->washer(1)->available()->create();
+
+    expect(fn () => app(BubblesStatusService::class)->preview($customer, 'machine', ['code' => $machine->code, 'status' => 'maintenance']))
+        ->toThrow(AuthorizationException::class);
+    expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
 });

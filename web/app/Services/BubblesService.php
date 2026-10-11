@@ -7,12 +7,16 @@ use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\Language;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Streaming\Events\TextDelta;
+use Laravel\Ai\Streaming\Events\ToolApprovalRequest;
 use Laravel\Ai\Transcription;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class BubblesService
 {
@@ -20,6 +24,7 @@ class BubblesService
         private readonly GetServiceInfoTool $serviceInfo,
         private readonly BookingRepositoryInterface $bookings,
         private readonly OperationService $operationServices,
+        private readonly BubblesConfirmationService $confirmations,
     ) {}
 
     /**
@@ -31,20 +36,46 @@ class BubblesService
     {
         $language ??= $user->settings->preferred_language;
 
+        $this->confirmations->authorize($user, $conversationId);
+
+        $run = function () use ($user, $message, $conversationId, $language): array {
+            $input = $this->confirmations->input($user, $conversationId, $message, $language);
+
+            if ($input['reply'] !== null) {
+                return ['response' => $input['reply'], 'conversation_id' => $conversationId];
+            }
+
+            try {
+                $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $input['approval']);
+                $response = $conversationId
+                    ? $agent->continue($conversationId, as: $user)->prompt($input['input'])
+                    : $agent->forUser($user)->prompt($input['input']);
+
+                $question = $input['approval'] === null && $response->conversationId
+                    ? $this->confirmations->remember($user, $response->conversationId, $response->pendingApprovals, $language)
+                    : null;
+
+                return [
+                    'response' => $this->confirmations->receipt($input['approval'], $language) ?? $question ?? (string) $response->text,
+                    'conversation_id' => $response->conversationId,
+                ];
+            } catch (Throwable $exception) {
+                return [
+                    'response' => $this->confirmations->receipt($input['approval'], $language) ?? $this->chatFailureMessage($exception, $language),
+                    'conversation_id' => $conversationId,
+                ];
+            }
+        };
+
         try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language);
-
-            $response = $conversationId
-                ? $agent->continue($conversationId, as: $user)->prompt($message)
-                : $agent->forUser($user)->prompt($message);
-
+            return $conversationId
+                ? Cache::lock($this->confirmations->key($user, $conversationId).':lock', 600)->block(3, $run)
+                : $run();
+        } catch (LockTimeoutException) {
             return [
-                'response' => (string) $response->text,
-                'conversation_id' => $response->conversationId,
-            ];
-        } catch (\Throwable $e) {
-            return [
-                'response' => $this->chatFailureMessage($e, $language),
+                'response' => $language === Language::TAGALOG
+                    ? 'May pinoproseso pang request sa usapang ito. Subukan ulit maya-maya.'
+                    : 'Another request is being processed in this conversation. Please try again shortly.',
                 'conversation_id' => $conversationId,
             ];
         }
@@ -56,6 +87,8 @@ class BubblesService
     public function streamChat(User $user, string $message, ?string $conversationId = null, ?Language $language = null): StreamedResponse
     {
         $language ??= $user->settings->preferred_language;
+
+        $this->confirmations->authorize($user, $conversationId);
 
         return response()->stream(function () use ($user, $message, $conversationId, $language) {
             yield $this->streamEvent(['type' => 'start']);
@@ -71,6 +104,8 @@ class BubblesService
     public function voiceChat(User $user, UploadedFile $audioFile, ?string $conversationId = null, ?Language $language = null): array
     {
         $language ??= $user->settings->preferred_language;
+
+        $this->confirmations->authorize($user, $conversationId);
 
         try {
             $transcriptionResponse = Transcription::of($audioFile)
@@ -95,7 +130,7 @@ class BubblesService
                 'response' => $chatResult['response'],
                 'conversation_id' => $chatResult['conversation_id'],
             ];
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return [
                 'transcription' => '',
                 'response' => $language === Language::TAGALOG
@@ -113,12 +148,14 @@ class BubblesService
     {
         $language ??= $user->settings->preferred_language;
 
+        $this->confirmations->authorize($user, $conversationId);
+
         return response()->stream(function () use ($user, $audioFile, $conversationId, $language) {
             yield $this->streamEvent(['type' => 'start']);
 
             try {
                 $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::Groq)->text);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
                     ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
                     : 'I had trouble processing that voice command. Please try speaking again or send a text message.']);
@@ -149,7 +186,7 @@ class BubblesService
                 ->generate(provider: Lab::Groq);
 
             return trim((string) $transcriptionResponse->text);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '';
         }
     }
@@ -161,32 +198,67 @@ class BubblesService
      */
     private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
     {
-        try {
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language);
+        $lock = $conversationId ? Cache::lock($this->confirmations->key($user, $conversationId).':lock', 600) : null;
+        $approval = null;
 
+        try {
+            $lock?->block(3);
+            $input = $this->confirmations->input($user, $conversationId, $message, $language);
+            $approval = $input['approval'];
+
+            if ($input['reply'] !== null) {
+                yield $this->streamEvent(['type' => 'delta', 'delta' => $input['reply']]);
+                yield $this->streamEvent(['type' => 'complete', 'response' => $input['reply'], 'conversation_id' => $conversationId]);
+
+                return;
+            }
+
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $approval);
             $stream = $conversationId
-                ? $agent->continue($conversationId, as: $user)->stream($message)
-                : $agent->forUser($user)->stream($message);
+                ? $agent->continue($conversationId, as: $user)->stream($input['input'])
+                : $agent->forUser($user)->stream($input['input']);
 
             $messageId = null;
+            $pending = [];
+
             foreach ($stream as $event) {
+                if ($event instanceof ToolApprovalRequest) {
+                    $pending = [...$pending, ...$event->pendingApprovals->all()];
+                }
+
                 if ($event instanceof TextDelta) {
                     $delta = $messageId !== null && $messageId !== $event->messageId ? "\n\n".$event->delta : $event->delta;
                     $messageId = $event->messageId;
+
                     yield $this->streamEvent(['type' => 'delta', 'delta' => $delta]);
                 }
             }
 
-            yield $this->streamEvent(['type' => 'complete', 'response' => $stream->text ?? '', 'conversation_id' => $stream->conversationId]);
-        } catch (\Throwable $e) {
-            yield $this->streamEvent(['type' => 'error', 'message' => $this->chatFailureMessage($e, $language)]);
+            $question = $approval === null && $stream->conversationId
+                ? $this->confirmations->remember($user, $stream->conversationId, $pending, $language)
+                : null;
+            $final = $this->confirmations->receipt($approval, $language) ?? $question ?? ($stream->text ?? '');
+
+            if ($question !== null || $approval !== null) {
+                yield $this->streamEvent(['type' => 'delta', 'delta' => "\n\n".$final]);
+            }
+
+            yield $this->streamEvent(['type' => 'complete', 'response' => $final, 'conversation_id' => $stream->conversationId]);
+        } catch (Throwable $exception) {
+            $receipt = $this->confirmations->receipt($approval, $language);
+
+            yield $this->streamEvent($receipt !== null
+                ? ['type' => 'complete', 'response' => $receipt, 'conversation_id' => $conversationId]
+                : ['type' => 'error', 'message' => $this->chatFailureMessage($exception, $language)]);
+        } finally {
+            $lock?->release();
         }
     }
 
     /**
      * Explain provider throttling without retrying a request that may already have run booking tools.
      */
-    private function chatFailureMessage(\Throwable $exception, Language $language): string
+    private function chatFailureMessage(Throwable $exception, Language $language): string
     {
         $response = null;
         for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {

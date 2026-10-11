@@ -120,4 +120,9 @@ interface BookingRepositoryInterface extends BaseRepositoryInterface
      * Check and lock unfinished bookings linked to an account being deleted.
      */
     public function hasUnfinishedBookingsForUser(int $userId): bool;
+
+    /**
+     * Resolve an exact code for a status command.
+     */
+    public function findForStatusAssistant(string $code, ?int $customerId = null): ?Booking;
 }

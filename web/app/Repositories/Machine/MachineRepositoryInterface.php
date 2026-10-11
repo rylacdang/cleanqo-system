@@ -54,4 +54,9 @@ interface MachineRepositoryInterface extends BaseRepositoryInterface
      * Find and lock the first available machine of the requested type.
      */
     public function findAvailableForUpdate(MachineType $type, ?int $stackBay = null): ?Machine;
+
+    /**
+     * Resolve an exact code for a status command.
+     */
+    public function findByCode(string $code): ?Machine;
 }
