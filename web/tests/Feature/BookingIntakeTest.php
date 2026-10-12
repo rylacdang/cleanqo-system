@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
 use App\Services\Booking\MachineCycleManager;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use App\Services\MachineService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;

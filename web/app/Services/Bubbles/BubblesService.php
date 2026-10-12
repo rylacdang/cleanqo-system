@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Bubbles;
 
 use App\Ai\Agents\BubblesAssistantAgent;
 use App\Ai\Tools\GetServiceInfoTool;
 use App\Enums\Language;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Services\OperationService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;

@@ -10,7 +10,7 @@ use App\Http\Resources\BookingReviewResource;
 use App\Models\Booking;
 use App\Models\BookingReview;
 use App\Repositories\BookingReview\BookingReviewRepositoryInterface;
-use App\Services\BookingReviewService;
+use App\Services\Booking\BookingReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

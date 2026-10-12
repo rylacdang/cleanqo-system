@@ -10,7 +10,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

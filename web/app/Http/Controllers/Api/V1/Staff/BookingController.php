@@ -15,7 +15,7 @@ use App\Models\Machine;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

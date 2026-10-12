@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Bubbles;
 
 use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingStatus;
@@ -12,8 +12,11 @@ use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Repositories\Operation\OperationRepositoryInterface;
+use App\Services\Booking\BookingService;
 use App\Services\Booking\BookingTransitionValidator;
 use App\Services\Booking\MachineAllocator;
+use App\Services\MachineService;
+use App\Services\OperationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

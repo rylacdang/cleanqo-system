@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Bubbles;
 
 use App\Enums\Language;
 use App\Models\User;

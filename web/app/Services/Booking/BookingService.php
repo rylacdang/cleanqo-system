@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Booking;
 
 use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
@@ -14,11 +14,8 @@ use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
-use App\Services\Booking\BookingCalculator;
-use App\Services\Booking\BookingSupplyService;
-use App\Services\Booking\BookingTransitionValidator;
-use App\Services\Booking\MachineAllocator;
-use App\Services\Booking\MachineCycleManager;
+use App\Services\LoyaltyService;
+use App\Services\OperationService;
 use Illuminate\Support\Carbon;
 
 class BookingService

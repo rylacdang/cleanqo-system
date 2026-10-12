@@ -13,7 +13,7 @@ use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Repositories\Supply\SupplyRepositoryInterface;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

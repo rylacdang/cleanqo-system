@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Exceptions\OperationsPausedException;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Operation\OperationRepositoryInterface;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

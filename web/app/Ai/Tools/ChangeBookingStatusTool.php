@@ -4,7 +4,7 @@ namespace App\Ai\Tools;
 
 use App\Exceptions\OperationsPausedException;
 use App\Models\User;
-use App\Services\BubblesStatusService;
+use App\Services\Bubbles\BubblesStatusService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;

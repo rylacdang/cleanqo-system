@@ -12,7 +12,7 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\User;
 use App\Services\Booking\MachineCycleManager;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use App\Services\MachineService;
 use Database\Seeders\BookingSeeder;
 use Database\Seeders\DatabaseSeeder;

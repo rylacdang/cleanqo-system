@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Booking;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
@@ -8,6 +8,8 @@ use App\Models\BookingReview;
 use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\BookingReview\BookingReviewRepositoryInterface;
+use App\Services\LoyaltyService;
+use App\Services\OperationService;
 use Illuminate\Support\Facades\Gate;
 
 class BookingReviewService
@@ -70,6 +72,9 @@ class BookingReviewService
         }, allowPaused: true);
     }
 
+    /**
+     * Lock the booking and verify the customer can review a completed, paid order.
+     */
     private function eligibleBooking(Booking $booking, User $actor): Booking
     {
         $locked = $this->bookingRepo->findForUpdate($booking->id);
@@ -83,6 +88,9 @@ class BookingReviewService
         return $locked;
     }
 
+    /**
+     * Trim the review comment and store an empty comment as null.
+     */
     private function normalizeComment(?string $comment): ?string
     {
         $comment = trim($comment ?? '');

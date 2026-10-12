@@ -17,7 +17,7 @@ use App\Repositories\Machine\MachineRepositoryInterface;
 use App\Repositories\Operation\OperationRepositoryInterface;
 use App\Services\Booking\BookingIntakeService;
 use App\Services\Booking\MachineCycleManager;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use App\Services\MachineService;
 use App\Services\OperationService;
 use Illuminate\Support\Facades\DB;

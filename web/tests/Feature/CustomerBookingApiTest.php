@@ -11,7 +11,7 @@ use App\Models\Supply;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Services\Booking\BookingIntakeService;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 
 beforeEach(function () {
     $this->customer = User::factory()->create(['role' => Role::CUSTOMER, 'name' => 'Alice Guo']);

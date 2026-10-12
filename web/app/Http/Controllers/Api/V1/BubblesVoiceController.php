@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\Language;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ai\BubblesVoiceRequest;
-use App\Services\BubblesService;
+use App\Services\Bubbles\BubblesService;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 

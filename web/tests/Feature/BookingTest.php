@@ -10,7 +10,7 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\Supply;
 use App\Models\User;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use App\Services\MachineService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;

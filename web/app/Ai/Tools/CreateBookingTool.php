@@ -8,7 +8,7 @@ use App\Exceptions\OperationsPausedException;
 use App\Models\Booking;
 use App\Models\User;
 use App\Services\Booking\BookingIntakeService;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;

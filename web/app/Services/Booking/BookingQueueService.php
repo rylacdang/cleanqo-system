@@ -1,11 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Booking;
 
-use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Operation\OperationRepositoryInterface;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class BookingQueueService
