@@ -7,6 +7,7 @@ use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
+use App\Events\BookingStatusUpdated;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
@@ -58,6 +59,7 @@ class BookingIntakeService
             ]);
             $this->bookings->replaceItems($booking, $items);
             $this->bookings->recordStatusChange($booking, $customerId, null, BookingStatus::PENDING, 'created');
+            BookingStatusUpdated::dispatchAfterCommit($booking);
 
             return $booking;
         }, 3);
@@ -146,6 +148,7 @@ class BookingIntakeService
                 $this->cycles->reserve($machineId, $booking);
             }
             $this->bookings->recordStatusChange($booking, $staffId, BookingStatus::PENDING, BookingStatus::ASSIGNED, 'intake_confirmed');
+            BookingStatusUpdated::dispatchAfterCommit($booking, BookingStatus::PENDING);
             if ($booking->slot_status === BookingSlotStatus::QUEUED_WAITING) {
                 AssignQueuedBookings::dispatch()->afterCommit();
             }

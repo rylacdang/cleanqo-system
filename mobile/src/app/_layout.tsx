@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { authService } from '@/services/auth';
 import { LanguageSync } from '@/localization/language-sync';
 import { useCustomerBookingNotifications } from '@/hooks/use-customer-booking-notifications';
+import { useBookingSync } from '@/hooks/use-booking-sync';
 import { ThemeSync } from '@/theme/theme-sync';
 import { useTheme, themeStyle } from '@/theme';
 import { StatusBar } from 'expo-status-bar';
@@ -25,6 +26,7 @@ configureReanimatedLogger({ strict: false });
 export default function RootLayout() {
   const { resolved, colors } = useTheme();
   useOperationSync();
+  useBookingSync();
   useCustomerBookingNotifications();
   const [ready, setReady] = useState(false);
   useEffect(() => {

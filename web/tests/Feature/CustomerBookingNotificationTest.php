@@ -4,6 +4,7 @@ use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Events\BookingStatusUpdated;
 use App\Events\CustomerBookingStatusUpdated;
 use App\Models\Booking;
 use App\Models\Machine;
@@ -78,9 +79,11 @@ test('non-notifiable booking changes do not send customer alerts', function (str
     ]);
     Event::fake([CustomerBookingStatusUpdated::class]);
 
+    $previousStatus = $booking->status;
     $booking->update($scenario === 'processing'
         ? ['status' => BookingStatus::DRYING]
         : ['status' => BookingStatus::READY_FOR_PICKUP, 'special_notes' => 'Updated pickup notes']);
+    BookingStatusUpdated::dispatchAfterCommit($booking, $previousStatus);
 
     Event::assertNotDispatched(CustomerBookingStatusUpdated::class);
 })->with(['guest', 'unchanged', 'processing']);
@@ -92,6 +95,7 @@ test('customer alerts wait for commit and are discarded after rollback', functio
 
     DB::beginTransaction();
     $booking->update(['status' => BookingStatus::READY_FOR_PICKUP]);
+    BookingStatusUpdated::dispatchAfterCommit($booking, BookingStatus::FOLDING);
     Event::assertNotDispatched(CustomerBookingStatusUpdated::class);
     DB::rollBack();
 
@@ -106,6 +110,7 @@ test('a status change dispatches only once after its transaction commits', funct
 
     DB::transaction(function () use ($booking) {
         $booking->update(['status' => BookingStatus::READY_FOR_PICKUP]);
+        BookingStatusUpdated::dispatchAfterCommit($booking, BookingStatus::FOLDING);
         $booking->update(['special_notes' => 'Collect at counter']);
         Event::assertNotDispatched(CustomerBookingStatusUpdated::class);
     });

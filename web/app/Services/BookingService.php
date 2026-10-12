@@ -9,6 +9,7 @@ use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Enums\MachineType;
+use App\Events\BookingStatusUpdated;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Repositories\Booking\BookingRepositoryInterface;
@@ -122,6 +123,7 @@ class BookingService
             $creationAction = $staffId !== null && $staffId === $actorUserId ? 'staff_created' : 'created';
 
             $this->bookingRepo->recordStatusChange($booking, $actorUserId, null, $initialStatus, $creationAction);
+            BookingStatusUpdated::dispatchAfterCommit($booking);
 
             if ($slotStatus === BookingSlotStatus::QUEUED_WAITING) {
                 AssignQueuedBookings::dispatch()->afterCommit();
@@ -173,6 +175,7 @@ class BookingService
                 $this->bookingRepo->update($booking, $updates);
                 if (isset($updates['status']) && $updates['status'] !== $previousStatus) {
                     $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $updates['status'], 'admin_assignment');
+                    BookingStatusUpdated::dispatchAfterCommit($booking, $previousStatus);
                 }
                 $booking->refresh();
 
@@ -307,6 +310,7 @@ class BookingService
             $previousStatus = $booking->status;
             $this->bookingRepo->update($booking, $updates);
             $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $newStatus, 'status_updated', $notes);
+            BookingStatusUpdated::dispatchAfterCommit($booking, $previousStatus);
             $booking->refresh();
 
             if ($newStatus === BookingStatus::COMPLETED) {
@@ -373,6 +377,7 @@ class BookingService
                 'status' => BookingStatus::ASSIGNED,
             ]);
             $this->bookingRepo->recordStatusChange($lockedBooking, $staffId, BookingStatus::PENDING, BookingStatus::ASSIGNED, 'staff_claimed');
+            BookingStatusUpdated::dispatchAfterCommit($lockedBooking, BookingStatus::PENDING);
 
             return $lockedBooking->refresh();
         });

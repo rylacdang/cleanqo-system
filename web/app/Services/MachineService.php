@@ -6,6 +6,7 @@ use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceType;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Events\BookingStatusUpdated;
 use App\Jobs\AssignQueuedBookings;
 use App\Models\Machine;
 use App\Models\MachineLog;
@@ -92,6 +93,7 @@ class MachineService
             if (! $activeBooking) {
                 $activeBooking = $this->bookingRepo->findActiveByMachineId($locked->id);
             }
+            $previousBookingStatus = $activeBooking?->status;
 
             if ($activeBooking && $activeBooking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
                 abort(422, 'Receive and weigh the laundry before processing.');
@@ -178,6 +180,10 @@ class MachineService
             }
 
             $this->machineRepo->update($locked, $updates);
+
+            if ($activeBooking) {
+                BookingStatusUpdated::dispatchAfterCommit($activeBooking, $previousBookingStatus);
+            }
 
             $this->machineLog->create([
                 'machine_id' => $locked->id,

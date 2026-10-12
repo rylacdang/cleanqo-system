@@ -5,9 +5,12 @@ use App\Enums\BookingServiceType;
 use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
+use App\Events\BookingStatusUpdated;
+use App\Events\CustomerBookingStatusUpdated;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 test('staff can open a completed booking by ticket code', function () {
@@ -154,6 +157,7 @@ test('staff can start an assigned stage even while another machine type is queue
         'slot_status' => $isDryer ? BookingSlotStatus::SLOT_SECURED : BookingSlotStatus::QUEUED_WAITING,
     ]);
     $machine->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => $booking->booking_code]);
+    Event::fake([BookingStatusUpdated::class, CustomerBookingStatusUpdated::class]);
 
     $response = $this->actingAs($staff)->patchJson("/api/v1/staff/bookings/{$booking->id}/status", ['status' => $next->value]);
 
@@ -166,6 +170,9 @@ test('staff can start an assigned stage even while another machine type is queue
         'total_cycles_count' => 1,
     ]);
     $this->assertDatabaseHas('booking_status_histories', ['booking_id' => $booking->id, 'new_status' => $next->value]);
+    Event::assertDispatched(BookingStatusUpdated::class, fn ($event) => $event->payload['booking_id'] === $booking->id
+        && $event->payload['status'] === $next->value);
+    Event::assertNotDispatched(CustomerBookingStatusUpdated::class);
 })->with([
     'washer while dryer queued' => [BookingServiceType::WASH_AND_DRY, BookingStatus::WASHING, false],
     'wash in progress while dryer queued' => [BookingServiceType::WASH_AND_DRY, BookingStatus::IN_PROGRESS, false],

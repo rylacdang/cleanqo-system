@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { toast } from '@/components/ui/sonner';
 import { t } from '@/localization';
 import { useAuthStore } from '@/store/use-auth-store';
-import { useCustomerBookingStore } from '@/store/use-customer-booking-store';
 import { getEcho } from '@/utils/echo';
 
 interface BookingStatusNotification {
@@ -50,24 +49,6 @@ export function useCustomerBookingNotifications() {
       const oldest = seen.values().next().value;
 
       if (seen.size > 200 && oldest) seen.delete(oldest);
-
-      const bookings = useCustomerBookingStore.getState();
-
-      useCustomerBookingStore.setState({ lastFetchedAt: {}, detailFetchedAt: {} });
-      void bookings
-        .loadBookings(
-          bookings.loadedKey === 'all' ? undefined : (bookings.loadedKey ?? undefined),
-          15,
-          { force: true, preservePages: true },
-        )
-        .catch(() => undefined)
-        .then(() => {
-          if (!active || useAuthStore.getState().token !== token) return;
-
-          if (useCustomerBookingStore.getState().selectedBooking?.id === payload.booking_id)
-            return bookings.loadBooking(payload.booking_id, { force: true });
-        })
-        .catch(() => undefined);
 
       if (AppState.currentState !== 'active') return;
 
