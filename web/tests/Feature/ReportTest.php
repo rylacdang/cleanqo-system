@@ -58,6 +58,40 @@ test('admin can filter reports by today, 30d, and month', function (string $peri
     );
 })->with(['today', '30d', 'month']);
 
+test('staff performance handles missing activity and preserves turnaround metrics', function (?string $status, string $createdAt, int $assigned, int $completed, int $weight, ?int $turnaround) {
+    $admin = User::factory()->admin()->create();
+    $staff = User::factory()->staff()->create();
+
+    if ($status !== null) {
+        Booking::factory()->create([
+            'assigned_staff_id' => $staff->id,
+            'status' => $status,
+            'created_at' => $createdAt,
+            'completed_at' => $status === 'completed' ? '2026-10-12 11:00:00' : null,
+            'weight_kg' => 8,
+        ]);
+    }
+
+    $this->actingAs($admin)->get(route('reports.index', [
+        'period' => 'custom',
+        'start_date' => '2026-10-12',
+        'end_date' => '2026-10-12',
+    ]))->assertOk()->assertInertia(fn ($page) => $page
+        ->component('reports/index')
+        ->has('report.staff_performance', 1)
+        ->where('report.staff_performance.0.id', $staff->id)
+        ->where('report.staff_performance.0.assigned_count', $assigned)
+        ->where('report.staff_performance.0.completed_count', $completed)
+        ->where('report.staff_performance.0.total_kg', $weight)
+        ->where('report.staff_performance.0.avg_turnaround_minutes', $turnaround)
+    );
+})->with([
+    'no bookings' => [null, '2026-10-12 10:00:00', 0, 0, 0, null],
+    'outside selected period' => ['assigned', '2026-10-01 10:00:00', 0, 0, 0, null],
+    'no completed bookings' => ['assigned', '2026-10-12 10:00:00', 1, 0, 8, null],
+    'completed booking' => ['completed', '2026-10-12 10:00:00', 1, 1, 8, 60],
+]);
+
 test('admin can filter reports with custom date range', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);

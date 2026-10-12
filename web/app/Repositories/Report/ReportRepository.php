@@ -352,7 +352,7 @@ class ReportRepository implements ReportRepositoryInterface
                 'assigned_count' => (int) ($perf->assigned_count ?? 0),
                 'completed_count' => (int) ($perf->completed_count ?? 0),
                 'total_kg' => round((float) ($perf->total_kg ?? 0), 1),
-                'avg_turnaround_minutes' => $perf->avg_turnaround_minutes !== null
+                'avg_turnaround_minutes' => $perf?->avg_turnaround_minutes !== null
                     ? (int) round((float) $perf->avg_turnaround_minutes)
                     : null,
             ];
