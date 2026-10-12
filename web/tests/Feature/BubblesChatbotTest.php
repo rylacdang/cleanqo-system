@@ -828,13 +828,18 @@ test('bubbles sends only the current role workflow and preserves booking details
         'message' => '8 kg', 'conversation_id' => $first->json('data.conversation_id'),
     ])->assertOk();
 
-    Http::assertSent(function ($request) use ($message, $included, $excluded) {
+    Http::assertSent(function ($request) use ($message, $included, $excluded, $role) {
         $messages = collect($request['messages']);
         $instructions = $messages->firstWhere('role', 'system')['content'];
 
         return str_contains($instructions, $included)
             && ! str_contains($instructions, $excluded)
             && str_contains($instructions, '"No add-ons"')
+            && ($role === 'customer'
+                ? ! str_contains($instructions, 'before asking for customer name or phone')
+                : str_contains($instructions, 'before asking for customer name or phone')
+                    && str_contains($instructions, 'After the add-on selection or decline')
+                    && str_contains($instructions, 'no supplies are available'))
             && $messages->where('role', 'user')->pluck('content')->all() === [$message, '8 kg'];
     });
     Http::assertSentCount(2);

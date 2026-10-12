@@ -190,11 +190,12 @@ export function detectMissingBookingSteps(
 export function isAskingForBookingAddons(text: string): boolean {
   if (!text || /\bBKG-\d{8}-[A-Z0-9]+\b/i.test(text)) return false;
 
-  const mentionsAddons = /add[- ]?ons?|detergent|softener|panlaba|fabcon/i.test(text);
+  const normalized = text.replace(/[\u2010-\u2015]/g, '-').replace(/[\u00a0\u202f]/g, ' ');
+  const mentionsAddons = /add[- ]?ons?|detergent|softener|panlaba|fabcon/i.test(normalized);
   const asksForChoice =
-    /would you like|do you want|want any|which.*(?:prefer|like)|any optional|gusto|nais|dagdag|kailangan.*(?:ba|mo)|prefer none/i.test(
-      text,
+    /would you like|do you want|want any|which.*(?:prefer|like)|any optional|gusto|nais|dagdag|kailangan.*(?:ba|mo)|prefer none|\b(?:choose|select|pick)\b.*(?:add[- ]?ons?|detergent|softener)|\b(?:pumili|piliin)\b.*(?:add[- ]?ons?|panlaba|fabcon)/i.test(
+      normalized,
     );
 
-  return mentionsAddons && asksForChoice && text.includes('?');
+  return mentionsAddons && asksForChoice;
 }
