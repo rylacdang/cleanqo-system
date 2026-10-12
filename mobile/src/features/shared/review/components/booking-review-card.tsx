@@ -153,7 +153,11 @@ export function BookingReviewCard({
                   disabled={disabled}
                   onPress={() => {
                     setComment((current) => {
-                      if (current.split('\n').includes(label)) return current;
+                      const lines = current.split('\n');
+
+                      if (lines.includes(label)) {
+                        return lines.filter((line) => line !== label).join('\n');
+                      }
 
                       const next = current.trimEnd() ? `${current.trimEnd()}\n${label}` : label;
 
