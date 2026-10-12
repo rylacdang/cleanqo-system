@@ -96,7 +96,6 @@ const SupplyItemRow = React.memo(
     );
   },
   (prev, next) => {
-    useTheme();
     return (
       prev.qty === next.qty &&
       prev.item.id === next.item.id &&

@@ -166,11 +166,16 @@ export const BookingSpecsCard = React.memo(function BookingSpecsCard({
           </View>
           <View className="gap-1.5">
             {booking.items.map((item) => (
-              <View key={item.id} className="flex-row items-center justify-between">
-                <Text className="text-xs text-slate-700 font-medium dark:text-slate-200">
+              <View key={item.id} className="flex-row items-center gap-2">
+                <Text
+                  className="min-w-0 flex-1 text-xs text-slate-700 font-medium dark:text-slate-200"
+                  style={{ maxWidth: '70%' }}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
                   {item.quantity}x {item.supply_name}
                 </Text>
-                <Text className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <Text className="ml-auto shrink-0 text-right text-xs font-bold text-slate-900 dark:text-slate-100">
                   ₱{Number(item.subtotal).toFixed(2)}
                 </Text>
               </View>
