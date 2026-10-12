@@ -101,9 +101,17 @@ export const BookingCard = React.memo(function BookingCard({
           </View>
         </View>
         <View className="flex-row items-center gap-3">
-          <View accessible accessibilityLabel={`${t('Loyalty points')}: ${loyaltyPoints}`}>
-            <Feather name="award" size={24} color={themeColor(medalColor)} />
-          </View>
+          {booking.queue_priority === 0 ? (
+            <View className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 dark:border-slate-600 dark:bg-slate-800">
+              <Text className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">
+                {t('Admin priority')}
+              </Text>
+            </View>
+          ) : loyaltyPoints > 0 ? (
+            <View accessible accessibilityLabel={`${t('Loyalty points')}: ${loyaltyPoints}`}>
+              <Feather name="award" size={24} color={themeColor(medalColor)} />
+            </View>
+          ) : null}
           <TouchableOpacity
             onPress={() => onPress(booking)}
             activeOpacity={0.7}
