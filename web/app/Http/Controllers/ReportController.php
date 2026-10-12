@@ -27,10 +27,10 @@ class ReportController extends Controller
     }
 
     /**
-     * Stream CSV export of report records.
+     * Stream the Excel report export.
      */
     public function export(ReportFilterRequest $request): StreamedResponse
     {
-        return $this->reportService->exportCsv($request->validated());
+        return $this->reportService->exportExcel($request->validated());
     }
 }

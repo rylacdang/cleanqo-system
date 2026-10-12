@@ -79,7 +79,7 @@ export default function ReportsIndex({ report }: ReportsPageProps) {
         );
     };
 
-    const handleExportCsv = () => {
+    const handleExport = () => {
         const url = reportsExport.url({
             query: {
                 period,
@@ -146,14 +146,14 @@ export default function ReportsIndex({ report }: ReportsPageProps) {
                             })}
                         </div>
 
-                        {/* CSV Export Button */}
+                        {/* Excel Export Button */}
                         <Button
                             variant="outline"
-                            onClick={handleExportCsv}
-                            className="inline-flex h-8.5 w-full cursor-pointer items-center justify-center rounded-xl border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shadow-xs hover:border-[#01B5E5] hover:bg-sky-50/50 hover:text-[#01B5E5] sm:h-9 sm:w-auto sm:rounded-2xl sm:px-3.5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                            onClick={handleExport}
+                            className="h-9 cursor-pointer rounded-xl border-cyan-200 bg-cyan-50 px-3 text-xs font-bold text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950 dark:text-cyan-200"
                         >
-                            <Download className="mr-1.5 size-3.5 text-[#01B5E5]" />
-                            Export CSV
+                            <Download className="mr-1.5 size-3.5" />
+                            Export Excel
                         </Button>
                     </div>
                 </div>

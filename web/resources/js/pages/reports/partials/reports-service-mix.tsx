@@ -23,7 +23,7 @@ export default function ReportsServiceMix({
                 <div className="flex items-center justify-between">
                     <div>
                         <h3 className="text-xs font-black text-slate-900 sm:text-sm dark:text-white">
-                            Fulfillment Modes
+                            Bookings by Service Mode
                         </h3>
                         <p className="text-[10.5px] text-slate-500 sm:text-[11px] dark:text-slate-400">
                             Drop-off service vs. Self-service DIY

@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportService
 {
     public function __construct(
-        private readonly ReportRepositoryInterface $reportRepo
+        private readonly ReportRepositoryInterface $reportRepo,
+        private readonly ReportSpreadsheetExporter $spreadsheetExporter,
     ) {}
 
     /**
@@ -73,85 +74,13 @@ class ReportService
     }
 
     /**
-     * Stream CSV export of bookings for the filtered period.
+     * Download the formatted Excel report for the selected period.
      */
-    public function exportCsv(array $filters): StreamedResponse
+    public function exportExcel(array $filters): StreamedResponse
     {
-        $period = $filters['period'] ?? '7d';
-        [$currentStart, $currentEnd] = $this->resolveDateRanges(
-            $period,
-            $filters['start_date'] ?? null,
-            $filters['end_date'] ?? null
-        );
+        [$start, $end] = $this->resolveDateRanges($filters['period'] ?? '7d', $filters['start_date'] ?? null, $filters['end_date'] ?? null);
 
-        $bookings = $this->reportRepo->getExportBookings($currentStart, $currentEnd);
-        $filename = sprintf('cleanqo-analytics-%s-to-%s.csv', $currentStart->format('Ymd'), $currentEnd->format('Ymd'));
-
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        return response()->stream(function () use ($bookings) {
-            $handle = fopen('php://output', 'w');
-
-            // Header row
-            fputcsv($handle, [
-                'Booking Code',
-                'Date & Time',
-                'Customer Name',
-                'Customer Phone',
-                'Service Mode',
-                'Service Tier',
-                'Weight (kg)',
-                'Loads Count',
-                'Total Amount (PHP)',
-                'Payment Status',
-                'Payment Method',
-                'Workflow Status',
-                'Assigned Staff',
-                'Assigned Machine',
-                'Add-on Supplies',
-            ]);
-
-            foreach ($bookings as $booking) {
-                $suppliesSummary = $booking->items->map(function ($item) {
-                    return sprintf('%dx %s (₱%s)', $item->quantity, $item->supply_name, number_format($item->subtotal, 2));
-                })->implode('; ');
-
-                $assignedMachines = array_filter([
-                    $booking->assignedWasher ? sprintf('Washer: %s (%s)', $booking->assignedWasher->name, $booking->assignedWasher->code) : null,
-                    $booking->assignedDryer ? sprintf('Dryer: %s (%s)', $booking->assignedDryer->name, $booking->assignedDryer->code) : null,
-                    (! $booking->assignedWasher && ! $booking->assignedDryer && $booking->assignedMachine)
-                        ? sprintf('%s (%s)', $booking->assignedMachine->name, $booking->assignedMachine->code)
-                        : null,
-                ]);
-                $machineSummary = count($assignedMachines) > 0 ? implode('; ', $assignedMachines) : 'None';
-
-                fputcsv($handle, [
-                    $booking->booking_code,
-                    $booking->created_at->format('Y-m-d H:i'),
-                    $booking->customer_name,
-                    $booking->customer_phone ?? 'N/A',
-                    ucwords(str_replace('_', ' ', $booking->service_mode->value ?? $booking->service_mode)),
-                    ucwords(str_replace('_', ' ', $booking->service_type->value ?? $booking->service_type)),
-                    $booking->weight_kg,
-                    $booking->loads_count,
-                    number_format($booking->total_amount, 2, '.', ''),
-                    strtoupper($booking->payment_status),
-                    strtoupper($booking->payment_method),
-                    ucwords(str_replace('_', ' ', $booking->status->value ?? $booking->status)),
-                    $booking->assignedStaff?->name ?? 'Unassigned',
-                    $machineSummary,
-                    $suppliesSummary ?: 'None',
-                ]);
-            }
-
-            fclose($handle);
-        }, 200, $headers);
+        return $this->spreadsheetExporter->download($this->reportRepo->getExportBookings($start, $end), $start, $end);
     }
 
     /**

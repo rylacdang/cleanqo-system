@@ -114,7 +114,7 @@ test('admin can filter reports with custom date range', function () {
     );
 });
 
-test('admin can download csv report stream', function () {
+test('admin downloads an Excel report by default', function () {
     $admin = User::factory()->admin()->create();
     $customer = User::factory()->customer()->create(['name' => 'John Doe Customer']);
     $this->actingAs($admin);
@@ -130,6 +130,58 @@ test('admin can download csv report stream', function () {
 
     $response = $this->get(route('reports.export', ['period' => '7d']));
     $response->assertOk();
-    $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-    expect($response->streamedContent())->toContain('Booking Code', 'John Doe Test', '09123456789', '500.00');
+    $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(substr($response->streamedContent(), 0, 2))->toBe('PK');
+});
+
+test('excel report preserves phones currency and readable formatting', function () {
+    $admin = User::factory()->admin()->create();
+    $booking = Booking::factory()->create([
+        'customer_name' => '=A1 & Laundry Customer',
+        'customer_phone' => '+63 917 999 1234',
+        'created_at' => '2026-10-12 10:00:00',
+        'total_amount' => 545,
+    ]);
+    $booking->items()->create([
+        'supply_name' => 'Ariel Power Liquid Detergent Scoop (Single Dose)',
+        'quantity' => 2,
+        'unit_price' => 25,
+        'subtotal' => 50,
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('reports.export', [
+        'period' => 'custom', 'start_date' => '2026-10-12', 'end_date' => '2026-10-12',
+    ]))->assertOk()->assertDownload('cleanqo-analytics-20261012-to-20261012.xlsx')
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+    $path = tempnam(storage_path('app'), 'test-report-');
+    file_put_contents($path, $response->streamedContent());
+    $zip = new ZipArchive;
+
+    try {
+        expect($zip->open($path))->toBeTrue();
+        $sheet = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+        $cells = $sheet->sheetData->row[3]->c;
+
+        expect((string) $cells[2]->is->t)->toBe('=A1 & Laundry Customer');
+        expect((string) $cells[3]->is->t)->toBe('+63 917 999 1234');
+        expect((string) $cells[3]['t'])->toBe('inlineStr');
+        expect((string) $cells[8]->v)->toBe('545');
+        expect((string) $cells[14]->is->t)->toContain('2x Ariel Power Liquid Detergent Scoop (Single Dose) (₱50.00)');
+        expect((string) $sheet->sheetViews->sheetView->pane['state'])->toBe('frozen');
+        expect((string) $sheet->autoFilter['ref'])->toBe('A4:O5');
+        expect((float) $sheet->cols->col[14]['width'])->toBe(65.0);
+        expect($zip->getFromName('xl/styles.xml'))->toContain('wrapText="1"', '₱', 'FF0891B2');
+    } finally {
+        $zip->close();
+        unlink($path);
+    }
+});
+
+test('excel report supports an empty selected period', function () {
+    $admin = User::factory()->admin()->create();
+
+    $response = $this->actingAs($admin)->get(route('reports.export'))->assertOk();
+
+    expect(substr($response->streamedContent(), 0, 2))->toBe('PK');
 });
