@@ -1,5 +1,5 @@
 import { themeKeyboardAppearance, themeStyle, themeBarStyle, themeColor, useTheme } from '@/theme';
-import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
+import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 import {
   formatBookingTotal,
   formatMeasuredLoads,
@@ -166,7 +166,6 @@ export default function OrderHistoryScreen() {
   return (
     <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle={themeBarStyle('dark-content')} />
-      <OperationNotice />
 
       <ScrollView
         className="flex-1"
@@ -194,11 +193,14 @@ export default function OrderHistoryScreen() {
           />
         }
       >
-        {/* Top Header (untouched) */}
+        {/* Top Header */}
         <View className="px-5 pb-2 pt-3">
-          <Text className="text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
-            {t('Laundry History')}
-          </Text>
+          <View className="min-w-0 flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <Text className="max-w-full shrink text-[28px] font-black tracking-tight text-slate-900 dark:text-slate-100">
+              {t('Laundry History')}
+            </Text>
+            <OperationStatusBadge />
+          </View>
 
           {/* Search Bar */}
           <View className="mt-3 flex-row items-center rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-900">
