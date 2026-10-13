@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
 
 class ProfileService
 {
@@ -84,8 +85,18 @@ class ProfileService
             }
 
             $paths = $this->userRepo->getChatAttachmentPathsForDeletion($lockedUser);
+            $reviewPaths = $this->userRepo->getReviewImagePathsForDeletion($lockedUser);
             $this->userRepo->deleteAccountData($lockedUser);
             $this->userRepo->delete($lockedUser);
+            DB::afterCommit(function () use ($reviewPaths): void {
+                try {
+                    foreach (array_chunk($reviewPaths, 100) as $privatePaths) {
+                        DeleteProfileAttachments::dispatch($privatePaths, 'local')->afterCommit();
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            });
 
             return $paths;
         }, 3);

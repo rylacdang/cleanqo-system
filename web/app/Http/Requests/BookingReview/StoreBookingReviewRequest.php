@@ -24,6 +24,9 @@ class StoreBookingReviewRequest extends FormRequest
     {
         return [
             'rating' => ['required', 'integer', 'between:1,5'],
+            'images' => ['sometimes', 'array', 'max:5'],
+            'images.*' => ['bail', 'required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_image_ids' => ['prohibited'],
             'comment' => ['bail', 'nullable', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== strip_tags($value)) {
                     $fail('The comment must contain plain text only.');

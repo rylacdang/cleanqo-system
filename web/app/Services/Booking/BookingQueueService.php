@@ -15,8 +15,6 @@ class BookingQueueService
 
     /**
      * Read customer orders and their current overall priority positions without locking allocation.
-     *
-     * @return array{bookings: Collection<int, Booking>, queue: array<int, array{position: int, bookings_ahead: int, waiting_for: list<string>, priority_label: string}>, operation_is_open: bool, observed_at: string}
      */
     public function snapshot(int $customerId, string $filter = 'active', ?string $bookingCode = null): array
     {

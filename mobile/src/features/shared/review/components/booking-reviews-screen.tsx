@@ -15,6 +15,7 @@ import { useTranslation } from '@/localization';
 import { shadows } from '@/constants/shadows';
 import { useBookingReviews } from '../hooks/use-booking-reviews';
 import { ReviewRating } from './review-rating';
+import { ReviewPhotos } from './review-photos';
 
 export function BookingReviewsScreen({ role }: { role: 'customer' | 'staff' }) {
   useTheme();
@@ -156,6 +157,9 @@ export function BookingReviewsScreen({ role }: { role: 'customer' | 'staff' }) {
                       .join(', ')
                   : item.comment) || t('Rating only')}
               </Text>
+              <ReviewPhotos
+                photos={(item.images ?? []).map((photo) => ({ id: photo.id, uri: photo.url }))}
+              />
               {role === 'customer' && (
                 <View className="mt-4 flex-row items-center justify-end border-t border-slate-100 pt-3 dark:border-slate-800">
                   <TouchableOpacity

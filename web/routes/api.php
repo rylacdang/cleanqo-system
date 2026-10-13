@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/operation/close', [OperationController::class, 'close'])->middleware('throttle:6,1');
         Route::post('/operation/reopen', [OperationController::class, 'reopen'])->middleware('throttle:6,1');
         Route::patch('/bookings/{booking}/pickup-review', [OperationController::class, 'reviewPickup']);
+        Route::get('/bookings/{booking}/review/images/{image}', [CustomerBookingReviewController::class, 'image'])->whereUuid('image')->name('api.review-images.show');
 
         Route::post('/auth/logout', LogoutController::class);
         Route::get('/auth/me', MeController::class);

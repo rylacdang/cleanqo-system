@@ -1,3 +1,18 @@
+export interface BookingReviewImage {
+  id: string;
+  url: string;
+  mime_type: string;
+  size: number;
+}
+
+export interface ReviewPhotoUpload {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  file?: Blob;
+}
+
 export interface BookingReview {
   id: number;
   booking_id: number;
@@ -6,6 +21,7 @@ export interface BookingReview {
   customer_name: string;
   rating: number;
   comment: string | null;
+  images: BookingReviewImage[];
   points_awarded: number;
   created_at: string | null;
   updated_at: string | null;
@@ -22,6 +38,8 @@ export interface PaginatedReviews {
 export interface BookingReviewPayload {
   rating: number;
   comment: string | null;
+  images?: ReviewPhotoUpload[];
+  remove_image_ids?: string[];
 }
 
 export interface BookingReviewResult {

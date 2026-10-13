@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['booking_id', 'customer_id', 'rating', 'comment'])]
+#[Fillable(['booking_id', 'customer_id', 'rating', 'comment', 'images'])]
 #[UsePolicy(BookingReviewPolicy::class)]
 class BookingReview extends Model
 {
@@ -21,11 +21,14 @@ class BookingReview extends Model
     {
         return [
             'rating' => 'integer',
+            'images' => 'array',
         ];
     }
 
     /**
      * Get the reviewed booking.
+     *
+     * @return BelongsTo<Booking, $this>
      */
     public function booking(): BelongsTo
     {
@@ -34,6 +37,8 @@ class BookingReview extends Model
 
     /**
      * Get the customer who wrote the review.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function customer(): BelongsTo
     {
@@ -42,6 +47,8 @@ class BookingReview extends Model
 
     /**
      * Get the recorded reward for this booking review.
+     *
+     * @return HasOne<LoyaltyPointTransaction, $this>
      */
     public function loyaltyTransaction(): HasOne
     {

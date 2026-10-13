@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Models\BookingReview;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin BookingReview
+ */
 class BookingReviewResource extends JsonResource
 {
     /**
@@ -22,7 +26,17 @@ class BookingReviewResource extends JsonResource
             'customer_name' => $this->whenLoaded('customer', fn () => $this->customer?->name),
             'rating' => $this->rating,
             'comment' => $this->comment,
-            'points_awarded' => $this->whenLoaded('loyaltyTransaction', fn () => $this->loyaltyTransaction?->points ?? 0),
+            'images' => array_map(fn (array $image): array => [
+                'id' => $image['id'],
+                'url' => $request->getSchemeAndHttpHost().route(
+                    $request->is('api/*') ? 'api.review-images.show' : 'review-images.show',
+                    ['booking' => $this->booking_id, 'image' => $image['id']],
+                    false,
+                ),
+                'mime_type' => $image['mime_type'],
+                'size' => $image['size'],
+            ], $this->images ?? []),
+            'points_awarded' => $this->whenLoaded('loyaltyTransaction', fn () => $this->loyaltyTransaction->points ?? 0),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

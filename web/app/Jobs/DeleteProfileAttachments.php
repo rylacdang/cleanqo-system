@@ -20,14 +20,14 @@ class DeleteProfileAttachments implements ShouldQueue
      *
      * @param  list<string>  $paths
      */
-    public function __construct(public readonly array $paths) {}
+    public function __construct(public readonly array $paths, public readonly ?string $disk = null) {}
 
     /**
      * Execute the job.
      */
     public function handle(): void
     {
-        if (! Storage::disk('public')->delete($this->paths)) {
+        if (! Storage::disk($this->disk ?? 'public')->delete($this->paths)) {
             throw new RuntimeException('Profile attachment cleanup failed.');
         }
     }

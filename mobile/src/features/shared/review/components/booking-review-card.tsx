@@ -11,6 +11,9 @@ import { useAuthStore } from '@/store/use-auth-store';
 import type { Booking } from '@/types/booking';
 import type { BookingReview } from '@/types/review';
 import { ReviewRating } from './review-rating';
+import { ReviewPhotos } from './review-photos';
+import { useReviewPhotos } from '../hooks/use-review-photos';
+import type { ApiError } from '@/types/auth';
 
 const COMMENT_SUGGESTIONS = [
   'Laundry is clean',
@@ -45,12 +48,14 @@ export function BookingReviewCard({
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [comment, setComment] = useState(review?.comment ?? '');
   const [saving, setSaving] = useState(false);
+  const photos = useReviewPhotos(review?.images ?? []);
+  const busy = saving || photos.picking;
   const submitting = useRef(false);
 
   if (!review && (!editable || !booking.can_review)) return null;
 
   const save = async () => {
-    if (submitting.current || rating === 0) return;
+    if (submitting.current || photos.picking || rating === 0) return;
     const session = useAuthStore.getState();
     submitting.current = true;
     setSaving(true);
@@ -58,7 +63,12 @@ export function BookingReviewCard({
     try {
       const result = await reviewService.saveReview(
         booking.id,
-        { rating, comment: comment.trim() || null },
+        {
+          rating,
+          comment: comment.trim() || null,
+          images: photos.uploads,
+          remove_image_ids: photos.removedIds,
+        },
         Boolean(review),
       );
       const current = useAuthStore.getState();
@@ -66,6 +76,7 @@ export function BookingReviewCard({
       setSavedReview(result.review);
       setRating(result.review.rating);
       setComment(result.review.comment ?? '');
+      photos.reset();
       setEditing(false);
       if (result.loyalty_points != null && current.user) {
         useAuthStore.getState().setUser({
@@ -81,11 +92,15 @@ export function BookingReviewCard({
         description: t('Your review has been saved.'),
       });
     } catch (error) {
+      const apiError = error as Partial<ApiError>;
+      const fieldError = apiError?.errors && Object.values(apiError.errors).flat()[0];
       const message =
         error && typeof error === 'object' && 'message' in error
           ? String(error.message)
           : t('Please try again.');
-      toast.error(t('Could not save review'), { description: localizeSystemError(message) });
+      toast.error(t('Could not save review'), {
+        description: localizeSystemError(fieldError || message),
+      });
     } finally {
       submitting.current = false;
       setSaving(false);
@@ -127,7 +142,7 @@ export function BookingReviewCard({
         <ReviewRating
           rating={editing ? rating : (review?.rating ?? 0)}
           onChange={editable && editing ? setRating : undefined}
-          disabled={saving}
+          disabled={busy}
           centered={embedded || !editable}
         />
       </View>
@@ -143,7 +158,7 @@ export function BookingReviewCard({
               const label = t(suggestion);
               const selected = comment.split('\n').includes(label);
               const nextComment = comment.trimEnd() ? `${comment.trimEnd()}\n${label}` : label;
-              const disabled = saving || (!selected && nextComment.length > 1000);
+              const disabled = busy || (!selected && nextComment.length > 1000);
 
               return (
                 <TouchableOpacity
@@ -179,7 +194,7 @@ export function BookingReviewCard({
             keyboardAppearance={themeKeyboardAppearance()}
             value={comment}
             onChangeText={setComment}
-            editable={!saving}
+            editable={!busy}
             multiline
             maxLength={1000}
             textAlignVertical="top"
@@ -188,16 +203,46 @@ export function BookingReviewCard({
             accessibilityLabel={t('Comment (optional)')}
             className="min-h-[108px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           />
-          <Text className="mb-5 mt-2 text-right text-[10px] text-slate-400 dark:text-slate-400">
+          <Text className="mt-2 text-right text-[10px] text-slate-400 dark:text-slate-400">
             {comment.length}/1000
           </Text>
+          <View className="mb-5 mt-4">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {t('Photos (optional)')}
+              </Text>
+              <Text className="text-[11px] font-semibold text-slate-400 dark:text-slate-400">
+                {photos.count}/5
+              </Text>
+            </View>
+            <ReviewPhotos
+              photos={[
+                ...photos.retained.map((photo) => ({ id: photo.id, uri: photo.url })),
+                ...photos.uploads.map((photo) => ({ id: photo.uri, uri: photo.uri, local: true })),
+              ]}
+              onRemove={photos.remove}
+              disabled={busy}
+            />
+            <Button
+              label={t('Add photos')}
+              variant="outline"
+              size="md"
+              className="mt-3"
+              loading={photos.picking}
+              disabled={busy || photos.count >= 5}
+              onPress={photos.pick}
+            />
+            <Text className="mt-2 text-[11px] leading-4 text-slate-400 dark:text-slate-400">
+              {t('Up to 5 photos. JPG, PNG, or WebP, 5 MB each.')}
+            </Text>
+          </View>
           <View className="flex-row gap-2">
             {(review || onDismiss) && (
               <Button
                 label={t(review ? 'Cancel' : 'Not now')}
                 variant="outline"
                 size="md"
-                disabled={saving}
+                disabled={busy}
                 className="flex-1"
                 onPress={() => {
                   if (!review) {
@@ -206,6 +251,7 @@ export function BookingReviewCard({
                   }
                   setRating(review.rating);
                   setComment(review.comment ?? '');
+                  photos.reset();
                   setEditing(false);
                 }}
               />
@@ -214,7 +260,7 @@ export function BookingReviewCard({
               label={t(review ? 'Save changes' : 'Submit review')}
               size="md"
               loading={saving}
-              disabled={rating === 0}
+              disabled={rating === 0 || photos.picking}
               className="flex-1"
               onPress={save}
             />
@@ -223,8 +269,17 @@ export function BookingReviewCard({
       ) : (
         <>
           <Text className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-            {review?.comment || t('Rating only')}
+            {(!editable
+              ? review?.comment
+                  ?.split(/\r?\n/)
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                  .join(', ')
+              : review?.comment) || t('Rating only')}
           </Text>
+          <ReviewPhotos
+            photos={(review?.images ?? []).map((photo) => ({ id: photo.id, uri: photo.url }))}
+          />
           <View className="mt-4 flex-row items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
             <Text className="text-[11px] text-slate-400 dark:text-slate-400">
               {review?.created_at ? new Date(review.created_at).toLocaleDateString() : ''}

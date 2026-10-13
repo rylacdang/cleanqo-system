@@ -9,6 +9,15 @@ use App\Models\User;
 class BookingReviewPolicy
 {
     /**
+     * Allow the author, staff, and admins to view private review photos.
+     */
+    public function view(User $user, BookingReview $review): bool
+    {
+        return $user->isStaff() || $user->isAdmin()
+            || ($user->isCustomer() && $review->customer_id === $user->id);
+    }
+
+    /**
      * Allow authenticated customers and operational users to read reviews.
      */
     public function viewAny(User $user): bool

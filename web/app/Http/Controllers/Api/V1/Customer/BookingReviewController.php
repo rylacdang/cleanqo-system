@@ -14,6 +14,7 @@ use App\Services\Booking\BookingReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingReviewController extends Controller
 {
@@ -50,6 +51,14 @@ class BookingReviewController extends Controller
         $review = $this->reviewRepo->findForBooking($booking->id);
 
         return $this->successResponse($review ? new BookingReviewResource($review) : null, 'Review retrieved.');
+    }
+
+    /**
+     * Serve a private photo to its author or an operational user.
+     */
+    public function image(Request $request, Booking $booking, string $image): StreamedResponse
+    {
+        return $this->reviewServices->image($booking, $request->user(), $image);
     }
 
     /**

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
+    Route::get('bookings/{booking}/review/images/{image}', [BookingReviewController::class, 'image'])->whereUuid('image')->name('review-images.show');
     Route::get('reviews', BookingReviewController::class)->name('reviews.index');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 

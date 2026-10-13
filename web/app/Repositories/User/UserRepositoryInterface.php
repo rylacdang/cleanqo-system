@@ -75,6 +75,11 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
     public function getChatAttachmentPathsForDeletion(User $user): array;
 
     /**
+     * Collect private review photos before the account is deleted.
+     */
+    public function getReviewImagePathsForDeletion(User $user): array;
+
+    /**
      * Remove tokens, sessions, password resets, and owned AI history.
      */
     public function deleteAccountData(User $user): void;

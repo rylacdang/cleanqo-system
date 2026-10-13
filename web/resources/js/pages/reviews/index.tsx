@@ -8,6 +8,7 @@ import Pagination, { type PaginationLink } from '@/components/pagination';
 import { index } from '@/routes/reviews';
 import { index as bookingsIndex } from '@/routes/bookings';
 import type { BookingReviewItem } from '@/types/review';
+import ReviewPhotos from './components/review-photos';
 
 interface Props {
     reviews: {
@@ -191,6 +192,7 @@ function ReviewCard({ review }: { review: BookingReviewItem }) {
                         {expanded ? 'Show less' : 'Read more'}
                     </button>
                 )}
+                <ReviewPhotos images={review.images ?? []} />
             </div>
 
             <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">

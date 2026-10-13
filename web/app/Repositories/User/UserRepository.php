@@ -3,6 +3,7 @@
 namespace App\Repositories\User;
 
 use App\Enums\Role;
+use App\Models\BookingReview;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Models\User;
@@ -121,6 +122,14 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
             ->unique()
             ->values()
             ->all();
+    }
+
+    public function getReviewImagePathsForDeletion(User $user): array
+    {
+        return array_values(BookingReview::query()->where('customer_id', $user->id)
+            ->select('images')->lockForUpdate()->cursor()
+            ->flatMap(fn (BookingReview $review): array => array_column($review->images ?? [], 'path'))
+            ->all());
     }
 
     public function deleteAccountData(User $user): void
