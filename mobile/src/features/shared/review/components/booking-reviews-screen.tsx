@@ -148,7 +148,13 @@ export function BookingReviewsScreen({ role }: { role: 'customer' | 'staff' }) {
                 <ReviewRating rating={item.rating} compact />
               </View>
               <Text className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {item.comment || t('Rating only')}
+                {(role === 'staff'
+                  ? item.comment
+                      ?.split(/\r?\n/)
+                      .map((line) => line.trim())
+                      .filter(Boolean)
+                      .join(', ')
+                  : item.comment) || t('Rating only')}
               </Text>
               {role === 'customer' && (
                 <View className="mt-4 flex-row items-center justify-end border-t border-slate-100 pt-3 dark:border-slate-800">

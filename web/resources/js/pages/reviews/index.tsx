@@ -127,10 +127,12 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
 function ReviewCard({ review }: { review: BookingReviewItem }) {
     const getInitials = useInitials();
     const [expanded, setExpanded] = useState(false);
-    const hasLongComment = Boolean(
-        review.comment &&
-        (review.comment.length > 160 || review.comment.includes('\n')),
-    );
+    const comment = review.comment
+        ?.split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(', ');
+    const hasLongComment = Boolean(comment && comment.length > 160);
 
     return (
         <article className="flex min-h-64 min-w-0 flex-col gap-5 rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-shadow hover:shadow-md motion-reduce:transition-none sm:p-6 dark:border-slate-800 dark:bg-slate-900">
@@ -173,9 +175,9 @@ function ReviewCard({ review }: { review: BookingReviewItem }) {
             <div className="flex-1">
                 <p
                     id={`review-comment-${review.id}`}
-                    className={`text-sm leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap text-slate-500 dark:text-slate-400 ${hasLongComment && !expanded ? 'line-clamp-4' : ''}`}
+                    className={`text-sm leading-6 [overflow-wrap:anywhere] text-slate-500 dark:text-slate-400 ${hasLongComment && !expanded ? 'line-clamp-4' : ''}`}
                 >
-                    {review.comment ||
+                    {comment ||
                         'This customer left a rating without a comment.'}
                 </p>
                 {hasLongComment && (
