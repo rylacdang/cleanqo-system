@@ -9,7 +9,7 @@ The Expo app provides customer and staff workflows backed by CleanQo's Laravel A
 - Node.js 22.x, version 22.13 or newer, and npm.
 - An Android device/emulator or iOS device/simulator with a compatible Expo client or development build.
 - The Laravel API and Reverb server configured and running as described in the web guide.
-- A backend Groq API key to use Bubbles text and voice.
+- A backend OpenAI API key to use Bubbles text and voice.
 
 The project uses **Expo SDK 57**, **React Native 0.86**, and **React 19**. Use a client/build compatible with the locked dependencies.
 
@@ -59,7 +59,7 @@ The phone and computer must be able to reach each other. Allow the local API and
 
 `src/config/env.ts` rewrites `localhost` to `10.0.2.2` on Android. For a physical Android phone, set the LAN address explicitly. Keep `/api/v1` in the API URL.
 
-The mobile client derives the WebSocket host from the API URL and uses port `8080` with HTTP by default. Before testing messaging, match the public app key used in [`src/utils/echo.ts`](src/utils/echo.ts) to the backend's `REVERB_APP_KEY`. The current fallback key is specific to the original installation; `php artisan reverb:install` generates a different key for a fresh installation. Also match the port and scheme if your server differs from the defaults. The Reverb app key is a public client identifier; keep the Reverb secret and Groq key on the backend.
+The mobile client derives the WebSocket host from the API URL and uses port `8080` with HTTP by default. Before testing messaging, match the public app key used in [`src/utils/echo.ts`](src/utils/echo.ts) to the backend's `REVERB_APP_KEY`. The current fallback key is specific to the original installation; `php artisan reverb:install` generates a different key for a fresh installation. Also match the port and scheme if your server differs from the defaults. The Reverb app key is a public client identifier; keep the Reverb secret and OpenAI key on the backend.
 
 ## Development
 
@@ -115,7 +115,7 @@ Customers can submit and edit reviews for their completed, paid bookings. Editin
 
 Both roles can ask about services and request bookings through text or recorded voice. Staff also has tools for booking, machine, supply, and shop-operation queries/actions. Backend tools enforce role-specific access.
 
-Expo Audio records voice input, which is sent to Laravel for Groq transcription. Replies stream from the API; Expo Speech provides device speech synthesis. Grant microphone permission when requested. Voice quality depends on the installed device voices.
+Expo Audio records voice input, which is sent to Laravel for OpenAI transcription. Replies stream from the API; Expo Speech provides device speech synthesis. Grant microphone permission when requested. Voice quality depends on the installed device voices.
 
 ## Source structure
 
@@ -153,5 +153,5 @@ API and domain behavior is covered by the backend Pest tests in `web/tests`. The
 | New messages do not arrive           | Check that Reverb is running and the public app key, host, port, and scheme used in `src/utils/echo.ts` match the backend. |
 | Voice recording fails                | Check microphone permission and native client/build compatibility.                                                         |
 | Attachments do not load              | Check the backend storage link and reachable `APP_URL`.                                                                    |
-| Bubbles is busy or unavailable       | Check the backend Groq key and provider quota. Review existing bookings before repeating a booking prompt.                 |
+| Bubbles is busy or unavailable       | Check the backend OpenAI key and provider quota. Review existing bookings before repeating a booking prompt.                 |
 | Old URLs remain after editing `.env` | Restart Expo with `npx expo start --clear`.                                                                                |

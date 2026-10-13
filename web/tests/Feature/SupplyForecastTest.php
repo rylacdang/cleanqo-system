@@ -9,9 +9,29 @@ use App\Models\User;
 use App\Services\SupplyForecastService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     app(SupplyForecastService::class)->clearForecastCache();
+});
+
+test('supply forecasts use the agent OpenAI mini model and structured output', function () {
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response([
+        'id' => 'resp_forecast', 'status' => 'completed', 'model' => 'gpt-4.1-mini',
+        'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [[
+            'type' => 'output_text', 'text' => json_encode(['forecasts' => [], 'summary' => 'No supplies to forecast.']),
+        ]]]],
+    ])]);
+
+    $response = (new SupplyForecastAgent)->prompt('No supplies to forecast.');
+
+    expect($response['summary'])->toBe('No supplies to forecast.');
+    Http::assertSent(fn ($request) => $request['model'] === 'gpt-4.1-mini'
+        && $request['store'] === false
+        && $request['text']['format']['type'] === 'json_schema'
+        && $request['max_output_tokens'] === 4096);
 });
 
 test('guests are redirected from supply forecast endpoint', function () {

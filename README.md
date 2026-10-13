@@ -83,7 +83,7 @@ Eight selected screenshots below cover the main workflows. The web welcome page 
 | Backend | Laravel 13, PHP, Eloquent, Sanctum, Fortify, Reverb, Laravel AI SDK |
 | Web | React 19, TypeScript, Inertia 3, Tailwind CSS 4, Vite Plus, Laravel Wayfinder |
 | Mobile | Expo SDK 57, React Native 0.86, Expo Router, TypeScript, NativeWind, Zustand, Axios, Expo SecureStore |
-| AI | Groq with `openai/gpt-oss-120b` for Bubbles and forecasting; Groq transcription and device speech synthesis for voice |
+| AI | OpenAI with `gpt-4.1-mini` for Bubbles and forecasting; `gpt-4o-mini-transcribe` transcription and device speech synthesis for voice |
 | Database | MySQL, versioned migrations, factories, and demo seeders |
 
 One Laravel backend serves the admin web dashboard through Inertia and the mobile app through the `/api/v1` REST API. Reverb delivers realtime updates, and Bubbles replies stream through server-sent events.
@@ -97,7 +97,7 @@ Use **PHP 8.4**, **Composer 2**, and **Node.js 22.x (22.13 or newer)** with npm.
 3. Start the development processes from `web` with `composer run dev`.
 4. Follow the [mobile guide](mobile/README.md) to connect to the backend and start Expo.
 
-The seeders include local admin, staff, and customer accounts for exploring each role. AI features require a server-side Groq key; the booking and management screens can be explored without one.
+The seeders include local admin, staff, and customer accounts for exploring each role. AI features require a server-side OpenAI key; the booking and management screens can be explored without one.
 
 ### Project structure
 

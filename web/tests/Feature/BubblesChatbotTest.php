@@ -782,10 +782,10 @@ test('bubbles streams a translated error without exposing provider details or cl
 
 test('bubbles streams rate limit timing without exposing provider details or retrying', function () {
     $user = User::factory()->staff()->create();
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::preventStrayRequests();
     Http::fake([
-        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
+        'https://api.openai.com/v1/responses' => Http::response([
             'error' => ['message' => 'Private quota details', 'code' => 'rate_limit_exceeded'],
         ], 429, ['retry-after' => '12']),
     ]);
@@ -812,12 +812,14 @@ test('bubbles stream requests keep authentication and input validation', functio
 
 test('bubbles sends only the current role workflow and preserves booking details across turns', function (string $role, string $included, string $excluded) {
     $user = User::factory()->{$role}()->create();
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::preventStrayRequests();
     Http::fake([
-        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
-            'model' => 'openai/gpt-oss-120b',
-            'choices' => [['message' => ['role' => 'assistant', 'content' => 'What is the measured weight?'], 'finish_reason' => 'stop']],
+        'https://api.openai.com/v1/responses' => Http::response([
+            'id' => 'resp_weight',
+            'model' => 'gpt-4.1-mini',
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => 'What is the measured weight?']]]],
         ]),
     ]);
     $message = 'Create a booking for Zanjoe Manuel. His phone number is 09453719583. The service type is drop-off, with wash, dry, and fold, and no add-ons.';
@@ -829,10 +831,12 @@ test('bubbles sends only the current role workflow and preserves booking details
     ])->assertOk();
 
     Http::assertSent(function ($request) use ($message, $included, $excluded, $role) {
-        $messages = collect($request['messages']);
+        $messages = collect($request['input']);
         $instructions = $messages->firstWhere('role', 'system')['content'];
 
         return str_contains($instructions, $included)
+            && $request['model'] === 'gpt-4.1-mini'
+            && $request['store'] === false
             && ! str_contains($instructions, $excluded)
             && str_contains($instructions, '"No add-ons"')
             && ($role === 'customer'
@@ -840,7 +844,7 @@ test('bubbles sends only the current role workflow and preserves booking details
                 : str_contains($instructions, 'before asking for customer name or phone')
                     && str_contains($instructions, 'After the add-on selection or decline')
                     && str_contains($instructions, 'no supplies are available'))
-            && $messages->where('role', 'user')->pluck('content')->all() === [$message, '8 kg'];
+            && $messages->where('role', 'user')->pluck('content.0.text')->all() === [$message, '8 kg'];
     });
     Http::assertSentCount(2);
     $this->assertDatabaseCount('bookings', 0);
@@ -852,10 +856,10 @@ test('bubbles sends only the current role workflow and preserves booking details
 
 test('bubbles explains rate limit timing in the selected language without automatically retrying', function (string $language, ?string $retryAfter, string $expected) {
     $user = User::factory()->staff()->create();
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::preventStrayRequests();
     Http::fake([
-        'https://api.groq.com/openai/v1/chat/completions' => Http::response([
+        'https://api.openai.com/v1/responses' => Http::response([
             'error' => ['message' => 'Private quota details', 'code' => 'rate_limit_exceeded'],
         ], 429, $retryAfter === null ? [] : ['retry-after' => $retryAfter]),
     ]);
@@ -899,29 +903,40 @@ test('streamed booking tools execute once and keep their payloads out of the rep
 function bubblesStatusProviderReply(?array $arguments = null, string $tool = 'ChangeBookingStatusTool'): array
 {
     return [
-        'id' => 'chatcmpl-status',
-        'object' => 'chat.completion',
-        'created' => 1,
-        'model' => 'openai/gpt-oss-120b',
-        'choices' => [[
-            'index' => 0,
-            'message' => $arguments === null
-                ? ['role' => 'assistant', 'content' => 'Action handled.']
-                : ['role' => 'assistant', 'content' => null, 'tool_calls' => [[
-                    'id' => 'call_status_'.($arguments['status'] ?? 'reply'),
-                    'type' => 'function',
-                    'function' => ['name' => $tool, 'arguments' => json_encode($arguments)],
-                ]]],
-            'finish_reason' => $arguments === null ? 'stop' : 'tool_calls',
-        ]],
-        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+        'id' => 'resp_status',
+        'object' => 'response',
+        'status' => 'completed',
+        'model' => 'gpt-4.1-mini',
+        'output' => [$arguments === null
+            ? ['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => 'Action handled.']]]
+            : ['id' => 'fc_status_'.($arguments['status'] ?? 'reply'), 'call_id' => 'call_status_'.($arguments['status'] ?? 'reply'),
+                'type' => 'function_call', 'name' => $tool, 'arguments' => json_encode($arguments)]],
+        'usage' => ['input_tokens' => 1, 'output_tokens' => 1, 'total_tokens' => 2],
     ];
+}
+
+function bubblesStatusProviderStream(array $response): string
+{
+    $events = [['type' => 'response.created', 'response' => $response]];
+    $item = $response['output'][0];
+
+    if ($item['type'] === 'function_call') {
+        $events[] = ['type' => 'response.output_item.added', 'output_index' => 0, 'item' => $item];
+        $events[] = ['type' => 'response.function_call_arguments.done', 'item_id' => $item['id'], 'arguments' => $item['arguments']];
+        $events[] = ['type' => 'response.output_item.done', 'output_index' => 0, 'item' => $item];
+    } else {
+        $events[] = ['type' => 'response.output_text.delta', 'delta' => $item['content'][0]['text']];
+    }
+
+    $events[] = ['type' => 'response.completed', 'response' => $response];
+
+    return collect($events)->map(fn ($event) => 'data: '.json_encode($event)."\n\n")->implode('');
 }
 
 test('bubbles confirms a customer cancellation once and recovers a committed result after provider failure', function (bool $providerFailure) {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::preventStrayRequests();
     $sequence = Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']));
 
@@ -951,7 +966,7 @@ test('bubbles confirms a customer cancellation once and recovers a committed res
 test('bubbles does not execute rejected expired or changed approvals', function (string $scenario) {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))
         ->push(bubblesStatusProviderReply())]);
@@ -974,7 +989,7 @@ test('bubbles repeats confirmation for an ambiguous reply and isolates conversat
     $customer = User::factory()->customer()->create();
     $other = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))]);
 
     $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
@@ -1028,7 +1043,7 @@ test('staff machine maintenance confirms before writing and restoring dispatches
     Queue::fake();
     $staff = User::factory()->staff()->create();
     $machine = Machine::factory()->washer(1)->available()->create();
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'maintenance'], 'ChangeMachineStatusTool'))
         ->push(bubblesStatusProviderReply())
@@ -1071,7 +1086,7 @@ test('operation closure blocks confirmed status execution', function () {
     $customer = User::factory()->customer()->create();
     $staff = User::factory()->staff()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))]);
 
     $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code])->assertOk();
@@ -1093,17 +1108,12 @@ test('staff status endpoint checks booking operation permission', function () {
 test('streamed status confirmation keeps tool payloads private and executes once', function () {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     $chunk = bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']);
-    $chunk['choices'][0]['delta'] = $chunk['choices'][0]['message'];
-    $chunk['choices'][0]['delta']['tool_calls'][0]['index'] = 0;
-    unset($chunk['choices'][0]['message']);
     $reply = bubblesStatusProviderReply();
-    $reply['choices'][0]['delta'] = $reply['choices'][0]['message'];
-    unset($reply['choices'][0]['message']);
     Http::fake(['*' => Http::sequence()
-        ->push('data: '.json_encode($chunk)."\n\ndata: [DONE]\n\n", 200, ['Content-Type' => 'text/event-stream'])
-        ->push('data: '.json_encode($reply)."\n\ndata: [DONE]\n\n", 200, ['Content-Type' => 'text/event-stream'])]);
+        ->push(bubblesStatusProviderStream($chunk), 200, ['Content-Type' => 'text/event-stream'])
+        ->push(bubblesStatusProviderStream($reply), 200, ['Content-Type' => 'text/event-stream'])]);
 
     $first = $this->actingAs($customer)->postJson('/api/v1/bubbles', ['message' => 'Cancel '.$booking->booking_code], ['Accept' => 'text/event-stream']);
     $frames = collect(explode("\n\n", trim($first->streamedContent())))
@@ -1120,7 +1130,7 @@ test('streamed status confirmation keeps tool payloads private and executes once
 test('simultaneous confirmation requests wait without consuming or executing the action', function () {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'cancelled']))
         ->push(bubblesStatusProviderReply())]);
@@ -1155,7 +1165,7 @@ test('confirmed staff completion keeps payment loyalty and customer notification
         'service_mode' => BookingServiceMode::DROP_OFF, 'status' => BookingStatus::READY_FOR_PICKUP,
         'payment_status' => 'unpaid',
     ]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'completed']))
         ->push(bubblesStatusProviderReply())]);
@@ -1182,7 +1192,7 @@ test('customer AI starts only the assigned self service cycle after confirmation
         'assigned_machine_id' => $machine->id, 'assigned_washer_id' => $machine->id,
     ]);
     $machine->update(['status' => MachineStatus::RESERVED, 'current_order_reference' => $booking->booking_code]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'washing']))
         ->push(bubblesStatusProviderReply())]);

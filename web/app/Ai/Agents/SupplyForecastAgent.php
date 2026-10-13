@@ -14,8 +14,8 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Stringable;
 
-#[Provider(Lab::Groq)]
-#[Model('openai/gpt-oss-120b')]
+#[Provider(Lab::OpenAI)]
+#[Model('gpt-4.1-mini')]
 #[Temperature(0.2)]
 #[MaxTokens(4096)]
 #[Timeout(60)]

@@ -11,7 +11,7 @@ The Laravel application provides the admin dashboard, public welcome page, and `
 - SQLite extensions (`pdo_sqlite` and `sqlite3`) for the initial setup with `.env.example` and the isolated backend tests.
 - Node.js 22.x, version 22.13 or newer, and npm.
 - PHP on `PATH`: Composer scripts and Wayfinder route generation invoke `php`.
-- A Groq API key to use Bubbles and AI-assisted supply forecasting.
+- An OpenAI API key to use Bubbles and AI-assisted supply forecasting.
 
 ## Setup
 
@@ -74,10 +74,10 @@ The installer also adds `VITE_REVERB_*` values for the web client. For access fr
 To enable AI, add this to the backend `.env`:
 
 ```dotenv
-GROQ_API_KEY=replace-with-your-groq-api-key
+OPENAI_API_KEY=replace-with-your-openai-api-key
 ```
 
-`BubblesAssistantAgent` and `SupplyForecastAgent` explicitly select Groq and `openai/gpt-oss-120b`. Voice input also uses Groq transcription. The generic default provider in `config/ai.php` does not override those agent attributes.
+`BubblesAssistantAgent` and `SupplyForecastAgent` explicitly select OpenAI and `gpt-4.1-mini`. Voice input uses OpenAI with `gpt-4o-mini-transcribe`, selected directly in `BubblesService`. The generic default provider in `config/ai.php` does not override those agent attributes.
 
 Without a valid key, Bubbles returns an unavailable response and supply forecasting can fall back to historical averages. Provider quotas still apply. Keep the key out of `VITE_*` and `EXPO_PUBLIC_*` variables.
 
@@ -173,5 +173,5 @@ php artisan test
 | Uploaded images or files return 404                  | Run `php artisan storage:link` and check the server's `APP_URL`.                                                                                                    |
 | Messaging does not update across clients             | Check Reverb broadcasting, the running server, matching keys, reachable port 8080, and private-channel authentication.                                              |
 | Confirmed laundry stays queued despite free machines | Run the `machine-assignment,default` worker and check that shop operations are open.                                                                                |
-| Bubbles reports it is busy                           | Check Groq quota and the provider's retry interval. Check existing bookings before resending a booking request.                                                     |
+| Bubbles reports it is busy                           | Check OpenAI quota and the provider's retry interval. Check existing bookings before resending a booking request.                                                     |
 | Environment changes do not take effect               | Clear Laravel config, restart backend processes, and restart Vite or rebuild assets.                                                                                |

@@ -36,12 +36,18 @@ export const bubblesApi = {
       const upload = new FormData();
 
       for (const [name, value] of formData.entries()) {
-        upload.append(
-          name,
-          typeof value === 'object' && 'uri' in value
-            ? (new File(String(value.uri)) as unknown as Blob)
-            : value,
-        );
+        if (typeof value === 'object' && 'uri' in value) {
+          const recording = new File(String(value.uri));
+
+          // Expo's multipart encoder accepts byte readers; preserve the recorder's metadata.
+          upload.append(name, {
+            name: 'name' in value ? String(value.name) : recording.name,
+            type: 'type' in value ? String(value.type) : recording.type,
+            bytes: () => recording.bytes(),
+          } as unknown as Blob);
+        } else {
+          upload.append(name, value);
+        }
       }
 
       return streamBubbles('bubbles/voice', upload, options);

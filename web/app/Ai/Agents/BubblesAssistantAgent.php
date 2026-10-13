@@ -32,8 +32,8 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Stringable;
 
-#[Provider(Lab::Groq)]
-#[Model('openai/gpt-oss-120b')]
+#[Provider(Lab::OpenAI)]
+#[Model('gpt-4.1-mini')]
 #[RepairToolCalls]
 #[Temperature(0.3)]
 #[MaxTokens(2048)]

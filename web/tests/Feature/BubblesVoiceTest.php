@@ -10,6 +10,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Transcription;
 
+test('bubbles voice transcribes through OpenAI with the service small model', function () {
+    $user = User::factory()->customer()->create();
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/audio/transcriptions' => Http::response(['text' => 'Hello Bubbles.'])]);
+    BubblesAssistantAgent::fake(['Hello!'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio])
+        ->assertOk()->assertJsonPath('data.transcription', 'Hello Bubbles.');
+
+    Http::assertSent(fn ($request) => $request->url() === 'https://api.openai.com/v1/audio/transcriptions'
+        && collect($request->data())->firstWhere('name', 'model')['contents'] === 'gpt-4o-mini-transcribe');
+});
+
 test('staff voice exposes operation controls while customer voice does not', function (string $role) {
     $user = User::factory()->create(['role' => $role]);
     Transcription::fake(['Pause the operation.'])->preventStrayTranscriptions();
@@ -255,21 +270,17 @@ test('bubbles voice streams a translated transcription error without running the
 test('voice status confirmations obey the selected language and reject ambiguous transcripts', function (string $language, string $question) {
     $user = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $user->id, 'status' => BookingStatus::PENDING]);
-    config(['ai.providers.groq.key' => 'test-key']);
+    config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()->push([
-        'id' => 'voice-status', 'object' => 'chat.completion', 'created' => 1, 'model' => 'openai/gpt-oss-120b',
-        'choices' => [['index' => 0, 'finish_reason' => 'tool_calls', 'message' => [
-            'role' => 'assistant', 'content' => null, 'tool_calls' => [[
-                'id' => 'voice_action', 'type' => 'function', 'function' => [
-                    'name' => 'ChangeBookingStatusTool',
-                    'arguments' => json_encode(['code' => $booking->booking_code, 'status' => 'cancelled']),
-                ],
-            ]],
-        ]]],
-        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+        'id' => 'resp_voice_status', 'status' => 'completed', 'model' => 'gpt-4.1-mini',
+        'output' => [['id' => 'fc_voice', 'call_id' => 'voice_action', 'type' => 'function_call',
+            'name' => 'ChangeBookingStatusTool',
+            'arguments' => json_encode(['code' => $booking->booking_code, 'status' => 'cancelled'])]],
+        'usage' => ['input_tokens' => 1, 'output_tokens' => 1, 'total_tokens' => 2],
     ])->push([
-        'id' => 'voice-confirmed', 'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'Done.']]],
-        'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2],
+        'id' => 'resp_voice_confirmed', 'status' => 'completed',
+        'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => 'Done.']]]],
+        'usage' => ['input_tokens' => 1, 'output_tokens' => 1, 'total_tokens' => 2],
     ])]);
     Transcription::fake(['Cancel '.$booking->booking_code, 'Maybe yes, is it finished?', 'Oo, ituloy.'])->preventStrayTranscriptions();
     $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
@@ -287,3 +298,65 @@ test('voice status confirmations obey the selected language and reject ambiguous
     expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
     Http::assertSentCount(2);
 })->with([['en', 'Confirm?'], ['tl', 'Itutuloy?']]);
+
+test('voice rate limits give retry guidance without retrying or exposing provider details', function (string $language, bool $streaming) {
+    $user = User::factory()->customer()->create();
+    config(['ai.providers.openai.key' => 'sk-test-private-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/audio/transcriptions' => Http::response([
+        'error' => ['code' => 'rate_limit_exceeded', 'message' => 'Limit reached sk-test-private-key Bearer other-secret'],
+    ], 429, ['retry-after' => '12', 'x-request-id' => 'req_voice_limit'])]);
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'private audio bytes', 'audio/m4a');
+    $expected = $language === 'tl'
+        ? 'Busy ang voice ni Bubbles ngayon. Maghintay ng 12 segundo bago subukan ulit, o magpadala ng text message.'
+        : 'Bubbles voice is busy right now. Please wait 12 seconds before trying again, or send a text message.';
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language],
+        $streaming ? ['Accept' => 'text/event-stream'] : []);
+
+    if ($streaming) {
+        $frames = collect(explode("\n\n", trim($response->streamedContent())))
+            ->map(fn ($frame) => json_decode(substr($frame, 6), true));
+        expect($frames->pluck('type')->all())->toBe(['start', 'error']);
+        expect($frames->last()['message'])->toBe($expected);
+    } else {
+        $response->assertOk()->assertJsonPath('data.response', $expected)->assertJsonPath('data.transcription', '');
+    }
+    Http::assertSentCount(1);
+    BubblesAssistantAgent::assertNeverPrompted();
+})->with([['en', false], ['tl', false], ['en', true], ['tl', true]]);
+
+test('voice billing limits do not tell users to wait for a rate limit', function (string $code) {
+    $user = User::factory()->customer()->create();
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/audio/transcriptions' => Http::response([
+        'error' => ['code' => $code, 'message' => 'Private billing details'],
+    ], 429)]);
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio])
+        ->assertOk()->assertJsonPath('data.response', 'Voice is temporarily unavailable. Please send a text message or contact staff.');
+
+    Http::assertSentCount(1);
+    BubblesAssistantAgent::assertNeverPrompted();
+})->with(['insufficient_quota', 'credit_balance_exhausted', 'organization_spend_limit_exceeded', 'project_spend_limit_exceeded', 'organization_usage_limit_exceeded']);
+
+test('voice throttling without retry timing gives general guidance', function () {
+    $user = User::factory()->customer()->create();
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/audio/transcriptions' => Http::response([
+        'error' => ['code' => 'rate_limit_exceeded'],
+    ], 429)]);
+    BubblesAssistantAgent::fake()->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio bytes', 'audio/m4a');
+
+    $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio])
+        ->assertOk()->assertJsonPath('data.response', 'Bubbles voice is busy right now. Please try again shortly, or send a text message.');
+
+    Http::assertSentCount(1);
+    BubblesAssistantAgent::assertNeverPrompted();
+});

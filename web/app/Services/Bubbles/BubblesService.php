@@ -98,7 +98,7 @@ class BubblesService
     }
 
     /**
-     * Process a voice message: transcribe the audio via Groq Whisper and pass to Bubbles.
+     * Process a voice message: transcribe the audio via OpenAI and pass to Bubbles.
      *
      * @return array{transcription: string, response: string, conversation_id: string|null}
      */
@@ -110,7 +110,7 @@ class BubblesService
 
         try {
             $transcriptionResponse = Transcription::of($audioFile)
-                ->generate(provider: Lab::Groq);
+                ->generate(provider: Lab::OpenAI, model: 'gpt-4o-mini-transcribe');
 
             $transcription = trim((string) $transcriptionResponse->text);
 
@@ -131,12 +131,10 @@ class BubblesService
                 'response' => $chatResult['response'],
                 'conversation_id' => $chatResult['conversation_id'],
             ];
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
             return [
                 'transcription' => '',
-                'response' => $language === Language::TAGALOG
-                    ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
-                    : 'I had trouble processing that voice command. Please try speaking again or send a text message.',
+                'response' => $this->transcriptionFailureMessage($exception, $language),
                 'conversation_id' => $conversationId,
             ];
         }
@@ -155,11 +153,9 @@ class BubblesService
             yield $this->streamEvent(['type' => 'start']);
 
             try {
-                $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::Groq)->text);
-            } catch (Throwable) {
-                yield $this->streamEvent(['type' => 'error', 'message' => $language === Language::TAGALOG
-                    ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
-                    : 'I had trouble processing that voice command. Please try speaking again or send a text message.']);
+                $transcription = trim((string) Transcription::of($audioFile)->generate(provider: Lab::OpenAI, model: 'gpt-4o-mini-transcribe')->text);
+            } catch (Throwable $exception) {
+                yield $this->streamEvent(['type' => 'error', 'message' => $this->transcriptionFailureMessage($exception, $language)]);
 
                 return;
             }
@@ -184,7 +180,7 @@ class BubblesService
     {
         try {
             $transcriptionResponse = Transcription::of($audioFile)
-                ->generate(provider: Lab::Groq);
+                ->generate(provider: Lab::OpenAI, model: 'gpt-4o-mini-transcribe');
 
             return trim((string) $transcriptionResponse->text);
         } catch (Throwable) {
@@ -254,6 +250,47 @@ class BubblesService
         } finally {
             $lock?->release();
         }
+    }
+
+    /**
+     * Return voice failure guidance without retrying the upload.
+     */
+    private function transcriptionFailureMessage(Throwable $exception, Language $language): string
+    {
+        $response = null;
+        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+            if ($cause instanceof RequestException) {
+                $response = $cause->response;
+                break;
+            }
+        }
+
+        $code = $response?->json('error.code');
+
+        if ($response?->status() === 429) {
+            if (in_array($code, ['insufficient_quota', 'credit_balance_exhausted', 'organization_spend_limit_exceeded', 'project_spend_limit_exceeded', 'organization_usage_limit_exceeded'], true)) {
+                return $language === Language::TAGALOG
+                    ? 'Pansamantalang hindi available ang voice. Magpadala ng text message o makipag-ugnayan sa staff.'
+                    : 'Voice is temporarily unavailable. Please send a text message or contact staff.';
+            }
+
+            $retryAfter = $response->header('retry-after');
+            if (is_numeric($retryAfter) && (float) $retryAfter > 0) {
+                $seconds = (int) ceil((float) $retryAfter);
+
+                return $language === Language::TAGALOG
+                    ? "Busy ang voice ni Bubbles ngayon. Maghintay ng {$seconds} segundo bago subukan ulit, o magpadala ng text message."
+                    : "Bubbles voice is busy right now. Please wait {$seconds} seconds before trying again, or send a text message.";
+            }
+
+            return $language === Language::TAGALOG
+                ? 'Busy ang voice ni Bubbles ngayon. Subukan ulit maya-maya, o magpadala ng text message.'
+                : 'Bubbles voice is busy right now. Please try again shortly, or send a text message.';
+        }
+
+        return $language === Language::TAGALOG
+            ? 'Hindi ko maproseso ang voice command. Pakisubukang magsalita ulit o magpadala ng text message.'
+            : 'I had trouble processing that voice command. Please try speaking again or send a text message.';
     }
 
     /**
