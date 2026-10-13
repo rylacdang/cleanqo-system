@@ -47,4 +47,8 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
 
+    'expo' => [
+        'port' => env('EXPO_DEV_SERVER_PORT', 8081),
+    ],
+
 ];

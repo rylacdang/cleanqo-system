@@ -1,6 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { ArrowRight, Clock, Sparkles, Smartphone, Zap } from 'lucide-react';
-import { register } from '@/routes';
+import { Clock, Sparkles, Smartphone, Zap } from 'lucide-react';
+import { WelcomeMobileAppQr } from './mobile-app-qr';
 
 export function WelcomeApp() {
     return (
@@ -79,13 +78,7 @@ export function WelcomeApp() {
                             </div>
                         </div>
 
-                        <Link
-                            href={register()}
-                            className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-slate-900 px-6 py-3 text-xs font-black text-white shadow-md transition-all hover:bg-slate-800 active:scale-[0.98] sm:w-auto sm:text-sm dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
-                        >
-                            <span>Create Your CleanQo Account</span>
-                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </Link>
+                        <WelcomeMobileAppQr />
                     </div>
 
                     {/* Right Dual Phone Mockup Display */}

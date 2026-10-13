@@ -7,6 +7,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\MarkConversationReadController;
+use App\Http\Controllers\MobileAppQrController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SupplyController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\SupplyForecastController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::get('mobile-app/qr', MobileAppQrController::class)->middleware('throttle:60,1')->name('mobile-app.qr');
 
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::get('bookings/{booking}/review/images/{image}', [BookingReviewController::class, 'image'])->whereUuid('image')->name('review-images.show');
