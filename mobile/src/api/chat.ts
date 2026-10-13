@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { Platform } from 'react-native';
 import {
   Conversation,
   ChatMessage,
@@ -11,6 +12,7 @@ export interface SendMessagePayload {
   attachmentUri?: string;
   attachmentName?: string;
   attachmentMimeType?: string;
+  attachmentFile?: Blob;
 }
 
 export const chatApi = {
@@ -68,11 +70,15 @@ export const chatApi = {
       const match = /\.(\w+)$/.exec(filename);
       const type = payload.attachmentMimeType || (match ? `image/${match[1]}` : 'image/jpeg');
 
-      formData.append('attachment', {
-        uri: payload.attachmentUri,
-        name: filename,
-        type,
-      } as unknown as Blob);
+      if (payload.attachmentFile) {
+        formData.append('attachment', payload.attachmentFile, filename);
+      } else {
+        formData.append('attachment', {
+          uri: payload.attachmentUri,
+          name: filename,
+          type,
+        } as unknown as Blob);
+      }
     }
 
     const res = await apiClient.post<{ data: ChatMessage }>(
@@ -80,8 +86,9 @@ export const chatApi = {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          'Content-Type': Platform.OS === 'web' ? undefined : 'multipart/form-data',
         },
+        ...(payload.attachmentUri ? { timeout: 60000 } : {}),
       },
     );
 
@@ -147,11 +154,15 @@ export const chatApi = {
       const match = /\.(\w+)$/.exec(filename);
       const type = payload.attachmentMimeType || (match ? `image/${match[1]}` : 'image/jpeg');
 
-      formData.append('attachment', {
-        uri: payload.attachmentUri,
-        name: filename,
-        type,
-      } as unknown as Blob);
+      if (payload.attachmentFile) {
+        formData.append('attachment', payload.attachmentFile, filename);
+      } else {
+        formData.append('attachment', {
+          uri: payload.attachmentUri,
+          name: filename,
+          type,
+        } as unknown as Blob);
+      }
     }
 
     const res = await apiClient.post<{ data: ChatMessage }>(
@@ -159,8 +170,9 @@ export const chatApi = {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          'Content-Type': Platform.OS === 'web' ? undefined : 'multipart/form-data',
         },
+        ...(payload.attachmentUri ? { timeout: 60000 } : {}),
       },
     );
 

@@ -106,7 +106,9 @@ export function ConversationList({
         const snippet = lastMsg?.attachment
             ? lastMsg.attachment.type === 'image'
                 ? '📷 Photo'
-                : '📎 File: ' + lastMsg.attachment.name
+                : lastMsg.attachment.type === 'audio'
+                  ? '🎤 Voice message'
+                  : '📎 File: ' + lastMsg.attachment.name
             : lastMsg?.body || 'No messages yet';
 
         return (

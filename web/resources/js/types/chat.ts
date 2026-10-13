@@ -10,7 +10,7 @@ export interface ChatParticipant {
 export interface ChatAttachment {
     url: string;
     name: string;
-    type: 'image' | 'file';
+    type: 'image' | 'audio' | 'file';
     size: number;
 }
 

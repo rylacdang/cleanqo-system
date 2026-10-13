@@ -10,7 +10,7 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "CleanQo needs microphone access for voice commands with Bubbles AI."
+        "NSMicrophoneUsageDescription": "CleanQo needs microphone access for chat voice messages and voice commands with Bubbles AI."
       }
     },
     "android": {

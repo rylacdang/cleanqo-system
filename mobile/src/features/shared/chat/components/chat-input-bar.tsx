@@ -1,6 +1,6 @@
 import { themeKeyboardAppearance, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -18,6 +18,8 @@ import Feather from '@expo/vector-icons/Feather';
 import { toast } from '@/components/ui/sonner';
 import type { ChatUploadAttachment } from '@/types/chat';
 import { EmojiPicker } from './emoji-picker';
+import { ChatVoiceRecorder } from './chat-voice-recorder';
+import { ChatAudio } from './chat-audio';
 
 interface ChatInputBarProps {
   onTypingChange?: (text: string) => void;
@@ -42,6 +44,8 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   const pickingRef = useRef(false);
   const sendingRef = useRef(false);
   const [showEmoji, setShowEmoji] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const cancelRecording = useCallback(() => setRecordingVoice(false), []);
 
   const selectAttachment = (selected: ChatUploadAttachment) => {
     if (selected.size != null && selected.size > 10 * 1024 * 1024) {
@@ -52,7 +56,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
     setAttachment(selected);
   };
 
-  const handlePickAttachment = async (source: 'file' | 'camera' | 'gallery') => {
+  const handlePickAttachment = async (source: 'file' | 'camera') => {
     if (isSending || sendingRef.current || pickingRef.current) return;
 
     pickingRef.current = true;
@@ -107,10 +111,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
         allowsEditing: false,
         quality: 0.8,
       };
-      const result =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync(options)
-          : await ImagePicker.launchImageLibraryAsync(options);
+      const result = await ImagePicker.launchCameraAsync(options);
 
       if (!result.canceled && result.assets?.[0]?.uri) {
         const image = result.assets[0];
@@ -191,6 +192,8 @@ export const ChatInputBar = React.memo(function ChatInputBar({
 
   const hasContent = Boolean(text.trim() || attachment);
   const isButtonDisabled = !hasContent || isSending || isPicking;
+  const hasVoiceAttachment =
+    attachment?.mimeType.startsWith('audio/') || attachment?.mimeType.startsWith('video/webm');
 
   return (
     <View
@@ -199,154 +202,188 @@ export const ChatInputBar = React.memo(function ChatInputBar({
         paddingBottom: Math.max(insets.bottom, 12) + (Platform.OS === 'android' ? 6 : 2),
       }}
     >
-      {attachment && (
-        <View className="mb-2 flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
-          <View className="relative overflow-hidden rounded-xl">
-            {attachment.mimeType.startsWith('image/') ? (
-              <Image
-                source={{ uri: attachment.uri }}
-                style={{ width: 64, height: 64 }}
-                contentFit="cover"
-              />
-            ) : (
-              <View className="h-16 w-16 items-center justify-center bg-sky-50 dark:bg-sky-950">
-                <Feather name="file-text" size={28} color={themeColor('#01B5E5')} />
-              </View>
-            )}
-            <TouchableOpacity
-              onPress={() => setAttachment(null)}
-              disabled={isSending}
-              accessibilityRole="button"
-              accessibilityLabel={t('Remove attachment')}
-              activeOpacity={0.8}
-              className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-black/60"
-            >
-              <Feather name="x" size={13} color={themeColor('#FFFFFF')} />
-            </TouchableOpacity>
-          </View>
-          <Text className="ml-2.5 flex-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-            {attachment.name}
-          </Text>
-        </View>
-      )}
-
-      <View className="flex-row items-end gap-1">
-        {!hasContent ? (
-          <>
-            <TouchableOpacity
-              onPress={() => handlePickAttachment('file')}
-              disabled={isSending || isPicking}
-              accessibilityRole="button"
-              accessibilityLabel={t('Choose a file')}
-              activeOpacity={0.6}
-              className="h-10 w-10 items-center justify-center"
-              style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-            >
-              <Feather name="plus-circle" size={24} color={themeColor('#01B5E5')} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handlePickAttachment('camera')}
-              disabled={isSending || isPicking}
-              accessibilityRole="button"
-              accessibilityLabel={t('Take a photo')}
-              activeOpacity={0.6}
-              className="h-10 w-10 items-center justify-center"
-              style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-            >
-              <Feather name="camera" size={22} color={themeColor('#01B5E5')} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handlePickAttachment('gallery')}
-              disabled={isSending || isPicking}
-              accessibilityRole="button"
-              accessibilityLabel={t('Choose a photo')}
-              activeOpacity={0.6}
-              className="h-10 w-10 items-center justify-center"
-              style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-            >
-              <Feather name="image" size={22} color={themeColor('#01B5E5')} />
-            </TouchableOpacity>
-          </>
-        ) : null}
-
-        <View
-          className="min-h-[40px] flex-1 flex-row border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950"
-          style={{
-            borderRadius: 20,
-            paddingHorizontal: 6,
-            paddingVertical: 2,
-            alignItems: 'flex-end',
+      {recordingVoice ? (
+        <ChatVoiceRecorder
+          onCancel={cancelRecording}
+          onRecorded={(audio) => {
+            selectAttachment(audio);
+            setRecordingVoice(false);
           }}
-        >
-          <TextInput
-            keyboardAppearance={themeKeyboardAppearance()}
-            ref={inputRef}
-            multiline
-            scrollEnabled
-            value={text}
-            onChangeText={(value) => {
-              setText(value);
-              onTypingChange?.(value);
-            }}
-            onBlur={onStopTyping}
-            onFocus={() => setShowEmoji(false)}
-            placeholder="Aa"
-            placeholderTextColor={themeColor('#94A3B8')}
-            className="max-h-24 flex-1 text-[15px] text-slate-900 dark:text-slate-100"
-            style={{
-              paddingHorizontal: 8,
-              paddingTop: 8,
-              paddingBottom: 8,
-              lineHeight: 20,
-              textAlignVertical: 'center',
-            }}
-            blurOnSubmit={false}
-            returnKeyType="default"
-          />
-
-          <TouchableOpacity
-            onPress={openEmoji}
-            accessibilityRole="button"
-            accessibilityLabel={t('Choose an emoji')}
-            accessibilityState={{ expanded: showEmoji }}
-            activeOpacity={0.6}
-            className="h-9 w-9 items-center justify-center rounded-full"
-            style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-          >
-            <Feather name="smile" size={22} color={themeColor('#01B5E5')} />
-          </TouchableOpacity>
-        </View>
-
-        {hasContent ? (
-          <TouchableOpacity
-            onPress={handleSend}
-            disabled={isButtonDisabled}
-            activeOpacity={0.7}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-            style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-          >
-            {isSending ? (
-              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
+        />
+      ) : (
+        <>
+          {attachment &&
+            (hasVoiceAttachment ? (
+              <View className="mb-2 flex-row items-center gap-2">
+                <View className="flex-1">
+                  <ChatAudio uri={attachment.uri} />
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Remove attachment')}
+                  disabled={isSending}
+                  onPress={() => setAttachment(null)}
+                  className="h-11 w-11 items-center justify-center rounded-full bg-slate-50 dark:bg-slate-950"
+                >
+                  <Feather name="trash-2" size={19} color={themeColor('#EF4444')} />
+                </TouchableOpacity>
+              </View>
             ) : (
-              <Feather name="send" size={18} color={themeColor('#FFFFFF')} />
-            )}
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            onPress={handleLike}
-            disabled={isSending || isPicking}
-            accessibilityRole="button"
-            accessibilityLabel={t('Send a like')}
-            activeOpacity={0.6}
-            className="h-10 w-10 items-center justify-center"
-            style={{ alignSelf: 'flex-end', marginBottom: 2 }}
-          >
-            <Feather name="thumbs-up" size={24} color={themeColor('#01B5E5')} />
-          </TouchableOpacity>
-        )}
-      </View>
+              <View className="mb-2 flex-row items-center rounded-2xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
+                <View className="relative overflow-hidden rounded-xl">
+                  {attachment.mimeType.startsWith('image/') ? (
+                    <Image
+                      source={{ uri: attachment.uri }}
+                      style={{ width: 64, height: 64 }}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View className="h-16 w-16 items-center justify-center bg-sky-50 dark:bg-sky-950">
+                      <Feather name="file-text" size={28} color={themeColor('#01B5E5')} />
+                    </View>
+                  )}
+                  <TouchableOpacity
+                    onPress={() => setAttachment(null)}
+                    disabled={isSending}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Remove attachment')}
+                    activeOpacity={0.8}
+                    className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-black/60"
+                  >
+                    <Feather name="x" size={13} color={themeColor('#FFFFFF')} />
+                  </TouchableOpacity>
+                </View>
+                <Text className="ml-2.5 flex-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {attachment.name}
+                </Text>
+              </View>
+            ))}
 
-      <EmojiPicker visible={showEmoji} onSelect={handleEmojiSelect} onClose={closeEmoji} />
+          <View className="flex-row items-end gap-1">
+            {!hasContent ? (
+              <>
+                <TouchableOpacity
+                  onPress={() => handlePickAttachment('file')}
+                  disabled={isSending || isPicking}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Choose a file')}
+                  activeOpacity={0.6}
+                  className="h-10 w-10 items-center justify-center"
+                  style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+                >
+                  <Feather name="plus-circle" size={24} color={themeColor('#01B5E5')} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => handlePickAttachment('camera')}
+                  disabled={isSending || isPicking}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Take a photo')}
+                  activeOpacity={0.6}
+                  className="h-10 w-10 items-center justify-center"
+                  style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+                >
+                  <Feather name="camera" size={22} color={themeColor('#01B5E5')} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    if (sendingRef.current || pickingRef.current) return;
+                    Keyboard.dismiss();
+                    setShowEmoji(false);
+                    onStopTyping?.();
+                    setRecordingVoice(true);
+                  }}
+                  disabled={isSending || isPicking}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Record voice message')}
+                  activeOpacity={0.6}
+                  className="h-10 w-10 items-center justify-center"
+                  style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+                >
+                  <Feather name="mic" size={22} color={themeColor('#01B5E5')} />
+                </TouchableOpacity>
+              </>
+            ) : null}
+
+            <View
+              className="min-h-[40px] flex-1 flex-row border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950"
+              style={{
+                borderRadius: 20,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                alignItems: 'flex-end',
+              }}
+            >
+              <TextInput
+                keyboardAppearance={themeKeyboardAppearance()}
+                ref={inputRef}
+                multiline
+                scrollEnabled
+                value={text}
+                onChangeText={(value) => {
+                  setText(value);
+                  onTypingChange?.(value);
+                }}
+                onBlur={onStopTyping}
+                onFocus={() => setShowEmoji(false)}
+                placeholder="Aa"
+                placeholderTextColor={themeColor('#94A3B8')}
+                className="max-h-24 flex-1 text-[15px] text-slate-900 dark:text-slate-100"
+                style={{
+                  paddingHorizontal: 8,
+                  paddingTop: 8,
+                  paddingBottom: 8,
+                  lineHeight: 20,
+                  textAlignVertical: 'center',
+                }}
+                blurOnSubmit={false}
+                returnKeyType="default"
+              />
+
+              <TouchableOpacity
+                onPress={openEmoji}
+                accessibilityRole="button"
+                accessibilityLabel={t('Choose an emoji')}
+                accessibilityState={{ expanded: showEmoji }}
+                activeOpacity={0.6}
+                className="h-9 w-9 items-center justify-center rounded-full"
+                style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+              >
+                <Feather name="smile" size={22} color={themeColor('#01B5E5')} />
+              </TouchableOpacity>
+            </View>
+
+            {hasContent ? (
+              <TouchableOpacity
+                onPress={handleSend}
+                disabled={isButtonDisabled}
+                activeOpacity={0.7}
+                className="h-10 w-10 items-center justify-center rounded-full bg-primary"
+                style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+              >
+                {isSending ? (
+                  <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
+                ) : (
+                  <Feather name="send" size={18} color={themeColor('#FFFFFF')} />
+                )}
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={handleLike}
+                disabled={isSending || isPicking}
+                accessibilityRole="button"
+                accessibilityLabel={t('Send a like')}
+                activeOpacity={0.6}
+                className="h-10 w-10 items-center justify-center"
+                style={{ alignSelf: 'flex-end', marginBottom: 2 }}
+              >
+                <Feather name="thumbs-up" size={24} color={themeColor('#01B5E5')} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <EmojiPicker visible={showEmoji} onSelect={handleEmojiSelect} onClose={closeEmoji} />
+        </>
+      )}
     </View>
   );
 });

@@ -1,5 +1,19 @@
 /** Everyday Tagalog: bubbles-chat interface copy. Keep API identifiers unchanged. */
 export const bubblesChatTagalog = {
+  'Voice message': 'Voice message',
+  'Preparing recording': 'Inihahanda ang recording',
+  'Record voice message': 'Mag-record ng voice message',
+  'Cancel recording': 'Kanselahin ang recording',
+  'Stop recording and preview': 'Itigil at pakinggan ang recording',
+  'Play voice message': 'Pakinggan ang voice message',
+  'Pause voice message': 'I-pause ang voice message',
+  'Could not load audio': 'Hindi ma-load ang audio',
+  'Microphone access is required to send voice messages.':
+    'Kailangan ng pahintulot sa mikropono para magpadala ng voice message.',
+  'Could not save the recording. Please try again.': 'Hindi ma-save ang recording. Subukan ulit.',
+  'Could not play voice message. Please try again.':
+    'Hindi mapakinggan ang voice message. Subukan ulit.',
+  'Sent a file': 'Nagpadala ng file',
   Yes: 'Oo',
   No: 'Hindi',
   'Yes, confirm': 'Oo, ituloy',

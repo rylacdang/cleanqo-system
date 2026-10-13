@@ -3,6 +3,7 @@ export interface ChatUploadAttachment {
   name: string;
   mimeType: string;
   size?: number;
+  file?: Blob;
 }
 
 export interface ChatUser {
@@ -17,7 +18,7 @@ export interface ChatUser {
 export interface ChatAttachment {
   url: string;
   name: string;
-  type: 'image' | 'file';
+  type: 'image' | 'audio' | 'file';
   size: number;
 }
 

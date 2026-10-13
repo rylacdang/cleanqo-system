@@ -160,7 +160,13 @@ export default function CustomerMessagesScreen() {
                 >
                   {item.latest_message?.body ||
                     (item.latest_message?.attachment
-                      ? t('Sent a photo')
+                      ? t(
+                          item.latest_message.attachment.type === 'audio'
+                            ? 'Voice message'
+                            : item.latest_message.attachment.type === 'image'
+                              ? 'Sent a photo'
+                              : 'Sent a file',
+                        )
                       : t('Say hello to start chatting'))}
                 </Text>
               </View>

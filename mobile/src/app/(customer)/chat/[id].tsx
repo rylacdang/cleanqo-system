@@ -180,6 +180,7 @@ export default function CustomerChatDetailScreen() {
         attachmentUri: attachment?.uri,
         attachmentName: attachment?.name,
         attachmentMimeType: attachment?.mimeType,
+        attachmentFile: attachment?.file,
       });
       scrollToBottom(true);
     },

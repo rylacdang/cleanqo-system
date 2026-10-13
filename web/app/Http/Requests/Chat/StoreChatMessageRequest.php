@@ -29,7 +29,7 @@ class StoreChatMessageRequest extends FormRequest
                 'nullable',
                 'file',
                 'max:10240',
-                'mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,txt,zip',
+                'mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,txt,zip,m4a,mp3,mp4,wav,aac,ogg,webm',
             ],
         ];
     }

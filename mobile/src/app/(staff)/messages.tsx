@@ -226,7 +226,13 @@ function StaffMessagesContent() {
       const isUnread = item.unread_count > 0;
       const snippet =
         item.latest_message?.attachment && !item.latest_message?.body
-          ? t('Sent a photo')
+          ? t(
+              item.latest_message.attachment.type === 'audio'
+                ? 'Voice message'
+                : item.latest_message.attachment.type === 'image'
+                  ? 'Sent a photo'
+                  : 'Sent a file',
+            )
           : item.latest_message?.body || t('Say hello to start chatting');
 
       return (

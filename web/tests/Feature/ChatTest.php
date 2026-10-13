@@ -7,6 +7,8 @@ use App\Events\MessagesRead;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Repositories\Chat\ChatMessageRepositoryInterface;
+use App\Services\ChatService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -183,6 +185,74 @@ test('user can send a message with an image attachment', function () {
     expect($message)->not->toBeNull();
     expect($message->attachment_path)->not->toBeNull();
     Storage::disk('public')->assertExists($message->attachment_path);
+});
+
+test('chat participants can send a voice attachment without text', function (string $role, string $extension, string $mime) {
+    $conversation = Conversation::create([
+        'user_one_id' => min($this->customer->id, $this->staff->id),
+        'user_two_id' => max($this->customer->id, $this->staff->id),
+    ]);
+    $audio = UploadedFile::fake()->create('voice.'.$extension, 100, $mime);
+    $this->actingAs($this->{$role}, 'sanctum')
+        ->postJson('/api/v1/'.$role.'/chat/'.$conversation->id.'/messages', ['attachment' => $audio])
+        ->assertCreated()->assertJsonPath('data.body', null)
+        ->assertJsonPath('data.attachment.type', 'audio')
+        ->assertJsonPath('data.attachment.name', 'voice.'.$extension);
+
+    $message = ChatMessage::where('conversation_id', $conversation->id)->first();
+    Storage::disk('public')->assertExists($message->attachment_path);
+    Event::assertDispatched(MessageSent::class, fn ($event) => $event->message->attachment_type === 'audio');
+    $this->getJson('/api/v1/'.$role.'/chat/'.$conversation->id)->assertOk()->assertJsonPath('data.messages.0.attachment.type', 'audio');
+})->with([
+    ['customer', 'm4a', 'audio/mp4'], ['staff', 'm4a', 'audio/x-m4a'],
+    ['customer', 'webm', 'video/webm'], ['staff', 'wav', 'audio/wav'],
+]);
+
+test('oversized voice attachments are rejected without saving a message', function () {
+    $conversation = Conversation::create(['user_one_id' => $this->customer->id, 'user_two_id' => $this->staff->id]);
+    $this->actingAs($this->customer, 'sanctum')->postJson('/api/v1/customer/chat/'.$conversation->id.'/messages', [
+        'attachment' => UploadedFile::fake()->create('voice.m4a', 10241, 'audio/mp4'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('attachment');
+    expect(Storage::disk('public')->allFiles('chat-attachments'))->toBe([]);
+    $this->assertDatabaseCount('chat_messages', 0);
+});
+
+test('voice classification uses file content instead of the supplied MIME header', function () {
+    $conversation = Conversation::create(['user_one_id' => $this->customer->id, 'user_two_id' => $this->staff->id]);
+    $wav = 'RIFF'.pack('V', 1636).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16).'data'.pack('V', 1600).str_repeat("\0", 1600);
+    $fixture = UploadedFile::fake()->createWithContent('voice.wav', $wav);
+    $upload = new UploadedFile($fixture->getPathname(), 'voice.wav', 'image/jpeg', null, true);
+    $this->actingAs($this->customer, 'sanctum')->postJson('/api/v1/customer/chat/'.$conversation->id.'/messages', ['attachment' => $upload])
+        ->assertCreated()->assertJsonPath('data.attachment.type', 'audio');
+});
+
+test('nonparticipants cannot send voice messages', function () {
+    $conversation = Conversation::create(['user_one_id' => $this->customer->id, 'user_two_id' => $this->staff->id]);
+    $this->actingAs($this->otherCustomer, 'sanctum')->postJson('/api/v1/customer/chat/'.$conversation->id.'/messages', [
+        'attachment' => UploadedFile::fake()->create('voice.m4a', 100, 'audio/mp4'),
+    ])->assertForbidden();
+    expect(Storage::disk('public')->allFiles('chat-attachments'))->toBe([]);
+    $this->assertDatabaseCount('chat_messages', 0);
+});
+
+test('deleting a voice message removes its audio file', function () {
+    $conversation = Conversation::create(['user_one_id' => $this->customer->id, 'user_two_id' => $this->staff->id]);
+    $this->actingAs($this->customer, 'sanctum')->postJson('/api/v1/customer/chat/'.$conversation->id.'/messages', [
+        'attachment' => UploadedFile::fake()->create('voice.m4a', 100, 'audio/mp4'),
+    ])->assertCreated();
+    $message = ChatMessage::where('conversation_id', $conversation->id)->first();
+    $this->deleteJson('/api/v1/customer/chat/messages/'.$message->id)->assertOk();
+    Storage::disk('public')->assertMissing($message->attachment_path);
+});
+
+test('chat attachment uploads are removed when message persistence fails', function () {
+    $conversation = Conversation::create(['user_one_id' => $this->customer->id, 'user_two_id' => $this->staff->id]);
+    $repository = Mockery::mock(ChatMessageRepositoryInterface::class);
+    $repository->shouldReceive('create')->once()->andThrow(new RuntimeException('Database failure'));
+    $service = new ChatService($repository);
+    expect(fn () => $service->sendMessage($conversation, $this->customer->id, null, UploadedFile::fake()->create('voice.m4a', 100, 'audio/mp4')))
+        ->toThrow(RuntimeException::class, 'Database failure');
+    expect(Storage::disk('public')->allFiles('chat-attachments'))->toBe([]);
 });
 
 test('viewing a conversation marks unread messages as read and broadcasts MessagesRead', function () {

@@ -20,6 +20,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { toast } from '@/components/ui/sonner';
 import { resolveAttachmentUrl } from '@/config/env';
 import { ChatMessage } from '@/types/chat';
+import { ChatAudio } from './chat-audio';
 
 interface ChatBubbleProps {
   message: ChatMessage;
@@ -183,6 +184,9 @@ export const ChatBubble = React.memo(function ChatBubble({
           )}
 
           {/* Messenger-style document card: wider, 1 row for Tap to download */}
+          {message.attachment?.type === 'audio' && (
+            <ChatAudio uri={resolveAttachmentUrl(message.attachment.url)} isMine={isMine} />
+          )}
           {hasFile && (
             <TouchableOpacity
               activeOpacity={0.8}

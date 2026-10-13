@@ -12,6 +12,7 @@ import {
 import { deleteChatMessage } from '@/lib/chat-api';
 import { ChatMessage, ChatParticipant } from '@/types/chat';
 import { TypingIndicator } from './typing-indicator';
+import { ChatAudio } from './chat-audio';
 
 interface ChatMessagesProps {
     isTyping?: boolean;
@@ -242,9 +243,16 @@ export function ChatMessages({
                                             </button>
                                         )}
 
+                                        {msg.attachment?.type === 'audio' && (
+                                            <ChatAudio
+                                                key={msg.attachment.url}
+                                                src={msg.attachment.url}
+                                                isMine={isMine}
+                                            />
+                                        )}
                                         {/* Standalone File Card (Messenger style: dedicated card, no bubble layer) */}
                                         {msg.attachment &&
-                                            msg.attachment.type !== 'image' && (
+                                            msg.attachment.type === 'file' && (
                                                 <a
                                                     href={msg.attachment.url}
                                                     target="_blank"
