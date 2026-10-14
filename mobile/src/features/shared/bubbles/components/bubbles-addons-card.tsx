@@ -59,9 +59,11 @@ export function BubblesAddonsCard({ onSubmit, onClose }: BubblesAddonsCardProps)
     (sum, item) => sum + Number(item.unit_price) * quantities[item.id],
     0,
   );
-  const message = `For this booking, I want these optional add-ons: ${selected
-    .map((item) => `${quantities[item.id]} x ${item.name} (supply ID: ${item.id})`)
-    .join(', ')}.`;
+  const message = t('For this booking, I want these optional add-ons: {items}.', {
+    items: selected
+      .map((item) => `${quantities[item.id]} x ${item.name} (supply ID: ${item.id})`)
+      .join(', '),
+  });
 
   return (
     <View className="mx-4 mb-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900">
@@ -156,7 +158,7 @@ export function BubblesAddonsCard({ onSubmit, onClose }: BubblesAddonsCardProps)
           label={t('No add-ons')}
           variant="outline"
           size="md"
-          onPress={() => onSubmit('No add-ons for this booking, please.')}
+          onPress={() => onSubmit(t('No add-ons for this booking, please.'))}
         />
       </View>
     </View>

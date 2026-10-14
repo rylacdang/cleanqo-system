@@ -260,4 +260,52 @@ export const bubblesChatTagalog = {
   Photo: 'Larawan',
   Document: 'Dokumento',
   'CleanQo Chat': 'Chat ng CleanQo',
+
+  'Create a booking': 'Mag-book ng labada',
+  'What laundry services do you offer and how much do they cost?':
+    'Anong mga serbisyo sa labada ang available at magkano ang mga ito?',
+  'Which washing machines and dryers are currently available?':
+    'Alin sa mga washer at dryer ang bakante ngayon?',
+  'What is the status of my active laundry orders?':
+    'Ano na ang status ng mga aktibo kong laundry order?',
+  'How do I remove tough coffee, grease, and ink stains?':
+    'Paano alisin ang matitinding mantsa ng kape, grasa, at tinta?',
+  'What are your operating hours and payment methods?':
+    'Ano ang oras ng operasyon at mga paraan ng pagbabayad ninyo?',
+  'Where is your shop located and how do I get there?':
+    'Saan ang shop ninyo at paano pumunta roon?',
+  'Which dryers are available right now for transfer?':
+    'Alin sa mga dryer ang bakante ngayon para sa paglipat?',
+  'Are we running low on any detergents, softeners, or bleach?':
+    'May kulang na ba tayong stock ng detergent, softener, o bleach?',
+  'Can you help me look up a customer booking code?':
+    'Puwede mo bang hanapin ang booking ng customer?',
+  'Show all machine bays and current running status.':
+    'Ipakita ang lahat ng bay ng makina at kung alin ang tumatakbo ngayon.',
+  'Are we running low on any detergents or softeners?':
+    'May kulang na ba tayong stock ng detergent o softener?',
+  'What are the shop operating hours and daily procedures?':
+    'Ano ang oras ng operasyon at mga pang-araw-araw na proseso ng shop?',
+  'What services do you offer and how much do they cost?':
+    'Anong mga serbisyo ang available at magkano ang mga ito?',
+  'Are washers and dryers available right now?': 'May bakanteng washer at dryer ba ngayon?',
+  'How do I remove tough coffee and grease stains?':
+    'Paano alisin ang matitinding mantsa ng kape at grasa?',
+  'What are your operating hours?': 'Ano ang oras ng operasyon ninyo?',
+  'What payment methods do you accept?': 'Anong mga paraan ng pagbabayad ang tinatanggap ninyo?',
+  'Which dryers are available right now?': 'Alin sa mga dryer ang bakante ngayon?',
+  'What are the shop operating hours?': 'Ano ang oras ng operasyon ng shop?',
+  'What is our exact shop address?': 'Ano ang eksaktong address ng shop natin?',
+  'For the booking: {details}.': 'Para sa booking: {details}.',
+  'Please intake walk-in booking for {service}, {mode}, {loads}, {payment}.':
+    'Pakitanggap ang walk-in booking para sa {service}, {mode}, {loads}, {payment}.',
+  'Please create a booking for {service}, {mode}, paying with {payment}.':
+    'Paki-book ako para sa {service}, {mode}, gamit ang {payment} sa pagbabayad.',
+  'For this booking, I want these optional add-ons: {items}.':
+    'Para sa booking na ito, gusto ko ang mga add-on na ito: {items}.',
+  'No add-ons for this booking, please.': 'Walang add-ons para sa booking na ito.',
+  'Wash Only (P80/load)': 'Laba lang (₱80/load)',
+  'Dry Only (P80/load)': 'Patuyo lang (₱80/load)',
+  'Wash & Dry (P160/load)': 'Laba at patuyo (₱160/load)',
+  'Wash, Dry & Fold (P275/load)': 'Laba, patuyo, at tupi (₱275/load)',
 } as const;

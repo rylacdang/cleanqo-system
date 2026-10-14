@@ -1,5 +1,5 @@
 import { themeKeyboardAppearance, themeColor, useTheme } from '@/theme';
-import { t, useTranslation } from '@/localization';
+import { t, useTranslation, localizeSystemText } from '@/localization';
 import React, { useState } from 'react';
 import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -337,21 +337,32 @@ export const BubblesQuestionCard = React.memo(function BubblesQuestionCard({
       const isPartialFlow = steps.length < 4;
 
       if (isPartialFlow) {
-        const parts = Object.values(updatedAnswers);
-        onSubmit(`For the booking: ${parts.join(', ')}.`);
+        const parts = Object.values(updatedAnswers).map(localizeSystemText);
+        onSubmit(t('For the booking: {details}.', { details: parts.join(', ') }));
         return;
       }
 
       // Full wizard compilation
-      const service = updatedAnswers.service_type || t('Wash & Dry');
-      const mode = updatedAnswers.service_mode || t('Drop-off');
-      const loads = role === 'staff' ? updatedAnswers.weight_loads || '' : '';
-      const payment = updatedAnswers.payment_method || updatedAnswers.payment_status || 'Cash';
+      const service = localizeSystemText(updatedAnswers.service_type || 'Wash & Dry');
+      const mode = localizeSystemText(updatedAnswers.service_mode || 'Drop-off');
+      const loads = role === 'staff' ? localizeSystemText(updatedAnswers.weight_loads || '') : '';
+      const payment = localizeSystemText(
+        updatedAnswers.payment_method || updatedAnswers.payment_status || 'Cash',
+      );
 
       const compiledPrompt =
         role === 'staff'
-          ? `Please intake walk-in booking for ${service}, ${mode}, ${loads}, ${payment}.`
-          : `Please create a booking for ${service}, ${mode}, paying with ${payment}.`;
+          ? t('Please intake walk-in booking for {service}, {mode}, {loads}, {payment}.', {
+              service,
+              mode,
+              loads,
+              payment,
+            })
+          : t('Please create a booking for {service}, {mode}, paying with {payment}.', {
+              service,
+              mode,
+              payment,
+            });
 
       onSubmit(compiledPrompt);
     } else {

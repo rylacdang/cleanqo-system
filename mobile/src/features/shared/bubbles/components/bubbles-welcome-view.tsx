@@ -14,7 +14,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Service & Pricing');
     },
-    prompt: 'What services do you offer and how much do they cost?',
+    get prompt() {
+      return t('What services do you offer and how much do they cost?');
+    },
     iconName: 'tag',
   },
   {
@@ -22,7 +24,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Machine Bays');
     },
-    prompt: 'Are washers and dryers available right now?',
+    get prompt() {
+      return t('Are washers and dryers available right now?');
+    },
     iconName: 'disc',
   },
   {
@@ -30,7 +34,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Track My Orders');
     },
-    prompt: 'What is the status of my active laundry orders?',
+    get prompt() {
+      return t('What is the status of my active laundry orders?');
+    },
     iconName: 'inbox',
   },
   {
@@ -38,7 +44,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Stain Guide');
     },
-    prompt: 'How do I remove tough coffee and grease stains?',
+    get prompt() {
+      return t('How do I remove tough coffee and grease stains?');
+    },
     iconName: 'feather',
   },
   {
@@ -46,7 +54,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Store Hours');
     },
-    prompt: 'What are your operating hours?',
+    get prompt() {
+      return t('What are your operating hours?');
+    },
     iconName: 'clock',
   },
   {
@@ -54,7 +64,9 @@ export const CUSTOMER_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Payment Methods');
     },
-    prompt: 'What payment methods do you accept?',
+    get prompt() {
+      return t('What payment methods do you accept?');
+    },
     iconName: 'credit-card',
   },
 ];
@@ -65,7 +77,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Available Dryers');
     },
-    prompt: 'Which dryers are available right now?',
+    get prompt() {
+      return t('Which dryers are available right now?');
+    },
     iconName: 'disc',
   },
   {
@@ -73,7 +87,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Supply Levels');
     },
-    prompt: 'Are we running low on any detergents or softeners?',
+    get prompt() {
+      return t('Are we running low on any detergents or softeners?');
+    },
     iconName: 'package',
   },
   {
@@ -81,7 +97,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Lookup Booking');
     },
-    prompt: 'Can you help me look up a customer booking code?',
+    get prompt() {
+      return t('Can you help me look up a customer booking code?');
+    },
     iconName: 'search',
   },
   {
@@ -89,7 +107,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Machine Bays');
     },
-    prompt: 'Show all machine bays and current running status.',
+    get prompt() {
+      return t('Show all machine bays and current running status.');
+    },
     iconName: 'activity',
   },
   {
@@ -97,7 +117,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Operating Hours');
     },
-    prompt: 'What are the shop operating hours?',
+    get prompt() {
+      return t('What are the shop operating hours?');
+    },
     iconName: 'clock',
   },
   {
@@ -105,7 +127,9 @@ export const STAFF_WELCOME_CARDS: BubblesSuggestion[] = [
     get label() {
       return t('Store Location');
     },
-    prompt: 'What is our exact shop address?',
+    get prompt() {
+      return t('What is our exact shop address?');
+    },
     iconName: 'map-pin',
   },
 ];

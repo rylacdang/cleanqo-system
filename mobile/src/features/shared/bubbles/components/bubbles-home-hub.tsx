@@ -26,7 +26,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('🫧 Book Laundry\nAssistant');
     },
-    prompt: 'Create a booking',
+    get prompt() {
+      return t('Create a booking');
+    },
     iconName: 'zap' as const,
     badgeBg: 'bg-[#E0F7FC] dark:bg-[#083344]',
     badgeBorder: 'border-[#01B5E5]/25',
@@ -38,7 +40,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Services &\nPricing');
     },
-    prompt: 'What laundry services do you offer and how much do they cost?',
+    get prompt() {
+      return t('What laundry services do you offer and how much do they cost?');
+    },
     iconName: 'tag' as const,
     badgeBg: 'bg-[#E0F7FC] dark:bg-[#083344]',
     badgeBorder: 'border-[#01B5E5]/25',
@@ -49,7 +53,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Machine Bay\nStatus');
     },
-    prompt: 'Which washing machines and dryers are currently available?',
+    get prompt() {
+      return t('Which washing machines and dryers are currently available?');
+    },
     iconName: 'disc' as const,
     badgeBg: 'bg-[#E6FAF6]',
     badgeBorder: 'border-[#0F766E]/25',
@@ -60,7 +66,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Track Active\nOrders');
     },
-    prompt: 'What is the status of my active laundry orders?',
+    get prompt() {
+      return t('What is the status of my active laundry orders?');
+    },
     iconName: 'inbox' as const,
     badgeBg: 'bg-[#F1ECFF] dark:bg-[#2E1065]',
     badgeBorder: 'border-[#7352C7]/25',
@@ -71,7 +79,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Stain Removal\nGuide');
     },
-    prompt: 'How do I remove tough coffee, grease, and ink stains?',
+    get prompt() {
+      return t('How do I remove tough coffee, grease, and ink stains?');
+    },
     iconName: 'feather' as const,
     badgeBg: 'bg-[#FFF4D6] dark:bg-[#451A03]',
     badgeBorder: 'border-[#B45309]/25',
@@ -82,7 +92,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Operating Hours\n& GCash');
     },
-    prompt: 'What are your operating hours and payment methods?',
+    get prompt() {
+      return t('What are your operating hours and payment methods?');
+    },
     iconName: 'clock' as const,
     badgeBg: 'bg-[#EDF3FD]',
     badgeBorder: 'border-[#1D4ED8]/25',
@@ -93,7 +105,9 @@ const CUSTOMER_CAROUSEL_CARDS = [
     get title() {
       return t('Store Location\nDetails');
     },
-    prompt: 'Where is your shop located and how do I get there?',
+    get prompt() {
+      return t('Where is your shop located and how do I get there?');
+    },
     iconName: 'map-pin' as const,
     badgeBg: 'bg-[#E0F7FC] dark:bg-[#083344]',
     badgeBorder: 'border-[#01B5E5]/25',
@@ -107,7 +121,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('🫧 Walk-in\nIntake Wizard');
     },
-    prompt: 'Create a booking',
+    get prompt() {
+      return t('Create a booking');
+    },
     iconName: 'zap' as const,
     badgeBg: 'bg-[#E0F7FC] dark:bg-[#083344]',
     badgeBorder: 'border-[#01B5E5]/25',
@@ -119,7 +135,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Available\nDryers');
     },
-    prompt: 'Which dryers are available right now for transfer?',
+    get prompt() {
+      return t('Which dryers are available right now for transfer?');
+    },
     iconName: 'disc' as const,
     badgeBg: 'bg-[#E0F7FC] dark:bg-[#083344]',
     badgeBorder: 'border-[#01B5E5]/25',
@@ -130,7 +148,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Supply &\nInventory');
     },
-    prompt: 'Are we running low on any detergents, softeners, or bleach?',
+    get prompt() {
+      return t('Are we running low on any detergents, softeners, or bleach?');
+    },
     iconName: 'package' as const,
     badgeBg: 'bg-[#E6FAF6]',
     badgeBorder: 'border-[#0F766E]/25',
@@ -141,7 +161,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Lookup Customer\nBooking');
     },
-    prompt: 'Can you help me look up a customer booking code?',
+    get prompt() {
+      return t('Can you help me look up a customer booking code?');
+    },
     iconName: 'search' as const,
     badgeBg: 'bg-[#F1ECFF] dark:bg-[#2E1065]',
     badgeBorder: 'border-[#7352C7]/25',
@@ -152,7 +174,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Machine Telemetry\n& Bays');
     },
-    prompt: 'Show all machine bays and current running status.',
+    get prompt() {
+      return t('Show all machine bays and current running status.');
+    },
     iconName: 'activity' as const,
     badgeBg: 'bg-[#FFF4D6] dark:bg-[#451A03]',
     badgeBorder: 'border-[#B45309]/25',
@@ -163,7 +187,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Low Stock\nAlerts');
     },
-    prompt: 'Are we running low on any detergents or softeners?',
+    get prompt() {
+      return t('Are we running low on any detergents or softeners?');
+    },
     iconName: 'alert-triangle' as const,
     badgeBg: 'bg-[#FEF2F2] dark:bg-[#450A0A]',
     badgeBorder: 'border-[#EF4444]/25',
@@ -174,7 +200,9 @@ const STAFF_CAROUSEL_CARDS = [
     get title() {
       return t('Store Hours &\nProcedures');
     },
-    prompt: 'What are the shop operating hours and daily procedures?',
+    get prompt() {
+      return t('What are the shop operating hours and daily procedures?');
+    },
     iconName: 'clock' as const,
     badgeBg: 'bg-[#EDF3FD]',
     badgeBorder: 'border-[#1D4ED8]/25',
