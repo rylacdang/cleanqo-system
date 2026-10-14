@@ -50,7 +50,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
 
   const pulse = useVoiceOrbMotion(visible && (isRecording || isPlayingVoice), reduceMotion);
   const entrance = useVoiceModalEntrance(visible, reduceMotion);
-  const hasResponse = !!aiResponse && !isRecording;
+  const hasResponse = !!aiResponse;
 
   // Start listening automatically on open; stop everything immediately on close.
   useEffect(() => {
@@ -213,6 +213,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
               <BubblesVoiceResponse
                 response={aiResponse}
                 isStreaming={isProcessing}
+                isRecording={isRecording}
                 isPlayingVoice={isPlayingVoice}
                 onTogglePlayback={toggleSpeakResponse}
               />

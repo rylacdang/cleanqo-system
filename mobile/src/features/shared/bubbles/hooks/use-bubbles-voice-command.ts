@@ -68,7 +68,6 @@ export function useBubblesVoiceCommand({
     isCancelledRef.current = false;
     setError(null);
     setTranscription(null);
-    setAiResponse(null);
 
     // Stop replies while allowing an idle, silent voice warmup to finish.
     await bubblesVoiceService.stop(true);
@@ -198,7 +197,7 @@ export function useBubblesVoiceCommand({
           if (!request.signal.aborted) setTranscription(text);
         },
         onText: (text) => {
-          if (request.signal.aborted || isCancelledRef.current) return;
+          if (request.signal.aborted || isCancelledRef.current || !text.trim()) return;
 
           setAiResponse(text);
           speech?.update(text);
@@ -293,7 +292,6 @@ export function useBubblesVoiceCommand({
       isCancelledRef.current = false;
       stopSpeaking();
       setError(null);
-      setAiResponse(null);
       setIsProcessing(true);
 
       try {
@@ -334,7 +332,7 @@ export function useBubblesVoiceCommand({
   );
 
   const toggleSpeakResponse = useCallback(() => {
-    if (!aiResponse) return;
+    if (!aiResponse || isRecording) return;
 
     if (isPlayingVoice) {
       speechStreamRef.current?.stop();
@@ -350,7 +348,7 @@ export function useBubblesVoiceCommand({
         onError: () => setIsPlayingVoice(false),
       });
     }
-  }, [aiResponse, isPlayingVoice, isProcessing]);
+  }, [aiResponse, isPlayingVoice, isProcessing, isRecording]);
 
   return {
     isRecording,

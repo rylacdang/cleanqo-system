@@ -7,6 +7,7 @@ import { BubblesMarkdown } from './bubbles-markdown';
 interface BubblesVoiceResponseProps {
   response: string;
   isStreaming?: boolean;
+  isRecording?: boolean;
   isPlayingVoice: boolean;
   onTogglePlayback: () => void;
 }
@@ -14,6 +15,7 @@ interface BubblesVoiceResponseProps {
 export function BubblesVoiceResponse({
   response,
   isStreaming = false,
+  isRecording = false,
   isPlayingVoice,
   onTogglePlayback,
 }: BubblesVoiceResponseProps) {
@@ -30,12 +32,15 @@ export function BubblesVoiceResponse({
         </Text>
         <TouchableOpacity
           onPress={onTogglePlayback}
-          disabled={isStreaming && !isPlayingVoice}
+          disabled={isRecording || (isStreaming && !isPlayingVoice)}
           accessibilityRole="button"
           accessibilityLabel={
             isPlayingVoice ? t('Stop spoken response') : t('Play spoken response')
           }
-          accessibilityState={{ selected: isPlayingVoice }}
+          accessibilityState={{
+            selected: isPlayingVoice,
+            disabled: isRecording || (isStreaming && !isPlayingVoice),
+          }}
           activeOpacity={0.7}
           className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
             isPlayingVoice
