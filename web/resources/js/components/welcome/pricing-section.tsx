@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Check, Droplets, Package, RotateCcw, Wind } from 'lucide-react';
-import { register } from '@/routes';
+import { login } from '@/routes';
 
 const SERVICES = [
     {
@@ -170,14 +170,14 @@ export function WelcomePricing() {
                             </div>
 
                             <Link
-                                href={register()}
+                                href={login()}
                                 className={`w-full rounded-xl py-3 text-center text-xs font-bold transition-all ${
                                     srv.featured
                                         ? 'bg-[#01B5E5] text-white shadow-md shadow-[#01B5E5]/25 hover:bg-[#0284C7]'
                                         : 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                                 }`}
                             >
-                                Get Started
+                                Log in
                             </Link>
                         </div>
                     );

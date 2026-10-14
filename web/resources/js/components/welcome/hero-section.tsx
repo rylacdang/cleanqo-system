@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, Clock, Play, ShieldCheck, Wallet } from 'lucide-react';
-import { dashboard, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 import type { User } from '@/types/auth';
 
 interface HeroSectionProps {
@@ -43,13 +43,11 @@ export function WelcomeHero({ auth }: HeroSectionProps) {
                     {/* CTA Cluster */}
                     <div className="gsap-hero-cta mb-8 flex w-full flex-col items-stretch gap-3 sm:mb-10 sm:w-auto sm:flex-row sm:items-center">
                         <Link
-                            href={auth.user ? dashboard() : register()}
+                            href={auth.user ? dashboard() : login()}
                             className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#01B5E5] px-5 py-3 text-xs font-extrabold text-white shadow-xl shadow-[#01B5E5]/25 transition-all duration-300 hover:bg-[#0284C7] active:scale-[0.98] sm:w-auto sm:px-6 sm:py-3.5 sm:text-sm"
                         >
                             <span>
-                                {auth.user
-                                    ? 'Go to Dashboard'
-                                    : 'Create Your Account'}
+                                {auth.user ? 'Go to Dashboard' : 'Log in'}
                             </span>
                             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </Link>

@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
+// import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -129,7 +129,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             <PasskeyVerify separator="or" />
                         </div> */}
 
-                        {/* Don't have an account footer */}
+                        {/* Registration is unavailable on the admin website.
                         <div className="pt-3 text-center text-xs text-slate-500 sm:pt-4 sm:text-sm dark:text-slate-400">
                             Don't have an account?{' '}
                             <TextLink
@@ -140,6 +140,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 Sign Up
                             </TextLink>
                         </div>
+                        */}
                     </>
                 )}
             </Form>

@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import { login, register } from '@/routes';
+import { login } from '@/routes';
 
 export function WelcomeCta() {
     return (
@@ -20,24 +20,26 @@ export function WelcomeCta() {
                         Ready for laundry freedom?
                     </h2>
                     <p className="mb-6 text-xs leading-relaxed font-medium text-slate-300 sm:text-sm md:text-base">
-                        Choose your service, send a booking request, and follow
-                        your laundry from staff intake to pickup. Need help? Ask
-                        Bubbles or message the team.
+                        Use the CleanQo mobile app to book and track your
+                        laundry. Administrators can log in here to manage shop
+                        operations.
                     </p>
                     <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
                         <Link
-                            href={register()}
+                            href={login()}
                             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#01B5E5] px-6 text-xs font-bold text-white shadow-lg shadow-[#01B5E5]/25 transition-all hover:bg-[#0284C7] active:scale-[0.98] sm:h-12 sm:w-auto sm:px-7 sm:text-sm"
                         >
-                            <span>Get Started Now</span>
+                            <span>Log in</span>
                             <ArrowRight className="h-4 w-4" />
                         </Link>
+                        {/* Customer web login is unavailable.
                         <Link
                             href={login()}
                             className="inline-flex h-11 w-full items-center justify-center rounded-full border border-white/20 bg-white/10 px-6 text-xs font-bold text-white transition-all hover:bg-white/15 active:scale-[0.98] sm:h-12 sm:w-auto sm:px-7 sm:text-sm"
                         >
                             <span>Customer Log In</span>
                         </Link>
+                        */}
                     </div>
                 </div>
 

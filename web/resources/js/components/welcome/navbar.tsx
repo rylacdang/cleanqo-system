@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
+// import { register } from '@/routes';
 import type { User } from '@/types/auth';
 
 interface NavbarProps {
@@ -97,10 +98,10 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
                                 Log in
                             </Link>
                             <Link
-                                href={register()}
+                                href={login()}
                                 className="inline-flex items-center gap-1.5 rounded-full bg-[#01B5E5] px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-[#01B5E5]/20 transition-all hover:bg-[#0284C7] active:scale-[0.98] sm:px-4 sm:py-2 sm:text-xs"
                             >
-                                <span>Start Laundry</span>
+                                <span>Get Started</span>
                                 <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
                         </>
@@ -177,13 +178,13 @@ export function WelcomeNavbar({ auth }: NavbarProps) {
                                     href={login()}
                                     className="py-2 text-center text-xs font-bold text-slate-700 dark:text-slate-300"
                                 >
-                                    Log In
+                                    Log in
                                 </Link>
                                 <Link
-                                    href={register()}
+                                    href={login()}
                                     className="rounded-xl bg-[#01B5E5] py-2.5 text-center text-xs font-bold text-white shadow-md shadow-[#01B5E5]/20"
                                 >
-                                    Create Free Account
+                                    Get Started
                                 </Link>
                             </div>
                         )}
