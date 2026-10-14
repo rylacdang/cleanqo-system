@@ -16,7 +16,10 @@ beforeEach(function () {
 });
 
 test('supply forecasts use the agent OpenAI mini model and structured output', function () {
-    config(['ai.providers.openai.key' => 'test-key']);
+    config([
+        'ai.providers.openai.key' => 'test-key',
+        'ai.providers.openai.store' => false,
+    ]);
     Http::preventStrayRequests();
     Http::fake(['https://api.openai.com/v1/responses' => Http::response([
         'id' => 'resp_forecast', 'status' => 'completed', 'model' => 'gpt-4.1-mini',

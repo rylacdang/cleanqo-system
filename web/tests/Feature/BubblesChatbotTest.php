@@ -812,7 +812,10 @@ test('bubbles stream requests keep authentication and input validation', functio
 
 test('bubbles sends only the current role workflow and preserves booking details across turns', function (string $role, string $included, string $excluded) {
     $user = User::factory()->{$role}()->create();
-    config(['ai.providers.openai.key' => 'test-key']);
+    config([
+        'ai.providers.openai.key' => 'test-key',
+        'ai.providers.openai.store' => false,
+    ]);
     Http::preventStrayRequests();
     Http::fake([
         'https://api.openai.com/v1/responses' => Http::response([

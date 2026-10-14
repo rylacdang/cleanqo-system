@@ -191,11 +191,24 @@ export function isAskingForBookingAddons(text: string): boolean {
   if (!text || /\bBKG-\d{8}-[A-Z0-9]+\b/i.test(text)) return false;
 
   const normalized = text.replace(/[\u2010-\u2015]/g, '-').replace(/[\u00a0\u202f]/g, ' ');
-  const mentionsAddons = /add[- ]?ons?|detergent|softener|panlaba|fabcon/i.test(normalized);
-  const asksForChoice =
-    /would you like|do you want|want any|which.*(?:prefer|like)|any optional|gusto|nais|dagdag|kailangan.*(?:ba|mo)|prefer none|\b(?:choose|select|pick)\b.*(?:add[- ]?ons?|detergent|softener)|\b(?:pumili|piliin)\b.*(?:add[- ]?ons?|panlaba|fabcon)/i.test(
-      normalized,
-    );
+  // Keep the selection request and its subject together. A stock answer can
+  // mention detergent and end with an unrelated "Would you like anything else?".
+  const choiceBeforeAddon =
+    /\b(?:would you like|do you want|want any|would you prefer|any optional|choose|select|pick|gusto|nais|dagdag|pumili|piliin|kailangan)\b[^.!?\n]{0,120}\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b/i;
+  const specificAddonChoice =
+    /\b(?:which|what)\b[^.!?\n]{0,60}\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b[^.!?\n]{0,60}\b(?:prefer|like|want|choose|select|pick)\b/i;
+  const addonBeforeChoice =
+    /\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b[^.!?\n]{0,80}\b(?:prefer none|choose|select|pick|pumili|piliin)\b/i;
+  const inventoryInquiry =
+    /\b(?:stock|inventory|running low|low on|restock|reorder|remaining|available quantity|supplies left)\b/i;
 
-  return mentionsAddons && asksForChoice;
+  return normalized.split(/[.!?\n]+/).some((sentence) => {
+    if (inventoryInquiry.test(sentence)) return false;
+
+    return (
+      choiceBeforeAddon.test(sentence) ||
+      specificAddonChoice.test(sentence) ||
+      addonBeforeChoice.test(sentence)
+    );
+  });
 }
