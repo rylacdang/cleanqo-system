@@ -47,7 +47,7 @@ export const themeService = {
         useThemeStore.setState({ storageError: true });
       }
 
-      apply('system');
+      apply('light');
       useThemeStore.setState({ hydrated: true });
     })();
 
@@ -174,7 +174,8 @@ export const themeService = {
   },
 
   deactivate(): void {
-    apply('system');
+    // Guest screens use light mode; account preferences are restored on the next login.
+    apply('light');
 
     useThemeStore.setState((state) => ({
       activeUserId: null,

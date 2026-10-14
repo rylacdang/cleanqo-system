@@ -17,7 +17,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>(() => ({
-  preference: 'system',
+  preference: 'light',
   resolved: 'light',
 
   pending: {},
