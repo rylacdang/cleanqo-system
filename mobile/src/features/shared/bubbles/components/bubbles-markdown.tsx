@@ -456,12 +456,24 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
         continue;
       }
 
-      // Regular Paragraph Line
+      // Keep consecutive detail lines together; blank lines separate groups.
+      const paragraphLines = [trimmed];
+      i++;
+      while (i < rawLines.length) {
+        const nextTrimmed = rawLines[i].trim();
+        const startsBlock =
+          /^(?:#{1,4}\s|[-*]\s|\d+\.\s|```|\|)/.test(nextTrimmed) ||
+          /^(?:---|\*\*\*|___)$/.test(nextTrimmed);
+
+        if (!nextTrimmed || startsBlock) break;
+
+        paragraphLines.push(nextTrimmed);
+        i++;
+      }
       parsedBlocks.push({
         type: 'paragraph',
-        text: trimmed,
+        text: paragraphLines.join('\n'),
       });
-      i++;
     }
 
     return parsedBlocks;
@@ -509,8 +521,9 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
               <View
                 key={index}
                 style={{
-                  marginVertical: 3,
-                  marginBottom: isLast ? 0 : 8,
+                  marginTop: 2,
+                  marginBottom: isLast ? 0 : 12,
+                  paddingLeft: 14,
                   width: '100%',
                 }}
               >
@@ -520,7 +533,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     style={{
                       flexDirection: 'row',
                       alignItems: 'flex-start',
-                      marginVertical: 3,
+                      marginVertical: 2,
                     }}
                   >
                     <View
@@ -554,8 +567,9 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
               <View
                 key={index}
                 style={{
-                  marginVertical: 3,
-                  marginBottom: isLast ? 0 : 8,
+                  marginTop: 2,
+                  marginBottom: isLast ? 0 : 12,
+                  paddingLeft: 14,
                   width: '100%',
                 }}
               >
@@ -565,7 +579,7 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
                     style={{
                       flexDirection: 'row',
                       alignItems: 'flex-start',
-                      marginVertical: 3,
+                      marginVertical: 2,
                     }}
                   >
                     <Text
@@ -673,7 +687,12 @@ export const BubblesMarkdown = React.memo(function BubblesMarkdown({
               <View
                 key={index}
                 style={{
-                  marginBottom: isLast ? 0 : 10,
+                  marginBottom: isLast
+                    ? 0
+                    : blocks[index + 1]?.type === 'bullet_list' ||
+                        blocks[index + 1]?.type === 'numbered_list'
+                      ? 4
+                      : 8,
                   width: '100%',
                 }}
               >
