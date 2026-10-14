@@ -296,7 +296,7 @@ test('voice status confirmations obey the selected language and reject ambiguous
     $last = $this->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language, 'conversation_id' => $conversation])->assertOk();
     expect($last->json('data.response'))->toContain($language === 'tl' ? 'Nabago na' : 'Updated');
     expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
-    Http::assertSentCount(2);
+    Http::assertSentCount(1);
 })->with([['en', 'Confirm?'], ['tl', 'Itutuloy?']]);
 
 test('voice rate limits give retry guidance without retrying or exposing provider details', function (string $language, bool $streaming) {

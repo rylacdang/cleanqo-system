@@ -26,6 +26,7 @@ use App\Models\UserProfile;
 use App\Models\UserSetting;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Services\Bubbles\BubblesConfirmationService;
+use App\Services\Bubbles\BubblesReadOnlyService;
 use App\Services\Bubbles\BubblesStatusService;
 use App\Services\OperationService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -879,6 +881,77 @@ test('bubbles explains rate limit timing in the selected language without automa
     'Tagalog invalid timing' => ['tl', 'invalid', 'Busy si Bubbles ngayon. Subukan ulit maya-maya. Kung booking ang ginawa mo, tingnan muna ang bookings mo bago ulitin.'],
 ]);
 
+test('successful booking confirmations use one provider request and persist the complete tool turn', function (bool $streaming, string $language, string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    $arguments = ['service_type' => 'wash', 'payment_method' => 'cash'];
+    if ($role === 'staff') {
+        $arguments += ['weight_kg' => 8, 'loads_count' => 1, 'customer_name' => 'Jamie Test', 'customer_phone' => '09123456789', 'payment_status' => 'paid'];
+    }
+    $payload = bubblesStatusProviderReply($arguments, 'CreateBookingTool');
+    Http::fake(['*' => $streaming
+        ? Http::response(bubblesStatusProviderStream($payload), 200, ['Content-Type' => 'text/event-stream'])
+        : Http::response($payload)]);
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Book wash only.', 'language' => $language], $streaming ? ['Accept' => 'text/event-stream'] : []);
+    $response->assertOk();
+    $data = $streaming
+        ? collect(explode("\n\n", trim($response->streamedContent())))->map(fn ($frame) => json_decode(substr($frame, 6), true))->last()
+        : $response->json('data');
+    $booking = Booking::sole();
+    expect($data['response'])->toContain($booking->booking_code, $language === 'tl' ? 'Nagawa na ang booking' : 'Booking');
+    if ($role === 'customer') {
+        expect($booking->customer_id)->toBe($user->id);
+        expect($booking->weight_kg)->toBeNull();
+        expect($data['response'])->toContain($language === 'tl' ? 'kukumpirmahin ng staff' : 'Staff will confirm weight');
+    } else {
+        expect($booking->assigned_staff_id)->toBe($user->id);
+        expect($data['response'])->toContain('Jamie Test', '09123456789', '8 kg', '**Payment:**', 'Paid', '**Estimated pickup:**');
+    }
+    $stored = ConversationMessage::query()->where('conversation_id', $data['conversation_id'])->where('role', 'assistant')->sole();
+    expect($stored->content)->toContain($booking->booking_code);
+    expect($stored->tool_results[0]['name'])->toBe('CreateBookingTool');
+    Http::assertSentCount(1);
+})->with([[false, 'en', 'customer'], [true, 'en', 'customer'], [true, 'tl', 'customer'], [true, 'en', 'staff']]);
+
+test('exact reference lookups use one provider call and fresh authorized booking data', function (string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    $booking = Booking::factory()->create(['customer_id' => $user->id, 'booking_code' => 'BKG-20261014-ABCD']);
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['*' => Http::response(bubblesStatusProviderReply())]);
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Show booking BKG-20261014-ABCD'])->assertOk();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => str_contains(json_encode($request['input']), 'BKG-20261014-ABCD') && empty($request['tools'] ?? []));
+    $booking->update(['status' => BookingStatus::CANCELLED]);
+    $snapshot = app(BubblesReadOnlyService::class)->snapshot($user, 'Check booking BKG-20261014-ABCD');
+    $entry = $role === 'customer' ? $snapshot['data']['bookings'][0] : $snapshot['data'];
+    expect($entry['status_value'])->toBe('cancelled');
+})->with(['staff', 'customer']);
+
+test('reference prefetch hides other customer bookings and leaves commands and multiple references to the agent', function () {
+    $user = User::factory()->customer()->create();
+    $other = User::factory()->customer()->create();
+    Booking::factory()->create(['customer_id' => $other->id, 'booking_code' => 'BKG-20261014-ABCD', 'customer_name' => 'Private Customer']);
+    $service = app(BubblesReadOnlyService::class);
+    $snapshot = $service->snapshot($user, 'Show booking BKG-20261014-ABCD');
+    expect($snapshot['data']['bookings'])->toBe([]);
+    expect($service->snapshot($user, 'Check BKG-20261014-ABCD and cancel it'))->toBeNull();
+    expect($service->snapshot($user, 'Show BKG-20261014-ABCD BKG-20261014-EFGH'))->toBeNull();
+});
+
+test('failed booking tools continue through the provider without claiming success', function () {
+    $user = User::factory()->customer()->create();
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['service_type' => 'invalid'], 'CreateBookingTool'))
+        ->push(bubblesStatusProviderReply())]);
+    $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Book laundry.'])->assertOk()->assertJsonPath('data.response', 'Action handled.');
+    $this->assertDatabaseCount('bookings', 0);
+    Http::assertSentCount(2);
+});
+
 test('streamed booking tools execute once and keep their payloads out of the reply stream', function () {
     $user = User::factory()->customer()->create();
     BubblesAssistantAgent::fake([
@@ -894,7 +967,7 @@ test('streamed booking tools execute once and keep their payloads out of the rep
     $events = collect(explode("\n\n", trim($response->streamedContent())))
         ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
     expect($events->pluck('type')->unique()->values()->all())->toBe(['start', 'delta', 'complete']);
-    expect($events->last()['response'])->toBe('Your laundry request is awaiting weighing.');
+    expect($events->last()['response'])->toContain('✅ **Booking request created**', '**Reference:**', 'Staff will confirm weight');
     $this->assertDatabaseCount('bookings', 1);
     $this->assertDatabaseHas('bookings', [
         'customer_id' => $user->id, 'intake_status' => 'awaiting_intake', 'weight_kg' => null,
@@ -936,7 +1009,7 @@ function bubblesStatusProviderStream(array $response): string
     return collect($events)->map(fn ($event) => 'data: '.json_encode($event)."\n\n")->implode('');
 }
 
-test('bubbles confirms a customer cancellation once and recovers a committed result after provider failure', function (bool $providerFailure) {
+test('bubbles confirms a customer cancellation once without a follow up provider request', function (bool $providerFailure) {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);
     config(['ai.providers.openai.key' => 'test-key']);
@@ -963,7 +1036,7 @@ test('bubbles confirms a customer cancellation once and recovers a committed res
     expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
     $this->postJson('/api/v1/bubbles', ['message' => 'Yes, confirm', 'conversation_id' => $conversation])->assertOk();
     $this->assertDatabaseCount('booking_status_histories', 1);
-    Http::assertSentCount(2);
+    Http::assertSentCount(1);
 })->with([false, true]);
 
 test('bubbles does not execute rejected expired or changed approvals', function (string $scenario) {
@@ -1049,9 +1122,7 @@ test('staff machine maintenance confirms before writing and restoring dispatches
     config(['ai.providers.openai.key' => 'test-key']);
     Http::fake(['*' => Http::sequence()
         ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'maintenance'], 'ChangeMachineStatusTool'))
-        ->push(bubblesStatusProviderReply())
-        ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'available'], 'ChangeMachineStatusTool'))
-        ->push(bubblesStatusProviderReply())]);
+        ->push(bubblesStatusProviderReply(['code' => $machine->code, 'status' => 'available'], 'ChangeMachineStatusTool'))]);
 
     $first = $this->actingAs($staff)->postJson('/api/v1/bubbles', ['message' => 'Mark '.$machine->code.' under maintenance'])->assertOk();
     expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
@@ -1065,6 +1136,7 @@ test('staff machine maintenance confirms before writing and restoring dispatches
     expect($machine->fresh()->status)->toBe(MachineStatus::AVAILABLE);
     Queue::assertPushed(AssignQueuedBookings::class);
     $this->assertDatabaseCount('machine_logs', 2);
+    Http::assertSentCount(2);
 });
 
 test('booking previews enforce intake machines ordered customer stages and staff ownership', function (string $scenario) {

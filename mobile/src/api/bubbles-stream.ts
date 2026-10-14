@@ -68,8 +68,20 @@ export async function streamBubbles(
     const decoder = new TextDecoder();
     let buffer = '';
     let text = '';
+    let pendingText = false;
+    let lastPublishedAt = Number.NEGATIVE_INFINITY;
     let transcription = '';
     let result: BubblesVoiceResponse | null = null;
+
+    const publishText = (force = false) => {
+      if (!pendingText) return;
+      const publishedAt = Date.now();
+      if (!force && publishedAt - lastPublishedAt < 100) return;
+      lastPublishedAt = publishedAt;
+      pendingText = false;
+      options.onText?.(text);
+      if (controller.signal.aborted) throw new Error(t('Bubbles could not be reached right now.'));
+    };
 
     const consume = () => {
       let boundary: number;
@@ -91,19 +103,26 @@ export async function streamBubbles(
         if (controller.signal.aborted)
           throw new Error(t('Bubbles could not be reached right now.'));
 
-        if (event.type === 'error') throw new Error(event.message);
+        if (event.type === 'error') {
+          publishText(true);
+          throw new Error(event.message);
+        }
 
         if (event.type === 'delta') {
           text += event.delta;
-          options.onText?.(text);
-
-          if (controller.signal.aborted)
-            throw new Error(t('Bubbles could not be reached right now.'));
+          pendingText = true;
         } else if (event.type === 'transcription') {
           transcription = event.transcription;
           options.onTranscription?.(transcription);
         } else if (event.type === 'complete') {
-          result = { ...event, transcription };
+          text = event.response;
+          pendingText = true;
+          publishText(true);
+          result = {
+            response: event.response,
+            conversation_id: event.conversation_id,
+            transcription,
+          };
         }
       }
     };
@@ -118,10 +137,12 @@ export async function streamBubbles(
       resetTimeout();
       buffer += decoder.decode(value, { stream: true });
       consume();
+      publishText();
     }
 
     buffer += decoder.decode();
     consume();
+    publishText(true);
 
     if (!result) throw new Error(t('Bubbles could not be reached right now.'));
 

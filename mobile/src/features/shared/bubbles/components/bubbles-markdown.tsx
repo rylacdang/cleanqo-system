@@ -1,7 +1,6 @@
 import { themeStyle, themeColor, useTheme } from '@/theme';
 import React, { useMemo } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { BubblesStreamText } from './bubbles-stream-text';
 
 export interface BubblesMarkdownProps {
@@ -317,14 +316,13 @@ const MarkdownTable = React.memo(function MarkdownTable({
 
 export const BubblesMarkdown = React.memo(function BubblesMarkdown({
   content,
-  streaming = false,
   theme: themeOverride,
   size = 'md',
 }: BubblesMarkdownProps) {
   const { resolved } = useTheme();
   const theme = themeOverride ?? resolved;
-  const reduceMotion = useReducedMotion();
-  const animate = streaming && !reduceMotion;
+  // Stable text spans avoid JS-driven animations for every arriving word.
+  const animate = false;
   const isDark = theme === 'dark';
   const isLg = size === 'lg';
   const textColor = isDark ? '#F1F5F9' : '#1E293B';

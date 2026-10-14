@@ -26,6 +26,7 @@ class BubblesService
         private readonly BookingRepositoryInterface $bookings,
         private readonly OperationService $operationServices,
         private readonly BubblesConfirmationService $confirmations,
+        private readonly BubblesReadOnlyService $readOnly,
     ) {}
 
     /**
@@ -47,7 +48,8 @@ class BubblesService
             }
 
             try {
-                $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $input['approval']);
+                $snapshot = $input['approval'] === null ? $this->readOnly->snapshot($user, $message) : null;
+                $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $input['approval'], $snapshot);
                 $response = $conversationId
                     ? $agent->continue($conversationId, as: $user)->prompt($input['input'])
                     : $agent->forUser($user)->prompt($input['input']);
@@ -210,7 +212,8 @@ class BubblesService
                 return;
             }
 
-            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $approval);
+            $snapshot = $approval === null ? $this->readOnly->snapshot($user, $message) : null;
+            $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $approval, $snapshot);
             $stream = $conversationId
                 ? $agent->continue($conversationId, as: $user)->stream($input['input'])
                 : $agent->forUser($user)->stream($input['input']);

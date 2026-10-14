@@ -149,6 +149,14 @@ class BubblesConfirmationService
     }
 
     /**
+     * Use the same localized wording for saved receipts and direct SDK confirmations.
+     */
+    public function formatResult(array $result, Language $language): string
+    {
+        return $this->result($result, $language);
+    }
+
+    /**
      * Explain the exact status change and its effects before confirmation.
      *
      * @param  array<string, mixed>  $preview
