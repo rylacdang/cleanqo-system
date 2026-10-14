@@ -24,6 +24,7 @@ import { BubblesInputBar } from './components/bubbles-input-bar';
 import { BubblesHistorySheet } from './components/bubbles-history-sheet';
 import { BubblesQuestionCard } from './components/bubbles-question-card';
 import { BubblesAddonsCard } from './components/bubbles-addons-card';
+import { BubblesConfirmationActions } from './components/bubbles-confirmation-actions';
 import {
   detectMissingBookingSteps,
   isBareBookingIntent,
@@ -372,15 +373,7 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
               data={messages}
               keyExtractor={(item) => item.id}
               extraData={isLoading}
-              renderItem={({ item }) => (
-                <BubblesBubble
-                  message={item}
-                  onRetry={handleSend}
-                  confirmation={item.id === lastMessage?.id ? confirmation : null}
-                  onConfirm={handleSend}
-                  disabled={isLoading}
-                />
-              )}
+              renderItem={({ item }) => <BubblesBubble message={item} onRetry={handleSend} />}
               contentContainerStyle={{ paddingTop: 12, paddingBottom: 16 }}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
@@ -401,7 +394,15 @@ export function BubblesChatView({ role }: BubblesChatViewProps) {
             ) : null}
 
             {/* Interactive Question Card */}
-            {showAddonsCard && !isLoading && !confirmation ? (
+            {confirmation && !isLoading && dismissedAiMessageId !== lastMessage?.id ? (
+              <BubblesConfirmationActions
+                key={lastMessage.id}
+                confirmation={confirmation}
+                disabled={isLoading}
+                onReply={handleSend}
+                onClose={handleQuestionClose}
+              />
+            ) : showAddonsCard && !isLoading && !confirmation ? (
               <BubblesAddonsCard
                 key={lastMessage.id}
                 onClose={handleQuestionClose}

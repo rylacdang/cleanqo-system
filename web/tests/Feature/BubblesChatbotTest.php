@@ -1039,6 +1039,34 @@ test('bubbles confirms a customer cancellation once without a follow up provider
     Http::assertSentCount(1);
 })->with([false, true]);
 
+test('staff advancement returns one backend confirmation and waits for yes or no before changing status', function (bool $approve) {
+    $staff = User::factory()->staff()->create();
+    $booking = Booking::factory()->create([
+        'assigned_staff_id' => $staff->id,
+        'status' => BookingStatus::READY_FOR_PICKUP,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'payment_status' => 'paid',
+    ]);
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['*' => Http::sequence()
+        ->push(bubblesStatusProviderReply(['code' => $booking->booking_code, 'status' => 'completed']))
+        ->push(bubblesStatusProviderReply())]);
+
+    $first = $this->actingAs($staff)->postJson('/api/v1/bubbles', ['message' => 'Advance the status of '.$booking->booking_code])->assertOk();
+    expect($first->json('data.response'))->toContain($booking->booking_code, "Confirm? Say 'Yes, confirm' or 'No'.");
+    expect($booking->fresh()->status)->toBe(BookingStatus::READY_FOR_PICKUP);
+    $this->assertDatabaseCount('booking_status_histories', 0);
+    Http::assertSentCount(1);
+
+    $this->postJson('/api/v1/bubbles', [
+        'message' => $approve ? 'Yes, confirm' : 'No',
+        'conversation_id' => $first->json('data.conversation_id'),
+    ])->assertOk();
+    expect($booking->fresh()->status)->toBe($approve ? BookingStatus::COMPLETED : BookingStatus::READY_FOR_PICKUP);
+    $this->assertDatabaseCount('booking_status_histories', $approve ? 1 : 0);
+})->with([true, false]);
+
 test('bubbles does not execute rejected expired or changed approvals', function (string $scenario) {
     $customer = User::factory()->customer()->create();
     $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::PENDING]);

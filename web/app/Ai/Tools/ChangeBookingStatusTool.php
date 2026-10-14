@@ -31,7 +31,7 @@ class ChangeBookingStatusTool implements Approvable, Tool
      */
     public function description(): Stringable|string
     {
-        return 'Propose a booking status change for one exact code. Always requires human confirmation. Use fresh lookup data and existing permissions. Never guess a code or treat questions as commands.';
+        return 'Prepare the backend confirmation for one booking stage change, including next-stage requests or starting washing/drying on its assigned machine. Resolve the exact code and target status from fresh lookup data and the requested intent; ask for clarification when unclear. Call without asking for confirmation first: this tool pauses for human approval before any write. Existing permissions and transition checks apply. Never guess a code or treat questions as commands.';
     }
 
     /**
