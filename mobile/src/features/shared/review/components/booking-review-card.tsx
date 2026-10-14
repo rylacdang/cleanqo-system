@@ -225,6 +225,7 @@ export function BookingReviewCard({
             />
             <Button
               label={t('Add photos')}
+              labelStyle={{ fontSize: 13 }}
               variant="outline"
               size="md"
               className="mt-3"

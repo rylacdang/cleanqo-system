@@ -70,15 +70,6 @@ export function ReviewRating({
 
   return (
     <View className={centered ? 'items-center' : ''}>
-      {!compact && onChange && (
-        <View
-          className="h-24 justify-center"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {rating === 5 && <ReviewLaundryIcon selected size={84} />}
-        </View>
-      )}
       <View
         className="flex-row items-center gap-1.5"
         accessibilityLabel={onChange ? undefined : t('{value1} out of 5', { value1: rating })}

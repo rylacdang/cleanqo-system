@@ -322,11 +322,11 @@ export function BaseModal({
               customHeader
             ) : (
               <View className="flex-row items-center justify-between border-b border-slate-100 pb-3 mb-2 dark:border-slate-800">
-                <View className="flex-1 pr-3">
+                <View className="flex-1 min-w-0 pr-3">
                   <View className="flex-row items-center gap-2.5">
                     {badge}
                     {title && (
-                      <Text className="text-base font-black text-slate-900 dark:text-slate-100">
+                      <Text className="flex-1 min-w-0 text-base font-black text-slate-900 dark:text-slate-100">
                         {title}
                       </Text>
                     )}

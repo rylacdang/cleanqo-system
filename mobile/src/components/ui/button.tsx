@@ -2,7 +2,9 @@ import { themeStyle, themeColor, useTheme } from '@/theme';
 import React from 'react';
 import {
   ActivityIndicator,
+  StyleProp,
   Text,
+  TextStyle,
   TouchableOpacity,
   TouchableOpacityProps,
   View,
@@ -15,6 +17,7 @@ interface ButtonProps extends TouchableOpacityProps {
   loading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  labelStyle?: StyleProp<TextStyle>;
 }
 
 export function Button({
@@ -24,6 +27,7 @@ export function Button({
   loading = false,
   leftIcon,
   rightIcon,
+  labelStyle,
   disabled,
   className = '',
   ...props
@@ -71,7 +75,7 @@ export function Button({
           {leftIcon && <View className="mr-2.5 shrink-0">{leftIcon}</View>}
           <Text
             className={`${textStyles} text-center leading-none ${isSocial ? 'shrink' : ''}`}
-            style={{ textAlignVertical: 'center', includeFontPadding: false }}
+            style={[{ textAlignVertical: 'center', includeFontPadding: false }, labelStyle]}
             numberOfLines={isSocial ? 1 : undefined}
             adjustsFontSizeToFit={isSocial}
             minimumFontScale={0.85}
