@@ -1,4 +1,4 @@
-import { themeStyle, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTranslation } from '@/localization';
+import { ReviewLaundryIcon } from './review-laundry-icon';
 
 interface Props {
   rating: number;
@@ -20,46 +21,22 @@ interface Props {
 
 const RATING_LABELS = ['Poor', 'Fair', 'Okay', 'Good', 'Excellent'] as const;
 
-function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { value: number }) {
+function RatingIcon({ value, rating, onChange, disabled, compact }: Props & { value: number }) {
   useTheme();
   const { t } = useTranslation();
   const scale = useSharedValue(1);
   const reduceMotion = useReducedMotion();
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const selected = value <= rating;
-  const size = compact ? 18 : 30;
+  const size = compact ? 24 : 44;
 
-  const bubble = (
-    <Animated.View
-      style={themeStyle([
-        animatedStyle,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          borderWidth: 1.5,
-          borderColor: selected ? '#01B5E5' : '#CBD5E1',
-          backgroundColor: selected ? '#01B5E5' : '#F8FAFC',
-        },
-      ])}
-    >
-      <View
-        style={themeStyle({
-          position: 'absolute',
-          top: size * 0.18,
-          left: size * 0.18,
-          width: size * 0.32,
-          height: size * 0.16,
-          borderRadius: size,
-          transform: [{ rotate: '-40deg' }],
-          backgroundColor: selected ? '#FFFFFF' : '#E2E8F0',
-          opacity: 0.8,
-        })}
-      />
+  const icon = (
+    <Animated.View style={[animatedStyle, { width: size, height: size }]}>
+      <ReviewLaundryIcon selected={selected} size={size} />
     </Animated.View>
   );
 
-  if (!onChange) return bubble;
+  if (!onChange) return icon;
 
   return (
     <TouchableOpacity
@@ -76,7 +53,7 @@ function RatingBubble({ value, rating, onChange, disabled, compact }: Props & { 
         }
       }}
     >
-      {bubble}
+      {icon}
     </TouchableOpacity>
   );
 }
@@ -93,12 +70,21 @@ export function ReviewRating({
 
   return (
     <View className={centered ? 'items-center' : ''}>
+      {!compact && onChange && (
+        <View
+          className="h-24 justify-center"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {rating === 5 && <ReviewLaundryIcon selected size={84} />}
+        </View>
+      )}
       <View
         className="flex-row items-center gap-1.5"
         accessibilityLabel={onChange ? undefined : t('{value1} out of 5', { value1: rating })}
       >
         {[1, 2, 3, 4, 5].map((value) => (
-          <RatingBubble
+          <RatingIcon
             key={value}
             value={value}
             rating={rating}
@@ -117,7 +103,7 @@ export function ReviewRating({
         <Text
           className={`mt-2 text-xs font-semibold text-slate-500  dark:text-slate-400 ${centered ? 'text-center' : ''}`}
         >
-          {rating > 0 ? `${rating}/5 · ${t(RATING_LABELS[rating - 1])}` : t('Tap a bubble to rate')}
+          {rating > 0 ? `${rating}/5 · ${t(RATING_LABELS[rating - 1])}` : t('Tap a wave to rate')}
         </Text>
       )}
     </View>

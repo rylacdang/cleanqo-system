@@ -173,5 +173,5 @@ php artisan test
 | Uploaded images or files return 404                  | Run `php artisan storage:link` and check the server's `APP_URL`.                                                                                                    |
 | Messaging does not update across clients             | Check Reverb broadcasting, the running server, matching keys, reachable port 8080, and private-channel authentication.                                              |
 | Confirmed laundry stays queued despite free machines | Run the `machine-assignment,default` worker and check that shop operations are open.                                                                                |
-| Bubbles reports it is busy                           | Check OpenAI quota and the provider's retry interval. Check existing bookings before resending a booking request.                                                     |
+| Bubbles reports it is busy                           | Check OpenAI quota and the provider's retry interval. Check existing bookings before resending a booking request.                                                   |
 | Environment changes do not take effect               | Clear Laravel config, restart backend processes, and restart Vite or rebuild assets.                                                                                |

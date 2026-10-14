@@ -153,5 +153,5 @@ API and domain behavior is covered by the backend Pest tests in `web/tests`. The
 | New messages do not arrive           | Check that Reverb is running and the public app key, host, port, and scheme used in `src/utils/echo.ts` match the backend. |
 | Voice recording fails                | Check microphone permission and native client/build compatibility.                                                         |
 | Attachments do not load              | Check the backend storage link and reachable `APP_URL`.                                                                    |
-| Bubbles is busy or unavailable       | Check the backend OpenAI key and provider quota. Review existing bookings before repeating a booking prompt.                 |
+| Bubbles is busy or unavailable       | Check the backend OpenAI key and provider quota. Review existing bookings before repeating a booking prompt.               |
 | Old URLs remain after editing `.env` | Restart Expo with `npx expo start --clear`.                                                                                |

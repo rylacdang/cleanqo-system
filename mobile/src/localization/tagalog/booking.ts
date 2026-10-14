@@ -517,7 +517,7 @@ export const bookingTagalog = {
   'Your review has been saved.': 'Na-save na ang review mo.',
   'Share your laundry experience.': 'Ibahagi ang karanasan mo sa pagpapalaba.',
   '{value1} out of 5': '{value1} sa 5',
-  'Tap a bubble to rate': 'Pumili ng bubble para mag-rate',
+  'Tap a wave to rate': 'Pumili ng alon para mag-rate',
   Poor: 'Hindi maganda',
   Fair: 'Medyo kulang',
   Okay: 'Ayos lang',

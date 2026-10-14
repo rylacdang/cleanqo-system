@@ -9,6 +9,7 @@ import { index } from '@/routes/reviews';
 import { index as bookingsIndex } from '@/routes/bookings';
 import type { BookingReviewItem } from '@/types/review';
 import ReviewPhotos from './components/review-photos';
+import ReviewLaundryIcon from './components/review-laundry-icon';
 
 interface Props {
     reviews: {
@@ -150,18 +151,13 @@ function ReviewCard({ review }: { review: BookingReviewItem }) {
                     <div
                         className="mt-2 flex items-center gap-1.5"
                         role="img"
-                        aria-label={`${review.rating} out of 5 bubbles`}
+                        aria-label={`${review.rating} out of 5`}
                     >
-                        {[1, 2, 3, 4, 5].map((bubble) => (
-                            <span
-                                key={bubble}
-                                aria-hidden="true"
-                                className={`relative size-3.5 shrink-0 rounded-full border ${bubble <= review.rating ? 'border-[#01B5E5] bg-[#01B5E5]' : 'border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-800'}`}
-                            >
-                                <span
-                                    className={`absolute top-0.5 left-0.5 h-1 w-1.5 -rotate-45 rounded-full ${bubble <= review.rating ? 'bg-white/80' : 'bg-slate-200 dark:bg-slate-600'}`}
-                                />
-                            </span>
+                        {[1, 2, 3, 4, 5].map((value) => (
+                            <ReviewLaundryIcon
+                                key={value}
+                                selected={value <= review.rating}
+                            />
                         ))}
                         <span
                             aria-hidden="true"
