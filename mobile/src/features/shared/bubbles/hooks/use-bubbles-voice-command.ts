@@ -255,6 +255,9 @@ export function useBubblesVoiceCommand({
     requestRef.current?.abort();
     speechStreamRef.current?.stop();
     setIsProcessing(false);
+    setAiResponse(null);
+    setTranscription(null);
+    setError(null);
 
     if (timerRef.current) {
       clearInterval(timerRef.current);
