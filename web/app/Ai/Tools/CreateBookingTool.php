@@ -7,9 +7,11 @@ use App\Enums\BookingServiceType;
 use App\Exceptions\OperationsPausedException;
 use App\Models\Booking;
 use App\Models\User;
+use App\Rules\PhilippineMobileNumber;
 use App\Services\Booking\BookingIntakeService;
 use App\Services\Booking\BookingService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -94,7 +96,10 @@ class CreateBookingTool implements Tool
             }
 
             $rawPhone = $request['customer_phone'] ?? $request['phone'] ?? $request['phone_number'] ?? $request['contact_number'] ?? $request['mobile'] ?? null;
-            $customerPhone = $rawPhone !== null ? trim((string) $rawPhone) : '';
+            $customerPhone = $rawPhone !== null ? preg_replace('/[\s\p{Z}\p{Pd}()]+/u', '', (string) $rawPhone) : '';
+            Validator::make(['customer_phone' => $customerPhone], [
+                'customer_phone' => ['nullable', 'string', new PhilippineMobileNumber],
+            ])->validate();
 
             $rawName = $request['customer_name'] ?? $request['name'] ?? $request['guest_name'] ?? null;
             $customerName = $rawName !== null ? trim((string) $rawName) : '';
@@ -229,7 +234,7 @@ class CreateBookingTool implements Tool
             'customer_name' => $schema->string()
                 ->description('Customer or guest name (e.g. "John Doe"). For logged-in customers, this defaults to their account name automatically. NEVER ask logged-in customers for their name.'),
             'customer_phone' => $schema->string()
-                ->description('Customer phone or mobile contact number (e.g. "09123456789"). Optional for logged-in customers; only include if voluntarily provided.'),
+                ->description('Customer mobile number: exactly 11 digits starting with 09 (e.g. "09123456789"), without spaces or hyphens. Remove spoken/transcribed separators without changing digits. Optional for logged-in customers; only include if voluntarily provided.'),
             'customer_id' => $schema->integer()
                 ->description('Registered customer user ID if known (staff intake only).'),
             'assigned_machine_id' => $schema->integer()

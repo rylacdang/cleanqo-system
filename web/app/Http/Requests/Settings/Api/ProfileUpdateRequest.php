@@ -4,6 +4,7 @@ namespace App\Http\Requests\Settings\Api;
 
 use App\Concerns\ProfileValidationRules;
 use App\Enums\Role;
+use App\Rules\PhilippineMobileNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,7 +30,7 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'name' => ['sometimes', ...$this->nameRules()],
             'email' => ['sometimes', ...$this->emailRules($this->user()->id)],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'phone' => ['sometimes', 'nullable', 'string', new PhilippineMobileNumber],
             'avatar_path' => ['sometimes', 'nullable', 'string', 'max:255'],
             'birthday' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'address_line_1' => ['sometimes', 'nullable', 'string', 'max:255'],

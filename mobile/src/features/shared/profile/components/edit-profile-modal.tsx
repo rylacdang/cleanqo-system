@@ -1,4 +1,5 @@
 import { useTheme } from '@/theme';
+import { phoneNumberInput } from '@/utils/phone';
 import { t, useTranslation } from '@/localization';
 import React from 'react';
 import { TextInputProps, useWindowDimensions, View } from 'react-native';
@@ -36,9 +37,11 @@ const PROFILE_FIELDS: {
     get label() {
       return t('Phone number');
     },
-    placeholder: '09XXXXXXXXX',
+    get placeholder() {
+      return t('09XXXXXXXXX (11 digits)');
+    },
     keyboardType: 'phone-pad',
-    maxLength: 50,
+    maxLength: 11,
   },
 ];
 
@@ -91,7 +94,9 @@ export function EditProfileModal({
             key={field.key}
             label={field.label}
             value={form[field.key]}
-            onChangeText={(value) => onChange(field.key, value)}
+            onChangeText={(value) =>
+              onChange(field.key, field.key === 'phone' ? phoneNumberInput(value) : value)
+            }
             placeholder={field.placeholder}
             keyboardType={field.keyboardType}
             maxLength={field.maxLength}

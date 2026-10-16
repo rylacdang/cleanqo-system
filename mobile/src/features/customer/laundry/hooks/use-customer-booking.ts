@@ -1,4 +1,5 @@
 import { useTranslation, localizeSystemText } from '@/localization';
+import { isValidPhoneNumber, PHONE_NUMBER_ERROR } from '@/utils/phone';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui/sonner';
@@ -89,7 +90,11 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   }, [props?.visible, t]);
 
   const saveDefaultPhone = useCallback(async () => {
-    const phone = customerPhone.trim();
+    const phone = customerPhone;
+    if (!isValidPhoneNumber(phone)) {
+      toast.error(t(PHONE_NUMBER_ERROR));
+      return;
+    }
 
     if (!phone || isDefaultPhone || savingPhone.current || isMutating) return;
 
@@ -227,6 +232,10 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const submitBooking = async (onSuccess: () => void) => {
     if (submitting.current || isMutating || savingPhone.current) return;
+    if (!isValidPhoneNumber(customerPhone)) {
+      toast.error(t(PHONE_NUMBER_ERROR));
+      return;
+    }
 
     const formattedItems = Object.entries(selectedSupplies)
       .filter(([, qty]) => qty > 0)

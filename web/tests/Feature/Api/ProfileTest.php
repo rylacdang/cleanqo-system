@@ -75,10 +75,10 @@ test('changing email clears verification and saves phone', function () {
 
     $this->patchJson('/api/v1/profile', [
         'email' => 'updated@example.com',
-        'phone' => '+63 912 345 6789',
+        'phone' => '09123456789',
     ])->assertOk()
         ->assertJsonPath('data.user.email', 'updated@example.com')
-        ->assertJsonPath('data.user.phone', '+63 912 345 6789')
+        ->assertJsonPath('data.user.phone', '09123456789')
         ->assertJsonPath('data.user.email_verified_at', null);
 
     $this->assertDatabaseHas('users', [
@@ -86,7 +86,7 @@ test('changing email clears verification and saves phone', function () {
         'email' => 'updated@example.com',
         'email_verified_at' => null,
     ]);
-    $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id, 'phone' => '+63 912 345 6789']);
+    $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id, 'phone' => '09123456789']);
 });
 
 test('saving the same email preserves verification', function () {

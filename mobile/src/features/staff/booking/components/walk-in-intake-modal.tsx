@@ -2,6 +2,7 @@ import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/the
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation } from '@/localization';
+import { phoneNumberInput } from '@/utils/phone';
 import React, { useRef } from 'react';
 import {
   ActivityIndicator,
@@ -126,8 +127,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               label={t('Contact phone (Optional)')}
               iconName="phone"
               value={customerPhone}
-              onChangeText={setCustomerPhone}
-              placeholder={t('e.g. 09171234567')}
+              onChangeText={(value) => setCustomerPhone(phoneNumberInput(value))}
+              placeholder={t('09XXXXXXXXX (11 digits)')}
+              maxLength={11}
               keyboardType="phone-pad"
             />
           </View>

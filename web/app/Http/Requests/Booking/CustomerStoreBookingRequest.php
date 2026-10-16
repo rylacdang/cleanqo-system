@@ -4,6 +4,7 @@ namespace App\Http\Requests\Booking;
 
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
+use App\Rules\PhilippineMobileNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +34,7 @@ class CustomerStoreBookingRequest extends FormRequest
             'payment_method' => ['nullable', 'string', 'in:cash,gcash'],
             'special_notes' => ['nullable', 'string', 'max:1000'],
             'customer_name' => ['nullable', 'string', 'max:255'],
-            'customer_phone' => ['nullable', 'string', 'max:50'],
+            'customer_phone' => ['nullable', 'string', new PhilippineMobileNumber],
             'items' => ['nullable', 'array'],
             'items.*.supply_id' => ['required_with:items', 'integer', 'distinct', 'exists:supplies,id'],
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1', 'max:50'],

@@ -1,5 +1,8 @@
 /** Everyday Tagalog: profile interface copy. Keep API identifiers unchanged. */
 export const profileTagalog = {
+  '09XXXXXXXXX (11 digits)': '09XXXXXXXXX (11 digit)',
+  'Phone number must be exactly 11 digits starting with 09, with no spaces or hyphens.':
+    'Dapat eksaktong 11 digit ang numero, nagsisimula sa 09, at walang espasyo o gitling.',
   'Choose your theme': 'Piliin ang tema',
   Dark: 'Madilim',
   System: 'Ayon sa phone',

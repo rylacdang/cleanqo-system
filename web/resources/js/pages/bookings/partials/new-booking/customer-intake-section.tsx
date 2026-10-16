@@ -23,6 +23,7 @@ interface CustomerIntakeSectionProps {
     errors: {
         customer_id?: string;
         customer_name?: string;
+        customer_phone?: string;
     };
 }
 
@@ -131,15 +132,24 @@ export default function CustomerIntakeSection({
                             <Phone className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
                             <Input
                                 id="guest_phone"
-                                type="text"
+                                type="tel"
+                                inputMode="numeric"
+                                maxLength={11}
+                                pattern="09[0-9]{9}"
+                                title="11 digits starting with 09, without spaces or hyphens"
                                 value={customerPhone}
                                 onChange={(e) =>
-                                    onCustomerPhoneChange(e.target.value)
+                                    onCustomerPhoneChange(
+                                        e.target.value
+                                            .replace(/[^0-9]/g, '')
+                                            .slice(0, 11),
+                                    )
                                 }
-                                placeholder="+63 9XX XXX XXXX"
+                                placeholder="09XXXXXXXXX (11 digits)"
                                 className="h-9 rounded-xl border-slate-200 bg-white pl-10 text-xs focus-visible:ring-[#01B5E5] sm:h-9.5 sm:rounded-2xl dark:border-slate-700 dark:bg-slate-900"
                             />
                         </div>
+                        <InputError message={errors.customer_phone} />
                     </div>
                 </div>
             )}

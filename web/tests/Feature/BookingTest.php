@@ -56,7 +56,7 @@ test('creates dropoff booking with available slot and morning same day pickup', 
     $response = $this->actingAs($this->admin)
         ->post(route('bookings.store'), [
             'customer_name' => 'Juan Dela Cruz',
-            'customer_phone' => '+63 917 123 4567',
+            'customer_phone' => '09171234567',
             'service_type' => BookingServiceType::WASH_AND_DRY_AND_FOLD->value,
             'weight_kg' => 8.00,
             'assigned_machine_id' => $this->machine1->id,

@@ -1,4 +1,5 @@
 import { useTranslation, localizeSystemText } from '@/localization';
+import { isValidPhoneNumber, PHONE_NUMBER_ERROR } from '@/utils/phone';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStaffBookingStore } from '@/store/use-staff-booking-store';
@@ -213,6 +214,10 @@ export function useWalkInIntake() {
 
   const submitWalkIn = async (onSuccess: () => void) => {
     if (submitting.current || isMutating) return;
+    if (!isValidPhoneNumber(customerPhone)) {
+      toast.error(t(PHONE_NUMBER_ERROR));
+      return;
+    }
 
     const trimmedName = customerName.trim();
 

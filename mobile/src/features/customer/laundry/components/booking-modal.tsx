@@ -2,6 +2,7 @@ import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/the
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation } from '@/localization';
+import { phoneNumberInput } from '@/utils/phone';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -179,10 +180,10 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           }
           iconName="phone"
           value={customerPhone}
-          onChangeText={setCustomerPhone}
-          placeholder={t('e.g. 09171234567')}
+          onChangeText={(value) => setCustomerPhone(phoneNumberInput(value))}
+          placeholder={t('09XXXXXXXXX (11 digits)')}
+          maxLength={11}
           keyboardType="phone-pad"
-          maxLength={50}
           editable={!isSavingPhone && !isMutating}
         />
         <View className="-mt-2 flex-row justify-end">
