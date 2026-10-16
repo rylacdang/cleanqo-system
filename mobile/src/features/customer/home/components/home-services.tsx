@@ -18,10 +18,12 @@ export interface CustomerHomeService {
 }
 
 interface CustomerHomeServicesProps {
+  servicesRef?: React.Ref<View>;
   services: CustomerHomeService[];
 }
 
 export const CustomerHomeServices = React.memo(function CustomerHomeServices({
+  servicesRef,
   services,
 }: CustomerHomeServicesProps) {
   useTheme();
@@ -36,7 +38,7 @@ export const CustomerHomeServices = React.memo(function CustomerHomeServices({
         {t('Choose what your laundry needs')}
       </Text>
 
-      <View className="flex-row flex-wrap gap-3">
+      <View ref={servicesRef} collapsable={false} className="flex-row flex-wrap gap-3">
         {services.map((service) => (
           <TouchableOpacity
             key={service.id}

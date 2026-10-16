@@ -7,6 +7,8 @@ const USER_KEY = 'cleanqo_auth_user';
 const LANGUAGE_KEY = 'cleanqo_language_preferences';
 const THEME_KEY = 'cleanqo_theme_preferences';
 let userWrites: Promise<void> = Promise.resolve();
+const customerGuideProgress = new Map<number, string>();
+let guideWrites: Promise<void> = Promise.resolve();
 
 function queueUserWrite(write: () => Promise<void>): Promise<void> {
   userWrites = userWrites.catch(() => undefined).then(write);
@@ -15,6 +17,46 @@ function queueUserWrite(write: () => Promise<void>): Promise<void> {
 }
 
 export const storage = {
+  async getCustomerGuideProgress(userId: number): Promise<number | null> {
+    await guideWrites;
+    const key = `cleanqo_customer_guide_${userId}`;
+    let value = customerGuideProgress.get(userId) ?? null;
+
+    try {
+      const saved =
+        Platform.OS === 'web'
+          ? typeof localStorage !== 'undefined'
+            ? localStorage.getItem(key)
+            : null
+          : await SecureStore.getItemAsync(key);
+      value = customerGuideProgress.get(userId) ?? saved;
+    } catch {
+      // A storage failure must not interrupt authentication or normal app use.
+    }
+
+    return value !== null && /^[0-8]$/.test(value) ? Number(value) : null;
+  },
+
+  async setCustomerGuideProgress(userId: number, step: number | 'done'): Promise<void> {
+    const value = String(step);
+    customerGuideProgress.set(userId, value);
+    const key = `cleanqo_customer_guide_${userId}`;
+
+    guideWrites = guideWrites.then(async () => {
+      try {
+        if (Platform.OS === 'web') {
+          if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+        } else {
+          await SecureStore.setItemAsync(key, value);
+        }
+      } catch {
+        // Keep the current session's progress even when device storage is unavailable.
+      }
+    });
+
+    await guideWrites;
+  },
+
   async getThemePreferences(): Promise<string | null> {
     if (Platform.OS === 'web')
       return typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_KEY) : null;

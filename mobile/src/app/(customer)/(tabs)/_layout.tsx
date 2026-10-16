@@ -5,13 +5,28 @@ import { Tabs, useRouter } from 'expo-router';
 import { useTabSlideTransition } from '@/hooks/use-tab-slide-transition';
 import { BottomNavbar } from '@/components/bottom-navbar';
 import { BubblesVoiceModal } from '@/features/shared/bubbles/components/bubbles-voice-modal';
+import {
+  CustomerGuideProvider,
+  useCustomerGuide,
+} from '@/features/customer/guide/customer-guide-provider';
+import { useAuthStore } from '@/store/use-auth-store';
 
 export default function CustomerTabsLayout() {
+  const userId = useAuthStore((state) => state.user?.id);
+  return (
+    <CustomerGuideProvider key={userId ?? 'guest'}>
+      <CustomerTabsContent />
+    </CustomerGuideProvider>
+  );
+}
+
+function CustomerTabsContent() {
   useTheme();
   const { t } = useTranslation();
   const slideTransition = useTabSlideTransition();
   const router = useRouter();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const { targets } = useCustomerGuide();
 
   return (
     <>
@@ -22,6 +37,8 @@ export default function CustomerTabsLayout() {
 
           return (
             <BottomNavbar
+              tabRefs={targets}
+              centerButtonRef={targets.bubbles}
               activeTab={currentTab}
               onTabChange={(tabId) => {
                 const routeName = tabId === 'home' ? 'index' : tabId;

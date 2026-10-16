@@ -7,6 +7,8 @@ import { customerHomeStyles as styles } from './home-styles';
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
 
 interface CustomerHomeHeaderProps {
+  notificationsRef?: React.Ref<View>;
+  messagesRef?: React.Ref<View>;
   initials: string;
   greeting: string;
   firstName: string;
@@ -18,6 +20,8 @@ interface CustomerHomeHeaderProps {
 }
 
 export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
+  notificationsRef,
+  messagesRef,
   initials,
   greeting,
   firstName,
@@ -60,6 +64,7 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
       <View className="shrink-0 flex-row items-center gap-2">
         <TouchableOpacity
           accessibilityLabel={t('Notifications')}
+          ref={notificationsRef}
           onPress={onBellPress}
           activeOpacity={0.8}
           style={themeStyle(styles.headerActionButton)}
@@ -76,6 +81,7 @@ export const CustomerHomeHeader = React.memo(function CustomerHomeHeader({
 
         <TouchableOpacity
           accessibilityLabel={t('Messages inbox')}
+          ref={messagesRef}
           onPress={onMessagePress}
           activeOpacity={0.8}
           style={themeStyle(styles.headerActionButton)}

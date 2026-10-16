@@ -35,6 +35,9 @@ export const authService = {
 
     await storage.setToken(token);
     await storage.setUser(user);
+    if (!user.role || user.role === 'customer') {
+      await storage.setCustomerGuideProgress(user.id, 0);
+    }
     useAuthStore.getState().setAuth(user, token);
     void languageService.syncPending();
     void themeService.syncPending();

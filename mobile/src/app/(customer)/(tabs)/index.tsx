@@ -1,5 +1,7 @@
 import { themeBarStyle, themeColor, useTheme } from '@/theme';
-import React from 'react';
+import React, { useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCustomerGuide } from '@/features/customer/guide/customer-guide-provider';
 import { RefreshControl, ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CustomerBookingModal } from '@/features/customer/laundry';
@@ -19,12 +21,23 @@ export default function CustomerHomeScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
   const home = useCustomerHomeData();
+  const { targets, scroll, pending, setHomeReady } = useCustomerGuide();
+  const guideReady = !home.isInitialLoading && !home.isBookingModalOpen && !home.showNotifications;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (pending && guideReady) scroll.current?.scrollTo({ y: 0, animated: false });
+      setHomeReady(guideReady);
+      return () => setHomeReady(false);
+    }, [pending, guideReady, setHomeReady, scroll]),
+  );
 
   return (
     <View className="flex-1 bg-[#F4F6F9] dark:bg-[#020617]" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle={themeBarStyle('dark-content')} />
 
       <ScrollView
+        ref={scroll}
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
@@ -41,6 +54,8 @@ export default function CustomerHomeScreen() {
         }
       >
         <CustomerHomeHeader
+          notificationsRef={targets.notifications}
+          messagesRef={targets.messages}
           initials={home.initials}
           greeting={home.greeting}
           firstName={home.firstName}
@@ -55,14 +70,17 @@ export default function CustomerHomeScreen() {
           <HomeSkeleton role="customer" />
         ) : (
           <>
-            <CustomerHomeHero onBookPress={() => home.handleBookingPress()} />
+            <CustomerHomeHero
+              bookButtonRef={targets.book}
+              onBookPress={() => home.handleBookingPress()}
+            />
 
             <CustomerHomeStatusCard
               activeBooking={home.activeBooking}
               onPress={home.handleStatusCardPress}
             />
 
-            <CustomerHomeServices services={home.services} />
+            <CustomerHomeServices servicesRef={targets.services} services={home.services} />
 
             <CustomerHomeShortcuts links={home.quickLinks} onMorePress={home.goToProfile} />
 

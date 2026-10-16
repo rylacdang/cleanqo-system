@@ -10,10 +10,12 @@ import { customerHomeStyles as styles } from './home-styles';
 const CUSTOMER_MASCOT = require('../../../../../assets/images/mascots/side-angle-pose.avif');
 
 interface CustomerHomeHeroProps {
+  bookButtonRef?: React.Ref<View>;
   onBookPress: () => void;
 }
 
 export const CustomerHomeHero = React.memo(function CustomerHomeHero({
+  bookButtonRef,
   onBookPress,
 }: CustomerHomeHeroProps) {
   useTheme();
@@ -49,6 +51,7 @@ export const CustomerHomeHero = React.memo(function CustomerHomeHero({
           </Text>
 
           <TouchableOpacity
+            ref={bookButtonRef}
             onPress={() => {
               if (ensureOperationOpen()) onBookPress();
             }}

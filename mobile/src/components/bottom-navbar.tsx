@@ -34,6 +34,8 @@ export interface CenterAction {
 }
 
 export interface BottomNavbarProps {
+  tabRefs?: Partial<Record<string, React.Ref<View>>>;
+  centerButtonRef?: React.Ref<View>;
   activeTab?: string;
   onTabChange?: (tabId: string) => void;
   leftTabs?: [TabItem, TabItem];
@@ -83,15 +85,17 @@ const DEFAULT_CENTER_ACTION: CenterAction = {
 };
 
 interface NavTabButtonProps {
+  targetRef?: React.Ref<View>;
   tab: TabItem;
   isActive: boolean;
   onPress: () => void;
 }
 
-function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
+function NavTabButton({ tab, isActive, onPress, targetRef }: NavTabButtonProps) {
   useTheme();
   return (
     <TouchableOpacity
+      ref={targetRef}
       onPress={onPress}
       activeOpacity={0.7}
       className="flex-1 items-center justify-end pb-2.5"
@@ -125,6 +129,8 @@ function NavTabButton({ tab, isActive, onPress }: NavTabButtonProps) {
 }
 
 export function BottomNavbar({
+  tabRefs,
+  centerButtonRef,
   activeTab = 'home',
   onTabChange,
   leftTabs = DEFAULT_LEFT_TABS,
@@ -156,6 +162,7 @@ export function BottomNavbar({
           <NavTabButton
             key={tab.id}
             tab={tab}
+            targetRef={tabRefs?.[tab.id]}
             isActive={activeTab === tab.id}
             onPress={() => onTabChange?.(tab.id)}
           />
@@ -168,6 +175,7 @@ export function BottomNavbar({
             {isListening ? <View style={themeStyle(styles.listeningGlow)} /> : null}
 
             <TouchableOpacity
+              ref={centerButtonRef}
               onPress={centerAction.onPress}
               onLongPress={centerAction.onLongPress}
               delayLongPress={350}
@@ -210,6 +218,7 @@ export function BottomNavbar({
           <NavTabButton
             key={tab.id}
             tab={tab}
+            targetRef={tabRefs?.[tab.id]}
             isActive={activeTab === tab.id}
             onPress={() => onTabChange?.(tab.id)}
           />

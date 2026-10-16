@@ -1,5 +1,25 @@
 /** Everyday Tagalog: customer interface copy. Keep API identifiers unchanged. */
 export const customerTagalog = {
+  Bubbles: 'Bubbles',
+  Next: 'Susunod',
+  Finish: 'Tapos',
+  'Step {current} of {total}': 'Hakbang {current} sa {total}',
+  'See your laundry updates here.': 'Tingnan dito ang mga update sa iyong labada.',
+  'Start a booking and choose your laundry service.':
+    'Magsimula ng booking at piliin ang serbisyong kailangan mo.',
+  'Wash: washing only.\nDry: drying only.\nWash & Dry: washing and drying.\nWash, Dry & Fold: all three.\nTap a card to book that service.':
+    'Wash: paglalaba lang.\nDry: pagpapatuyo lang.\nWash & Dry: laba at patuyo.\nWash, Dry & Fold: laba, patuyo at tupi.\nI-tap ang card para mag-book ng serbisyong iyon.',
+  'Track your current bookings until they are ready for pickup.':
+    'Subaybayan ang iyong mga booking hanggang handa nang kunin.',
+  'View your past laundry transactions and their details.':
+    'Tingnan ang mga nakaraang transaksyon at detalye ng iyong labada.',
+  'Update your account, language, and app preferences.':
+    'Baguhin ang iyong account, wika, at mga setting ng app.',
+  'Tap to chat. Press and hold to ask by voice.':
+    'I-tap para mag-chat. Pindutin nang matagal para magtanong gamit ang boses.',
+  'Check for updates about your laundry.': 'Tingnan ang mga update tungkol sa iyong labada.',
+  'Message the shop staff here. You are ready to get started!':
+    'Mag-message sa staff ng shop dito. Handa ka nang magsimula!',
   'Your laundry is ready for pickup!': 'Ready na para kunin ang labada mo!',
   'Your laundry is ready!': 'Ready na ang labada mo!',
   'Your laundry order is completed!': 'Tapos na ang laundry order mo!',
