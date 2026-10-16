@@ -57,7 +57,7 @@ export const themeService = {
   activateUser(user: User): User {
     const state = useThemeStore.getState();
     const preference =
-      state.pending[String(user.id)] ?? (isTheme(user.theme) ? user.theme : 'system');
+      state.pending[String(user.id)] ?? (isTheme(user.theme) ? user.theme : 'light');
 
     apply(preference);
 
@@ -78,7 +78,7 @@ export const themeService = {
     if (state.pending[String(user.id)] || state.revision !== requestedRevision)
       return { ...user, theme: state.preference };
 
-    const preference = isTheme(user.theme) ? user.theme : 'system';
+    const preference = isTheme(user.theme) ? user.theme : 'light';
 
     apply(preference);
 
@@ -174,9 +174,7 @@ export const themeService = {
   },
 
   deactivate(): void {
-    // Guest screens use light mode; account preferences are restored on the next login.
-    apply('light');
-
+    // Keep the selected appearance on Login and Register after signing out.
     useThemeStore.setState((state) => ({
       activeUserId: null,
       revision: state.revision + 1,

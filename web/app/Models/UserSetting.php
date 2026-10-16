@@ -23,7 +23,7 @@ class UserSetting extends Model
      */
     protected $attributes = [
         'preferred_language' => Language::ENGLISH->value,
-        'theme' => Theme::SYSTEM->value,
+        'theme' => Theme::LIGHT->value,
         'timezone' => 'Asia/Manila',
     ];
 

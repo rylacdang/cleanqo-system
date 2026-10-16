@@ -23,7 +23,7 @@ class UserSettingFactory extends Factory
         return [
             'user_id' => User::factory(),
             'preferred_language' => Language::ENGLISH,
-            'theme' => Theme::SYSTEM,
+            'theme' => Theme::LIGHT,
             'timezone' => 'Asia/Manila',
         ];
     }

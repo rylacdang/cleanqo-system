@@ -17,7 +17,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('preferred_language', 2)->default(Language::ENGLISH->value);
-            $table->string('theme', 10)->default(Theme::SYSTEM->value);
+            $table->string('theme', 10)->default(Theme::LIGHT->value);
             $table->string('timezone', 64)->default('Asia/Manila');
             $table->timestamps();
         });

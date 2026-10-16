@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -179,7 +180,7 @@ test('registration immediately returns default profile settings without sensitiv
         'password' => 'Password123!',
     ])->assertCreated()
         ->assertJsonPath('data.user.preferred_language', 'en')
-        ->assertJsonPath('data.user.theme', 'system')
+        ->assertJsonPath('data.user.theme', 'light')
         ->assertJsonPath('data.user.timezone', 'Asia/Manila')
         ->assertJsonPath('data.user.phone', null)
         ->assertJsonPath('data.user.has_password', true)
@@ -354,7 +355,7 @@ test('theme and timezone can be changed independently without resetting other pr
     $this->patchJson('/api/v1/settings/preferences', [...$payload, 'user_id' => $otherUser->id, 'role' => 'admin'])->assertOk();
 
     $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'preferred_language' => 'tl', 'theme' => $theme, 'timezone' => $timezone]);
-    $this->assertDatabaseHas('user_settings', ['user_id' => $otherUser->id, 'preferred_language' => 'en', 'theme' => 'system', 'timezone' => 'Asia/Manila']);
+    $this->assertDatabaseHas('user_settings', ['user_id' => $otherUser->id, 'preferred_language' => 'en', 'theme' => 'light', 'timezone' => 'Asia/Manila']);
     expect($user->fresh()->role->value)->toBe('customer');
 })->with([
     'system theme' => [['theme' => 'system'], 'system', 'Asia/Manila'],
@@ -442,21 +443,30 @@ test('settings use the same defaults before and after persistence', function () 
     $user = User::factory()->create();
 
     expect($user->settings->preferred_language)->toBe(Language::ENGLISH);
-    expect($user->settings->theme)->toBe(Theme::SYSTEM);
+    expect($user->settings->theme)->toBe(Theme::LIGHT);
     expect($user->settings->timezone)->toBe('Asia/Manila');
 
     Sanctum::actingAs($user);
-    $this->patchJson('/api/v1/settings/preferences', ['theme' => 'system'])->assertOk()
+    $this->patchJson('/api/v1/settings/preferences', ['timezone' => 'UTC'])->assertOk()
         ->assertJsonPath('data.user.preferred_language', 'en')
-        ->assertJsonPath('data.user.timezone', 'Asia/Manila');
+        ->assertJsonPath('data.user.theme', 'light')
+        ->assertJsonPath('data.user.timezone', 'UTC');
 
     $this->assertDatabaseHas('user_settings', [
         'user_id' => $user->id,
         'preferred_language' => 'en',
-        'theme' => 'system',
-        'timezone' => 'Asia/Manila',
+        'theme' => 'light',
+        'timezone' => 'UTC',
     ]);
-    expect($user->fresh()->settings->theme)->toBe(Theme::SYSTEM);
+    expect($user->fresh()->settings->theme)->toBe(Theme::LIGHT);
+});
+
+test('new database settings default to light when no theme is supplied', function () {
+    $user = User::factory()->create();
+
+    DB::table('user_settings')->insert(['user_id' => $user->id]);
+
+    $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'theme' => 'light']);
 });
 
 test('language updates preserve the saved theme and timezone', function () {
