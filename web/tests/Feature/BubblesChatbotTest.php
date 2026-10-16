@@ -39,6 +39,58 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+test('general shop questions stay with the existing agent and preserve conversation history', function (string $message, string $fact) {
+    $user = User::factory()->staff()->create();
+    config(['ai.providers.openai.key' => 'test-key']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response(bubblesStatusProviderReply())]);
+    $prior = 'Help me prepare a wash booking for a walk-in guest.';
+    $first = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => $prior])->assertOk();
+    $conversationId = $first->json('data.conversation_id');
+
+    $this->postJson('/api/v1/bubbles', ['message' => $message, 'conversation_id' => $conversationId])
+        ->assertOk()->assertJsonPath('data.conversation_id', $conversationId);
+
+    Http::assertSent(function ($request) use ($prior, $message, $fact) {
+        $messages = collect($request['input']);
+        $instructions = $messages->firstWhere('role', 'system')['content'];
+
+        return $messages->where('role', 'user')->pluck('content.0.text')->all() === [$prior, $message]
+            && ! empty($request['tools'])
+            && str_contains($instructions, $fact)
+            && str_contains($instructions, 'Answer general shop questions directly from SHOP FACTS')
+            && str_contains($instructions, 'STAFF/ADMIN WORKFLOW:');
+    });
+    expect(ConversationMessage::where('conversation_id', $conversationId)->where('role', 'user')->count())->toBe(2);
+    Http::assertSentCount(2);
+    $this->assertDatabaseCount('bookings', 0);
+})->with([
+    ['Saan located ang shop?', '56 Sampaguita Ave'],
+    ['Anong oras nag o open yung shop?', '8:00 AM-10:00 PM'],
+    ['What time do you close?', '8:00 AM-10:00 PM'],
+    ['Magkano ang wash and dry?', 'Wash & Dry P160'],
+    ['What services do you offer?', 'Wash & Dry P160'],
+    ['Do you accept GCash?', 'GCash'],
+    ['Ilang kilo bawat load?', 'Capacity 8 kg'],
+    ['Tell me about the shop.', '56 Sampaguita Ave'],
+]);
+
+test('live operation questions can still invoke the service tool through the agent', function () {
+    $user = User::factory()->staff()->create();
+    BubblesAssistantAgent::fake([
+        new ToolCall('live-operation', 'GetServiceInfoTool', []),
+        'The shop operation status has been checked.',
+    ])->preventStrayPrompts();
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Open ba ngayon?'])
+        ->assertOk()->assertJsonPath('data.response', 'The shop operation status has been checked.');
+
+    $stored = ConversationMessage::where('conversation_id', $response->json('data.conversation_id'))->where('role', 'assistant')->sole();
+    expect($stored->tool_results[0]['name'])->toBe('GetServiceInfoTool');
+    BubblesAssistantAgent::assertPrompted('Open ba ngayon?');
+    $this->assertDatabaseCount('bookings', 0);
+});
+
 test('bubbles uses the selected language without changing the user message or saved preference', function (string $role, ?string $saved, ?string $selected, string $expected) {
     $user = User::factory()->create(['role' => $role]);
     if ($saved !== null) {

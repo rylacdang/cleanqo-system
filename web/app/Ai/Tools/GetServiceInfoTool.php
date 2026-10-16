@@ -16,14 +16,16 @@ class GetServiceInfoTool implements Tool
     /**
      * Read shop availability alongside service information.
      */
-    public function __construct(private readonly OperationRepositoryInterface $operationRepo) {}
+    public function __construct(
+        private readonly OperationRepositoryInterface $operationRepo
+    ) {}
 
     /**
      * Get the description of the tool's purpose.
      */
     public function description(): Stringable|string
     {
-        return 'Get CleanQo laundry service types, pricing, durations, and service modes. Use this when a user asks about available services, prices, or how services work.';
+        return 'Get live CleanQo operation status, available add-on supplies, and detailed service information. Required before offering or creating a booking. Answer general shop questions from the agent instructions without this tool unless fresh operational data is needed.';
     }
 
     /**

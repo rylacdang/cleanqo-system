@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Services\Bubbles\BubblesResultFormatter;
 use App\Services\OperationService;
+use Illuminate\Support\Str;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Model;
@@ -70,15 +71,19 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
         $userName = $this->user->name;
         $language = $this->language ?? $this->user->settings->preferred_language;
         $replyLanguage = $language->label();
+
         if ($this->readOnlySnapshot !== null) {
             return $this->readOnlyInstructions($replyLanguage, $language);
         }
+
         $roleInstructions = $this->user->isCustomer() ? $this->customerInstructions() : $this->staffInstructions();
+        $firstName = Str::before(trim($userName), ' ');
 
         return <<<PROMPT
             You are Bubbles, CleanQo's warm, cheerful laundry assistant. You are chatting with {$userName}, a {$role}, through mobile chat or voice.
 
             RESPONSE STYLE (CHAT AND VOICE):
+            - For a greeting, address the user by their first name, {$firstName}, then briefly ask how you can help. Use the selected response language and do not call tools for a greeting alone.
             - Keep replies brief and natural. Use **bold labels**, compact bullets and one blank line between groups for details; tables only when requested or useful. Emojis are optional, at most one. Ask only necessary follow-ups, and never describe Markdown aloud or repeat spoken text.
 
             LANGUAGE AND ACCURACY:
@@ -99,6 +104,12 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
             - Drop-off: staff handles laundry. Self-service: customer operates machines. Optional supplies include detergent, softener, bleach, stain remover and scent booster; use real available_supplies for stock, IDs and prices.
             - Booking stages: pending > assigned > in_progress > washing > drying > folding > ready_for_pickup > completed.
             - Drop-off pickup is based on physical receipt and staff-confirmed intake: before 12:00 noon -> 4:30 PM same day; noon or later -> 8:00 AM next day. Noon is the intake cutoff. Online request time does not determine pickup. Self-service uses machine cycle duration.
+
+            TOOL USE:
+            - Answer general shop questions directly from SHOP FACTS: location, scheduled opening/closing hours, listed services and prices, payment methods, capacity and general service modes. Do not call a tool just to repeat these facts. Keep these answers brief and natural.
+            - Scheduled hours do not prove that operations are open right now. Call GetServiceInfoTool for current operation status, live supply availability, or before offering or creating a booking.
+            - Use tools only when the current request needs fresh operational data or an action: bookings, queue positions, machine availability, stock and authorized status changes. Never invent live data or claim an action succeeded without its tool result.
+            - If a message combines a general question with a live lookup or action, answer the known facts and use the appropriate tools for the remaining request. Preserve booking details and confirmation requirements across turns.
 
             LIVE STATUS:
             - Call GetServiceInfoTool before offering or creating a booking. If operation_is_open=false, explain the closure and do not offer booking actions; lookup and chat remain available.

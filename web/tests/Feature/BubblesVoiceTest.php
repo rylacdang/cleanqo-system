@@ -6,9 +6,80 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Bubbles\BubblesConfirmationService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Models\Conversation;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Transcription;
+
+test('voice greetings reach the agent with first name guidance and retain conversation history', function (string $role, string $language, string $message, string $expected) {
+    config(['ai.providers.openai.key' => 'test-key']);
+    $user = User::factory()->{$role}()->create(['name' => 'Jamie Test']);
+    Transcription::fake([$message])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake([$expected])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('greeting.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'language' => $language], [
+        'Accept' => 'text/event-stream',
+    ])->assertOk();
+
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    $result = $events->last();
+    expect($result['response'])->toBe($expected);
+    expect($result['conversation_id'])->toBeUuid();
+    expect(ConversationMessage::where('conversation_id', $result['conversation_id'])->where('role', 'user')->sole()->content)->toBe(trim($message));
+    expect(ConversationMessage::where('conversation_id', $result['conversation_id'])->where('role', 'assistant')->sole()->content)->toBe($expected);
+    BubblesAssistantAgent::assertPrompted(fn ($prompt) => $prompt->prompt === trim($message)
+        && str_contains((string) $prompt->agent->instructions(), 'first name, Jamie,')
+        && str_contains((string) $prompt->agent->instructions(), 'do not call tools for a greeting alone'));
+    Transcription::assertGenerated(fn () => true);
+})->with([
+    ['staff', 'en', 'Hello Bubbles', 'Hello Jamie, how can I help with your laundry today?'],
+    ['customer', 'en', '  HELLO, Bubbles! ', 'Hello Jamie, how can I help with your laundry today?'],
+    ['staff', 'tl', 'Kumusta Bubbles.', 'Kumusta Jamie, ano ang maitutulong ko sa paglalaba mo?'],
+    ['customer', 'tl', 'Hi', 'Kumusta Jamie, ano ang maitutulong ko sa paglalaba mo?'],
+]);
+
+test('voice greetings with a question or action still reach the AI agent', function (string $message) {
+    $user = User::factory()->staff()->create();
+    Transcription::fake([$message])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake(['AI answer for the full request.'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('command.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio], ['Accept' => 'text/event-stream'])->assertOk();
+
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->last()['response'])->toBe('AI answer for the full request.');
+    BubblesAssistantAgent::assertPrompted($message);
+})->with(['Hello Bubbles, create a booking.', 'Hi, how many washers are available?', 'Hello Bubbles. Cancel my booking.', 'Kumusta Bubbles, magkano ang laba?']);
+
+test('a voice greeting cannot bypass an existing pending confirmation', function () {
+    config(['ai.providers.openai.key' => 'test-key']);
+    $user = User::factory()->staff()->create();
+    $conversationId = app(ConversationStore::class)->storeConversation(Conversation::participantType($user), $user->id, 'Voice test');
+    $key = app(BubblesConfirmationService::class)->key($user, $conversationId);
+    $pending = [
+        'expires_at' => now()->addMinutes(5)->timestamp, 'receipt_key' => 'voice-test-receipt', 'valid' => true,
+        'preview' => ['code' => 'W-01', 'previous_status' => 'available', 'status' => 'maintenance', 'effects' => ['maintenance']],
+    ];
+    Cache::put($key, $pending, now()->addMinutes(5));
+    Transcription::fake(['Hello Bubbles'])->preventStrayTranscriptions();
+    Http::preventStrayRequests();
+    $audio = UploadedFile::fake()->createWithContent('greeting.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio, 'conversation_id' => $conversationId], ['Accept' => 'text/event-stream'])->assertOk();
+
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+    expect($events->last()['response'])->toContain('Change W-01: available -> maintenance.', 'Confirm?');
+    expect(Cache::get($key))->toBe($pending);
+    Http::assertNothingSent();
+});
 
 test('bubbles voice transcribes through OpenAI with the service small model', function () {
     $user = User::factory()->customer()->create();
