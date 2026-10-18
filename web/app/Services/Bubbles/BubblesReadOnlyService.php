@@ -20,6 +20,19 @@ class BubblesReadOnlyService
      */
     public function snapshot(User $user, string $message): ?array
     {
+        $events = $this->snapshotEvents($user, $message);
+        iterator_to_array($events);
+
+        return $events->getReturn();
+    }
+
+    /**
+     * Yield public activity around the actual lookup, returning the same authorized snapshot.
+     *
+     * @return \Generator<int, array{id: string, task: string, status: string}, mixed, array{topic: string, data: array<string, mixed>}|null>
+     */
+    public function snapshotEvents(User $user, string $message): \Generator
+    {
         $text = mb_strtolower(trim($message));
 
         // Speech often includes a greeting or a slightly misheard assistant name.
@@ -37,7 +50,9 @@ class BubblesReadOnlyService
                 ? new GetCustomerBookingsTool($user, app(BookingQueueService::class))
                 : new LookupBookingTool($user, app(BookingRepositoryInterface::class));
 
+            yield ['id' => 'lookup', 'task' => 'bookings', 'status' => 'running'];
             $data = json_decode((string) $tool->handle(new Request(['booking_code' => $code])), true, flags: JSON_THROW_ON_ERROR);
+            yield ['id' => 'lookup', 'task' => 'bookings', 'status' => isset($data['error']) || ($data['success'] ?? true) === false ? 'failed' : 'completed'];
 
             return ['topic' => 'booking', 'data' => $data];
         }
@@ -59,7 +74,9 @@ class BubblesReadOnlyService
         }
 
         $tool = $machine ? new GetMachineStatusTool : new GetSupplyLevelsTool;
+        yield ['id' => 'lookup', 'task' => $machine ? 'machines' : 'supplies', 'status' => 'running'];
         $data = json_decode((string) $tool->handle(new Request), true, flags: JSON_THROW_ON_ERROR);
+        yield ['id' => 'lookup', 'task' => $machine ? 'machines' : 'supplies', 'status' => isset($data['error']) || ($data['success'] ?? true) === false ? 'failed' : 'completed'];
 
         return ['topic' => $machine ? 'machines' : 'stock', 'data' => $data];
     }

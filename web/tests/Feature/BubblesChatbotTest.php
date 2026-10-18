@@ -1018,7 +1018,12 @@ test('streamed booking tools execute once and keep their payloads out of the rep
     $response->assertStreamed();
     $events = collect(explode("\n\n", trim($response->streamedContent())))
         ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
-    expect($events->pluck('type')->unique()->values()->all())->toBe(['start', 'delta', 'complete']);
+    expect($events->pluck('type')->unique()->values()->all())->toBe(['start', 'activity', 'delta', 'complete']);
+    expect($events->where('type', 'activity')->values()->all())->toBe([
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'create_booking', 'status' => 'running'],
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'create_booking', 'status' => 'completed'],
+    ]);
+    expect($response->streamedContent())->not->toContain('intake-request', 'CreateBookingTool', 'arguments', 'tool_results');
     expect($events->last()['response'])->toContain('✅ **Booking request created**', '**Reference:**', 'Staff will confirm weight');
     $this->assertDatabaseCount('bookings', 1);
     $this->assertDatabaseHas('bookings', [
@@ -1042,6 +1047,46 @@ function bubblesStatusProviderReply(?array $arguments = null, string $tool = 'Ch
         'usage' => ['input_tokens' => 1, 'output_tokens' => 1, 'total_tokens' => 2],
     ];
 }
+
+test('chat streams safe activity for fresh lookups before the reply', function (string $message, string $task) {
+    $user = User::factory()->staff()->create();
+    BubblesAssistantAgent::fake(['Here is the latest information.'])->preventStrayPrompts();
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => $message], ['Accept' => 'text/event-stream']);
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+
+    expect($events->where('type', 'activity')->values()->all())->toBe([
+        ['type' => 'activity', 'id' => 'lookup', 'task' => $task, 'status' => 'running'],
+        ['type' => 'activity', 'id' => 'lookup', 'task' => $task, 'status' => 'completed'],
+    ]);
+    expect($events->take(3)->pluck('type')->all())->toBe(['start', 'activity', 'activity']);
+    expect($events->last()['response'])->toBe('Here is the latest information.');
+    BubblesAssistantAgent::assertPrompted($message);
+})->with([
+    'machine snapshot' => ['Available machines', 'machines'],
+    'supply snapshot' => ['What supplies are running low in stock?', 'supplies'],
+]);
+
+test('tool activity distinguishes failed requests from pending confirmations', function (string $tool, array $arguments, string $status) {
+    $user = User::factory()->staff()->create();
+    BubblesAssistantAgent::fake([
+        new ToolCall('private-call-id', $tool, $arguments),
+        'Please review your request.',
+    ])->preventStrayPrompts();
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles', ['message' => 'Help with this request'], ['Accept' => 'text/event-stream']);
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+
+    expect($events->where('type', 'activity')->pluck('status')->all())->toBe(['running', $status]);
+    expect($response->streamedContent())->not->toContain('private-call-id', $tool, 'arguments');
+    $this->assertDatabaseCount('bookings', 0);
+    BubblesAssistantAgent::assertPrompted('Help with this request');
+})->with([
+    'invalid booking' => ['CreateBookingTool', ['service_type' => 'invalid'], 'failed'],
+    'unconfirmed operation change' => ['ChangeOperationStatusTool', ['action' => 'pause'], 'awaiting_confirmation'],
+]);
 
 function bubblesStatusProviderStream(array $response): string
 {
@@ -1274,10 +1319,14 @@ test('streamed status confirmation keeps tool payloads private and executes once
     $frames = collect(explode("\n\n", trim($first->streamedContent())))
         ->map(fn ($frame) => json_decode(substr($frame, 6), true));
     expect($frames->last()['response'])->toContain('Confirm?');
+    expect($frames->where('type', 'activity')->pluck('status')->all())->toBe(['running', 'awaiting_confirmation']);
     expect($first->streamedContent())->not->toContain('snapshot', 'call_status', 'tool_approval_request');
     expect($booking->fresh()->status)->toBe(BookingStatus::PENDING);
 
     $last = $this->postJson('/api/v1/bubbles', ['message' => 'Yes', 'conversation_id' => $frames->last()['conversation_id']], ['Accept' => 'text/event-stream']);
+    $activity = collect(explode("\n\n", trim($last->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true))->where('type', 'activity');
+    expect($activity->pluck('status')->all())->toBe(['running', 'completed']);
     expect($last->streamedContent())->toContain('Updated '.$booking->booking_code.' to cancelled.');
     expect($booking->fresh()->status)->toBe(BookingStatus::CANCELLED);
 });

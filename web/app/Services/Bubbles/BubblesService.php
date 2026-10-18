@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Laravel\Ai\Streaming\Events\ToolApprovalRequest;
+use Laravel\Ai\Streaming\Events\ToolCall;
+use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Ai\Transcription;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -85,7 +87,7 @@ class BubblesService
     }
 
     /**
-     * Stream public reply text only; keep reasoning and tool payloads on the server.
+     * Stream public reply text and safe activity labels; keep tool payloads on the server.
      */
     public function streamChat(User $user, string $message, ?string $conversationId = null, ?Language $language = null): StreamedResponse
     {
@@ -95,7 +97,7 @@ class BubblesService
 
         return response()->stream(function () use ($user, $message, $conversationId, $language) {
             yield $this->streamEvent(['type' => 'start']);
-            yield from $this->replyEvents($user, $message, $conversationId, $language);
+            yield from $this->replyEvents($user, $message, $conversationId, $language, activity: true);
         }, headers: $this->streamHeaders());
     }
 
@@ -195,7 +197,7 @@ class BubblesService
      *
      * @return \Generator<int, string>
      */
-    private function replyEvents(User $user, string $message, ?string $conversationId, Language $language): \Generator
+    private function replyEvents(User $user, string $message, ?string $conversationId, Language $language, bool $activity = false): \Generator
     {
         $lock = $conversationId ? Cache::lock($this->confirmations->key($user, $conversationId).':lock', 600) : null;
         $approval = null;
@@ -212,7 +214,16 @@ class BubblesService
                 return;
             }
 
-            $snapshot = $approval === null ? $this->readOnly->snapshot($user, $message) : null;
+            $snapshot = null;
+            if ($approval === null) {
+                $lookup = $this->readOnly->snapshotEvents($user, $message);
+                foreach ($lookup as $step) {
+                    if ($activity) {
+                        yield $this->streamEvent(['type' => 'activity', ...$step]);
+                    }
+                }
+                $snapshot = $lookup->getReturn();
+            }
             $agent = new BubblesAssistantAgent($user, $this->bookings, $this->serviceInfo, $this->operationServices, $language, $approval, $snapshot);
             $stream = $conversationId
                 ? $agent->continue($conversationId, as: $user)->stream($input['input'])
@@ -220,10 +231,37 @@ class BubblesService
 
             $messageId = null;
             $pending = [];
+            $activityIds = [];
+
+            if ($activity && $approval !== null) {
+                $activityIds[$approval['id']] = 'tool-1';
+                yield $this->activityEvent('tool-1', $approval['kind'] === 'booking' ? 'ChangeBookingStatusTool' : 'ChangeMachineStatusTool', 'running');
+            }
 
             foreach ($stream as $event) {
+                if ($activity && ($event instanceof ToolCall || $event instanceof ToolResult)) {
+                    $tool = $event instanceof ToolCall ? $event->toolCall : $event->toolResult;
+                    $activityIds[$tool->id] ??= 'tool-'.(count($activityIds) + 1);
+                    $status = 'running';
+                    if ($event instanceof ToolResult) {
+                        $result = is_string($tool->result) ? json_decode($tool->result, true) : $tool->result;
+                        $status = ! $event->successful || $event->denied || (is_array($result) && (isset($result['error']) || ($result['success'] ?? true) === false)) ? 'failed' : 'completed';
+                        if ($event->successful && is_array($result) && ($result['confirmation_required'] ?? false) === true) {
+                            $status = 'awaiting_confirmation';
+                        }
+                    }
+                    yield $this->activityEvent($activityIds[$tool->id], $tool->name, $status);
+                }
+
                 if ($event instanceof ToolApprovalRequest) {
                     $pending = [...$pending, ...$event->pendingApprovals->all()];
+                    if ($activity) {
+                        foreach ($event->pendingApprovals as $request) {
+                            $activityIds[$request->id] ??= 'tool-'.(count($activityIds) + 1);
+                            $preview = json_decode($request->reason ?? '{}', true);
+                            yield $this->activityEvent($activityIds[$request->id], $request->tool, ($preview['success'] ?? false) === true ? 'awaiting_confirmation' : 'failed');
+                        }
+                    }
                 }
 
                 if ($event instanceof TextDelta) {
@@ -337,6 +375,26 @@ class BubblesService
     private function streamEvent(array $event): string
     {
         return 'data: '.json_encode($event, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\n\n";
+    }
+
+    /**
+     * Send only allowlisted task names and opaque per-reply IDs to clients.
+     */
+    private function activityEvent(string $id, string $tool, string $status): string
+    {
+        $task = match ($tool) {
+            'GetMachineStatusTool' => 'machines',
+            'GetCustomerBookingsTool', 'GetStaffBookingsTool', 'LookupBookingTool' => 'bookings',
+            'GetServiceInfoTool' => 'services',
+            'GetSupplyLevelsTool' => 'supplies',
+            'CreateBookingTool' => 'create_booking',
+            'ChangeBookingStatusTool' => 'booking_status',
+            'ChangeMachineStatusTool' => 'machine_status',
+            'ChangeOperationStatusTool' => 'operations',
+            default => 'request',
+        };
+
+        return $this->streamEvent(['type' => 'activity', 'id' => $id, 'task' => $task, 'status' => $status]);
     }
 
     /**

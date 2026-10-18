@@ -7,6 +7,7 @@ import { BubblesMessage } from '@/types/bubbles';
 import { bubblesVoiceService } from '@/services/voice/bubbles-voice.service';
 import { BubblesMarkdown } from './bubbles-markdown';
 import { BubblesResponseHeader } from './bubbles-response-header';
+import { BubblesActivity } from './bubbles-activity';
 
 interface BubblesBubbleProps {
   message: BubblesMessage;
@@ -75,7 +76,14 @@ export const BubblesBubble = React.memo(function BubblesBubble({
 
       <View className="w-full">
         <View className="px-4 pt-1 pb-0">
-          <BubblesMarkdown content={message.text} streaming={message.status === 'streaming'} />
+          {message.activity ? <BubblesActivity message={message} /> : null}
+          <BubblesMarkdown
+            content={
+              message.text ||
+              (message.status === 'error' ? t('Bubbles could not be reached right now.') : '')
+            }
+            streaming={message.status === 'streaming'}
+          />
         </View>
 
         {/* Action icons row under bot response */}

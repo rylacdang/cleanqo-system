@@ -5,6 +5,7 @@ import {
   BubblesMessage,
   BubblesVoiceResponse,
   BubblesStreamOptions,
+  BubblesActivity,
 } from '@/types/bubbles';
 import { bubblesService } from '@/services/bubbles';
 import { audioRecorderService } from '@/services/voice/audio-recorder.service';
@@ -70,7 +71,7 @@ const cancelStream = () => {
     const interrupted = (messages: BubblesMessage[]) =>
       messages.map((message) =>
         message.status === 'streaming' || message.status === 'sending'
-          ? { ...message, status: 'error' as const }
+          ? { ...message, status: 'error' as const, activity: stopActivity(message.activity) }
           : message,
       );
 
@@ -90,6 +91,12 @@ const cancelStream = () => {
   });
 };
 
+function stopActivity(activity?: BubblesActivity[]) {
+  return activity?.map((step) =>
+    step.status === 'running' ? { ...step, status: 'interrupted' as const } : step,
+  );
+}
+
 /** Keep a single growing reply and ignore updates after account/conversation changes. */
 function updateReply(
   role: 'customer' | 'staff',
@@ -97,6 +104,7 @@ function updateReply(
   id: string,
   text: string,
   status: BubblesMessage['status'],
+  activity?: BubblesActivity[],
 ) {
   useBubblesStore.setState((state) => {
     const session = state.sessions[role];
@@ -108,11 +116,20 @@ function updateReply(
       sender: 'bubbles',
       text,
       status,
+      ...(activity ? { activity } : {}),
       createdAt: new Date().toISOString(),
     };
     const messages = session.messages.some((message) => message.id === id)
       ? session.messages.map((message) =>
-          message.id === id ? { ...message, text, status } : message,
+          message.id === id
+            ? {
+                ...message,
+                text,
+                status,
+                activity:
+                  status === 'streaming' ? message.activity : stopActivity(message.activity),
+              }
+            : message,
         )
       : [...session.messages, reply];
 
@@ -203,6 +220,8 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 
     const replyId = `bubbles-${Date.now()}`;
 
+    updateReply(role, currentChatId, replyId, '', 'streaming', []);
+
     try {
       const response = await bubblesService.sendMessage(
         {
@@ -214,6 +233,29 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
           onText: (text) => {
             if (activeRequest === request)
               updateReply(role, currentChatId, replyId, text, 'streaming');
+          },
+          onActivity: (step) => {
+            if (activeRequest !== request) return;
+            set((state) => {
+              const session = state.sessions[role];
+              if (session.activeChatId !== currentChatId) return state;
+              const messages = session.messages.map((message) => {
+                if (message.id !== replyId) return message;
+                const activity = message.activity ?? [];
+                return {
+                  ...message,
+                  activity: activity.some((item) => item.id === step.id)
+                    ? activity.map((item) => (item.id === step.id ? step : item))
+                    : [...activity, step],
+                };
+              });
+              return {
+                sessions: { ...state.sessions, [role]: { ...session, messages } },
+                recentChats: state.recentChats.map((chat) =>
+                  chat.id === currentChatId ? { ...chat, messages } : chat,
+                ),
+              };
+            });
           },
         },
       );
@@ -486,12 +528,15 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 
     cancelStream();
 
+    const messages =
+      get().recentChats.find((item) => item.id === chatId)?.messages ?? chat.messages;
+
     set((state) => ({
       sessions: {
         ...state.sessions,
         [role]: {
           ...state.sessions[role],
-          messages: chat.messages,
+          messages,
           conversationId: chat.conversationId,
           activeChatId: chat.id,
         },

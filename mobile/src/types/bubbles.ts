@@ -9,6 +9,22 @@ export interface BubblesMessage {
   text: string;
   createdAt: string;
   status?: 'sending' | 'streaming' | 'sent' | 'error';
+  activity?: BubblesActivity[];
+}
+
+export interface BubblesActivity {
+  id: string;
+  task:
+    | 'machines'
+    | 'bookings'
+    | 'services'
+    | 'supplies'
+    | 'create_booking'
+    | 'booking_status'
+    | 'machine_status'
+    | 'operations'
+    | 'request';
+  status: 'running' | 'completed' | 'failed' | 'awaiting_confirmation' | 'interrupted';
 }
 
 export interface BubblesChatPayload {
@@ -32,6 +48,7 @@ export interface BubblesStreamOptions {
   signal?: AbortSignal;
   onText?: (text: string) => void;
   onTranscription?: (text: string) => void;
+  onActivity?: (activity: BubblesActivity) => void;
 }
 
 export interface BubblesSuggestion {

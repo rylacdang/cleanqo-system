@@ -13,7 +13,28 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
+use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Transcription;
+
+test('voice streams keep tool activity out of the existing voice protocol', function () {
+    $user = User::factory()->staff()->create();
+    Transcription::fake(['Check available machines'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake([
+        new ToolCall('voice-services', 'GetServiceInfoTool', []),
+        'Here are the available services.',
+    ])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('question.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio], ['Accept' => 'text/event-stream']);
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+
+    expect($events->where('type', 'activity'))->toBeEmpty();
+    expect($events->firstWhere('type', 'transcription')['transcription'])->toBe('Check available machines');
+    expect($events->last()['type'])->toBe('complete');
+    BubblesAssistantAgent::assertPrompted('Check available machines');
+    Transcription::assertGenerated(fn () => true);
+});
 
 test('voice greetings reach the agent with first name guidance and retain conversation history', function (string $role, string $language, string $message, string $expected) {
     config(['ai.providers.openai.key' => 'test-key']);

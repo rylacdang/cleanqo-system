@@ -2,9 +2,10 @@ import { fetch } from 'expo/fetch';
 import { ENV } from '@/config/env';
 import { localizeSystemText, t } from '@/localization';
 import { storage } from '@/utils/storage';
-import type { BubblesStreamOptions, BubblesVoiceResponse } from '@/types/bubbles';
+import type { BubblesActivity, BubblesStreamOptions, BubblesVoiceResponse } from '@/types/bubbles';
 
 type StreamEvent =
+  | ({ type: 'activity' } & BubblesActivity)
   | { type: 'start' }
   | { type: 'delta'; delta: string }
   | { type: 'transcription'; transcription: string }
@@ -111,6 +112,8 @@ export async function streamBubbles(
         if (event.type === 'delta') {
           text += event.delta;
           pendingText = true;
+        } else if (event.type === 'activity') {
+          options.onActivity?.({ id: event.id, task: event.task, status: event.status });
         } else if (event.type === 'transcription') {
           transcription = event.transcription;
           options.onTranscription?.(transcription);
