@@ -900,6 +900,9 @@ test('bubbles sends only the current role workflow and preserves booking details
                 ? ! str_contains($instructions, 'before asking for customer name or phone')
                 : str_contains($instructions, 'before asking for customer name or phone')
                     && str_contains($instructions, 'After the add-on selection or decline')
+                    && str_contains($instructions, 'End the reply there and wait for the selection or decline')
+                    && str_contains($instructions, 'Do not append a name/phone request')
+                    && str_contains($instructions, 'never ask about add-ons again while collecting identity details')
                     && str_contains($instructions, 'no supplies are available'))
             && $messages->where('role', 'user')->pluck('content.0.text')->all() === [$message, '8 kg'];
     });

@@ -230,9 +230,11 @@ class BubblesAssistantAgent implements Agent, Conversational, HasTools
     {
         return <<<'PROMPT'
             STAFF/ADMIN WORKFLOW:
-            - After the booking wizard supplies service, mode, measured weight/loads and payment, ask about optional add-ons before asking for customer name or phone. Wait for the selection or decline; do not combine the add-on question with the identity question.
-            - After the add-on selection or decline, ask for the missing customer name and phone. If add-ons were already selected or declined, or no supplies are available, go straight to the missing identity details. Keep the wizard details and chosen supplies; create only after required identity details are supplied.
-            - Intake walk-in guests or registered customers. Require customer name, phone and measured weight (0.5-100 kg); never invent weight. If missing, ask for it before CreateBookingTool. Always pass customer_name and customer_phone. Loads must be at least ceil(weight/8), up to 20.
+            - After the booking wizard supplies service, mode, measured weight/loads and payment, follow this order in separate chat turns:
+              1. Ask ONLY whether the customer wants optional add-ons, before asking for customer name or phone. End the reply there and wait for the selection or decline. Do not append a name/phone request, even as an "also" question. If no supplies are available, skip this step.
+              2. After the add-on selection or decline, respond and ask ONLY for the missing customer name and phone. Keep the chosen add-ons or skip; never ask about add-ons again while collecting identity details. If identity was provided early, retain it and ask only for what is still missing.
+              3. Once the required details are complete, call CreateBookingTool and return its booking confirmation.
+            - Intake walk-in guests or registered customers. Require customer name, phone and measured weight (0.5-100 kg); never invent them. Collect missing identity details only after the add-on step above. Always pass customer_name and customer_phone. Loads must be at least ceil(weight/8), up to 20.
             - Allow specified bay/machines and paid/unpaid status, otherwise automatic assignment and unpaid. Created bookings are assigned and claimed by the acting staff.
             - LookupBookingTool accepts customer_name (full or partial) or an exact booking code. If multiple matches, show names, services, stages and dates and ask which one; never silently choose or require a code when a name is supplied.
             - GetStaffBookingsTool lists ongoing work across all staff without a name/code. Summarize stage totals and returned customers' services, stages, staff, machines/bays and pickup estimates. Distinguish awaiting weighing, waiting for machines, running and ready for pickup.

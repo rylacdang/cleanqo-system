@@ -190,25 +190,33 @@ export function detectMissingBookingSteps(
 export function isAskingForBookingAddons(text: string): boolean {
   if (!text || /\bBKG-\d{8}-[A-Z0-9]+\b/i.test(text)) return false;
 
-  const normalized = text.replace(/[\u2010-\u2015]/g, '-').replace(/[\u00a0\u202f]/g, ' ');
+  const normalized = text
+    .replace(/[\u2010-\u2015]/g, '-')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/[*_`]/g, '')
+    .replace(/\b(add[- ]?ons?)\s*:\s*/gi, '$1: ');
   // Keep the selection request and its subject together. A stock answer can
   // mention detergent and end with an unrelated "Would you like anything else?".
   const choiceBeforeAddon =
-    /\b(?:would you like|do you want|want any|would you prefer|any optional|choose|select|pick|gusto|nais|dagdag|pumili|piliin|kailangan)\b[^.!?\n]{0,120}\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b/i;
+    /\b(?:would (?:you|they|the customer|the guest) (?:like|prefer)|do you (?:want|need)|does (?:the customer|the guest) (?:want|need)|want any|any optional|choose|select|pick|gusto|nais|dagdag|pumili|piliin|kailangan)\b[^.!?\n]{0,120}\b(?:add[- ]?ons?|add\s+(?:any\s+)?(?:optional\s+)?supplies|detergents?|softeners?|panlaba|fabcon)\b/i;
   const specificAddonChoice =
     /\b(?:which|what)\b[^.!?\n]{0,60}\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b[^.!?\n]{0,60}\b(?:prefer|like|want|choose|select|pick)\b/i;
   const addonBeforeChoice =
-    /\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b[^.!?\n]{0,80}\b(?:prefer none|choose|select|pick|pumili|piliin)\b/i;
+    /\b(?:add[- ]?ons?|detergents?|softeners?|panlaba|fabcon)\b[^.!?\n]{0,80}\b(?:would (?:you|they|the customer|the guest) (?:like|prefer)|do you (?:want|need)|prefer none|choose|select|pick|pumili|piliin)\b/i;
+  const shortAddonQuestion =
+    /^(?:any|how about(?: any)?)\s+(?:optional\s+)?add[- ]?ons?\b[^.!?\n]{0,80}\?\s*$/i;
   const inventoryInquiry =
     /\b(?:stock|inventory|running low|low on|restock|reorder|remaining|available quantity|supplies left)\b/i;
 
-  return normalized.split(/[.!?\n]+/).some((sentence) => {
+  return (normalized.match(/[^.!?\n]+[.!?]?/g) ?? []).some((part) => {
+    const sentence = part.trim();
     if (inventoryInquiry.test(sentence)) return false;
 
     return (
       choiceBeforeAddon.test(sentence) ||
       specificAddonChoice.test(sentence) ||
-      addonBeforeChoice.test(sentence)
+      addonBeforeChoice.test(sentence) ||
+      shortAddonQuestion.test(sentence)
     );
   });
 }
