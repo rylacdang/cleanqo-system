@@ -223,6 +223,7 @@ test('washing bookings remain eligible for their missing dryer after washer unlo
         'service_type' => BookingServiceType::WASH_AND_DRY,
     ]);
     app(BookingService::class)->updateStatus($booking, BookingStatus::WASHING);
+    app(MachineService::class)->updateStatus($washer, MachineStatus::COMPLETED);
     app(MachineService::class)->updateStatus($washer, MachineStatus::AVAILABLE);
     $dryer = Machine::factory()->dryer(2)->available()->create();
 

@@ -127,7 +127,6 @@ export default function StaffHomeScreen() {
       <MachineStatusModal
         visible={home.isStatusModalOpen}
         machine={home.selectedMachine}
-        error={home.machineError}
         onClose={home.closeStatusModal}
         onSubmit={home.handleMachineStatusSubmit}
         isMutating={home.isMachineMutating}

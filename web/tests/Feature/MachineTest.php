@@ -446,6 +446,143 @@ test('servicing a finished washer does not interrupt a booking already drying', 
     $this->assertDatabaseMissing('booking_status_histories', ['booking_id' => $booking->id, 'action' => 'machine_cycle_interrupted']);
 });
 
+test('making a reserved machine available removes only its booking assignment', function (string $mode, bool $releaseDryer, bool $legacyAvailable) {
+    Queue::fake([AssignQueuedBookings::class]);
+    $staff = User::factory()->staff()->create();
+    $washer = Machine::factory()->washer(1)->create(['status' => MachineStatus::RESERVED]);
+    $dryer = Machine::factory()->dryer(1)->create(['status' => MachineStatus::RESERVED]);
+    $machine = $releaseDryer ? $dryer : $washer;
+    $booking = Booking::factory()->create([
+        'service_mode' => BookingServiceMode::from($mode),
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'status' => BookingStatus::ASSIGNED,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'slot_status' => BookingSlotStatus::SLOT_SECURED,
+        'assigned_staff_id' => $staff->id,
+        'assigned_machine_id' => $washer->id,
+        'assigned_washer_id' => $washer->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+    $washer->update(['current_order_reference' => $booking->booking_code]);
+    $dryer->update(['current_order_reference' => $booking->booking_code]);
+
+    if ($legacyAvailable) {
+        $machine->update(['status' => MachineStatus::AVAILABLE, 'current_order_reference' => null]);
+    }
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'available'])
+        ->assertOk()->assertJsonPath('data.status', 'available');
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $booking->id,
+        'status' => 'assigned',
+        'assigned_staff_id' => $staff->id,
+        'assigned_machine_id' => $releaseDryer ? $washer->id : null,
+        'assigned_washer_id' => $releaseDryer ? $washer->id : null,
+        'assigned_dryer_id' => $releaseDryer ? null : $dryer->id,
+        'slot_status' => 'queued_waiting',
+    ]);
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => 'available', 'current_order_reference' => null]);
+    $this->assertDatabaseHas('machines', [
+        'id' => $releaseDryer ? $washer->id : $dryer->id,
+        'status' => 'reserved',
+        'current_order_reference' => $booking->booking_code,
+    ]);
+    $this->assertDatabaseHas('booking_status_histories', [
+        'booking_id' => $booking->id, 'action' => 'machine_reservation_released', 'new_status' => 'assigned',
+    ]);
+    $this->assertDatabaseHas('machine_logs', ['machine_id' => $machine->id, 'action' => 'reservation_released']);
+    Queue::assertPushed(AssignQueuedBookings::class);
+
+    (new AssignQueuedBookings)->handle(app(BookingRepositoryInterface::class), app(BookingService::class), app(OperationRepositoryInterface::class));
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $booking->id, 'assigned_washer_id' => $washer->id, 'assigned_dryer_id' => $dryer->id,
+        'slot_status' => 'slot_secured', 'status' => 'assigned',
+    ]);
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => 'reserved', 'current_order_reference' => $booking->booking_code]);
+})->with(['self_service', 'drop_off'])->with([false, true])->with([false, true]);
+
+test('an unused reserved dryer can be released while the washer stage continues', function (string $mode, MachineStatus $washerStatus) {
+    Queue::fake([AssignQueuedBookings::class]);
+    $staff = User::factory()->staff()->create();
+    $washer = Machine::factory()->washer(1)->create(['status' => $washerStatus]);
+    $dryer = Machine::factory()->dryer(1)->create(['status' => MachineStatus::RESERVED]);
+    $booking = Booking::factory()->create([
+        'service_mode' => BookingServiceMode::from($mode),
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'status' => BookingStatus::WASHING,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'slot_status' => BookingSlotStatus::SLOT_SECURED,
+        'assigned_machine_id' => $washer->id,
+        'assigned_washer_id' => $washer->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+    $washer->update(['current_order_reference' => $booking->booking_code]);
+    $dryer->update(['current_order_reference' => $booking->booking_code]);
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/machines/{$dryer->id}/status", ['status' => 'completed'])
+        ->assertUnprocessable();
+    $this->patchJson("/api/v1/staff/machines/{$dryer->id}/status", ['status' => 'available'])
+        ->assertOk()->assertJsonPath('data.status', 'available');
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $booking->id,
+        'status' => 'washing',
+        'assigned_machine_id' => $washer->id,
+        'assigned_washer_id' => $washer->id,
+        'assigned_dryer_id' => null,
+        'slot_status' => 'queued_waiting',
+    ]);
+    $this->assertDatabaseHas('machines', ['id' => $washer->id, 'status' => $washerStatus->value]);
+    $this->assertDatabaseHas('machines', ['id' => $dryer->id, 'status' => 'available', 'current_order_reference' => null]);
+    $this->assertDatabaseHas('booking_status_histories', ['booking_id' => $booking->id, 'action' => 'machine_reservation_released']);
+    Queue::assertPushed(AssignQueuedBookings::class);
+})->with(['self_service', 'drop_off'])->with([MachineStatus::RUNNING, MachineStatus::RESERVED]);
+
+test('a running machine cannot be made available until its cycle is completed', function (string $mode, bool $isDryer) {
+    $this->freezeTime();
+    Queue::fake([AssignQueuedBookings::class]);
+    $staff = User::factory()->staff()->create();
+    $machine = ($isDryer ? Machine::factory()->dryer(1) : Machine::factory()->washer(1))->create([
+        'status' => MachineStatus::RUNNING,
+        'current_cycle_mode' => $isDryer ? MachineCycleMode::DRY : MachineCycleMode::WASH,
+        'current_cycle_started_at' => now(),
+        'current_cycle_ends_at' => now()->addMinutes(30),
+        'current_cycle_duration_minutes' => 30,
+    ]);
+    $stage = $isDryer ? BookingStatus::DRYING : BookingStatus::WASHING;
+    $booking = Booking::factory()->create([
+        'service_mode' => BookingServiceMode::from($mode),
+        'service_type' => $mode === 'drop_off' ? BookingServiceType::WASH_AND_DRY_AND_FOLD : BookingServiceType::WASH_AND_DRY,
+        'status' => $stage,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'assigned_machine_id' => $machine->id,
+        'assigned_washer_id' => $isDryer ? null : $machine->id,
+        'assigned_dryer_id' => $isDryer ? $machine->id : null,
+    ]);
+    $machine->update(['current_order_reference' => $booking->booking_code]);
+    $endsAt = $machine->current_cycle_ends_at->toDateTimeString();
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'available'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Finish the cycle and mark the machine Completed before unloading it or setting it Available.');
+
+    $this->assertDatabaseHas('machines', [
+        'id' => $machine->id,
+        'status' => 'running',
+        'current_order_reference' => $booking->booking_code,
+        'current_cycle_ends_at' => $endsAt,
+    ]);
+    $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => $stage->value]);
+    $this->assertDatabaseMissing('machine_logs', ['machine_id' => $machine->id]);
+    Queue::assertNothingPushed();
+
+    $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'completed'])->assertOk();
+    $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'available'])->assertOk();
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => 'available', 'current_order_reference' => null]);
+})->with(['self_service', 'drop_off'])->with([false, true]);
+
 test('staff can unload completed machine and return it to available', function () {
     $staff = User::factory()->staff()->create();
     $machine = Machine::factory()->create([

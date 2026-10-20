@@ -1,7 +1,7 @@
 import { themeKeyboardAppearance, themeColor, themeStyle, useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
-import { t, useTranslation, localizeSystemError } from '@/localization';
+import { t, useTranslation } from '@/localization';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,7 +21,6 @@ export interface MachineStatusModalProps {
   onClose: () => void;
   onSubmit: (id: number, payload: UpdateMachineStatusPayload) => Promise<void>;
   isMutating?: boolean;
-  error?: string | null;
 }
 
 const STATUS_OPTIONS: {
@@ -112,7 +111,6 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
   onClose,
   onSubmit,
   isMutating = false,
-  error,
 }: MachineStatusModalProps) {
   useTheme();
   const { t } = useTranslation();
@@ -149,64 +147,52 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
         </View>
       }
       footer={
-        <>
-          {error ? (
-            <View
-              accessibilityRole="alert"
-              className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-950"
-            >
-              <Text className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                {localizeSystemError(error)}
-              </Text>
-            </View>
-          ) : null}
-          <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-            <OperationNotice />
-            <TouchableOpacity
-              onPress={onClose}
-              disabled={isMutating}
-              activeOpacity={0.8}
-              className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5 dark:border-slate-700"
-            >
-              <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                {t('Cancel')}
-              </Text>
-            </TouchableOpacity>
+        <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <OperationNotice />
+          <TouchableOpacity
+            onPress={onClose}
+            disabled={isMutating}
+            activeOpacity={0.8}
+            className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5 dark:border-slate-700"
+          >
+            <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              {t('Cancel')}
+            </Text>
+          </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={handleSubmit}
-              disabled={
-                operationClosed ||
-                isMutating ||
-                !STATUS_OPTIONS.some((option) => option.value === selectedStatus)
-              }
-              activeOpacity={0.8}
-              className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
-            >
-              {isMutating ? (
-                <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
-              ) : (
-                <View
-                  className="flex-row items-center justify-center"
-                  style={{ gap: 6, flexWrap: 'nowrap' }}
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={
+              operationClosed ||
+              isMutating ||
+              !STATUS_OPTIONS.some((option) => option.value === selectedStatus)
+            }
+            activeOpacity={0.8}
+            className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
+          >
+            {isMutating ? (
+              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
+            ) : (
+              <View
+                className="flex-row items-center justify-center"
+                style={{ gap: 6, flexWrap: 'nowrap' }}
+              >
+                <Feather name="save" size={15} color={themeColor('#FFFFFF')} />
+                <Text
+                  numberOfLines={1}
+                  className="text-center text-xs font-black leading-none text-white"
+                  style={themeStyle({
+                    lineHeight: 15,
+                    textAlignVertical: 'center',
+                    includeFontPadding: false,
+                  } as any)}
                 >
-                  <Feather name="save" size={15} color={themeColor('#FFFFFF')} />
-                  <Text
-                    numberOfLines={1}
-                    className="text-center text-xs font-black leading-none text-white"
-                    style={themeStyle({
-                      lineHeight: 15,
-                      textAlignVertical: 'center',
-                      includeFontPadding: false,
-                    } as any)}
-                  >
-                    {t('Apply Status')}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </>
+                  {t('Apply Status')}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       }
     >
       <ScrollView showsVerticalScrollIndicator={false} className="mt-4">

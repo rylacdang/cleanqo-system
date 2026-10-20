@@ -62,6 +62,13 @@ class MachineService
             $previousStatus = $locked->status;
 
             abort_if(
+                $newStatus === MachineStatus::AVAILABLE
+                    && in_array($previousStatus, [MachineStatus::RUNNING, MachineStatus::PAUSED], true),
+                422,
+                'Finish the cycle and mark the machine Completed before unloading it or setting it Available.',
+            );
+
+            abort_if(
                 $newStatus === MachineStatus::COMPLETED
                     && in_array($previousStatus, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true),
                 422,
@@ -117,10 +124,21 @@ class MachineService
 
             $previousBookingStatus = $activeBooking?->status;
 
+            $isUnusedDryerReservation = $activeBooking
+                && $previousStatus === MachineStatus::RESERVED
+                && $locked->isDryer()
+                && $activeBooking->service_type->requiresWasher()
+                && in_array($activeBooking->status, [BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true);
+
+            $releaseReservation = $activeBooking
+                && (in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED], true)
+                    || $isUnusedDryerReservation);
+
             abort_if(
                 $activeBooking?->status->isProcessing()
                     && $previousStatus === MachineStatus::RESERVED
-                    && in_array($newStatus, [MachineStatus::COMPLETED, MachineStatus::AVAILABLE], true),
+                    && ($newStatus === MachineStatus::COMPLETED
+                        || ($newStatus === MachineStatus::AVAILABLE && ! $isUnusedDryerReservation)),
                 422,
                 'Restart the interrupted cycle before completing or unloading this machine.',
             );
@@ -261,10 +279,33 @@ class MachineService
                         );
                     }
                 } elseif ($newStatus === MachineStatus::AVAILABLE) {
+                    if ($releaseReservation) {
+                        $activeBooking = $this->bookingRepo->findForUpdate($activeBooking->id);
+                        $assignments = ['slot_status' => BookingSlotStatus::QUEUED_WAITING];
+
+                        foreach (['assigned_machine_id', 'assigned_washer_id', 'assigned_dryer_id'] as $field) {
+                            if ($activeBooking->{$field} === $locked->id) {
+                                $assignments[$field] = null;
+                            }
+                        }
+
+                        $this->bookingRepo->update($activeBooking, $assignments);
+                        $this->bookingRepo->recordStatusChange(
+                            $activeBooking,
+                            $actorUserId,
+                            $activeBooking->status,
+                            $activeBooking->status,
+                            'machine_reservation_released',
+                            "Machine {$locked->code} released. Waiting for machine assignment.",
+                        );
+
+                        $action = 'reservation_released';
+                    }
+
                     // Machine unloaded and freed
                     $isFinalPhase = $locked->isDryer() || ! $activeBooking->service_type->requiresDryer();
 
-                    if ($isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::READY_FOR_PICKUP], true)) {
+                    if (! $releaseReservation && $isFinalPhase && $activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::IN_PROGRESS, BookingStatus::WASHING, BookingStatus::DRYING, BookingStatus::READY_FOR_PICKUP], true)) {
                         $prev = $activeBooking->status;
                         $this->bookingRepo->update($activeBooking, [
                             'status' => BookingStatus::COMPLETED,

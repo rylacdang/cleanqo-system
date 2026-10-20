@@ -1,7 +1,7 @@
 import { themeKeyboardAppearance, themeBarStyle, themeColor, useTheme } from '@/theme';
 import { OperationStatusBadge } from '@/features/shared/home/components/operation-status-badge';
-import { useTranslation, localizeSystemError } from '@/localization';
-import React, { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from '@/localization';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   RefreshControl,
@@ -102,6 +102,12 @@ function StaffMachinesContent() {
   const hasCache = lastFetchedAt !== null;
   const isInitialLoading = !hasCache && machines.length === 0 && !error;
 
+  useEffect(() => {
+    if (!error || isMutating || isStatusModalOpen) return;
+
+    toast.error(t('Unable to complete the machine operation.'), { description: error });
+  }, [error, isMutating, isStatusModalOpen, t]);
+
   const attentionCount = useMemo(
     () => metrics.completed + metrics.maintenance + metrics.out_of_order,
     [metrics],
@@ -159,15 +165,18 @@ function StaffMachinesContent() {
           }),
         });
       } catch {
-        if (useStaffMachineStore.getState().isStatusModalOpen) return;
+        const description =
+          useStaffMachineStore.getState().error || t('Failed to adjust machine status.');
+
+        closeStatusModal();
+        clearError();
 
         toast.error(t('Update Failed'), {
-          description:
-            useStaffMachineStore.getState().error || t('Failed to adjust machine status.'),
+          description,
         });
       }
     },
-    [updateStatus, t],
+    [updateStatus, closeStatusModal, clearError, t],
   );
 
   const handleQuickUnload = useCallback(
@@ -358,21 +367,6 @@ function StaffMachinesContent() {
                 </Text>
               </View>
 
-              {/* Error Banner */}
-              {error ? (
-                <TouchableOpacity
-                  onPress={hasCache ? clearError : () => handleRefresh().catch(() => undefined)}
-                  className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950"
-                >
-                  <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
-                    {localizeSystemError(error)}
-                  </Text>
-                  <Text className="mt-1 text-xs font-semibold text-rose-500">
-                    {hasCache ? t('Tap to dismiss') : t('Tap to retry')}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-
               {/* Machines Cards (2-Column Grid) */}
             </View>
           </>
@@ -402,7 +396,6 @@ function StaffMachinesContent() {
       <MachineStatusModal
         visible={isStatusModalOpen}
         machine={selectedMachine}
-        error={error}
         onClose={closeStatusModal}
         onSubmit={handleStatusSubmit}
         isMutating={isMutating}
