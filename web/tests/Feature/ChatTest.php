@@ -7,6 +7,7 @@ use App\Events\MessagesRead;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Models\UserProfile;
 use App\Repositories\Chat\ChatMessageRepositoryInterface;
 use App\Services\ChatService;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +24,28 @@ beforeEach(function () {
     Storage::fake('public');
     Event::fake();
 });
+
+test('chat exposes the other participants saved phone or null', function (string $role, ?string $phone) {
+    $user = $this->{$role};
+    $otherUser = $role === 'customer' ? $this->staff : $this->customer;
+    if ($phone !== null) {
+        UserProfile::factory()->for($otherUser)->create(['phone' => $phone]);
+    }
+
+    $response = $this->actingAs($user, 'sanctum')->postJson("/api/v1/{$role}/chat", ['user_id' => $otherUser->id]);
+
+    $response->assertCreated()->assertJsonPath('data.other_user.phone', $phone);
+    $conversationId = $response->json('data.id');
+    $this->getJson("/api/v1/{$role}/chat/{$conversationId}")
+        ->assertOk()->assertJsonPath('data.conversation.other_user.phone', $phone);
+    $this->getJson("/api/v1/{$role}/chat")
+        ->assertOk()->assertJsonPath('data.data.0.other_user.phone', $phone);
+})->with([
+    'customer calls staff' => ['customer', '09123456789'],
+    'staff calls customer' => ['staff', '09987654321'],
+    'staff without phone' => ['customer', null],
+    'customer without phone' => ['staff', null],
+]);
 
 test('booking reference survives pagination for both chat participants', function (string $role) {
     $conversation = Conversation::create([

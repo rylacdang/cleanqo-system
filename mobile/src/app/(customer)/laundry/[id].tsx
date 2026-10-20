@@ -101,14 +101,15 @@ export default function CustomerLaundryDetailScreen() {
     }
   }, [bookingId, loadBooking]);
 
-  const handleCallStore = useCallback(() => {
-    const storePhone = '09171234567';
-    Linking.openURL(`tel:${storePhone}`).catch(() => {
-      toast.info(t('Store Hotline'), {
-        description: t('Please call our counter hotline at {value1}.', { value1: storePhone }),
+  const handleCallStaff = useCallback(() => {
+    const phone = booking?.assigned_staff?.phone?.trim();
+    if (!phone) return;
+    Linking.openURL(`tel:${phone}`).catch(() => {
+      toast.info(t('Unable to open phone app'), {
+        description: t('Please call {value1} manually.', { value1: phone }),
       });
     });
-  }, [t]);
+  }, [booking?.assigned_staff?.phone, t]);
 
   const handleMessageStore = useCallback(() => {
     if (!booking?.assigned_staff_id) {
@@ -300,7 +301,7 @@ export default function CustomerLaundryDetailScreen() {
         <PickupDelayNotice booking={booking} className="mx-5 mt-3" />
         <BookingHeroCard
           booking={booking}
-          onCall={handleCallStore}
+          onCall={handleCallStaff}
           onMessage={handleMessageStore}
         />
 

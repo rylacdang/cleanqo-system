@@ -50,6 +50,7 @@ class ConversationResource extends JsonResource
             'id' => $otherUser->id,
             'name' => $otherUser->name,
             'email' => $otherUser->email,
+            'phone' => $otherUser->relationLoaded('profile') ? $otherUser->profile?->phone : null,
             'role' => $otherUser->role?->value,
             'role_label' => $otherUser->role?->label(),
         ];

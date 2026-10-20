@@ -246,7 +246,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     public function findForCustomer(int $id, int $customerId): ?Booking
     {
         return $this->query()
-            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'assignedStaff', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
+            ->with(['review.booking:id,booking_code', 'review.customer:id,name', 'review.loyaltyTransaction', 'assignedStaff.profile:id,user_id,phone', 'assignedMachine', 'assignedWasher', 'assignedDryer', 'statusHistory.actor', 'items'])
             ->where('customer_id', $customerId)
             ->find($id);
     }

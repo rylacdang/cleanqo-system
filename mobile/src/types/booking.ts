@@ -34,6 +34,7 @@ export interface BookingStaff {
   id: number;
   name: string;
   email?: string;
+  phone?: string | null;
 }
 
 export interface BookingMachine {

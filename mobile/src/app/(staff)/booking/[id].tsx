@@ -126,11 +126,12 @@ export default function StaffBookingDetailScreen() {
   }, [bookingId, loadBooking]);
 
   const handleCallCustomer = useCallback(() => {
-    if (booking?.customer_phone) {
-      Linking.openURL(`tel:${booking.customer_phone}`).catch(() => {
+    const phone = booking?.customer_phone?.trim();
+    if (phone) {
+      Linking.openURL(`tel:${phone}`).catch(() => {
         toast.info(t('Unable to open phone app'), {
           description: t('Please call {value1} manually.', {
-            value1: booking.customer_phone ?? '',
+            value1: phone,
           }),
         });
       });

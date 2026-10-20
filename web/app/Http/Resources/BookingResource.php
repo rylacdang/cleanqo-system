@@ -41,6 +41,7 @@ class BookingResource extends JsonResource
                 'id' => $this->assignedStaff->id,
                 'name' => $this->assignedStaff->name,
                 'email' => $this->assignedStaff->email,
+                'phone' => $this->assignedStaff->relationLoaded('profile') ? $this->assignedStaff->profile?->phone : null,
             ] : null, null),
             'assigned_machine_id' => $this->assigned_machine_id,
             'assigned_machine' => $this->whenLoaded('assignedMachine', fn () => $this->assignedMachine ? [

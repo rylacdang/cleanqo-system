@@ -39,7 +39,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         }
       : (STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.pending);
   const { formatDateTime } = useFormatDate();
-  const hasPhone = Boolean(booking.customer_phone);
+  const hasPhone = Boolean(booking.customer_phone?.trim());
   const pendingMachineTypes = getPendingMachineTypes(booking);
 
   return (
@@ -119,31 +119,34 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
         </View>
 
         {/* Quick communication action buttons */}
-        {hasPhone && (
-          <View className="mt-3 flex-row gap-2 border-t border-slate-200/60 pt-2.5 dark:border-slate-700/60">
-            <TouchableOpacity
-              onPress={onCallCustomer}
-              activeOpacity={0.8}
-              className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3 dark:bg-emerald-950 dark:border-emerald-800/80"
-            >
-              <Feather name="phone" size={14} color={themeColor('#059669')} />
-              <Text className="ml-2 text-xs font-black text-emerald-800 dark:text-emerald-300">
-                {t('Call')}
-              </Text>
-            </TouchableOpacity>
+        <View className="mt-3 flex-row gap-2 border-t border-slate-200/60 pt-2.5 dark:border-slate-700/60">
+          <TouchableOpacity
+            onPress={onCallCustomer}
+            disabled={!hasPhone}
+            accessibilityRole="button"
+            accessibilityLabel={hasPhone ? t('Call') : t('No phone number provided')}
+            accessibilityState={{ disabled: !hasPhone }}
+            style={{ opacity: hasPhone ? 1 : 0.4 }}
+            activeOpacity={0.8}
+            className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3 dark:bg-emerald-950 dark:border-emerald-800/80"
+          >
+            <Feather name="phone" size={14} color={themeColor('#059669')} />
+            <Text className="ml-2 text-xs font-black text-emerald-800 dark:text-emerald-300">
+              {t('Call')}
+            </Text>
+          </TouchableOpacity>
 
-            {onMessageCustomer && (
-              <TouchableOpacity
-                onPress={onMessageCustomer}
-                activeOpacity={0.8}
-                className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
-              >
-                <Feather name="message-square" size={14} color={themeColor('#FFFFFF')} />
-                <Text className="ml-2 text-xs font-black text-white">{t('Message')}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
+          {onMessageCustomer && (
+            <TouchableOpacity
+              onPress={onMessageCustomer}
+              activeOpacity={0.8}
+              className="flex-1 flex-row items-center justify-center rounded-xl bg-primary py-2.5 px-3"
+            >
+              <Feather name="message-square" size={14} color={themeColor('#FFFFFF')} />
+              <Text className="ml-2 text-xs font-black text-white">{t('Message')}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Machine assignment and queue badges */}

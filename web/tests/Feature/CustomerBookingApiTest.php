@@ -26,6 +26,21 @@ beforeEach(function () {
     ]);
 });
 
+test('booking detail includes the assigned staff phone or null', function (?string $phone) {
+    if ($phone !== null) {
+        UserProfile::factory()->for($this->staff)->create(['phone' => $phone]);
+    }
+    $booking = Booking::factory()->create([
+        'customer_id' => $this->customer->id,
+        'assigned_staff_id' => $this->staff->id,
+    ]);
+
+    $this->actingAs($this->customer)->getJson("/api/v1/customer/bookings/{$booking->id}")
+        ->assertOk()
+        ->assertJsonPath('data.assigned_staff.id', $this->staff->id)
+        ->assertJsonPath('data.assigned_staff.phone', $phone);
+})->with(['saved phone' => ['09123456789'], 'missing phone' => [null]]);
+
 test('customer can list only their own bookings', function () {
     // Booking belonging to this customer
     Booking::factory()->create([

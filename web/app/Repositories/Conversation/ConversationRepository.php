@@ -34,13 +34,13 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
             ['user_one_id' => $lower, 'user_two_id' => $higher],
         );
 
-        return $conversation->load(['userOne:id,name,email,role', 'userTwo:id,name,email,role']);
+        return $conversation->load(['userOne:id,name,email,role', 'userOne.profile:id,user_id,phone', 'userTwo:id,name,email,role', 'userTwo.profile:id,user_id,phone']);
     }
 
     public function findWithParticipants(int $id): ?Conversation
     {
         return $this->query()
-            ->with(['userOne:id,name,email,role', 'userTwo:id,name,email,role'])
+            ->with(['userOne:id,name,email,role', 'userOne.profile:id,user_id,phone', 'userTwo:id,name,email,role', 'userTwo.profile:id,user_id,phone'])
             ->find($id);
     }
 
@@ -48,7 +48,9 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
     {
         return $conversation->loadMissing([
             'userOne:id,name,email,role',
+            'userOne.profile:id,user_id,phone',
             'userTwo:id,name,email,role',
+            'userTwo.profile:id,user_id,phone',
         ]);
     }
 
@@ -64,7 +66,9 @@ class ConversationRepository extends BaseRepository implements ConversationRepos
             })
             ->with([
                 'userOne:id,name,email,role',
+                'userOne.profile:id,user_id,phone',
                 'userTwo:id,name,email,role',
+                'userTwo.profile:id,user_id,phone',
                 'latestMessage.sender:id,name,role',
             ])
             ->withCount([

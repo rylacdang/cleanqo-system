@@ -1,9 +1,10 @@
 import { themeColor, themeStyle, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ChatUser } from '@/types/chat';
+import { toast } from '@/components/ui/sonner';
 
 interface ChatHeaderProps {
   participant: ChatUser | null;
@@ -24,6 +25,15 @@ export const ChatHeader = React.memo(function ChatHeader({
 }: ChatHeaderProps) {
   useTheme();
   const { t } = useTranslation();
+  const phone = participant?.phone?.trim();
+  const handleCall = () => {
+    if (!phone) return;
+    Linking.openURL(`tel:${phone}`).catch(() => {
+      toast.info(t('Unable to open phone app'), {
+        description: t('Please call {value1} manually.', { value1: phone }),
+      });
+    });
+  };
   const initials = participant?.name
     ? participant.name
         .split(' ')
@@ -71,6 +81,12 @@ export const ChatHeader = React.memo(function ChatHeader({
 
         <View className="flex-row items-center gap-2">
           <TouchableOpacity
+            onPress={handleCall}
+            disabled={!phone}
+            accessibilityRole="button"
+            accessibilityLabel={phone ? t('Call') : t('No phone number provided')}
+            accessibilityState={{ disabled: !phone }}
+            style={{ opacity: phone ? 1 : 0.4 }}
             activeOpacity={0.7}
             className="h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
           >

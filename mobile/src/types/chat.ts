@@ -10,6 +10,7 @@ export interface ChatUser {
   id: number;
   name: string;
   email?: string;
+  phone?: string | null;
   role?: 'admin' | 'staff' | 'customer' | string;
   role_label?: string;
   avatar_url?: string | null;

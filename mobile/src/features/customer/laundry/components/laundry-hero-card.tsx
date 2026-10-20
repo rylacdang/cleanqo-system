@@ -80,16 +80,17 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
     return null;
   };
 
-  const STORE_HOTLINE = '09171234567';
+  const staffPhone = booking.assigned_staff?.phone?.trim();
 
-  const handleCallStore = () => {
+  const handleCallStaff = () => {
+    if (!staffPhone) return;
     if (onCall) {
       onCall();
       return;
     }
-    Linking.openURL(`tel:${STORE_HOTLINE}`).catch(() => {
-      toast.info(t('Store Hotline'), {
-        description: t('Please call our counter hotline at {value1}.', { value1: STORE_HOTLINE }),
+    Linking.openURL(`tel:${staffPhone}`).catch(() => {
+      toast.info(t('Unable to open phone app'), {
+        description: t('Please call {value1} manually.', { value1: staffPhone }),
       });
     });
   };
@@ -313,13 +314,18 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             </Text>
           </View>
           <Text className="text-[10px] font-bold text-slate-400 dark:text-slate-400">
-            {t('CleanQo Counter')}
+            {booking.assigned_staff?.name || t('Staff Not Assigned')}
           </Text>
         </View>
 
         <View className="flex-row gap-2">
           <TouchableOpacity
-            onPress={handleCallStore}
+            onPress={handleCallStaff}
+            disabled={!staffPhone}
+            accessibilityRole="button"
+            accessibilityLabel={staffPhone ? t('Call') : t('No phone number provided')}
+            accessibilityState={{ disabled: !staffPhone }}
+            style={{ opacity: staffPhone ? 1 : 0.4 }}
             activeOpacity={0.8}
             className="flex-1 flex-row items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 py-2.5 px-3 dark:bg-emerald-950 dark:border-emerald-800/80"
           >
