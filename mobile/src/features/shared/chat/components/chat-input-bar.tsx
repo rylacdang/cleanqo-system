@@ -1,6 +1,6 @@
 import { themeKeyboardAppearance, themeColor, useTheme } from '@/theme';
 import { useTranslation } from '@/localization';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -37,6 +37,7 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(() => Keyboard.isVisible());
   const inputRef = useRef<TextInput>(null);
   const [text, setText] = useState('');
   const [attachment, setAttachment] = useState<ChatUploadAttachment | null>(null);
@@ -46,6 +47,15 @@ export const ChatInputBar = React.memo(function ChatInputBar({
   const [showEmoji, setShowEmoji] = useState(false);
   const [recordingVoice, setRecordingVoice] = useState(false);
   const cancelRecording = useCallback(() => setRecordingVoice(false), []);
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setIsKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setIsKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const selectAttachment = (selected: ChatUploadAttachment) => {
     if (selected.size != null && selected.size > 10 * 1024 * 1024) {
@@ -197,9 +207,12 @@ export const ChatInputBar = React.memo(function ChatInputBar({
 
   return (
     <View
-      className="border-t border-slate-200 bg-white px-4 pt-2 dark:border-slate-700 dark:bg-slate-900"
+      className="border-t border-slate-200 bg-white px-4 dark:border-slate-700 dark:bg-slate-900"
       style={{
-        paddingBottom: Math.max(insets.bottom, 12) + (Platform.OS === 'android' ? 6 : 2),
+        paddingTop: isKeyboardVisible ? 12 : 8,
+        paddingBottom: isKeyboardVisible
+          ? 12
+          : Math.max(insets.bottom, 12) + (Platform.OS === 'android' ? 6 : 2),
       }}
     >
       {recordingVoice ? (

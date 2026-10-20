@@ -2,15 +2,7 @@ import { themeStyle, themeColor, themeBarStyle, useTheme } from '@/theme';
 import { t, useTranslation } from '@/localization';
 import { getLocale } from '@/store/use-language-store';
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, StatusBar, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -73,7 +65,6 @@ export default function CustomerChatDetailScreen() {
     useRef<FlatList<{ msg: ChatMessage; isLastInGroup: boolean; showDivider: boolean }>>(null);
   const listDimensions = useRef({ contentHeight: 0, viewportHeight: 0 });
   const currentUser = useAuthStore((s) => s.user);
-  const [kbHeight, setKbHeight] = useState(0);
   const [resolveFailed, setResolveFailed] = useState(false);
   const resolveError = invalidPeer || resolveFailed;
 
@@ -150,22 +141,6 @@ export default function CustomerChatDetailScreen() {
       });
     });
   }, []);
-
-  // Bulletproof Android keyboard handling: Expo Go ignores
-  // softwareKeyboardLayoutMode until a rebuild, so track the
-  // keyboard height manually and pad the input above it.
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const show = Keyboard.addListener('keyboardDidShow', (e) => {
-      setKbHeight(e.endCoordinates.height);
-      setTimeout(() => scrollToBottom(true), 50);
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKbHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [scrollToBottom]);
 
   useEffect(() => {
     if (messages.length > 0) scrollToBottom(true);
@@ -245,14 +220,7 @@ export default function CustomerChatDetailScreen() {
         onDismissBooking={bookingReference ? () => setIsBookingContextDismissed(true) : undefined}
       />
 
-      {/* iOS uses KAV padding; Android uses manual kbHeight spacer above
-          so the input docks above the keyboard even in Expo Go. */}
-      <KeyboardAvoidingView
-        className="flex-1"
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ flex: 1, overflow: 'hidden' }}>
           {isPending ||
           (!error && activeConversation?.id !== conversationId) ||
@@ -323,16 +291,12 @@ export default function CustomerChatDetailScreen() {
           )}
         </View>
 
-        <View
-          style={themeStyle(Platform.OS === 'android' ? { paddingBottom: kbHeight } : undefined)}
-        >
-          <ChatInputBar
-            onSendMessage={handleSendMessage}
-            isSending={isSending}
-            onTypingChange={updateTyping}
-            onStopTyping={stopTyping}
-          />
-        </View>
+        <ChatInputBar
+          onSendMessage={handleSendMessage}
+          isSending={isSending}
+          onTypingChange={updateTyping}
+          onStopTyping={stopTyping}
+        />
       </KeyboardAvoidingView>
     </View>
   );
