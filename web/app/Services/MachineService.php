@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceType;
+use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineStatus;
 use App\Events\BookingStatusUpdated;
@@ -60,6 +61,13 @@ class MachineService
             abort_if($newStatus === MachineStatus::PAUSED, 422, 'Use Temporarily close operation to pause machine cycles.');
             $previousStatus = $locked->status;
 
+            abort_if(
+                $newStatus === MachineStatus::COMPLETED
+                    && in_array($previousStatus, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true),
+                422,
+                'An interrupted machine cannot be marked completed.',
+            );
+
             $action = match ($newStatus) {
                 MachineStatus::AVAILABLE => ($previousStatus === MachineStatus::COMPLETED ? 'unloaded' : 'status_changed'),
                 MachineStatus::MAINTENANCE => 'maintenance_logged',
@@ -99,10 +107,63 @@ class MachineService
                 $activeBooking = $this->bookingRepo->findActiveByMachineId($locked->id);
             }
 
+            if ($activeBooking && ! in_array($locked->id, [
+                $activeBooking->assigned_machine_id,
+                $activeBooking->assigned_washer_id,
+                $activeBooking->assigned_dryer_id,
+            ], true)) {
+                $activeBooking = null;
+            }
+
             $previousBookingStatus = $activeBooking?->status;
+
+            abort_if(
+                $activeBooking?->status->isProcessing()
+                    && $previousStatus === MachineStatus::RESERVED
+                    && in_array($newStatus, [MachineStatus::COMPLETED, MachineStatus::AVAILABLE], true),
+                422,
+                'Restart the interrupted cycle before completing or unloading this machine.',
+            );
 
             if ($activeBooking && $activeBooking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
                 abort(422, 'Receive and weigh the laundry before processing.');
+            }
+
+            if (in_array($newStatus, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true)) {
+                $updates = array_merge($updates, [
+                    'current_cycle_mode' => null,
+                    'current_cycle_started_at' => null,
+                    'current_cycle_ends_at' => null,
+                    'current_cycle_duration_minutes' => null,
+                    'current_customer_name' => null,
+                    'current_order_reference' => null,
+                    'current_cycle_notes' => null,
+                    'paused_at' => null,
+                    'paused_remaining_seconds' => null,
+                ]);
+
+                if ($activeBooking
+                    && in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS, BookingStatus::DRYING], true)
+                    && ! ($locked->isWasher() && ($activeBooking->status === BookingStatus::DRYING || $activeBooking->service_type === BookingServiceType::DRY))) {
+                    $activeBooking = $this->bookingRepo->findForUpdate($activeBooking->id);
+                    $assignments = ['slot_status' => BookingSlotStatus::QUEUED_WAITING];
+
+                    foreach (['assigned_machine_id', 'assigned_washer_id', 'assigned_dryer_id'] as $field) {
+                        if ($activeBooking->{$field} === $locked->id) {
+                            $assignments[$field] = null;
+                        }
+                    }
+
+                    $this->bookingRepo->update($activeBooking, $assignments);
+                    $this->bookingRepo->recordStatusChange(
+                        $activeBooking,
+                        $actorUserId,
+                        $activeBooking->status,
+                        $activeBooking->status,
+                        'machine_cycle_interrupted',
+                        "Machine {$locked->code} unavailable. Waiting for a replacement; restart the interrupted stage.",
+                    );
+                }
             }
 
             if ($newStatus === MachineStatus::RUNNING) {
@@ -127,16 +188,14 @@ class MachineService
                     || ($activeBooking->status === BookingStatus::IN_PROGRESS
                         && ($locked->isWasher() || $activeBooking->service_type === BookingServiceType::DRY));
 
-                if ($sameStage) {
+                if ($sameStage && $locked->status === MachineStatus::RUNNING) {
                     // Retries preserve a valid timer and repair legacy untimed cycles only.
-                    abort_unless($locked->status === MachineStatus::RUNNING, 422, 'This booking stage has already started.');
-
                     $this->cycles->start($locked->id, $activeBooking);
 
                     return $locked->fresh();
                 }
 
-                if ($locked->isDryer() && $activeBooking->service_type->requiresWasher()) {
+                if (! $sameStage && $locked->isDryer() && $activeBooking->service_type->requiresWasher()) {
                     $washerId = $activeBooking->assigned_washer_id ?? $activeBooking->assigned_machine_id;
                     $washer = $washerId ? $this->machineRepo->findForUpdate($washerId) : null;
 
@@ -246,7 +305,7 @@ class MachineService
                 'completed_at' => in_array($newStatus, [MachineStatus::COMPLETED, MachineStatus::AVAILABLE], true) ? now() : null,
             ]);
 
-            if ($newStatus === MachineStatus::AVAILABLE) {
+            if (in_array($newStatus, [MachineStatus::AVAILABLE, MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true)) {
                 AssignQueuedBookings::dispatch()->afterCommit();
             }
 

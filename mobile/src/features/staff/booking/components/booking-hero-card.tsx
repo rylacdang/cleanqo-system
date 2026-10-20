@@ -51,9 +51,9 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
       style={themeStyle(shadows.card)}
     >
       {/* Current booking status */}
-      <View className="flex-row flex-wrap items-center gap-2">
+      <View className="flex-row items-center gap-2">
         <View
-          className="max-w-full self-start rounded-full px-2.5 py-1.5 border flex-row items-center"
+          className="min-w-0 shrink rounded-full px-2.5 py-1.5 border flex-row items-center"
           style={themeStyle({
             backgroundColor: currentStatusConfig.background,
             borderColor: currentStatusConfig.borderColor,
@@ -65,7 +65,7 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
             color={themeColor(currentStatusConfig.color)}
           />
           <Text
-            numberOfLines={2}
+            numberOfLines={1}
             className="ml-1.5 shrink text-[10px] font-black uppercase tracking-wide"
             style={themeStyle({
               color: currentStatusConfig.color,
@@ -78,16 +78,18 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
               currentStatusConfig.label}
           </Text>
         </View>
+        {priorityLabel ? (
+          <View className="min-w-0 shrink flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 dark:border-sky-800 dark:bg-sky-950">
+            <Feather name="award" size={12} color={themeColor('#0284C7')} />
+            <Text
+              numberOfLines={1}
+              className="shrink text-[10px] font-bold text-sky-700 dark:text-sky-400"
+            >
+              {priorityLabel}
+            </Text>
+          </View>
+        ) : null}
       </View>
-
-      {priorityLabel ? (
-        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 dark:border-sky-800 dark:bg-sky-950">
-          <Feather name="award" size={12} color={themeColor('#0284C7')} />
-          <Text className="text-[10px] font-bold text-sky-700 dark:text-sky-400">
-            {priorityLabel}
-          </Text>
-        </View>
-      ) : null}
 
       {/* Main Status heading & description */}
       <View className="mt-3">

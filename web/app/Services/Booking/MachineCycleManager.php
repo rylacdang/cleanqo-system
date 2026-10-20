@@ -108,6 +108,8 @@ class MachineCycleManager
                     'current_customer_name' => $booking->customer_name,
                     'current_order_reference' => $booking->booking_code,
                     'current_cycle_notes' => null,
+                    'paused_at' => null,
+                    'paused_remaining_seconds' => null,
                     'total_cycles_count' => $targetMachine->total_cycles_count + 1,
                 ]);
             }
@@ -123,7 +125,8 @@ class MachineCycleManager
         $this->operationServices->transaction(function () use ($machineId, $bookingCode) {
             /** @var Machine|null $machine */
             $machine = $this->machineRepo->findForUpdate($machineId);
-            if ($machine && $machine->current_order_reference === $bookingCode) {
+            if ($machine && $machine->current_order_reference === $bookingCode
+                && ! in_array($machine->status, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true)) {
                 $this->machineRepo->update($machine, [
                     'status' => MachineStatus::COMPLETED,
                     'current_cycle_ends_at' => Carbon::now(),
@@ -143,7 +146,8 @@ class MachineCycleManager
             if ($machine && ($machine->current_order_reference === $bookingCode || empty($machine->current_order_reference))) {
                 $wasAvailable = $machine->status === MachineStatus::AVAILABLE;
                 $this->machineRepo->update($machine, [
-                    'status' => MachineStatus::AVAILABLE,
+                    'status' => in_array($machine->status, [MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true)
+                        ? $machine->status : MachineStatus::AVAILABLE,
                     'current_cycle_mode' => null,
                     'current_cycle_started_at' => null,
                     'current_cycle_ends_at' => null,

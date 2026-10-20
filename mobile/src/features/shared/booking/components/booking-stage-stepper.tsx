@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { shadows } from '@/constants/shadows';
 import { Booking } from '@/types/booking';
+import { getInterruptedCycle } from '../utils/machines';
 
 interface BookingStageStepperProps {
   booking: Booking;
@@ -311,6 +312,14 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
   const steps = useMemo(() => getStepsForBooking(booking, t), [booking, t]);
   const isCancelled = booking.status === 'cancelled';
   const isCompleted = booking.status === 'completed';
+  const interruptedCycle = getInterruptedCycle(booking);
+  const interruptionMessage = interruptedCycle
+    ? interruptedCycle.readyToRestart
+      ? t('Replacement {value1} is ready. Move the laundry and restart the cycle.', {
+          value1: interruptedCycle.machine!.code,
+        })
+      : t('Waiting for a replacement machine. The current stage is not finished.')
+    : null;
 
   const currentStepIndex = useMemo(() => {
     if (isCancelled) return -1;
@@ -415,6 +424,19 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
       </View>
 
       {/* Vertical Timeline Stepper */}
+      {interruptionMessage ? (
+        <View
+          accessibilityRole="alert"
+          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950"
+        >
+          <Text className="text-xs font-bold text-amber-900 dark:text-amber-300">
+            {t('Cycle interrupted')}
+          </Text>
+          <Text className="mt-1 text-xs leading-4 text-amber-800 dark:text-amber-300">
+            {interruptionMessage}
+          </Text>
+        </View>
+      ) : null}
       <View className="mt-4">
         {steps.map((stepItem: StepItem, index: number) => {
           const isPast = (currentStepIndex > index || isCompleted) && !isCancelled;
@@ -441,6 +463,8 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                   >
                     {isPast ? (
                       <Feather name="check" size={14} color={themeColor('#FFFFFF')} />
+                    ) : isCurrent && interruptedCycle ? (
+                      <Feather name="pause-circle" size={13} color={themeColor('#FFFFFF')} />
                     ) : isCurrent ? (
                       stepItem.key === 'in_progress' || stepItem.key === 'washing' ? (
                         <Animated.View style={themeStyle(spinAnimatedStyle)}>
@@ -510,7 +534,11 @@ export const BookingStageStepper = React.memo(function BookingStageStepper({
                         : 'text-slate-400 dark:text-slate-400'
                   }`}
                 >
-                  {stepItem.description}
+                  {isCurrent && interruptedCycle
+                    ? interruptedCycle.readyToRestart
+                      ? t('Ready to restart')
+                      : t('Waiting for Machine')
+                    : stepItem.description}
                 </Text>
               </View>
             </View>

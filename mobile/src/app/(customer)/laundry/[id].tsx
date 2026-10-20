@@ -27,6 +27,7 @@ import { BookingHeroCard, BookingSpecsCard } from '@/features/customer/laundry';
 import {
   BookingStageStepper,
   getSelfServiceTransition,
+  getInterruptedCycle,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
 } from '@/features/shared/booking';
@@ -77,13 +78,18 @@ export default function CustomerLaundryDetailScreen() {
     return fromList || selectedBooking || null;
   }, [selectedBooking, bookings, bookingId]);
   useMachineAssignmentRefresh(
-    Boolean(booking?.id === bookingId && isWaitingForMachine(booking)) &&
+    Boolean(
+      booking?.id === bookingId &&
+      (isWaitingForMachine(booking) ||
+        ['washing', 'drying', 'in_progress'].includes(booking.status)),
+    ) &&
       !showStatusModal &&
       !isMutating,
     () => loadBooking(bookingId, { force: true }),
   );
 
   const isSelfService = booking?.service_mode === 'self_service';
+  const interruptedCycle = booking ? getInterruptedCycle(booking) : null;
 
   const nextTransition = useMemo(() => {
     if (!booking || !isSelfService) return null;
@@ -175,11 +181,13 @@ export default function CustomerLaundryDetailScreen() {
         nextTransition.nextStatus,
         statusNotes.trim() ? statusNotes.trim() : undefined,
       );
-      toast.success(t('Stage advanced'), {
-        description: t('Booking #{value1} moved to {value2}.', {
-          value1: booking.booking_code,
-          value2: getCustomerBookingStatusLabel(booking, nextTransition.nextStatus),
-        }),
+      toast.success(t(interruptedCycle ? 'Cycle restarted' : 'Stage advanced'), {
+        description: interruptedCycle
+          ? t('A fresh cycle has started.')
+          : t('Booking #{value1} moved to {value2}.', {
+              value1: booking.booking_code,
+              value2: getCustomerBookingStatusLabel(booking, nextTransition.nextStatus),
+            }),
       });
       setStatusNotes('');
       setShowStatusModal(false);
@@ -394,18 +402,19 @@ export default function CustomerLaundryDetailScreen() {
             </View>
           }
         >
-          <Text className="text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
-            {t('Confirm moving booking')}{' '}
-            <Text className="font-bold text-slate-900 dark:text-slate-100">
-              {booking.booking_code}
-            </Text>{' '}
-            {t('to')}{' '}
-            <Text className="font-bold text-primary">
-              {getCustomerBookingStatusLabel(booking, nextTransition.nextStatus)}
+          {!interruptedCycle && (
+            <Text className="text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
+              {t('Confirm moving booking')}{' '}
+              <Text className="font-bold text-slate-900 dark:text-slate-100">
+                {booking.booking_code}
+              </Text>{' '}
+              {t('to')}{' '}
+              <Text className="font-bold text-primary">
+                {getCustomerBookingStatusLabel(booking, nextTransition.nextStatus)}
+              </Text>
+              .
             </Text>
-            .
-          </Text>
-
+          )}
           <Text className="mt-2 text-xs font-medium text-slate-500 leading-5 dark:text-slate-400">
             {nextTransition.promptMessage}
           </Text>

@@ -190,7 +190,7 @@ class BookingService
     {
         return $this->operationServices->transaction(function () use ($booking) {
             $lockedBooking = $this->bookingRepo->findForUpdate($booking->id);
-            if (! $lockedBooking || $lockedBooking->intake_status !== BookingIntakeStatus::CONFIRMED || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
+            if (! $lockedBooking || $lockedBooking->intake_status !== BookingIntakeStatus::CONFIRMED || ! in_array($lockedBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS, BookingStatus::DRYING], true) || $lockedBooking->slot_status !== BookingSlotStatus::QUEUED_WAITING) {
                 return null;
             }
 
@@ -217,7 +217,7 @@ class BookingService
                 $updates['slot_status'] = BookingSlotStatus::SLOT_SECURED;
             }
 
-            if (! $lockedBooking->status->isProcessing() && ($washerId !== null || $dryerId !== null)) {
+            if ((! $lockedBooking->status->isProcessing() || ! $lockedBooking->assigned_machine_id) && ($washerId !== null || $dryerId !== null)) {
                 $updates['assigned_machine_id'] = $washerId ?: $dryerId;
             }
 
@@ -245,12 +245,47 @@ class BookingService
             } elseif ($onlyPending && $booking->status !== BookingStatus::PENDING) {
                 abort(422, 'Only pending bookings can be cancelled.');
             }
-            $this->transitions->assertValid($booking, $newStatus);
-            if ($enforceSelfServiceStages) {
-                $this->transitions->assertSelfServiceValid($booking, $newStatus);
-            }
             if ($requireAssignedMachine) {
                 $this->allocator->assertAssignedMachineForCycle($booking, $newStatus);
+            }
+
+            $cycleStatus = match ($booking->status) {
+                BookingStatus::WASHING, BookingStatus::IN_PROGRESS => $booking->service_type === BookingServiceType::DRY
+                    ? BookingStatus::DRYING : BookingStatus::WASHING,
+                BookingStatus::DRYING => BookingStatus::DRYING,
+                default => null,
+            };
+
+            $currentMachineId = $cycleStatus === BookingStatus::DRYING
+                ? $booking->assigned_dryer_id : $booking->assigned_washer_id;
+            $currentMachineId ??= $booking->assigned_machine_id;
+            $currentMachine = $currentMachineId ? $this->machineRepo->findForUpdate($currentMachineId) : null;
+
+            if ($currentMachine && $cycleStatus !== null
+                && ($currentMachine->isDryer() !== ($cycleStatus === BookingStatus::DRYING))) {
+                $currentMachine = null;
+            }
+
+            $restartCycle = $cycleStatus !== null
+                && $newStatus === $cycleStatus
+                && $currentMachine?->status === MachineStatus::RESERVED
+                && $currentMachine->current_order_reference === $booking->booking_code;
+
+            if ($cycleStatus !== null && $newStatus !== BookingStatus::CANCELLED && ! $restartCycle) {
+                abort_if(
+                    ($currentMachine && in_array($currentMachine->status, [MachineStatus::RESERVED, MachineStatus::MAINTENANCE, MachineStatus::OUT_OF_ORDER], true))
+                        || (! $currentMachine && $booking->slot_status === BookingSlotStatus::QUEUED_WAITING),
+                    422,
+                    'This cycle was interrupted. Wait for a replacement machine and restart the current stage.',
+                );
+            }
+
+            if (! $restartCycle) {
+                $this->transitions->assertValid($booking, $newStatus);
+            }
+
+            if ($enforceSelfServiceStages && ! $restartCycle) {
+                $this->transitions->assertSelfServiceValid($booking, $newStatus);
             }
             $updates = ['status' => $newStatus];
 
@@ -306,7 +341,7 @@ class BookingService
 
             $previousStatus = $booking->status;
             $this->bookingRepo->update($booking, $updates);
-            $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $newStatus, 'status_updated', $notes);
+            $this->bookingRepo->recordStatusChange($booking, $actorUserId, $previousStatus, $newStatus, $restartCycle ? 'machine_cycle_restarted' : 'status_updated', $notes);
             BookingStatusUpdated::dispatchAfterCommit($booking, $previousStatus);
             $booking->refresh();
 

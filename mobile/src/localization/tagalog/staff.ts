@@ -159,6 +159,18 @@ export const staffTagalog = {
   'Start Cycle updates the assigned self-service booking and starts its timer.':
     'Ina-update ng Simulan ang Siklo ang nakatalagang self-service booking at sinisimulan ang timer nito.',
   'Timer not started': 'Hindi pa nagsisimula ang timer',
+  'Restart interrupted cycle': 'Simulan muli ang naantalang siklo',
+  'Restart cycle': 'Simulan muli ang siklo',
+  'Cycle interrupted': 'Naantala ang siklo',
+  'Cycle restarted': 'Nagsimula muli ang siklo',
+  'Ready to restart': 'Handa nang simulan muli',
+  'A fresh cycle has started.': 'Nagsimula na ang bagong siklo.',
+  'Replacement {value1} is ready. Move the laundry and restart the cycle.':
+    'Handa na ang kapalit na {value1}. Ilipat ang mga damit at simulan muli ang siklo.',
+  'Waiting for a replacement machine. The current stage is not finished.':
+    'Naghihintay ng kapalit na makina. Hindi pa tapos ang kasalukuyang yugto.',
+  'Move the laundry to the replacement machine and start a fresh cycle.':
+    'Ilipat ang mga damit sa kapalit na makina at simulan ang bagong siklo.',
   'Use Start Cycle for the assigned self-service booking.':
     'Gamitin ang Simulan ang Siklo para sa nakatalagang self-service booking.',
   'Marked ready for pickup': 'Namarkahang puwede nang kunin',

@@ -3,13 +3,20 @@
 use App\Enums\BookingIntakeStatus;
 use App\Enums\BookingServiceMode;
 use App\Enums\BookingServiceType;
+use App\Enums\BookingSlotStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MachineCycleMode;
 use App\Enums\MachineStatus;
+use App\Jobs\AssignQueuedBookings;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Models\User;
+use App\Repositories\Booking\BookingRepositoryInterface;
+use App\Repositories\Operation\OperationRepositoryInterface;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\MachineCycleManager;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are redirected from machine monitoring endpoints', function () {
@@ -337,6 +344,107 @@ test('machine start returns 422 for an invalid linked booking without starting a
     $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => $booking->status->value]);
     $this->assertDatabaseMissing('machine_logs', ['machine_id' => $machine->id]);
 })->with(['drop off', 'awaiting intake', 'wrong assignment', 'finished']);
+
+test('a faulty machine keeps the booking stage and queues a fresh replacement cycle', function (string $mode, bool $drying, string $fault) {
+    $this->freezeTime();
+    Queue::fake();
+    $staff = User::factory()->staff()->create();
+    $washer = Machine::factory()->washer(1)->create(['status' => $drying ? MachineStatus::COMPLETED : MachineStatus::AVAILABLE]);
+    $dryer = Machine::factory()->dryer(1)->create(['status' => MachineStatus::RESERVED]);
+    $machine = $drying ? $dryer : $washer;
+    $stage = $drying ? BookingStatus::DRYING : BookingStatus::WASHING;
+    $booking = Booking::factory()->create([
+        'service_mode' => BookingServiceMode::from($mode),
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'status' => $stage,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'assigned_staff_id' => $staff->id,
+        'assigned_machine_id' => $machine->id,
+        'assigned_washer_id' => $washer->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+    $washer->update(['current_order_reference' => $booking->booking_code]);
+    $dryer->update(['current_order_reference' => $booking->booking_code]);
+    app(MachineCycleManager::class)->start($machine->id, $booking);
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => $fault])
+        ->assertOk()->assertJsonPath('data.current_cycle', null);
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $booking->id,
+        'status' => $stage->value,
+        $drying ? 'assigned_dryer_id' : 'assigned_washer_id' => null,
+        'slot_status' => BookingSlotStatus::QUEUED_WAITING->value,
+    ]);
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => $fault, 'current_cycle_ends_at' => null]);
+    $this->assertDatabaseHas('booking_status_histories', ['booking_id' => $booking->id, 'action' => 'machine_cycle_interrupted', 'new_status' => $stage->value]);
+    Queue::assertPushed(AssignQueuedBookings::class);
+    $next = $drying ? 'ready_for_pickup' : 'drying';
+    $this->patchJson("/api/v1/staff/bookings/{$booking->id}/status", ['status' => $next])
+        ->assertUnprocessable()->assertJsonPath('message', 'This cycle was interrupted. Wait for a replacement machine and restart the current stage.');
+
+    $replacement = ($drying ? Machine::factory()->dryer(2) : Machine::factory()->washer(2))
+        ->available()->create(['total_cycles_count' => 0]);
+    (new AssignQueuedBookings)->handle(app(BookingRepositoryInterface::class), app(BookingService::class), app(OperationRepositoryInterface::class));
+    $this->assertDatabaseHas('machines', ['id' => $replacement->id, 'status' => 'reserved', 'current_cycle_started_at' => null]);
+    $this->patchJson("/api/v1/staff/bookings/{$booking->id}/status", ['status' => $next])->assertUnprocessable();
+    $this->patchJson("/api/v1/staff/machines/{$replacement->id}/status", ['status' => 'completed'])->assertUnprocessable();
+    $this->patchJson("/api/v1/staff/machines/{$replacement->id}/status", ['status' => 'available'])->assertUnprocessable();
+    $this->travel(5)->minutes();
+
+    if ($mode === 'self_service') {
+        $this->patchJson("/api/v1/staff/machines/{$replacement->id}/status", ['status' => 'running'])->assertOk();
+    } else {
+        $this->patchJson("/api/v1/staff/bookings/{$booking->id}/status", ['status' => $stage->value])->assertOk();
+    }
+
+    $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => $stage->value]);
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => $fault]);
+    $this->assertDatabaseHas('machines', ['id' => $replacement->id, 'status' => 'running', 'total_cycles_count' => 1]);
+    expect($replacement->refresh()->current_cycle_ends_at->toIso8601String())
+        ->toBe(now()->addMinutes($drying ? 40 : 37)->toIso8601String());
+    $this->assertDatabaseHas('booking_status_histories', ['booking_id' => $booking->id, 'action' => 'machine_cycle_restarted']);
+
+    $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'completed'])->assertUnprocessable();
+    $this->patchJson("/api/v1/staff/machines/{$machine->id}/status", ['status' => 'available'])->assertOk();
+    $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => $stage->value]);
+})->with(['self_service', 'drop_off'])->with([false, true])->with(['maintenance', 'out_of_order']);
+
+test('releasing a faulty assigned machine does not return it to service', function () {
+    $machine = Machine::factory()->washer(1)->create([
+        'status' => MachineStatus::MAINTENANCE,
+        'current_order_reference' => 'BKG-INTERRUPTED',
+    ]);
+
+    app(MachineCycleManager::class)->complete($machine->id, 'BKG-INTERRUPTED');
+
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => 'maintenance']);
+
+    app(MachineCycleManager::class)->release($machine->id, 'BKG-INTERRUPTED');
+
+    $this->assertDatabaseHas('machines', ['id' => $machine->id, 'status' => 'maintenance', 'current_order_reference' => null]);
+});
+
+test('servicing a finished washer does not interrupt a booking already drying', function () {
+    $staff = User::factory()->staff()->create();
+    $washer = Machine::factory()->washer(1)->create(['status' => MachineStatus::COMPLETED]);
+    $dryer = Machine::factory()->dryer(1)->create(['status' => MachineStatus::RUNNING]);
+    $booking = Booking::factory()->create([
+        'service_type' => BookingServiceType::WASH_AND_DRY,
+        'status' => BookingStatus::DRYING,
+        'intake_status' => BookingIntakeStatus::CONFIRMED,
+        'slot_status' => BookingSlotStatus::SLOT_SECURED,
+        'assigned_washer_id' => $washer->id,
+        'assigned_dryer_id' => $dryer->id,
+    ]);
+    $washer->update(['current_order_reference' => $booking->booking_code]);
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/machines/{$washer->id}/status", ['status' => 'maintenance'])->assertOk();
+
+    $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'drying', 'slot_status' => 'slot_secured']);
+    $this->assertDatabaseHas('machines', ['id' => $dryer->id, 'status' => 'running']);
+    $this->assertDatabaseMissing('booking_status_histories', ['booking_id' => $booking->id, 'action' => 'machine_cycle_interrupted']);
+});
 
 test('staff can unload completed machine and return it to available', function () {
     $staff = User::factory()->staff()->create();

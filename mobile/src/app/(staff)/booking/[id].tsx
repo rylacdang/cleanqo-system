@@ -28,6 +28,7 @@ import {
   BookingStageStepper,
   getNextBookingTransition,
   getMachineStartBlockReason,
+  getInterruptedCycle,
   STATUS_CONFIG,
   isWaitingForMachine,
   useMachineAssignmentRefresh,
@@ -86,7 +87,11 @@ export default function StaffBookingDetailScreen() {
     return fromQueue || selectedBooking || null;
   }, [selectedBooking, queue, bookingId]);
   useMachineAssignmentRefresh(
-    Boolean(booking?.id === bookingId && isWaitingForMachine(booking)) &&
+    Boolean(
+      booking?.id === bookingId &&
+      (isWaitingForMachine(booking) ||
+        ['washing', 'drying', 'in_progress'].includes(booking.status)),
+    ) &&
       !showReceive &&
       !isMutating,
     () => loadBooking(bookingId, { force: true }),
@@ -100,6 +105,7 @@ export default function StaffBookingDetailScreen() {
     booking?.payment_status === 'unpaid' &&
     ['assigned', 'pending'].includes(booking?.status ?? '');
   const isSelfService = booking?.service_mode === 'self_service';
+  const interruptedCycle = booking ? getInterruptedCycle(booking) : null;
   const nextTransition = useMemo(() => {
     if (!booking || isSelfService || booking.intake_status === 'awaiting_intake') return null;
     return getNextBookingTransition(booking);
@@ -183,10 +189,12 @@ export default function StaffBookingDetailScreen() {
       await updateStatus(booking.id, {
         status: nextTransition.nextStatus,
       });
-      toast.success(t('Status updated'), {
-        description: t('Booking advanced to {value1}.', {
-          value1: STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus,
-        }),
+      toast.success(t(interruptedCycle ? 'Cycle restarted' : 'Status updated'), {
+        description: interruptedCycle
+          ? t('A fresh cycle has started.')
+          : t('Booking advanced to {value1}.', {
+              value1: STATUS_CONFIG[nextTransition.nextStatus]?.label || nextTransition.nextStatus,
+            }),
       });
     } catch {
       toast.error(t('Update failed'), {

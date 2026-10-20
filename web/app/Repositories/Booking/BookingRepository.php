@@ -367,7 +367,8 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
         $booking = $bookingId !== null ? $this->find($bookingId) : null;
 
         $query = $this->queuedBookingsQuery()
-            ->when($isWasher, fn (Builder $query) => $query->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED]))
+            ->when($isWasher, fn (Builder $query) => $query->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+                ->where('service_type', '!=', BookingServiceType::DRY))
             ->whereNull($isWasher ? 'assigned_washer_id' : 'assigned_dryer_id')
             ->whereIn('service_type', $isWasher
                 ? [BookingServiceType::WASH, BookingServiceType::WASH_AND_DRY, BookingServiceType::WASH_AND_DRY_AND_FOLD]
@@ -398,7 +399,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
             ->where('customer_id', $customerId)
             ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING)
-            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS, BookingStatus::DRYING])
             ->whereIn('queue_priority', [BookingQueuePriority::REGULAR, BookingQueuePriority::LOYALTY])
             ->orderBy('id')
             ->lockForUpdate()
@@ -475,7 +476,7 @@ class BookingRepository extends BaseRepository implements BookingRepositoryInter
     private function queuedBookingsQuery(): Builder
     {
         return $this->query()
-            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS])
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::ASSIGNED, BookingStatus::WASHING, BookingStatus::IN_PROGRESS, BookingStatus::DRYING])
             ->where('intake_status', BookingIntakeStatus::CONFIRMED)
             ->where('slot_status', BookingSlotStatus::QUEUED_WAITING);
     }

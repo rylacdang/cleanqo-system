@@ -117,28 +117,42 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
     >
       {/* Header bar: Status badge & Service Mode tag */}
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <View
-          className="self-start rounded-full px-3 py-1 border flex-row items-center"
-          style={themeStyle({
-            backgroundColor: currentStatusConfig.background,
-            borderColor: currentStatusConfig.borderColor,
-          })}
-        >
-          <Feather
-            name={currentStatusConfig.icon}
-            size={12}
-            color={themeColor(currentStatusConfig.color)}
-          />
-          <Text
-            numberOfLines={1}
-            className="ml-1.5 text-[11px] font-black uppercase tracking-wider"
+        <View className="max-w-full flex-row items-center gap-2">
+          <View
+            className="min-w-0 shrink rounded-full px-3 py-1 border flex-row items-center"
             style={themeStyle({
-              color: currentStatusConfig.color,
-              includeFontPadding: false,
+              backgroundColor: currentStatusConfig.background,
+              borderColor: currentStatusConfig.borderColor,
             })}
           >
-            {getCustomerBookingStatusLabel(booking)}
-          </Text>
+            <Feather
+              name={currentStatusConfig.icon}
+              size={12}
+              color={themeColor(currentStatusConfig.color)}
+            />
+            <Text
+              numberOfLines={1}
+              className="ml-1.5 shrink text-[11px] font-black uppercase tracking-wider"
+              style={themeStyle({
+                color: currentStatusConfig.color,
+                includeFontPadding: false,
+              })}
+            >
+              {getCustomerBookingStatusLabel(booking)}
+            </Text>
+          </View>
+
+          {priorityLabel ? (
+            <View className="min-w-0 shrink flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 dark:border-sky-800 dark:bg-sky-950">
+              <Feather name="award" size={12} color={themeColor('#0284C7')} />
+              <Text
+                numberOfLines={1}
+                className="shrink text-[10px] font-bold text-sky-700 dark:text-sky-400"
+              >
+                {priorityLabel}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View className="flex-row items-center rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
@@ -153,15 +167,6 @@ export const BookingHeroCard = React.memo(function BookingHeroCard({
           </Text>
         </View>
       </View>
-
-      {priorityLabel ? (
-        <View className="mt-3 self-start flex-row items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 dark:border-sky-800 dark:bg-sky-950">
-          <Feather name="award" size={12} color={themeColor('#0284C7')} />
-          <Text className="text-[10px] font-bold text-sky-700 dark:text-sky-400">
-            {priorityLabel}
-          </Text>
-        </View>
-      ) : null}
 
       {/* Main Status heading & description with highlighted machine bay */}
       <View className="mt-3.5">

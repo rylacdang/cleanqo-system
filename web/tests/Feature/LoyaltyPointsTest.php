@@ -208,6 +208,15 @@ test('ready for pickup and cancellation do not award points', function (BookingS
     $customer = User::factory()->customer()->create();
     $booking = loyaltyWaiter(['customer_id' => $customer->id, 'status' => $target === BookingStatus::CANCELLED ? BookingStatus::PENDING : BookingStatus::WASHING]);
 
+    if ($target === BookingStatus::READY_FOR_PICKUP) {
+        $washer = Machine::factory()->washer(1)->create(['status' => MachineStatus::COMPLETED]);
+        $booking->update([
+            'assigned_washer_id' => $washer->id,
+            'assigned_machine_id' => $washer->id,
+            'slot_status' => BookingSlotStatus::SLOT_SECURED,
+        ]);
+    }
+
     app(BookingService::class)->updateStatus($booking, $target);
 
     expect($customer->refresh()->loyalty_points)->toBe(0);

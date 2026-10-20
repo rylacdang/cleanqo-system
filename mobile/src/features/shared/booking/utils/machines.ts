@@ -1,6 +1,37 @@
 import { t } from '@/localization';
 import type { Booking, BookingMachine, BookingServiceType, BookingStatus } from '@/types/booking';
 
+export function getInterruptedCycle(
+  booking: Pick<Booking, 'status' | 'service_type'> &
+    Partial<
+      Pick<Booking, 'assigned_washer' | 'assigned_dryer' | 'assigned_machine' | 'slot_status'>
+    >,
+): { stage: 'washing' | 'drying'; machine: BookingMachine | null; readyToRestart: boolean } | null {
+  const stage =
+    booking.status === 'drying' ||
+    (booking.status === 'in_progress' && booking.service_type === 'dry')
+      ? 'drying'
+      : booking.status === 'washing' || booking.status === 'in_progress'
+        ? 'washing'
+        : null;
+
+  if (!stage) return null;
+
+  const type = stage === 'drying' ? 'dryer' : 'washer';
+  const machine =
+    (type === 'dryer' ? booking.assigned_dryer : booking.assigned_washer) ??
+    (booking.assigned_machine?.type === type ? booking.assigned_machine : null);
+
+  if (
+    (!machine && booking.slot_status === 'queued_waiting') ||
+    (machine && ['reserved', 'maintenance', 'out_of_order'].includes(machine.status))
+  ) {
+    return { stage, machine, readyToRestart: machine?.status === 'reserved' };
+  }
+
+  return null;
+}
+
 export function getMachineStartBlockReason(
   booking: Booking,
   nextStatus: BookingStatus | undefined,
@@ -44,7 +75,7 @@ export function isWaitingForMachine(booking: Booking): boolean {
   return (
     booking.intake_status !== 'awaiting_intake' &&
     booking.slot_status === 'queued_waiting' &&
-    ['pending', 'assigned', 'washing', 'in_progress'].includes(booking.status)
+    ['pending', 'assigned', 'washing', 'in_progress', 'drying'].includes(booking.status)
   );
 }
 

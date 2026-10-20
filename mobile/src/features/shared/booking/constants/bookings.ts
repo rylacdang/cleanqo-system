@@ -1,6 +1,7 @@
 import { t } from '@/localization';
 import Feather from '@expo/vector-icons/Feather';
-import { BookingServiceType, BookingStatus } from '@/types/booking';
+import { BookingMachine, BookingServiceType, BookingStatus } from '@/types/booking';
+import { getInterruptedCycle } from '../utils/machines';
 
 export type QueueFilter = 'all' | 'unassigned' | 'mine' | 'completed';
 
@@ -259,10 +260,26 @@ export function getNextBookingTransition(booking: {
   status: BookingStatus;
   service_type: BookingServiceType;
   assigned_dryer_id?: number | null;
+  assigned_washer?: BookingMachine | null;
+  assigned_dryer?: BookingMachine | null;
+  assigned_machine?: BookingMachine | null;
+  slot_status?: string;
   intake_status?: 'awaiting_intake' | 'confirmed';
 }): BookingTransition | null {
   if (booking.intake_status === 'awaiting_intake') return null;
   const { status, service_type, assigned_dryer_id } = booking;
+
+  const interruptedCycle = getInterruptedCycle(booking);
+
+  if (interruptedCycle) {
+    return {
+      nextStatus: interruptedCycle.stage,
+      actionTitle: t('Restart interrupted cycle'),
+      buttonLabel: t('Restart cycle'),
+      promptMessage: t('Move the laundry to the replacement machine and start a fresh cycle.'),
+      icon: 'refresh-cw',
+    };
+  }
 
   switch (status) {
     case 'pending':
