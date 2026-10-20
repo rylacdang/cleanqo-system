@@ -153,6 +153,14 @@ export const staffTagalog = {
   'Dryer cycle started': 'Nagsimula na ang dryer',
   'Cycle start failed': 'Hindi nagsimula ang siklo',
   'Could not start machine cycle right now.': 'Hindi masimulan ang siklo ng makina ngayon.',
+  'Start Cycle': 'Simulan ang Siklo',
+  'Start the timer for the assigned self-service booking.':
+    'Simulan ang timer para sa nakatalagang self-service booking.',
+  'Start Cycle updates the assigned self-service booking and starts its timer.':
+    'Ina-update ng Simulan ang Siklo ang nakatalagang self-service booking at sinisimulan ang timer nito.',
+  'Timer not started': 'Hindi pa nagsisimula ang timer',
+  'Use Start Cycle for the assigned self-service booking.':
+    'Gamitin ang Simulan ang Siklo para sa nakatalagang self-service booking.',
   'Marked ready for pickup': 'Namarkahang puwede nang kunin',
   'Registered Client': 'Nakarehistrong customer',
 } as const;

@@ -159,6 +159,8 @@ function StaffMachinesContent() {
           }),
         });
       } catch {
+        if (useStaffMachineStore.getState().isStatusModalOpen) return;
+
         toast.error(t('Update Failed'), {
           description:
             useStaffMachineStore.getState().error || t('Failed to adjust machine status.'),
@@ -400,6 +402,7 @@ function StaffMachinesContent() {
       <MachineStatusModal
         visible={isStatusModalOpen}
         machine={selectedMachine}
+        error={error}
         onClose={closeStatusModal}
         onSubmit={handleStatusSubmit}
         isMutating={isMutating}

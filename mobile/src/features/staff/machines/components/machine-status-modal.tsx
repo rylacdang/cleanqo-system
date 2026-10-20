@@ -1,7 +1,7 @@
 import { themeKeyboardAppearance, themeColor, themeStyle, useTheme } from '@/theme';
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
-import { t, useTranslation } from '@/localization';
+import { t, useTranslation, localizeSystemError } from '@/localization';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,6 +21,7 @@ export interface MachineStatusModalProps {
   onClose: () => void;
   onSubmit: (id: number, payload: UpdateMachineStatusPayload) => Promise<void>;
   isMutating?: boolean;
+  error?: string | null;
 }
 
 const STATUS_OPTIONS: {
@@ -30,8 +31,19 @@ const STATUS_OPTIONS: {
   icon: keyof typeof Feather.glyphMap;
   color: string;
   activeBg: string;
-  activeBorder: string;
 }[] = [
+  {
+    value: 'running',
+    get label() {
+      return t('Start Cycle');
+    },
+    get description() {
+      return t('Start the timer for the assigned self-service booking.');
+    },
+    icon: 'play-circle',
+    color: '#01B5E5',
+    activeBg: 'bg-sky-50 dark:bg-sky-950',
+  },
   {
     value: 'available',
     get label() {
@@ -43,20 +55,6 @@ const STATUS_OPTIONS: {
     icon: 'check-circle',
     color: '#10B981',
     activeBg: 'bg-emerald-50 dark:bg-emerald-950',
-    activeBorder: 'border-emerald-500',
-  },
-  {
-    value: 'running',
-    get label() {
-      return t('In Cycle');
-    },
-    get description() {
-      return t('Machine is actively spinning, washing, or drying.');
-    },
-    icon: 'play',
-    color: '#01B5E5',
-    activeBg: 'bg-sky-50 dark:bg-sky-950',
-    activeBorder: 'border-sky-500',
   },
   {
     value: 'completed',
@@ -69,7 +67,6 @@ const STATUS_OPTIONS: {
     icon: 'check',
     color: '#F59E0B',
     activeBg: 'bg-amber-50 dark:bg-amber-950',
-    activeBorder: 'border-amber-500',
   },
   {
     value: 'maintenance',
@@ -82,7 +79,6 @@ const STATUS_OPTIONS: {
     icon: 'tool',
     color: '#A855F7',
     activeBg: 'bg-purple-50 dark:bg-purple-950',
-    activeBorder: 'border-purple-500',
   },
   {
     value: 'out_of_order',
@@ -95,7 +91,6 @@ const STATUS_OPTIONS: {
     icon: 'alert-triangle',
     color: '#EF4444',
     activeBg: 'bg-rose-50 dark:bg-rose-950',
-    activeBorder: 'border-rose-500',
   },
   {
     value: 'reserved',
@@ -108,7 +103,6 @@ const STATUS_OPTIONS: {
     icon: 'bookmark',
     color: '#3B82F6',
     activeBg: 'bg-blue-50 dark:bg-blue-950',
-    activeBorder: 'border-blue-500',
   },
 ];
 
@@ -118,6 +112,7 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
   onClose,
   onSubmit,
   isMutating = false,
+  error,
 }: MachineStatusModalProps) {
   useTheme();
   const { t } = useTranslation();
@@ -154,51 +149,70 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
         </View>
       }
       footer={
-        <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-          <OperationNotice />
-          <TouchableOpacity
-            onPress={onClose}
-            disabled={isMutating}
-            activeOpacity={0.8}
-            className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5 dark:border-slate-700"
-          >
-            <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              {t('Cancel')}
-            </Text>
-          </TouchableOpacity>
+        <>
+          {error ? (
+            <View
+              accessibilityRole="alert"
+              className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-950"
+            >
+              <Text className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                {localizeSystemError(error)}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mt-5 flex-row items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <OperationNotice />
+            <TouchableOpacity
+              onPress={onClose}
+              disabled={isMutating}
+              activeOpacity={0.8}
+              className="flex-1 items-center justify-center rounded-2xl border border-slate-200 py-3.5 dark:border-slate-700"
+            >
+              <Text className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {t('Cancel')}
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={handleSubmit}
-            disabled={operationClosed || isMutating}
-            activeOpacity={0.8}
-            className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
-          >
-            {isMutating ? (
-              <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
-            ) : (
-              <View
-                className="flex-row items-center justify-center"
-                style={{ gap: 6, flexWrap: 'nowrap' }}
-              >
-                <Feather name="save" size={15} color={themeColor('#FFFFFF')} />
-                <Text
-                  numberOfLines={1}
-                  className="text-center text-xs font-black leading-none text-white"
-                  style={themeStyle({
-                    lineHeight: 15,
-                    textAlignVertical: 'center',
-                    includeFontPadding: false,
-                  } as any)}
+            <TouchableOpacity
+              onPress={handleSubmit}
+              disabled={
+                operationClosed ||
+                isMutating ||
+                !STATUS_OPTIONS.some((option) => option.value === selectedStatus)
+              }
+              activeOpacity={0.8}
+              className="flex-1 items-center justify-center rounded-2xl bg-primary py-3.5"
+            >
+              {isMutating ? (
+                <ActivityIndicator size="small" color={themeColor('#FFFFFF')} />
+              ) : (
+                <View
+                  className="flex-row items-center justify-center"
+                  style={{ gap: 6, flexWrap: 'nowrap' }}
                 >
-                  {t('Apply Status')}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
+                  <Feather name="save" size={15} color={themeColor('#FFFFFF')} />
+                  <Text
+                    numberOfLines={1}
+                    className="text-center text-xs font-black leading-none text-white"
+                    style={themeStyle({
+                      lineHeight: 15,
+                      textAlignVertical: 'center',
+                      includeFontPadding: false,
+                    } as any)}
+                  >
+                    {t('Apply Status')}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
+        </>
       }
     >
       <ScrollView showsVerticalScrollIndicator={false} className="mt-4">
+        <Text className="mb-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
+          {t('Start Cycle updates the assigned self-service booking and starts its timer.')}
+        </Text>
         <Text className="mb-2 text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-400">
           {t('Select Operational State')}
         </Text>
@@ -214,9 +228,10 @@ export const MachineStatusModal = React.memo(function MachineStatusModal({
                 activeOpacity={0.85}
                 className={`rounded-2xl border p-3.5 transition-all ${
                   isSelected
-                    ? t('{value1} {value2}', { value1: opt.activeBg, value2: opt.activeBorder })
+                    ? opt.activeBg
                     : 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/60'
                 }`}
+                style={isSelected ? { borderColor: opt.color } : undefined}
               >
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center flex-1 pr-2">

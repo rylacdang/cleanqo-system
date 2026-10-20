@@ -12,6 +12,8 @@ use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Repositories\Booking\BookingRepositoryInterface;
 use App\Repositories\Machine\MachineRepositoryInterface;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\MachineCycleManager;
 
 class MachineService
 {
@@ -19,7 +21,9 @@ class MachineService
         private readonly OperationService $operationServices,
         private readonly MachineRepositoryInterface $machineRepo,
         private readonly MachineLog $machineLog,
-        private readonly BookingRepositoryInterface $bookingRepo
+        private readonly BookingRepositoryInterface $bookingRepo,
+        private readonly BookingService $bookings,
+        private readonly MachineCycleManager $cycles,
     ) {}
 
     /**
@@ -90,14 +94,74 @@ class MachineService
             // Synchronize attached self-service or active booking if present
             $orderRef = $locked->current_order_reference;
             $activeBooking = $orderRef ? $this->bookingRepo->findByCode($orderRef) : null;
+
             if (! $activeBooking) {
                 $activeBooking = $this->bookingRepo->findActiveByMachineId($locked->id);
             }
+
             $previousBookingStatus = $activeBooking?->status;
 
             if ($activeBooking && $activeBooking->intake_status === BookingIntakeStatus::AWAITING_INTAKE) {
                 abort(422, 'Receive and weigh the laundry before processing.');
             }
+
+            if ($newStatus === MachineStatus::RUNNING) {
+                abort_unless($activeBooking, 422, 'Create or assign a booking to this machine before starting a cycle.');
+
+                $activeBooking = $this->bookingRepo->findForUpdate($activeBooking->id);
+
+                abort_unless($activeBooking->service_mode->isSelfService(), 422, 'Start drop-off cycles from the booking details.');
+
+                $assignedId = $locked->isWasher()
+                    ? $activeBooking->assigned_washer_id
+                    : $activeBooking->assigned_dryer_id;
+
+                abort_unless(
+                    ($assignedId ?? $activeBooking->assigned_machine_id) === $locked->id,
+                    422,
+                    'This machine is not assigned to the linked booking.',
+                );
+
+                $nextStatus = $locked->isWasher() ? BookingStatus::WASHING : BookingStatus::DRYING;
+                $sameStage = $activeBooking->status === $nextStatus
+                    || ($activeBooking->status === BookingStatus::IN_PROGRESS
+                        && ($locked->isWasher() || $activeBooking->service_type === BookingServiceType::DRY));
+
+                if ($sameStage) {
+                    // Retries preserve a valid timer and repair legacy untimed cycles only.
+                    abort_unless($locked->status === MachineStatus::RUNNING, 422, 'This booking stage has already started.');
+
+                    $this->cycles->start($locked->id, $activeBooking);
+
+                    return $locked->fresh();
+                }
+
+                if ($locked->isDryer() && $activeBooking->service_type->requiresWasher()) {
+                    $washerId = $activeBooking->assigned_washer_id ?? $activeBooking->assigned_machine_id;
+                    $washer = $washerId ? $this->machineRepo->findForUpdate($washerId) : null;
+
+                    abort_if(
+                        $washer && in_array($washer->status, [MachineStatus::RUNNING, MachineStatus::PAUSED], true),
+                        422,
+                        'Finish the washer cycle before starting the dryer.',
+                    );
+                }
+
+                $activeBooking = $this->bookings->updateStatus(
+                    $activeBooking,
+                    $nextStatus,
+                    $notes,
+                    $actorUserId,
+                    machineId: $locked->id,
+                    requireAssignedMachine: true,
+                    enforceSelfServiceStages: true,
+                );
+
+                $locked->refresh();
+
+                $action = 'machine_cycle_started';
+            }
+
             if ($activeBooking) {
                 if ($newStatus === MachineStatus::COMPLETED) {
                     $isFinalCycle = match ($activeBooking->service_type) {
@@ -158,30 +222,12 @@ class MachineService
                             "Machine {$locked->code} unloaded. Self-service session finalized."
                         );
                     }
-                } elseif ($newStatus === MachineStatus::RUNNING) {
-                    // Machine running -> ensure self-service booking is in active processing status
-                    if ($activeBooking->service_mode->isSelfService() && in_array($activeBooking->status, [BookingStatus::PENDING, BookingStatus::ASSIGNED], true)) {
-                        $targetStatus = $locked->isDryer() ? BookingStatus::DRYING : BookingStatus::WASHING;
-                        $prev = $activeBooking->status;
-                        $this->bookingRepo->update($activeBooking, [
-                            'status' => $targetStatus,
-                            'assigned_machine_id' => $locked->id,
-                        ]);
-                        $this->bookingRepo->recordStatusChange(
-                            $activeBooking,
-                            $actorUserId,
-                            $prev,
-                            $targetStatus,
-                            'machine_cycle_started',
-                            "Machine {$locked->code} started running self-service cycle."
-                        );
-                    }
                 }
             }
 
             $this->machineRepo->update($locked, $updates);
 
-            if ($activeBooking) {
+            if ($activeBooking && $newStatus !== MachineStatus::RUNNING) {
                 BookingStatusUpdated::dispatchAfterCommit($activeBooking, $previousBookingStatus);
             }
 

@@ -38,7 +38,10 @@ export const MachineCard = React.memo(function MachineCard({
   const { t } = useTranslation();
   const operationClosed = useOperationStore((state) => state.status?.is_open !== true);
   const ensureOperationOpen = useOperationGuard();
-  const isActivelyRunning = machine.status === 'running' && !operationClosed;
+  const hasCycleTimer = Boolean(
+    machine.current_cycle?.started_at && machine.current_cycle?.ends_at,
+  );
+  const isActivelyRunning = machine.status === 'running' && !operationClosed && hasCycleTimer;
 
   const timer = useMachineTimer(
     machine.current_cycle?.started_at,
@@ -53,7 +56,8 @@ export const MachineCard = React.memo(function MachineCard({
   const effectiveStatus =
     machine.status === 'running' && timer.isFinished ? 'completed' : machine.status;
 
-  const isPaused = effectiveStatus === 'paused';
+  const isPaused =
+    effectiveStatus === 'paused' || (effectiveStatus === 'running' && operationClosed);
   const isRunning = effectiveStatus === 'running' && !operationClosed;
   const isCompleted = effectiveStatus === 'completed';
   const isAvailable = effectiveStatus === 'available';
@@ -84,7 +88,7 @@ export const MachineCard = React.memo(function MachineCard({
 
   useScreenFocusEffect(
     useCallback(() => {
-      if (isRunning) {
+      if (isRunning && hasCycleTimer) {
         rotation.value = withRepeat(
           withTiming(360, {
             duration: 2500,
@@ -98,7 +102,7 @@ export const MachineCard = React.memo(function MachineCard({
         rotation.value = 0;
       }
       return () => cancelAnimation(rotation);
-    }, [isRunning, rotation]),
+    }, [isRunning, hasCycleTimer, rotation]),
   );
 
   const animatedDrumStyle = useAnimatedStyle(() => {
@@ -161,12 +165,20 @@ export const MachineCard = React.memo(function MachineCard({
         label: t('Maintenance'),
       };
     }
+    if (isOutOfOrder)
+      return {
+        bg: 'bg-rose-500/10',
+        text: 'text-rose-600 dark:text-rose-400',
+        border: 'border-rose-500/25',
+        dot: 'bg-rose-500',
+        label: t('Out of Order'),
+      };
     return {
-      bg: 'bg-rose-500/10',
-      text: 'text-rose-600 dark:text-rose-400',
-      border: 'border-rose-500/25',
-      dot: 'bg-rose-500',
-      label: t('Out of Order'),
+      bg: 'bg-slate-100 dark:bg-slate-800',
+      text: 'text-slate-600 dark:text-slate-300',
+      border: 'border-slate-200 dark:border-slate-700',
+      dot: 'bg-slate-400',
+      label: machine.status_label,
     };
   };
 
@@ -284,7 +296,9 @@ export const MachineCard = React.memo(function MachineCard({
                 }`}
               >
                 {isRunning || isPaused
-                  ? timer.formattedTime
+                  ? hasCycleTimer
+                    ? timer.formattedTime
+                    : '--:--'
                   : isCompleted
                     ? 'DONE'
                     : isMaintenance
@@ -334,7 +348,7 @@ export const MachineCard = React.memo(function MachineCard({
                 {isDry ? <View className="absolute inset-0 rounded-full bg-amber-500/25" /> : null}
 
                 {/* Swirling Tumbling Laundry Clothes when In Cycle */}
-                {isRunning ? (
+                {isRunning && hasCycleTimer ? (
                   <Animated.View
                     style={themeStyle(animatedDrumStyle)}
                     className="relative h-14 w-14 items-center justify-center"
@@ -365,7 +379,7 @@ export const MachineCard = React.memo(function MachineCard({
                       {t('READY')}
                     </Text>
                   </View>
-                ) : isReserved ? (
+                ) : isReserved || isPaused || isRunning ? (
                   /* Reserved */
                   <View className="items-center justify-center">
                     <Feather name="clock" size={15} color={themeColor('#3B82F6')} />
@@ -448,7 +462,13 @@ export const MachineCard = React.memo(function MachineCard({
                   isCompleted ? 'text-amber-600 dark:text-amber-400' : 'text-primary'
                 }`}
               >
-                {isPaused ? t('Paused') : isCompleted ? t('Finished') : timer.displayLabel}
+                {isPaused
+                  ? t('Paused')
+                  : isCompleted
+                    ? t('Finished')
+                    : !hasCycleTimer
+                      ? t('Timer not started')
+                      : timer.displayLabel}
               </Text>
             </View>
 
@@ -489,6 +509,19 @@ export const MachineCard = React.memo(function MachineCard({
               {machine.current_customer_name || t('Booking Secured')}
             </Text>
           </View>
+        ) : isRunning || isPaused || isCompleted ? (
+          <View className="items-center justify-center flex-1 py-1">
+            <Text className="text-[9px] font-black text-slate-600 dark:text-slate-300">
+              {isPaused ? t('Paused') : isCompleted ? t('Finished') : t('Timer not started')}
+            </Text>
+            <Text className="text-[7.5px] font-semibold text-slate-400 dark:text-slate-400">
+              {isCompleted
+                ? t('Unload')
+                : isPaused
+                  ? t('Operation paused')
+                  : t('Use Start Cycle for the assigned self-service booking.')}
+            </Text>
+          </View>
         ) : (
           <View className="items-center justify-center flex-1 py-1">
             <Text
@@ -498,7 +531,11 @@ export const MachineCard = React.memo(function MachineCard({
                   : 'text-rose-600 dark:text-rose-400'
               }`}
             >
-              {isMaintenance ? t('Under Maintenance') : t('Out of Order')}
+              {isMaintenance
+                ? t('Under Maintenance')
+                : isOutOfOrder
+                  ? t('Out of Order')
+                  : machine.status_label}
             </Text>
             <Text
               className="text-[7.5px] font-semibold text-slate-400 truncate max-w-full dark:text-slate-400"

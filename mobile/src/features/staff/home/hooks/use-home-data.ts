@@ -375,6 +375,8 @@ export function useStaffHomeData() {
           }),
         });
       } catch {
+        if (useStaffMachineStore.getState().isStatusModalOpen) return;
+
         toast.error(t('Machine update failed'), {
           description: useStaffMachineStore.getState().error || t('Could not update bay status.'),
         });

@@ -10,6 +10,7 @@ use App\Events\CustomerBookingStatusUpdated;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\User;
+use App\Services\Booking\MachineCycleManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
@@ -93,6 +94,40 @@ test('staff list groups active drop offs before self service across pages and in
         ->assertJsonPath('data.customer_loyalty_points', 30);
 });
 
+test('starting an assigned booking repairs an old untimed running machine without restarting valid cycles', function () {
+    $this->freezeTime();
+    $staff = User::factory()->staff()->create();
+    $machine = Machine::factory()->washer(1)->create([
+        'status' => MachineStatus::RUNNING,
+        'total_cycles_count' => 0,
+        'current_cycle_mode' => null,
+        'current_cycle_started_at' => null,
+        'current_cycle_ends_at' => null,
+    ]);
+    $booking = Booking::factory()->create([
+        'assigned_staff_id' => $staff->id,
+        'assigned_machine_id' => $machine->id,
+        'assigned_washer_id' => $machine->id,
+        'service_type' => BookingServiceType::WASH,
+        'service_mode' => BookingServiceMode::DROP_OFF,
+        'status' => BookingStatus::ASSIGNED,
+    ]);
+    $machine->update(['current_order_reference' => $booking->booking_code]);
+
+    $this->actingAs($staff)->patchJson("/api/v1/staff/bookings/{$booking->id}/status", ['status' => 'washing'])
+        ->assertOk()->assertJsonPath('data.status', 'washing');
+
+    $machine->refresh();
+    expect($machine->current_cycle_started_at->toIso8601String())->toBe(now()->toIso8601String());
+    expect($machine->current_cycle_ends_at->toIso8601String())->toBe(now()->addMinutes(37)->toIso8601String());
+    expect($machine->total_cycles_count)->toBe(1);
+    $endsAt = $machine->current_cycle_ends_at->toIso8601String();
+    $this->travel(1)->minutes();
+    app(MachineCycleManager::class)->start($machine->id, $booking->refresh());
+    expect($machine->refresh()->current_cycle_ends_at->toIso8601String())->toBe($endsAt);
+    expect($machine->total_cycles_count)->toBe(1);
+});
+
 test('staff receives 422 when the cycle machine has not been assigned', function (BookingServiceType $service, BookingStatus $current, BookingStatus $next, bool $selectMachine) {
     Queue::fake();
     $staff = User::factory()->staff()->create();
@@ -173,6 +208,16 @@ test('staff can start an assigned stage even while another machine type is queue
     Event::assertDispatched(BookingStatusUpdated::class, fn ($event) => $event->payload['booking_id'] === $booking->id
         && $event->payload['status'] === $next->value);
     Event::assertNotDispatched(CustomerBookingStatusUpdated::class);
+    $duration = $isDryer ? 40 : 37;
+    $this->getJson('/api/v1/machines')
+        ->assertOk()
+        ->assertJsonPath('data.machines.0.id', $machine->id)
+        ->assertJsonPath('data.machines.0.status', 'running')
+        ->assertJsonPath('data.machines.0.current_cycle.mode', $isDryer ? 'dry' : 'wash')
+        ->assertJsonPath('data.machines.0.current_cycle.started_at', now()->toIso8601String())
+        ->assertJsonPath('data.machines.0.current_cycle.ends_at', now()->addMinutes($duration)->toIso8601String())
+        ->assertJsonPath('data.machines.0.current_cycle.duration_minutes', $duration)
+        ->assertJsonPath('data.machines.0.current_cycle.remaining_seconds', $duration * 60);
 })->with([
     'washer while dryer queued' => [BookingServiceType::WASH_AND_DRY, BookingStatus::WASHING, false],
     'wash in progress while dryer queued' => [BookingServiceType::WASH_AND_DRY, BookingStatus::IN_PROGRESS, false],

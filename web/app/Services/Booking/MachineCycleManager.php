@@ -83,7 +83,10 @@ class MachineCycleManager
                 abort(409, 'The selected machine is reserved for another booking.');
             }
 
-            if ($alreadyRunningForBooking) {
+            if ($alreadyRunningForBooking
+                && $targetMachine->current_cycle_mode
+                && $targetMachine->current_cycle_started_at
+                && $targetMachine->current_cycle_ends_at) {
                 return;
             }
 

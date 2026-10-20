@@ -158,7 +158,7 @@ export const useStaffMachineStore = create<StaffMachineState>((set, get) => ({
   },
 
   openStatusModal: (machine: MachineItem) => {
-    set({ selectedMachine: machine, isStatusModalOpen: true });
+    set({ selectedMachine: machine, isStatusModalOpen: true, error: null });
   },
 
   closeStatusModal: () => {
