@@ -20,9 +20,9 @@ use Throwable;
 
 class LoyaltyService
 {
-    public const int PRIORITY_THRESHOLD = 10;
+    public const int PRIORITY_THRESHOLD = 15;
 
-    public const int POINTS_PER_LOAD = 5;
+    public const int POINTS_PER_BOOKING = 5;
 
     public const int ADD_ON_BONUS_POINTS = 2;
 
@@ -67,7 +67,7 @@ class LoyaltyService
                 return;
             }
 
-            $points = $locked->loads_count * self::POINTS_PER_LOAD;
+            $points = self::POINTS_PER_BOOKING;
 
             if ($locked->items->contains(fn (BookingItem $item): bool => $item->quantity > 0 && (float) $item->subtotal > 0)) {
                 $points += self::ADD_ON_BONUS_POINTS;

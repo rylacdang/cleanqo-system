@@ -79,9 +79,9 @@ export const profileTagalog = {
   'Priority for available dryers': 'Priority sa bakanteng dryer',
   'For drop-off and self-service bookings.': 'Para sa drop-off at self-service na booking.',
   'How to earn points': 'Paano makakuha ng puntos',
-  'Per laundry load': 'Bawat load ng labada',
+  'Per completed booking': 'Bawat tapos na booking',
+  'One reward per booking, regardless of loads.': 'Isang reward bawat booking, kahit ilang load.',
   'Completed and paid bookings only.': 'Para sa tapos at bayad na booking lang.',
-  'More loads mean more points.': 'Mas maraming load, mas maraming puntos.',
   'Paid add-ons': 'Bayad na add-ons',
   'One bonus per booking, even with multiple add-ons.':
     'Isang bonus lang bawat booking, kahit maraming add-ons.',
@@ -90,9 +90,9 @@ export const profileTagalog = {
   'Your laundry, rewarded.': 'May reward ang bawat laba mo.',
   Cardholder: 'May-ari ng card',
   'Medal milestones': 'Mga antas ng medalya',
-  'Medals reflect your points. Queue priority starts at 10 points for every tier.':
-    'Batay sa puntos mo ang medalya. May queue priority na sa 10 puntos sa lahat ng antas.',
-  '5 points per completed, paid load': '5 puntos bawat tapos at bayad na load',
+  'Medals reflect your points. Queue priority starts at 15 points for every tier.':
+    'Batay sa puntos mo ang medalya. May queue priority na sa 15 puntos sa lahat ng antas.',
+  '5 points per completed, paid booking': '5 puntos bawat tapos at bayad na booking',
   '2 bonus points per booking with paid add-ons':
     '2 bonus puntos bawat booking na may bayad na add-ons',
   'Points do not expire or get spent.': 'Hindi nag-e-expire o nababawasan ang puntos.',
@@ -113,8 +113,8 @@ export const profileTagalog = {
     'Mananatili ang mga naunang reservation at tumatakbong cycle.',
   '{value1} more points to unlock priority': '{value1} puntos pa para magkaroon ng priority',
   'Priority starts at {value1} points.': 'May priority kapag may {value1} puntos na.',
-  'Earn 5 points per load and 2 bonus points per booking with paid add-ons.':
-    'Makakuha ng 5 puntos bawat load at 2 bonus puntos bawat booking na may binayarang add-ons.',
+  'Earn 5 points per booking and 2 bonus points per booking with paid add-ons.':
+    'Makakuha ng 5 puntos bawat booking at 2 bonus puntos bawat booking na may binayarang add-ons.',
   'Points are awarded after your booking is completed and paid.':
     'Makukuha ang puntos kapag tapos na at bayad na ang booking mo.',
   'Priority applies to available machines. Running cycles and reservations stay in place.':

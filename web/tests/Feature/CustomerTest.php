@@ -93,7 +93,7 @@ test('customer directory shows saved contact details and actual booking counts',
             ->where('customers.data.0.bookings_count', 2)
             ->where('customers.data.0.loyalty_points', 30)
             ->where('customers.data.0.loyalty_priority_eligible', true)
-            ->where('customers.data.0.loyalty_priority_threshold', 10)
+            ->where('customers.data.0.loyalty_priority_threshold', 15)
         );
 });
 

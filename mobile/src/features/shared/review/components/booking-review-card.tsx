@@ -83,7 +83,7 @@ export function BookingReviewCard({
           ...current.user,
           loyalty_points: result.loyalty_points,
           loyalty_priority_eligible:
-            result.loyalty_points >= (current.user.loyalty_priority_threshold ?? 10),
+            result.loyalty_points >= (current.user.loyalty_priority_threshold ?? 15),
         });
         void profileService.getProfile().catch(() => undefined);
       }

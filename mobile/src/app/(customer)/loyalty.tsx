@@ -38,7 +38,7 @@ export default function LoyaltyCardScreen() {
   const rotation = useSharedValue(0);
   const reduceMotion = useReducedMotion();
   const points = profile.user?.loyalty_points;
-  const threshold = profile.user?.loyalty_priority_threshold ?? 10;
+  const threshold = profile.user?.loyalty_priority_threshold ?? 15;
   const medal = getLoyaltyMedal(points);
   const cardWidth = Math.min(width - 40, 420);
   const cardHeight = Math.max(250, cardWidth * 0.7) * Math.max(1, fontScale);
@@ -248,14 +248,15 @@ export default function LoyaltyCardScreen() {
           <View className="mt-4 border-b border-slate-200/70 pb-4 dark:border-slate-700/70">
             <View className="flex-row items-baseline justify-between gap-4">
               <Text className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">
-                {t('Per laundry load')}
+                {t('Per completed booking')}
               </Text>
               <Text className="shrink-0 text-sm font-semibold leading-5 text-slate-400 dark:text-slate-400">
                 {t('{value1} pts', { value1: '+5' })}
               </Text>
             </View>
             <Text className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-400">
-              {t('Completed and paid bookings only.')}
+              {t('Completed and paid bookings only.')}{' '}
+              {t('One reward per booking, regardless of loads.')}
             </Text>
           </View>
 
