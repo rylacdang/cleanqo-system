@@ -2,13 +2,22 @@ import { themeStyle, themeColor, useTheme } from '@/theme';
 import { BaseModal } from '@/components/ui/modal';
 import { useTranslation, localizeSystemError } from '@/localization';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Animated, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import Feather from '@expo/vector-icons/Feather';
 import { BubblesVoiceResponse } from './bubbles-voice-response';
+import { BubblesActivity } from './bubbles-activity';
+import { useBubblesStore } from '@/store/use-bubbles-store';
 import { useBubblesVoiceCommand } from '../hooks/use-bubbles-voice-command';
 import { useVoiceOrbMotion } from '../hooks/use-voice-orb-motion';
 import { useVoiceModalEntrance } from '../hooks/use-voice-modal-entrance';
@@ -33,6 +42,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const latestMessage = useBubblesStore((state) => state.sessions[role].messages.at(-1));
   const {
     isRecording,
     isProcessing,
@@ -51,6 +61,10 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
   const pulse = useVoiceOrbMotion(visible && (isRecording || isPlayingVoice), reduceMotion);
   const entrance = useVoiceModalEntrance(visible, reduceMotion);
   const hasResponse = !!aiResponse;
+  const activityMessage =
+    isProcessing && latestMessage?.sender === 'bubbles' && latestMessage.status === 'streaming'
+      ? latestMessage
+      : null;
 
   // Start listening automatically on open; stop everything immediately on close.
   useEffect(() => {
@@ -97,7 +111,7 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
       : isProcessing
         ? aiResponse
           ? 'Preparing your answer'
-          : 'Thinking...'
+          : t('Processing your request...')
         : error
           ? t('Try again')
           : t('Talk to Bubbles');
@@ -190,7 +204,16 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
                 </View>
               </View>
 
-              {!hasResponse ? (
+              {activityMessage ? (
+                <ScrollView
+                  className="w-full max-w-sm"
+                  style={{ maxHeight: 160, flexGrow: 0 }}
+                  contentContainerStyle={{ paddingHorizontal: 8 }}
+                  showsVerticalScrollIndicator
+                >
+                  <BubblesActivity message={activityMessage} />
+                </ScrollView>
+              ) : !hasResponse ? (
                 <Text className="max-w-xs text-center text-base leading-7 text-slate-600 dark:text-slate-300">
                   {subtitle}
                 </Text>
@@ -224,15 +247,13 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
             className="items-center px-6 pb-2 pt-3"
             style={themeStyle(entrance.controlsStyle)}
           >
-            <View
-              className="mb-3 h-9 flex-row items-center justify-center gap-1"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {isProcessing ? (
-                <ActivityIndicator size="small" color={themeColor('#0284C7')} />
-              ) : (
-                [10, 20, 28, 20, 10].map((height, index) => (
+            {!isProcessing ? (
+              <View
+                className="mb-3 h-9 flex-row items-center justify-center gap-1"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {[10, 20, 28, 20, 10].map((height, index) => (
                   <Animated.View
                     key={index}
                     className="w-1 rounded-full bg-primary-600"
@@ -248,18 +269,18 @@ function BubblesVoiceModalContent({ visible, role, onClose, onOpenChat }: Bubble
                       ],
                     })}
                   />
-                ))
-              )}
-            </View>
-            <Text className="mb-5 w-full text-center text-xs font-medium tabular-nums text-primary-800 dark:text-primary-300">
-              {isRecording
-                ? timer
-                : isProcessing
-                  ? t('Preparing your answer')
+                ))}
+              </View>
+            ) : null}
+            {!isProcessing ? (
+              <Text className="mb-5 w-full text-center text-xs font-medium tabular-nums text-primary-800 dark:text-primary-300">
+                {isRecording
+                  ? timer
                   : isPlayingVoice
                     ? t('Playing your answer')
                     : t('Tap mic to speak')}
-            </Text>
+              </Text>
+            ) : null}
             {!isRecording &&
               !isProcessing &&
               aiResponse &&

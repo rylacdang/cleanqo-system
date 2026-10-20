@@ -144,6 +144,34 @@ function updateReply(
   });
 }
 
+function updateActivity(
+  role: 'customer' | 'staff',
+  chatId: string,
+  replyId: string,
+  step: BubblesActivity,
+) {
+  useBubblesStore.setState((state) => {
+    const session = state.sessions[role];
+    if (session.activeChatId !== chatId) return state;
+    const messages = session.messages.map((message) => {
+      if (message.id !== replyId) return message;
+      const activity = message.activity ?? [];
+      return {
+        ...message,
+        activity: activity.some((item) => item.id === step.id)
+          ? activity.map((item) => (item.id === step.id ? step : item))
+          : [...activity, step],
+      };
+    });
+    return {
+      sessions: { ...state.sessions, [role]: { ...session, messages } },
+      recentChats: state.recentChats.map((chat) =>
+        chat.id === chatId ? { ...chat, messages } : chat,
+      ),
+    };
+  });
+}
+
 export const useBubblesStore = create<BubblesState>((set, get) => ({
   sessions: {
     customer: createInitialRoleSession(),
@@ -236,26 +264,7 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
           },
           onActivity: (step) => {
             if (activeRequest !== request) return;
-            set((state) => {
-              const session = state.sessions[role];
-              if (session.activeChatId !== currentChatId) return state;
-              const messages = session.messages.map((message) => {
-                if (message.id !== replyId) return message;
-                const activity = message.activity ?? [];
-                return {
-                  ...message,
-                  activity: activity.some((item) => item.id === step.id)
-                    ? activity.map((item) => (item.id === step.id ? step : item))
-                    : [...activity, step],
-                };
-              });
-              return {
-                sessions: { ...state.sessions, [role]: { ...session, messages } },
-                recentChats: state.recentChats.map((chat) =>
-                  chat.id === currentChatId ? { ...chat, messages } : chat,
-                ),
-              };
-            });
+            updateActivity(role, currentChatId, replyId, step);
           },
         },
       );
@@ -377,6 +386,9 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
     const replyId = `bubbles-${Date.now()}`;
 
     try {
+      if (request.signal.aborted) return null;
+      updateReply(role, currentChatId, replyId, '', 'streaming', []);
+
       const response = await bubblesService.sendVoiceMessage(formData, {
         signal: request.signal,
         onTranscription: (text) => {
@@ -402,6 +414,11 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
 
           updateReply(role, currentChatId, replyId, text, 'streaming');
           options?.onText?.(text);
+        },
+        onActivity: (step) => {
+          if (activeRequest !== request) return;
+          updateActivity(role, currentChatId, replyId, step);
+          options?.onActivity?.(step);
         },
       });
 
@@ -438,6 +455,9 @@ export const useBubblesStore = create<BubblesState>((set, get) => ({
         text: response.response,
         createdAt: new Date().toISOString(),
         status: 'sent',
+        activity: stopActivity(
+          get().sessions[role].messages.find((message) => message.id === replyId)?.activity,
+        ),
       };
 
       const updatedMessages = [...currentSession.messages, userMessage, bubblesMessage];

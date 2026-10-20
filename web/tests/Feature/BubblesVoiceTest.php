@@ -16,9 +16,9 @@ use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Transcription;
 
-test('voice streams keep tool activity out of the existing voice protocol', function () {
-    $user = User::factory()->staff()->create();
-    Transcription::fake(['Check available machines'])->preventStrayTranscriptions();
+test('voice streams safe tool activity before the final response', function (string $role) {
+    $user = User::factory()->{$role}()->create();
+    Transcription::fake(['Help with this request'])->preventStrayTranscriptions();
     BubblesAssistantAgent::fake([
         new ToolCall('voice-services', 'GetServiceInfoTool', []),
         'Here are the available services.',
@@ -29,10 +29,61 @@ test('voice streams keep tool activity out of the existing voice protocol', func
     $events = collect(explode("\n\n", trim($response->streamedContent())))
         ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
 
-    expect($events->where('type', 'activity'))->toBeEmpty();
-    expect($events->firstWhere('type', 'transcription')['transcription'])->toBe('Check available machines');
+    expect($events->where('type', 'activity')->values()->all())->toBe([
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'services', 'status' => 'running'],
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'services', 'status' => 'completed'],
+    ]);
+    expect($response->streamedContent())->not->toContain('voice-services', 'GetServiceInfoTool', 'arguments', 'tool_results');
+    expect($events->firstWhere('type', 'transcription')['transcription'])->toBe('Help with this request');
     expect($events->last()['type'])->toBe('complete');
-    BubblesAssistantAgent::assertPrompted('Check available machines');
+    BubblesAssistantAgent::assertPrompted('Help with this request');
+    Transcription::assertGenerated(fn () => true);
+})->with(['staff', 'customer']);
+
+test('voice streams lookup activity after transcription and before the reply', function () {
+    $user = User::factory()->staff()->create();
+    Transcription::fake(['Available machines'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake(['Here is the latest machine availability.'])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('machines.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio], ['Accept' => 'text/event-stream']);
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+
+    expect($events->where('type', 'activity')->values()->all())->toBe([
+        ['type' => 'activity', 'id' => 'lookup', 'task' => 'machines', 'status' => 'running'],
+        ['type' => 'activity', 'id' => 'lookup', 'task' => 'machines', 'status' => 'completed'],
+    ]);
+    expect($events->take(4)->pluck('type')->all())->toBe(['start', 'transcription', 'activity', 'activity']);
+    expect($events->last()['response'])->toBe('Here is the latest machine availability.');
+    BubblesAssistantAgent::assertPrompted('Available machines');
+    Transcription::assertGenerated(fn () => true);
+});
+
+test('voice streams booking activity and creates only one booking', function () {
+    $user = User::factory()->customer()->create();
+    Transcription::fake(['Book wash and pay cash.'])->preventStrayTranscriptions();
+    BubblesAssistantAgent::fake([
+        new ToolCall('voice-booking', 'CreateBookingTool', [
+            'service_type' => 'wash', 'service_mode' => 'drop_off', 'payment_method' => 'cash',
+        ]),
+        'Your laundry request is awaiting weighing.',
+    ])->preventStrayPrompts();
+    $audio = UploadedFile::fake()->createWithContent('booking.m4a', 'fake audio', 'audio/m4a');
+
+    $response = $this->actingAs($user)->postJson('/api/v1/bubbles/voice', ['audio' => $audio], ['Accept' => 'text/event-stream']);
+    $events = collect(explode("\n\n", trim($response->streamedContent())))
+        ->map(fn ($frame) => json_decode(substr($frame, 6), true, flags: JSON_THROW_ON_ERROR));
+
+    expect($events->where('type', 'activity')->values()->all())->toBe([
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'create_booking', 'status' => 'running'],
+        ['type' => 'activity', 'id' => 'tool-1', 'task' => 'create_booking', 'status' => 'completed'],
+    ]);
+    expect($events->last()['response'])->toContain('Booking request created', 'Staff will confirm weight');
+    expect($response->streamedContent())->not->toContain('voice-booking', 'CreateBookingTool', 'arguments', 'tool_results');
+    $this->assertDatabaseCount('bookings', 1);
+    $this->assertDatabaseHas('bookings', ['customer_id' => $user->id, 'intake_status' => 'awaiting_intake']);
+    BubblesAssistantAgent::assertPrompted('Book wash and pay cash.');
     Transcription::assertGenerated(fn () => true);
 });
 

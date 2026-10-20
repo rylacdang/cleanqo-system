@@ -173,7 +173,7 @@ class BubblesService
                 return;
             }
 
-            yield from $this->replyEvents($user, $transcription, $conversationId, $language);
+            yield from $this->replyEvents($user, $transcription, $conversationId, $language, activity: true);
         }, headers: $this->streamHeaders());
     }
 
