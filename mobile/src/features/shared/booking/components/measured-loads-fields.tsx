@@ -8,9 +8,11 @@ import type { useMeasuredLoads } from '../hooks/use-measured-loads';
 export function MeasuredLoadsFields({
   measurement,
   disabled = false,
+  error,
 }: {
   measurement: ReturnType<typeof useMeasuredLoads>;
   disabled?: boolean;
+  error?: string;
 }) {
   useTheme();
   const { t } = useTranslation();
@@ -32,6 +34,7 @@ export function MeasuredLoadsFields({
         placeholder="0.5–100"
         keyboardType="decimal-pad"
         editable={!disabled}
+        error={error}
       />
       <View className="mt-2 flex-row gap-2">
         {[2, 4, 6, 8].map((preset) => {
@@ -60,7 +63,7 @@ export function MeasuredLoadsFields({
           );
         })}
       </View>
-      {weight.length > 0 && !validWeight && (
+      {!error && weight.length > 0 && !validWeight && (
         <Text className="mt-1 text-xs text-rose-600 dark:text-rose-400">
           {t('Weight must be between 0.5 and 100 kg.')}
         </Text>

@@ -47,6 +47,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   const insets = useSafeAreaInsets();
   const {
     customerName,
+    customerNameError,
     setCustomerName,
     customerPhone,
     setCustomerPhone,
@@ -56,6 +57,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
     measurement,
     loadsCount,
     validWeight,
+    weightError,
     serviceType,
     setServiceType,
     paymentStatus,
@@ -86,6 +88,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
   } = useWalkInIntake();
 
   const lastRefreshRef = useRef<number>(0);
+  const listRef = useRef<FlatList<{ key: string; content: React.ReactElement }>>(null);
 
   // Fetch after the actual entrance, so inventory updates do not compete with native layout.
   const handleOpened = () => {
@@ -118,6 +121,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
             label={t('Customer full name')}
             iconName="user"
             value={customerName}
+            error={customerNameError}
             onChangeText={setCustomerName}
             placeholder={t('e.g. Maria Santos')}
             autoCapitalize="words"
@@ -295,7 +299,9 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
     },
     {
       key: 'measurement',
-      content: <MeasuredLoadsFields measurement={measurement} disabled={isMutating} />,
+      content: (
+        <MeasuredLoadsFields measurement={measurement} disabled={isMutating} error={weightError} />
+      ),
     },
     {
       key: 'supplies',
@@ -520,8 +526,18 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           </View>
 
           <TouchableOpacity
-            disabled={operationClosed || isMutating || !validWeight}
-            onPress={() => submitWalkIn(onClose)}
+            disabled={operationClosed || isMutating}
+            onPress={() => {
+              if (!customerName.trim()) {
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              } else if (!validWeight) {
+                listRef.current?.scrollToIndex({
+                  index: sections.findIndex((section) => section.key === 'measurement'),
+                  animated: true,
+                });
+              }
+              submitWalkIn(onClose);
+            }}
             activeOpacity={0.85}
             className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-primary"
             style={themeStyle([
@@ -548,6 +564,10 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
       }
     >
       <FlatList
+        ref={listRef}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
+        }}
         data={sections}
         keyExtractor={(section) => section.key}
         renderItem={({ item }) => item.content}

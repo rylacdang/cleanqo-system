@@ -27,11 +27,16 @@ export function useWalkInIntake() {
   );
 
   const [customerName, setCustomerName] = useState('');
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const customerNameError =
+    hasSubmitted && !customerName.trim() ? t('Please enter the customer name.') : undefined;
   const [customerPhone, setCustomerPhone] = useState('');
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
   const measurement = useMeasuredLoads();
   const { weight, setWeight, parsedWeight, validWeight, loadsCount, resetMeasurement } =
     measurement;
+  const weightError =
+    hasSubmitted && !validWeight ? t('Weight must be between 0.5 and 100 kg.') : undefined;
   const [serviceType, setServiceType] = useState<BookingServiceType>('wash_and_dry_and_fold');
 
   const handleModeChange = useCallback((mode: BookingServiceMode) => {
@@ -198,6 +203,7 @@ export function useWalkInIntake() {
 
   const resetForm = useCallback(() => {
     setCustomerName('');
+    setHasSubmitted(false);
     setCustomerPhone('');
     setServiceMode('drop_off');
     resetMeasurement();
@@ -214,28 +220,18 @@ export function useWalkInIntake() {
 
   const submitWalkIn = async (onSuccess: () => void) => {
     if (submitting.current || isMutating) return;
+    setHasSubmitted(true);
+
+    const trimmedName = customerName.trim();
+
+    if (!trimmedName) return;
+
     if (!isValidPhoneNumber(customerPhone)) {
       toast.error(t(PHONE_NUMBER_ERROR));
       return;
     }
 
-    const trimmedName = customerName.trim();
-
-    if (!trimmedName) {
-      toast.error(t('Missing customer name'), {
-        description: t('Please enter the customer name.'),
-      });
-
-      return;
-    }
-
-    if (!validWeight) {
-      toast.error(t('Invalid weight'), {
-        description: t('Weight must be between 0.5 and 100 kg.'),
-      });
-
-      return;
-    }
+    if (!validWeight) return;
 
     const formattedItems = Object.entries(selectedSupplies)
       .filter(([, qty]) => qty > 0)
@@ -286,7 +282,9 @@ export function useWalkInIntake() {
     measurement,
     loadsCount,
     validWeight,
+    weightError,
     customerName,
+    customerNameError,
     setCustomerName,
     customerPhone,
     setCustomerPhone,
