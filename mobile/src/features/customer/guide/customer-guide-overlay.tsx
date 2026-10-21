@@ -13,7 +13,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   FadeIn,
-  FadeInDown,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -21,13 +20,14 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation, TranslationKey } from '@/localization';
 import { useTheme } from '@/theme';
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const TRANSITION = { duration: 240, easing: Easing.out(Easing.cubic) };
 
 const STEPS: {
   title: TranslationKey;
@@ -114,7 +114,10 @@ export function CustomerGuideOverlay({
   const cardPosition = useSharedValue({ x: 0, y: 0 });
   const hasPosition = useRef(false);
   const hasCardPosition = useRef(false);
+  const previousServices = useRef<boolean | null>(null);
   const current = STEPS[step];
+  const width = viewport.width || dimensions.width;
+  const height = viewport.height || dimensions.height;
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -128,14 +131,30 @@ export function CustomerGuideOverlay({
     pulse.value = reducedMotion ? 1 : withRepeat(withTiming(0.55, { duration: 1000 }), -1, true);
     return () => cancelAnimation(pulse);
   }, [pulse, reducedMotion]);
-  const spotlightProps = useAnimatedProps(() => {
-    const { radius, ...rect } = spotlight.value;
-    return { ...rect, rx: radius, ry: radius };
+  const backdropProps = useAnimatedProps(() => {
+    const { x, y, width: w, height: h, radius } = spotlight.value;
+    const r = Math.min(radius, w / 2, h / 2);
+    const outer = `M0 0H${width}V${height}H0Z`;
+    // An even-odd cutout avoids the full-screen offscreen mask pass.
+    const cutout =
+      w > 0 && h > 0
+        ? `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+        : '';
+    return { d: outer + cutout };
   });
-  const ringProps = useAnimatedProps(() => {
-    const { radius, ...rect } = spotlight.value;
-    return { ...rect, rx: radius, ry: radius, strokeOpacity: pulse.value };
+  const ringStyle = useAnimatedStyle(() => {
+    const { x, y, width, height, radius } = spotlight.value;
+    return {
+      width,
+      height,
+      borderRadius: radius,
+      opacity: pulse.value,
+      transform: [{ translateX: x }, { translateY: y }],
+    };
   });
+  const glowStyle = useAnimatedStyle(() => ({
+    borderRadius: spotlight.value.radius + 4,
+  }));
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: cardPosition.value.x }, { translateY: cardPosition.value.y }],
   }));
@@ -158,11 +177,20 @@ export function CustomerGuideOverlay({
             return;
           }
           // Both views share the app window, including Android's system-bar offsets.
+          previousServices.current = showServices;
           setBounds({ x: x - originX, y: y - originY, width, height, step });
         });
       });
     };
-    // Return to the top for header/navigation steps; reveal the entire service grid for its step.
+    // Only move the home screen when entering/leaving the services step.
+    // Other targets can be measured next frame without resetting the scroll position.
+    if (previousServices.current === showServices) {
+      frame = requestAnimationFrame(measure);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+      };
+    }
     scroll.current?.scrollTo({ y: 0, animated: false });
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
@@ -190,22 +218,23 @@ export function CustomerGuideOverlay({
   }, [step, target, scroll, showServices, viewport.width, viewport.height, dimensions.fontScale]);
 
   useEffect(() => {
+    if (bounds?.step !== step) return;
     const node = findNodeHandle(heading.current);
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
   }, [step, bounds]);
 
-  const width = viewport.width || dimensions.width;
-  const height = viewport.height || dimensions.height;
   const measured = bounds?.step === step ? bounds : null;
+  // Keep the last geometry while the next target is being measured. Falling back
+  // to an unanchored card here causes an extra resize and position correction.
   const hole = useMemo(
     () =>
-      measured && {
-        x: Math.max(4, measured.x - 6),
-        y: Math.max(4, measured.y - 6),
-        width: Math.min(measured.width + 12, width - Math.max(4, measured.x - 6) - 4),
-        height: measured.height + 12,
+      bounds && {
+        x: Math.max(4, bounds.x - 6),
+        y: Math.max(4, bounds.y - 6),
+        width: Math.min(bounds.width + 12, width - Math.max(4, bounds.x - 6) - 4),
+        height: bounds.height + 12,
       },
-    [measured, width],
+    [bounds, width],
   );
   const topLimit = insets.top + 16;
   const bottomLimit = height - insets.bottom - 16;
@@ -243,25 +272,19 @@ export function CustomerGuideOverlay({
   ].join(' ');
 
   useEffect(() => {
-    if (!hole) return;
+    if (!measured || !hole) return;
     const rounded = ['Bubbles', 'Notifications', 'Messages'].includes(current.title);
     const next = { ...hole, radius: rounded ? Math.min(hole.width, hole.height) / 2 : 14 };
-    spotlight.set(
-      !hasPosition.current || reducedMotion
-        ? next
-        : withTiming(next, { duration: 340, easing: Easing.out(Easing.cubic) }),
-    );
+    const immediate = !hasPosition.current || reducedMotion;
+    spotlight.set(immediate ? next : withTiming(next, TRANSITION));
     hasPosition.current = true;
-  }, [hole, current.title, reducedMotion, spotlight]);
+  }, [hole, current.title, measured, reducedMotion, spotlight]);
 
   useEffect(() => {
     if (!measured || !cardHeight) return;
     const next = { x: cardLeft, y: cardTop };
-    cardPosition.set(
-      !hasCardPosition.current || reducedMotion
-        ? next
-        : withTiming(next, { duration: 300, easing: Easing.out(Easing.cubic) }),
-    );
+    const immediate = !hasCardPosition.current || reducedMotion;
+    cardPosition.set(immediate ? next : withTiming(next, TRANSITION));
     hasCardPosition.current = true;
   }, [cardLeft, cardTop, cardHeight, measured, reducedMotion, cardPosition]);
 
@@ -283,36 +306,32 @@ export function CustomerGuideOverlay({
     >
       <View className="absolute inset-0" pointerEvents="none">
         <Svg width={width} height={height} accessible={false}>
-          <Defs>
-            <Mask id="customerGuideSpotlight">
-              <Rect width={width} height={height} fill="white" />
-              {bounds && <AnimatedRect animatedProps={spotlightProps} fill="black" />}
-            </Mask>
-          </Defs>
-          <Rect
-            width={width}
-            height={height}
+          <AnimatedPath
+            animatedProps={backdropProps}
             fill={isDark ? 'rgba(0,0,0,0.64)' : 'rgba(2,6,23,0.56)'}
-            mask="url(#customerGuideSpotlight)"
+            fillRule="evenodd"
           />
-          {bounds && (
-            <>
-              <AnimatedRect
-                animatedProps={spotlightProps}
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth={8}
-                strokeOpacity={0.16}
-              />
-              <AnimatedRect
-                animatedProps={ringProps}
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth={2}
-              />
-            </>
-          )}
         </Svg>
+        {bounds && (
+          <Animated.View
+            style={[
+              { position: 'absolute', top: 0, left: 0, borderWidth: 2, borderColor: '#38BDF8' },
+              ringStyle,
+            ]}
+          >
+            <Animated.View
+              style={[
+                {
+                  position: 'absolute',
+                  inset: -5,
+                  borderWidth: 6,
+                  borderColor: 'rgba(56,189,248,0.16)',
+                },
+                glowStyle,
+              ]}
+            />
+          </Animated.View>
+        )}
       </View>
       <Animated.View
         className="absolute left-0 top-0"
@@ -349,14 +368,7 @@ export function CustomerGuideOverlay({
             contentContainerClassName="p-3"
             onContentSizeChange={(_, height) => setCardHeight(height)}
           >
-            <Animated.View
-              key={step}
-              entering={
-                reducedMotion
-                  ? undefined
-                  : FadeInDown.duration(220).withInitialValues({ transform: [{ translateY: 8 }] })
-              }
-            >
+            <View>
               <View className="flex-row items-center gap-2">
                 <Text
                   ref={heading}
@@ -379,7 +391,7 @@ export function CustomerGuideOverlay({
               <Text className="mt-1 text-[13px] leading-[18px] text-slate-600 dark:text-slate-300">
                 {t(current.description)}
               </Text>
-            </Animated.View>
+            </View>
             <View className="mt-3 flex-row items-center gap-1.5">
               <Text
                 accessibilityLabel={t('Step {current} of {total}', {

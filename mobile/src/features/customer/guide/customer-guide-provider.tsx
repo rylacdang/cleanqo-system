@@ -76,10 +76,8 @@ export function CustomerGuideProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const visible = step !== null && homeReady && active && customer;
-  const context = useMemo(
-    () => ({ targets, scroll, pending: step !== null, setHomeReady }),
-    [targets, step],
-  );
+  const pending = step !== null;
+  const context = useMemo(() => ({ targets, scroll, pending, setHomeReady }), [targets, pending]);
 
   const saveStep = (next: number | 'done') => {
     setStep(next === 'done' ? null : next);
