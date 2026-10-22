@@ -19,6 +19,7 @@ export function Input({
   error,
   hint,
   style,
+  onBlur,
   ...props
 }: InputProps) {
   useTheme();
@@ -57,7 +58,10 @@ export function Input({
           placeholderTextColor={themeColor('#94A3B8')}
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
           autoCapitalize="none"
           {...props}
         />

@@ -48,6 +48,8 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
     setServiceMode,
     availableServiceOptions,
     customerPhone,
+    customerPhoneError,
+    validateCustomerPhone,
     setCustomerPhone,
     isDefaultPhone,
     isSavingPhone,
@@ -180,6 +182,8 @@ const CustomerBookingModalContent = React.memo(function CustomerBookingModal({
           }
           iconName="phone"
           value={customerPhone}
+          error={customerPhoneError}
+          onBlur={validateCustomerPhone}
           onChangeText={(value) => setCustomerPhone(phoneNumberInput(value))}
           placeholder={t('09XXXXXXXXX (11 digits)')}
           maxLength={11}

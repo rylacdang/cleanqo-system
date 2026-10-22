@@ -31,6 +31,15 @@ export function useWalkInIntake() {
   const customerNameError =
     hasSubmitted && !customerName.trim() ? t('Please enter the customer name.') : undefined;
   const [customerPhone, setCustomerPhone] = useState('');
+  const [hasValidatedPhone, setHasValidatedPhone] = useState(false);
+  const customerPhoneError =
+    (hasSubmitted || hasValidatedPhone) && !isValidPhoneNumber(customerPhone)
+      ? t(PHONE_NUMBER_ERROR)
+      : undefined;
+  const validateCustomerPhone = useCallback(() => {
+    setHasValidatedPhone(true);
+    return isValidPhoneNumber(customerPhone);
+  }, [customerPhone]);
   const [serviceMode, setServiceMode] = useState<BookingServiceMode>('drop_off');
   const measurement = useMeasuredLoads();
   const { weight, setWeight, parsedWeight, validWeight, loadsCount, resetMeasurement } =
@@ -205,6 +214,7 @@ export function useWalkInIntake() {
     setCustomerName('');
     setHasSubmitted(false);
     setCustomerPhone('');
+    setHasValidatedPhone(false);
     setServiceMode('drop_off');
     resetMeasurement();
     setServiceType('wash_and_dry_and_fold');
@@ -226,10 +236,7 @@ export function useWalkInIntake() {
 
     if (!trimmedName) return;
 
-    if (!isValidPhoneNumber(customerPhone)) {
-      toast.error(t(PHONE_NUMBER_ERROR));
-      return;
-    }
+    if (!validateCustomerPhone()) return;
 
     if (!validWeight) return;
 
@@ -287,6 +294,8 @@ export function useWalkInIntake() {
     customerNameError,
     setCustomerName,
     customerPhone,
+    customerPhoneError,
+    validateCustomerPhone,
     setCustomerPhone,
     serviceMode,
     setServiceMode: handleModeChange,

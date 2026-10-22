@@ -48,6 +48,13 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const [phoneDraft, setCustomerPhone] = useState<string | null>(null);
   const customerPhone = phoneDraft ?? user?.phone ?? '';
+  const [hasValidatedPhone, setHasValidatedPhone] = useState(false);
+  const customerPhoneError =
+    hasValidatedPhone && !isValidPhoneNumber(customerPhone) ? t(PHONE_NUMBER_ERROR) : undefined;
+  const validateCustomerPhone = useCallback(() => {
+    setHasValidatedPhone(true);
+    return isValidPhoneNumber(customerPhone);
+  }, [customerPhone]);
   const isDefaultPhone =
     Boolean(customerPhone.trim()) && customerPhone.trim() === user?.phone?.trim();
   const [isSavingPhone, setIsSavingPhone] = useState(false);
@@ -68,7 +75,10 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
   if (props?.visible !== previousVisibility) {
     setPreviousVisibility(props?.visible);
 
-    if (props?.visible) setCustomerPhone(null);
+    if (props?.visible) {
+      setCustomerPhone(null);
+      setHasValidatedPhone(false);
+    }
   }
 
   useEffect(() => {
@@ -91,10 +101,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const saveDefaultPhone = useCallback(async () => {
     const phone = customerPhone;
-    if (!isValidPhoneNumber(phone)) {
-      toast.error(t(PHONE_NUMBER_ERROR));
-      return;
-    }
+    if (!validateCustomerPhone()) return;
 
     if (!phone || isDefaultPhone || savingPhone.current || isMutating) return;
 
@@ -122,7 +129,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
       savingPhone.current = false;
       setIsSavingPhone(false);
     }
-  }, [customerPhone, isDefaultPhone, isMutating, t]);
+  }, [customerPhone, isDefaultPhone, isMutating, t, validateCustomerPhone]);
 
   // Sync if initialServiceType changes when reopening modal with a different card
   const [prevInitialServiceType, setPrevInitialServiceType] = useState(props?.initialServiceType);
@@ -220,6 +227,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const resetForm = useCallback(() => {
     setCustomerPhone(null);
+    setHasValidatedPhone(false);
     setServiceType(props?.initialServiceType ?? 'wash_and_dry_and_fold');
     setServiceMode('drop_off');
     setPaymentMethod('cash');
@@ -232,10 +240,7 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
 
   const submitBooking = async (onSuccess: () => void) => {
     if (submitting.current || isMutating || savingPhone.current) return;
-    if (!isValidPhoneNumber(customerPhone)) {
-      toast.error(t(PHONE_NUMBER_ERROR));
-      return;
-    }
+    if (!validateCustomerPhone()) return;
 
     const formattedItems = Object.entries(selectedSupplies)
       .filter(([, qty]) => qty > 0)
@@ -284,6 +289,8 @@ export function useCustomerBooking(props?: UseCustomerBookingProps) {
     setServiceMode: handleModeChange,
     availableServiceOptions,
     customerPhone,
+    customerPhoneError,
+    validateCustomerPhone,
     setCustomerPhone,
     isDefaultPhone,
     isSavingPhone,

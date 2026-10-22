@@ -2,7 +2,7 @@ import { themeKeyboardAppearance, themeStyle, themeColor, useTheme } from '@/the
 import { OperationNotice } from '@/features/shared/booking/components/operation-notice';
 import { useOperationStore } from '@/store/use-operation-store';
 import { useTranslation } from '@/localization';
-import { phoneNumberInput } from '@/utils/phone';
+import { isValidPhoneNumber, phoneNumberInput } from '@/utils/phone';
 import React, { useRef } from 'react';
 import {
   ActivityIndicator,
@@ -50,6 +50,8 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
     customerNameError,
     setCustomerName,
     customerPhone,
+    customerPhoneError,
+    validateCustomerPhone,
     setCustomerPhone,
     serviceMode,
     setServiceMode,
@@ -131,6 +133,8 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
               label={t('Contact phone (Optional)')}
               iconName="phone"
               value={customerPhone}
+              error={customerPhoneError}
+              onBlur={validateCustomerPhone}
               onChangeText={(value) => setCustomerPhone(phoneNumberInput(value))}
               placeholder={t('09XXXXXXXXX (11 digits)')}
               maxLength={11}
@@ -528,7 +532,7 @@ const WalkInIntakeModalContent = React.memo(function WalkInIntakeModal({
           <TouchableOpacity
             disabled={operationClosed || isMutating}
             onPress={() => {
-              if (!customerName.trim()) {
+              if (!customerName.trim() || !isValidPhoneNumber(customerPhone)) {
                 listRef.current?.scrollToOffset({ offset: 0, animated: true });
               } else if (!validWeight) {
                 listRef.current?.scrollToIndex({
