@@ -9,50 +9,38 @@ use Illuminate\Database\Seeder;
 class SupplySeeder extends Seeder
 {
     /**
-     * Run the database seeds with authentic Philippine laundromat supplies.
+     * Seed individually sold laundry sachets with Philippine retail reference prices.
+     * Prices are per sachet, based on retailer listings checked on 2026-10-22.
+     *
+     * @see https://primomart.ph/collections/laundry
+     * @see https://www.magicstarsupermarket.com/products/downy-sunrise-fresh-43ml
      */
     public function run(): void
     {
         $supplies = [
             [
-                'name' => 'Ariel Power Liquid Detergent Scoop (Single Dose)',
+                'name' => 'Ariel Power Gel Liquid Detergent Sunrise Fresh (64g Sachet)',
                 'category' => SupplyCategory::DETERGENT,
                 'stock' => 50,
-                'unit' => 'cups',
+                'unit' => 'sachets',
                 'min_stock_alert' => 15,
-                'unit_price' => 25.00,
+                'unit_price' => 14.50,
             ],
             [
-                'name' => 'Surf Professional Liquid Detergent Cup (Single Dose)',
+                'name' => 'Ariel Power Gel Liquid Detergent with Downy (60g Sachet)',
                 'category' => SupplyCategory::DETERGENT,
                 'stock' => 60,
-                'unit' => 'cups',
+                'unit' => 'sachets',
                 'min_stock_alert' => 15,
-                'unit_price' => 20.00,
+                'unit_price' => 15.00,
             ],
             [
-                'name' => 'Downy Sunrise Fresh Fabric Softener Cup (Single Dose)',
+                'name' => 'Downy Sunrise Fresh Fabric Conditioner (38ml Sachet)',
                 'category' => SupplyCategory::SOFTENER,
                 'stock' => 45,
-                'unit' => 'cups',
+                'unit' => 'sachets',
                 'min_stock_alert' => 15,
-                'unit_price' => 20.00,
-            ],
-            [
-                'name' => 'Downy Mystique Concentrate Cup (Single Dose)',
-                'category' => SupplyCategory::SOFTENER,
-                'stock' => 40,
-                'unit' => 'cups',
-                'min_stock_alert' => 10,
-                'unit_price' => 25.00,
-            ],
-            [
-                'name' => 'Biodegradable Plastic Laundry Bags (Medium - 15kg, 100pcs/pack)',
-                'category' => SupplyCategory::PACKAGING,
-                'stock' => 45,
-                'unit' => 'packs',
-                'min_stock_alert' => 10,
-                'unit_price' => 180.00,
+                'unit_price' => 8.95,
             ],
         ];
 

@@ -22,15 +22,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-test('seeders create five supplies and two booking scenarios without changing machine data', function () {
+test('seeders create three sachet supplies and two booking scenarios without changing machine data', function () {
     $this->freezeTime();
     Queue::fake([AssignQueuedBookings::class]);
 
     $this->seed(DatabaseSeeder::class);
 
-    $this->assertDatabaseCount('supplies', 5);
+    $this->assertDatabaseCount('supplies', 3);
     $this->assertDatabaseMissing('supplies', ['name' => 'Zonrox Color-Safe Bleach Original (Gallon)']);
-    $this->assertDatabaseHas('supplies', ['name' => 'Downy Mystique Concentrate Cup (Single Dose)']);
+    foreach ([
+        'Ariel Power Gel Liquid Detergent Sunrise Fresh (64g Sachet)',
+        'Ariel Power Gel Liquid Detergent with Downy (60g Sachet)',
+        'Downy Sunrise Fresh Fabric Conditioner (38ml Sachet)',
+    ] as $name) {
+        $this->assertDatabaseHas('supplies', ['name' => $name, 'unit' => 'sachets']);
+    }
     $this->assertDatabaseCount('bookings', 2);
     $this->assertDatabaseCount('machines', 10);
     $this->assertDatabaseHas('machines', ['code' => 'W-01', 'status' => MachineStatus::RUNNING->value]);
